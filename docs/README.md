@@ -15,7 +15,7 @@ docs/
 
 ## Previewing it
 
-Needs Node 22 or later and pnpm, plus what [`crates/retro-mugen/web/build.sh`](../crates/retro-mugen/web/build.sh)
+Needs a current Node (the workflow uses 24) and pnpm, plus what [`crates/retro-mugen/web/build.sh`](../crates/retro-mugen/web/build.sh)
 needs for the game. From the repository's root:
 
 ```sh
@@ -25,7 +25,8 @@ pnpm --dir docs install
 pnpm --dir docs dev
 ```
 
-Then open `http://localhost:4321/retro-mugen/`. The pages work without the demo; only Play needs
+Then open `http://localhost:4321/retro-mugen/`. The published site is at
+<https://jefersondaniel.com/retro-mugen/>. The pages work without the demo; only Play needs
 it staged. Set `RETRO_MUGEN_ONLINE_SERVICE` to a `wss://` address before `stage-demo.sh` to name an
 online service in the staged copy of the content's `mugen.cfg`, as the published site does.
 

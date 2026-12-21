@@ -2,19 +2,21 @@
 // The browser demo: retro-mugen's web page, staged into public/play/game/ by
 // scripts/stage-demo.sh, shown in a frame once the visitor asks for it. The frame keeps the
 // game page's own full-window layout away from this page, and nothing is downloaded until Start.
-const gameAddress = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/play/game/`;
+// The page's own name, not its folder's: Astro's dev server serves a folder's index.html only
+// for its pages, not for files in public/.
+const gameAddress = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/play/game/index.html`;
 ---
 
 <div class="play" data-game={gameAddress}>
 	<div class="stage">
 		<button class="start" type="button">
 			<span class="start-label">▶ Start the game</span>
-			<span class="start-note">Kung Fu Man and the stock stages. Sound starts with the game.</span>
+			<span class="start-note">Kung Fu Man and the stock stages.</span>
 		</button>
 	</div>
 	<div class="toolbar">
 		<button class="fullscreen" type="button" disabled>Fullscreen</button>
-		<span class="toolbar-note">Click the game first, so it hears the keyboard.</span>
+		<span class="toolbar-note">Click the game first, so it hears the keyboard and plays sound. In fullscreen, Esc stays the game's where the browser allows it.</span>
 	</div>
 </div>
 
@@ -34,8 +36,17 @@ const gameAddress = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/play/game/`;
 			stage.replaceChildren(frame);
 			frame.focus();
 			fullscreen.disabled = false;
-			fullscreen.addEventListener('click', () => {
-				frame.requestFullscreen().catch(() => {});
+			fullscreen.addEventListener('click', async () => {
+				try {
+					await frame.requestFullscreen();
+				} catch {
+					return;
+				}
+				// Esc is the game's Back key. Chromium can keep it from leaving fullscreen, which a
+				// long press of Esc still does; other browsers leave on Esc.
+				const keyboard = (navigator as Navigator & { keyboard?: { lock?: (keys: string[]) => Promise<void> } }).keyboard;
+				keyboard?.lock?.(['Escape']).catch(() => {});
+				frame.contentWindow?.focus();
 			});
 		});
 	}

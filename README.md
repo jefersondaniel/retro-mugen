@@ -25,7 +25,8 @@ It runs on retro-game-engine, fetched from crates.io as
 
 ## Documentation
 
-The documentation site, with a demo that plays in the browser, is in [`docs/`](docs/README.md).
+The documentation site, with a demo that plays in the browser, is at
+<https://jefersondaniel.com/retro-mugen/>. Its source is in [`docs/`](docs/README.md).
 
 ## M.U.G.E.N content
 
@@ -259,6 +260,7 @@ retro-mugen/
 ├── LICENSE                  the MIT licence
 ├── THIRD-PARTY-NOTICES.md   licences of work retro-mugen follows
 ├── crates/                  the workspace's crates (below)
+├── docs/                    the documentation site
 └── test-content/            content made for this repository
 ```
 

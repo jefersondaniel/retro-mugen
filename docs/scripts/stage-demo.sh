@@ -25,6 +25,9 @@ web="$root/crates/retro-mugen/web"
 [ -f "$web/pkg/retro_mugen.js" ] || die "no web package: run crates/retro-mugen/web/build.sh first"
 
 staged="$root/docs/public/play/game"
+case "$content/" in
+  "$staged"/*) die "the content folder can't be inside $staged, which is replaced" ;;
+esac
 rm -rf "$staged"
 mkdir -p "$staged/content"
 cp "$web/index.html" "$staged/index.html"
@@ -35,7 +38,7 @@ cp -R "$web/pkg" "$staged/pkg"
 service="${RETRO_MUGEN_ONLINE_SERVICE:-}"
 if [ -n "$service" ]; then
   config="$staged/content/data/mugen.cfg"
-  if grep -qi '^\[Online\]' "$config"; then
+  if grep -Eqi '^[[:space:]]*\[[[:space:]]*online[[:space:]]*\]' "$config"; then
     die "the content's mugen.cfg already has an [Online] section"
   fi
   case "$service" in

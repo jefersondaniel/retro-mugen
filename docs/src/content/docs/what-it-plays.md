@@ -37,8 +37,8 @@ Two players each run the whole fight on their own machine, and only their button
 them. A small service introduces the two players; once their games are connected, it is out of the
 way.
 
-- Both players need the same game files and the same version of retro-mugen. The game says so when
-  they differ.
+- Both players need the same game files and the same version of retro-mugen. Joining a room with
+  different ones is refused, naming what differs; Quick match only pairs players who match.
 - The players connect directly when their networks allow it. Each can see the other's public
   address, and the game says so before the first match.
 - Some pairs of networks cannot reach each other directly. They need a relay, which the service
@@ -46,7 +46,9 @@ way.
 - Not yet: more than two players, team modes other than single fighters, spectators and
   reconnection.
 
-A game folder names its service in `data/mugen.cfg`. Without it, the title offers no online play:
+A game folder names its service in `data/mugen.cfg`, unless the host names one: the
+`RETRO_MUGEN_ONLINE_SERVICE` environment variable on desktop, or the page's `online` parameter on
+the web. With neither, the title offers no online play:
 
 ```ini
 [Online]

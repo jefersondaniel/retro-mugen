@@ -28,16 +28,28 @@ jobs:
     name: Assemble the site
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Check out the demo's content
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ env.DEMO_CONTENT_REPOSITORY }}
           ref: ${{ env.DEMO_CONTENT_COMMIT }}
           path: demo-content
           persist-credentials: false
+      # The site's tools first: a failure there shows before the long compile.
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: docs/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: docs/pnpm-lock.yaml
+      - name: Install the site's dependencies
+        working-directory: docs
+        run: pnpm install --frozen-lockfile
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
@@ -49,6 +61,10 @@ jobs:
         id: wasm-bindgen
         run: |
           version="$(awk '/^name = "wasm-bindgen"$/ { getline; gsub(/version = |"/, ""); print; exit }' Cargo.lock)"
+          if [ -z "$version" ]; then
+            echo "::error title=No wasm-bindgen version::Cargo.lock names no wasm-bindgen package."
+            exit 1
+          fi
           echo "version=$version" >>"$GITHUB_OUTPUT"
       - uses: taiki-e/install-action@v2
         with:
@@ -59,22 +75,10 @@ jobs:
         env:
           RETRO_MUGEN_ONLINE_SERVICE: ${{ secrets.RETRO_MUGEN_ONLINE_SERVICE }}
         run: docs/scripts/stage-demo.sh demo-content
-      - uses: pnpm/action-setup@v4
-        with:
-          package_json_file: docs/package.json
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-          cache-dependency-path: docs/pnpm-lock.yaml
-      - name: Install the site's dependencies
-        working-directory: docs
-        run: pnpm install --frozen-lockfile
       - name: Generate the site
         working-directory: docs
         run: pnpm run site
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: docs/dist
 
@@ -90,4 +94,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

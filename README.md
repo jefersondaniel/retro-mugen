@@ -23,6 +23,11 @@ A M.U.G.E.N 1.1–compatible engine, written in Rust.
 It runs on retro-game-engine, fetched from crates.io as
 [`rge-engine`](https://crates.io/crates/rge-engine). A plain `git clone` builds.
 
+## Documentation
+
+The documentation site, with a demo that plays in the browser, is at
+<https://jefersondaniel.com/retro-mugen/>. Its source is in [`docs/`](docs/README.md).
+
 ## M.U.G.E.N content
 
 retro-mugen ships no M.U.G.E.N content. Point it at a content folder: the folder that holds
@@ -255,6 +260,7 @@ retro-mugen/
 ├── LICENSE                  the MIT licence
 ├── THIRD-PARTY-NOTICES.md   licences of work retro-mugen follows
 ├── crates/                  the workspace's crates (below)
+├── docs/                    the documentation site
 └── test-content/            content made for this repository
 ```
 

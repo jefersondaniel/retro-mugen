@@ -1,0 +1,97 @@
+name: Publish docs
+
+# Publishes the documentation site, with its browser demo, to GitHub Pages. It runs only when
+# started by hand: Actions > Publish docs > Run workflow.
+#
+# - The demo's content is godot-mugen-data at DEMO_CONTENT_COMMIT.
+# - The demo's online service comes from the RETRO_MUGEN_ONLINE_SERVICE secret, a wss://
+#   address; without it the demo offers no online play.
+# - The repository's Pages source must be "GitHub Actions" (Settings > Pages).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-docs
+  cancel-in-progress: false
+
+env:
+  CARGO_BUILD_JOBS: 2
+  DEMO_CONTENT_REPOSITORY: jefersondaniel/godot-mugen-data
+  DEMO_CONTENT_COMMIT: 0cc44f3e96443c967d8ae733326f741d9cfdccc6
+
+jobs:
+  assemble:
+    name: Assemble the site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check out the demo's content
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ env.DEMO_CONTENT_REPOSITORY }}
+          ref: ${{ env.DEMO_CONTENT_COMMIT }}
+          path: demo-content
+          persist-credentials: false
+      # The site's tools first: a failure there shows before the long compile.
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: docs/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: docs/pnpm-lock.yaml
+      - name: Install the site's dependencies
+        working-directory: docs
+        run: pnpm install --frozen-lockfile
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: web
+      # The executable must be the version Cargo.lock resolves.
+      - name: Read the wasm-bindgen version Cargo.lock pins
+        id: wasm-bindgen
+        run: |
+          version="$(awk '/^name = "wasm-bindgen"$/ { getline; gsub(/version = |"/, ""); print; exit }' Cargo.lock)"
+          if [ -z "$version" ]; then
+            echo "::error title=No wasm-bindgen version::Cargo.lock names no wasm-bindgen package."
+            exit 1
+          fi
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen@${{ steps.wasm-bindgen.outputs.version }}
+      - name: Compile the game for the web
+        run: crates/retro-mugen/web/build.sh
+      - name: Stage the demo
+        env:
+          RETRO_MUGEN_ONLINE_SERVICE: ${{ secrets.RETRO_MUGEN_ONLINE_SERVICE }}
+        run: docs/scripts/stage-demo.sh demo-content
+      - name: Generate the site
+        working-directory: docs
+        run: pnpm run site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs/dist
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: assemble
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

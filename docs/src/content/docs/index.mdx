@@ -1,0 +1,23 @@
+---
+title: retro-mugen
+description: A M.U.G.E.N 1.1–compatible engine, written in Rust, that you can play in your browser.
+template: splash
+hero:
+  title: Fight in your browser
+  tagline: retro-mugen plays games made for M.U.G.E.N 1.1. It is written in Rust and runs on desktop, the web, Android and libretro, with online play and its own computer players.
+  actions:
+    - text: Play in your browser
+      link: /retro-mugen/play/
+      icon: right-arrow
+    - text: Controls
+      link: /retro-mugen/controls/
+      variant: minimal
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+<CardGrid>
+	<LinkCard title="Play" href="play/" description="Fight Kung Fu Man with a gamepad or the keyboard, or online against another player." />
+	<LinkCard title="Controls" href="controls/" description="Keyboard, gamepad and RetroPad, and how to change them." />
+	<LinkCard title="What it plays" href="what-it-plays/" description="Screens, modes, teams, online play, and what a game folder needs." />
+</CardGrid>

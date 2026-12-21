@@ -1,0 +1,120 @@
+---
+// The browser demo: retro-mugen's web page, staged into public/play/game/ by
+// scripts/stage-demo.sh, shown in a frame once the visitor asks for it. The frame keeps the
+// game page's own full-window layout away from this page, and nothing is downloaded until Start.
+const gameAddress = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/play/game/`;
+---
+
+<div class="play" data-game={gameAddress}>
+	<div class="stage">
+		<button class="start" type="button">
+			<span class="start-label">▶ Start the game</span>
+			<span class="start-note">Kung Fu Man and the stock stages. Sound starts with the game.</span>
+		</button>
+	</div>
+	<div class="toolbar">
+		<button class="fullscreen" type="button" disabled>Fullscreen</button>
+		<span class="toolbar-note">Click the game first, so it hears the keyboard.</span>
+	</div>
+</div>
+
+<script>
+	for (const play of document.querySelectorAll<HTMLElement>('.play')) {
+		const stage = play.querySelector<HTMLElement>('.stage');
+		const start = play.querySelector<HTMLButtonElement>('.start');
+		const fullscreen = play.querySelector<HTMLButtonElement>('.fullscreen');
+		if (!stage || !start || !fullscreen) continue;
+
+		start.addEventListener('click', () => {
+			const frame = document.createElement('iframe');
+			frame.src = play.dataset.game ?? '';
+			frame.title = 'retro-mugen';
+			frame.allow = 'autoplay; fullscreen; gamepad';
+			frame.addEventListener('load', () => frame.contentWindow?.focus());
+			stage.replaceChildren(frame);
+			frame.focus();
+			fullscreen.disabled = false;
+			fullscreen.addEventListener('click', () => {
+				frame.requestFullscreen().catch(() => {});
+			});
+		});
+	}
+</script>
+
+<style>
+	.play {
+		margin-block: 1.5rem;
+	}
+
+	.stage {
+		aspect-ratio: 16 / 9;
+		width: 100%;
+		background: #000;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.75rem;
+		overflow: hidden;
+		display: grid;
+		place-items: center;
+	}
+
+	.stage :global(iframe) {
+		width: 100%;
+		height: 100%;
+		border: 0;
+		display: block;
+	}
+
+	.start {
+		display: grid;
+		gap: 0.5rem;
+		justify-items: center;
+		padding: 1.25rem 2rem;
+		border: 2px solid var(--sl-color-accent);
+		border-radius: 999px;
+		background: transparent;
+		color: #fff;
+		cursor: pointer;
+		font: inherit;
+	}
+
+	.start:hover,
+	.start:focus-visible {
+		background: color-mix(in srgb, var(--sl-color-accent) 22%, transparent);
+	}
+
+	.start-label {
+		font-family: var(--retro-pixel-font);
+		font-size: 1.25rem;
+		letter-spacing: 0.04em;
+	}
+
+	.start-note {
+		font-size: 0.85rem;
+		color: #c8c8c8;
+	}
+
+	.toolbar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem 1rem;
+		margin-top: 0.75rem;
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-3);
+	}
+
+	.fullscreen {
+		padding: 0.35rem 0.9rem;
+		border: 1px solid var(--sl-color-gray-4);
+		border-radius: 999px;
+		background: transparent;
+		color: var(--sl-color-white);
+		cursor: pointer;
+		font: inherit;
+	}
+
+	.fullscreen:disabled {
+		opacity: 0.5;
+		cursor: default;
+	}
+</style>

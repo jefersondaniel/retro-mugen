@@ -1,0 +1,28 @@
+/* A night page with one arcade amber accent, and a pixel face for the site's name. */
+:root {
+	--retro-pixel-font: 'Silkscreen', ui-monospace, monospace;
+	--sl-color-accent-low: #3a2600;
+	--sl-color-accent: #f0a000;
+	--sl-color-accent-high: #ffd98a;
+}
+
+:root[data-theme='light'] {
+	--sl-color-accent-low: #ffe8b8;
+	--sl-color-accent: #a86400;
+	--sl-color-accent-high: #5c3600;
+}
+
+.site-title {
+	font-family: var(--retro-pixel-font);
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+.hero h1 {
+	letter-spacing: -0.01em;
+}
+
+.hero .tagline {
+	max-width: 38rem;
+}

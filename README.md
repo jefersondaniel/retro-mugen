@@ -104,7 +104,7 @@ engine's version. It sets up the NDK.
   `rustup target add thumbv7neon-linux-androideabi`.
 
 ```sh
-cargo install rge-cli --version 0.11.0 --locked
+cargo install rge-cli --version 0.11.1 --locked
 cargo rge android-cargo build --release \
   --target thumbv7neon-linux-androideabi -p retro-mugen --features native --lib
 ```

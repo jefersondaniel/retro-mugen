@@ -10,8 +10,6 @@ name: Publish docs
 
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/docs-site]
 
 permissions:
   contents: read
@@ -87,7 +85,6 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     needs: assemble
-    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
       pages: write

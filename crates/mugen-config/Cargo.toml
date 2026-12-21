@@ -1,0 +1,13 @@
+[package]
+name = "mugen-config"
+description = "Reads the M.U.G.E.N game configuration file, mugen.cfg"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+mugen-file-system.workspace = true
+mugen-geometry.workspace = true
+mugen-input.workspace = true
+mugen-text.workspace = true

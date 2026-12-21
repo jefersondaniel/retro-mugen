@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>retro-mugen</title>
+  <!-- The content folder (the one holding data/) is served from here. -->
+  <meta name="rge-asset-base" content="content/">
+  <!-- Files shipped with the program (app://), fetched only when a screen needs them. -->
+  <meta name="rge-app-base" content="pkg/">
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+    /* The engine letterboxes the game inside the canvas. */
+    canvas { display: block; width: 100vw; height: 100vh; }
+  </style>
+</head>
+<body>
+  <canvas id="engine-canvas"></canvas>
+  <script type="module">
+    import init from "./pkg/retro_mugen.js";
+    init();
+  </script>
+</body>
+</html>

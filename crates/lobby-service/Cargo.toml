@@ -1,0 +1,22 @@
+[package]
+name = "lobby-service"
+description = "The lobby of retro-mugen's online play: a Cloudflare Worker that pairs players and carries their WebRTC signalling"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+netplay-protocol.workspace = true
+worker = "0.9"
+serde = { version = "1", features = ["derive"] }
+serde_json.workspace = true
+sha2 = "0.11"
+# Racing a relay provider's answer against its allowance, and reading its body as it arrives.
+futures-util = { version = "0.3", default-features = false }
+# The Workers runtime's `crypto.getRandomValues`, through the backend `.cargo/config.toml` selects.
+getrandom = { version = "0.4", features = ["wasm_js"] }

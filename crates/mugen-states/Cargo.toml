@@ -1,0 +1,18 @@
+[package]
+name = "mugen-states"
+description = "M.U.G.E.N state files: a character's states and controllers, compiled for its fights to run"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde = { workspace = true, optional = true }
+mugen-commands.workspace = true
+mugen-expressions.workspace = true
+mugen-text.workspace = true
+
+[features]
+# Lets a character, and the plain values its move catalog is made from, cross to a background
+# worker.
+serde = ["dep:serde", "mugen-commands/serde", "mugen-expressions/serde"]

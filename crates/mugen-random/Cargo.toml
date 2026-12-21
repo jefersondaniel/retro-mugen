@@ -1,0 +1,9 @@
+[package]
+name = "mugen-random"
+description = "The random numbers of a M.U.G.E.N game: a seeded generator that gives the same numbers on every platform"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]

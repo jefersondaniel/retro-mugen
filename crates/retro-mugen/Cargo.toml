@@ -1,0 +1,49 @@
+[package]
+name = "retro-mugen"
+description = "The retro-mugen program"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = []
+# Desktop, Android and iOS: the program runs its own loop, so it carries online play's transport.
+native = ["engine/native", "netplay"]
+# A libretro frontend owns the loop and may pause, rewind or fast-forward it, which a connection to
+# another player can't follow: the core offers no online play.
+libretro = ["engine/libretro"]
+# Online play: the program carries the game's transport desk to the network. The web
+# build turns it on (web/build.sh).
+netplay = ["dep:netplay-transport", "dep:netplay"]
+# Logs where a fixed window of the first fight starts and ends, with the device's clock and
+# the process's CPU time, so builds can be compared on a device (see measurement_window.rs).
+measurement-window = ["dep:libc"]
+# The same window also records the engine's frame stages.
+frame-stages = ["measurement-window", "engine/frame-stages"]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+anyhow = "1"
+# The statistics of an online fight's session, which the program logs.
+netplay = { workspace = true, optional = true }
+engine.workspace = true
+mugen-config.workspace = true
+mugen-geometry.workspace = true
+mugen-input.workspace = true
+mugen-screens.workspace = true
+mugen-sprites.workspace = true
+retro-mugen-game.workspace = true
+retro-mugen-engine-host.workspace = true
+netplay-transport = { workspace = true, optional = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+# The page's `online` query parameter, which may name the online service, its `performance`
+# clock, finer than a frame, for what online play logs, and whether the screen is a touchscreen
+# and the page can be fullscreen, for the box that says how the browser starts the sound.
+web-sys = { workspace = true, features = ["Window", "Location", "UrlSearchParams", "Performance", "Document", "MediaQueryList"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = { version = "0.2", optional = true }

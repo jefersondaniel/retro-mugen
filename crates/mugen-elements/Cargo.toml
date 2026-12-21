@@ -1,0 +1,14 @@
+[package]
+name = "mugen-elements"
+description = "Reads the elements of M.U.G.E.N motif screens: an image, an animation or a line of text"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+mugen-animations.workspace = true
+mugen-fonts.workspace = true
+mugen-geometry.workspace = true
+mugen-sprites.workspace = true
+mugen-text.workspace = true

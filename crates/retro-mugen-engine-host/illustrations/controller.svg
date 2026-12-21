@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- One colour on nothing: the game tints it. A controller. -->
+  <defs>
+    <mask id="controls">
+      <rect width="512" height="512" fill="#fff"/>
+      <g fill="#000" transform="translate(0 -24)">
+        <rect x="118" y="214" width="32" height="96" rx="8"/>
+        <rect x="86" y="246" width="96" height="32" rx="8"/>
+        <circle cx="386" cy="222" r="18"/>
+        <circle cx="352" cy="258" r="18"/>
+        <circle cx="420" cy="258" r="18"/>
+        <circle cx="386" cy="294" r="18"/>
+      </g>
+    </mask>
+  </defs>
+  <path transform="translate(0 -24)" mask="url(#controls)" fill="#fff" d="M128 150 h256 c44 0 72 34 80 90 l14 96 c6 44 -28 68 -60 50 c-26 -14 -44 -50 -70 -74 h-200 c-26 24 -44 60 -70 74 c-32 18 -66 -6 -60 -50 l14 -96 c8 -56 36 -90 80 -90 z"/>
+</svg>

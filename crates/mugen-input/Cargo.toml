@@ -1,0 +1,16 @@
+[package]
+name = "mugen-input"
+description = "M.U.G.E.N player buttons, per-tick input, and the keys and pad inputs they are bound to"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde = { workspace = true, optional = true }
+mugen-text.workspace = true
+
+[features]
+# Lets a character, and the plain values its move catalog is made from, cross to a background
+# worker.
+serde = ["dep:serde"]

@@ -1,0 +1,12 @@
+[package]
+name = "mugen-sounds"
+description = "Reads M.U.G.E.N SND sound banks and the WAV sounds inside them"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+mugen-file-system.workspace = true
+mugen-text.workspace = true
+hound.workspace = true

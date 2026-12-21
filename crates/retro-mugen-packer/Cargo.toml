@@ -1,0 +1,31 @@
+[package]
+name = "retro-mugen-packer"
+description = "Turns a M.U.G.E.N game (a folder, zip, 7z or rar) into a new folder retro-mugen can play, with the case of its paths repaired"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+clap = { version = "4.6", features = ["derive"] }
+mugen-characters.workspace = true
+mugen-config.workspace = true
+mugen-file-system.workspace = true
+mugen-fight.workspace = true
+mugen-fonts.workspace = true
+mugen-screens.workspace = true
+mugen-stages.workspace = true
+mugen-text.workspace = true
+retro-mugen-game.workspace = true
+# Archives, read by pure-Rust libraries only: no C library and no external program.
+zip = { version = "9.8", default-features = false, features = ["deflate-flate2-zlib-rs", "deflate64", "bzip2", "lzma"] }
+sevenz-rust2 = { version = "0.25", default-features = false, features = ["bzip2", "deflate", "ppmd"] }
+rars = { version = "0.13", default-features = false }
+
+[dev-dependencies]
+# The tests build a small RAR archive in memory with the same library's writer.
+rars = { version = "0.13", default-features = false, features = ["write"] }
+sevenz-rust2 = { version = "0.25", default-features = false, features = ["compress"] }
+# The tests write a character's sprite file, whose portraits the select cache holds.
+mugen-sprites.workspace = true
+mugen-geometry.workspace = true

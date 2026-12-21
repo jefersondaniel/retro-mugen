@@ -1,0 +1,10 @@
+[package]
+name = "mugen-text"
+description = "Reads the INI-like text format of M.U.G.E.N .def, .cfg, .air and .cns files"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+mugen-geometry.workspace = true

@@ -1,0 +1,16 @@
+[package]
+name = "netplay"
+description = "Online play for retro-mugen: the rollback session, its wire, the match flow, and the desk a game and its host share"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+mugen-input.workspace = true
+# The scripted transport draws its losses and delays from a seed.
+mugen-random.workspace = true
+netplay-protocol.workspace = true
+# The match flow's messages and the replay record are encoded with postcard.
+postcard.workspace = true
+serde.workspace = true

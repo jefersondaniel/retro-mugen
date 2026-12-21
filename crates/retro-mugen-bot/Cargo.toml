@@ -1,0 +1,21 @@
+[package]
+name = "retro-mugen-bot"
+description = "A retro-mugen peer without a window: it joins an online match and plays it as a person would"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+mugen-ai.workspace = true
+mugen-fight.workspace = true
+mugen-file-system.workspace = true
+mugen-input.workspace = true
+mugen-random.workspace = true
+mugen-screens.workspace = true
+retro-mugen-game.workspace = true
+netplay.workspace = true
+netplay-transport.workspace = true
+netplay-protocol.workspace = true
+# The transport's connection log, printed among the bot's own lines (bot_log.rs).
+log = "0.4"

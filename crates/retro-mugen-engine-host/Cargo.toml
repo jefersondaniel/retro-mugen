@@ -1,0 +1,41 @@
+[package]
+name = "retro-mugen-engine-host"
+description = "Runs retro-mugen on retro-game-engine: files, drawing, audio and input"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+anyhow = "1"
+serde.workspace = true
+engine.workspace = true
+mugen-file-system.workspace = true
+mugen-config.workspace = true
+mugen-input.workspace = true
+mugen-sounds.workspace = true
+mugen-sprites.workspace = true
+mugen-text.workspace = true
+mugen-animations.workspace = true
+mugen-characters.workspace = true
+mugen-backgrounds.workspace = true
+mugen-elements.workspace = true
+mugen-fight.workspace = true
+mugen-fonts.workspace = true
+mugen-geometry.workspace = true
+mugen-screens.workspace = true
+mugen-stages.workspace = true
+retro-mugen-game.workspace = true
+# The program's illustrations (`illustrations/`), decoded once when a box shows one.
+png.workspace = true
+
+[dev-dependencies]
+# The desktop's mapping of files, for the test that kept files are mapped.
+engine-files.workspace = true
+hound.workspace = true
+# The scripted opponents of the stock content's tests play through the computer's seats.
+mugen-ai.workspace = true
+mugen-commands.workspace = true
+mugen-expressions.workspace = true
+mugen-random.workspace = true
+mugen-states.workspace = true

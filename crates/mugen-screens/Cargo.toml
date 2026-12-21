@@ -1,0 +1,23 @@
+[package]
+name = "mugen-screens"
+description = "M.U.G.E.N motif screens: the motif file, fades, music, storyboards and the title screen"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+mugen-animations.workspace = true
+mugen-backgrounds.workspace = true
+mugen-config.workspace = true
+mugen-elements.workspace = true
+mugen-file-system.workspace = true
+mugen-fonts.workspace = true
+mugen-geometry.workspace = true
+mugen-input.workspace = true
+mugen-random.workspace = true
+mugen-sounds.workspace = true
+mugen-sprites.workspace = true
+mugen-text.workspace = true
+# Which select.def a select cache was made from.
+sha2.workspace = true

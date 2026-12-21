@@ -1,0 +1,13 @@
+[package]
+name = "mugen-fonts"
+description = "Reads M.U.G.E.N bitmap fonts (FNT v1 and FNT v2) and lays out text"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+mugen-file-system.workspace = true
+mugen-geometry.workspace = true
+mugen-sprites.workspace = true
+mugen-text.workspace = true

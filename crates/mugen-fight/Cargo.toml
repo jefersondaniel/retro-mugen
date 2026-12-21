@@ -1,0 +1,27 @@
+[package]
+name = "mugen-fight"
+description = "M.U.G.E.N fights: the fight screen's bars, and the state of a fight"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+libm.workspace = true
+mugen-animations.workspace = true
+mugen-backgrounds.workspace = true
+mugen-characters.workspace = true
+mugen-commands.workspace = true
+mugen-elements.workspace = true
+mugen-expressions.workspace = true
+mugen-fonts.workspace = true
+mugen-geometry.workspace = true
+mugen-input.workspace = true
+mugen-random.workspace = true
+mugen-sounds.workspace = true
+mugen-stages.workspace = true
+mugen-sprites.workspace = true
+mugen-states.workspace = true
+mugen-text.workspace = true
+
+[dev-dependencies]

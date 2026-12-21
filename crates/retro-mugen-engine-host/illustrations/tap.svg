@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- One colour on nothing: the game tints it. A finger tapping. -->
+  <g transform="translate(256 256) scale(0.88) translate(-256 -244)">
+  <g fill="none" stroke="#fff" stroke-width="24" stroke-linecap="round">
+    <path d="M178 196 a96 96 0 1 1 156 0"/>
+    <path d="M128 230 a150 150 0 1 1 256 0"/>
+  </g>
+  <g fill="#fff">
+    <rect x="222" y="132" width="68" height="300" rx="34"/>
+    <rect x="222" y="300" width="176" height="180" rx="64"/>
+  </g>
+  </g>
+</svg>

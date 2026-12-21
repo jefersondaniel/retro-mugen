@@ -1,0 +1,2 @@
+# `git archive` writes the commit into the file the engine version is read from.
+crates/retro-mugen-game/source-commit export-subst

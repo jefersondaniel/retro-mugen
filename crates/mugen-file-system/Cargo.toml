@@ -1,0 +1,9 @@
+[package]
+name = "mugen-file-system"
+description = "File requests, M.U.G.E.N path rules and a cache of loaded files, with no file access of its own"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]

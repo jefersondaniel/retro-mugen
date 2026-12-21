@@ -1,0 +1,27 @@
+[package]
+name = "mugen-ai"
+description = "Computer players for M.U.G.E.N fights: they plan with a character's own moves and learn an opponent's habits"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+mugen-animations.workspace = true
+mugen-characters.workspace = true
+mugen-commands.workspace = true
+mugen-expressions.workspace = true
+# What the computer is shown is read off a fight, and what a character's moves do is measured
+# in fights nobody watches.
+mugen-fight.workspace = true
+mugen-geometry.workspace = true
+mugen-input.workspace = true
+mugen-random.workspace = true
+mugen-stages.workspace = true
+mugen-states.workspace = true
+mugen-text.workspace = true
+
+[dev-dependencies]
+# A character is encoded as the engine encodes it for a worker, to prove that it crosses whole.
+mugen-characters = { workspace = true, features = ["serde"] }
+postcard.workspace = true

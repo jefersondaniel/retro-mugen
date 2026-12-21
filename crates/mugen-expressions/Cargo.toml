@@ -1,0 +1,19 @@
+[package]
+name = "mugen-expressions"
+description = "M.U.G.E.N trigger expressions: reading them when a character loads, and evaluating them every tick"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde = { workspace = true, optional = true }
+libm.workspace = true
+
+[dev-dependencies]
+mugen-text.workspace = true
+
+[features]
+# Lets a character, and the plain values its move catalog is made from, cross to a background
+# worker.
+serde = ["dep:serde"]

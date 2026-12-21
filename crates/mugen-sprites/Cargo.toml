@@ -1,0 +1,18 @@
+[package]
+name = "mugen-sprites"
+description = "Reads M.U.G.E.N SFF v1 and v2 sprite files, decoding only the sprites asked for"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde = { workspace = true, optional = true }
+mugen-file-system.workspace = true
+mugen-geometry.workspace = true
+mugen-text.workspace = true
+png.workspace = true
+
+[features]
+# Lets a character cross to a background worker, whole.
+serde = ["dep:serde"]

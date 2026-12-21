@@ -1,0 +1,15 @@
+[package]
+name = "mugen-geometry"
+description = "Positions, sizes and rectangles for M.U.G.E.N data"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde = { workspace = true, optional = true }
+glam.workspace = true
+
+[features]
+# Lets a character cross to a background worker, whole.
+serde = ["dep:serde", "glam/serde"]

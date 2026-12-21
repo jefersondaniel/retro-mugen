@@ -1,0 +1,488 @@
+//! The presentation run in the program's frame order, the Japanese face fetched as the web build
+//! fetches it: a screen whose texts wait for the face is drawn before the game runs on it; a
+//! screen made ahead never holds the game for the face; while the game waits on black, black is
+//! drawn; and nothing half made outlives the screen it was made for. Runs only when
+//! `RETRO_MUGEN_CONTENT` names a M.U.G.E.N content folder; fonts are served naming MS Gothic, so
+//! the screens that write with them want the face.
+
+use std::path::{Path, PathBuf};
+
+use engine::prelude::*;
+use engine::{RenderPrimitive, RenderStats, Renderer, WorkerRegistry, Workers};
+use mugen_file_system::FileAnswer;
+use mugen_input::{ButtonSet, FrameInput, PlayerButton};
+use mugen_screens::MainMenuOption;
+use retro_mugen_game::{output_size, GameEvent, MemoryBudget, RetroMugenGame, ShownScreen, TICK};
+
+use super::{BeforeGame, Presentation};
+use crate::images::{japanese_face, JapaneseFaceDelivery, SharedFonts};
+use crate::move_catalogs::{MoveCatalogCourier, MoveCatalogWorker, WorkersWanted, WORKER_COUNT};
+use crate::views::menu_screen::MenuScreen;
+use crate::views::picture_plan::PreparationBudget;
+
+const OPTIONS_FONT: &str = "font/options.def";
+const KFM_MOTIF: &str = "data/kfm/system.def";
+const CONFIG: &str = "data/mugen.cfg";
+
+/// Which screens' fonts are served naming MS Gothic.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum WantsFace {
+    /// None: the face is never wanted.
+    Nothing,
+    /// The options screen's font.
+    Options,
+    /// The options screen's font, and the title's and the select screen's, which it stands in for.
+    TitleToo,
+}
+
+/// The game and its views, fonts fetched as the web build's are, run in the program's order.
+struct Fetching {
+    content: PathBuf,
+    wants_face: WantsFace,
+    game: RetroMugenGame,
+    presentation: Presentation,
+    renderer: Renderer,
+    scratch: Vec<RenderPrimitive>,
+    /// Whether the last frame asked the host to show the frame before again.
+    repeated: bool,
+    /// Where a fight's move catalogs are worked out, in the test's own thread.
+    workers: Workers,
+    move_catalogs: MoveCatalogCourier,
+}
+
+/// What a frame did.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Frame {
+    /// Held while the face is fetched.
+    WaitedForFonts,
+    /// Held while uploads finish or the screen is made.
+    Waited,
+    DrawnFirst,
+    Ran,
+}
+
+impl Fetching {
+    fn new(content: &Path, budget: MemoryBudget, wants_face: WantsFace) -> Self {
+        let renderer = engine::host::RuntimeBuilder::new()
+            .unwrap()
+            .take_renderer(engine::RendererConfig::default())
+            .unwrap();
+        let mut registry = WorkerRegistry::new();
+        registry.add::<MoveCatalogWorker>();
+        let mut presentation = Presentation::with_budget(budget);
+        presentation.shared_fonts = SharedFonts {
+            japanese_face: JapaneseFaceDelivery::fetched(),
+            ..SharedFonts::default()
+        };
+        Self {
+            content: content.to_path_buf(),
+            wants_face,
+            game: RetroMugenGame::new(1),
+            presentation,
+            renderer,
+            scratch: Vec::new(),
+            repeated: false,
+            workers: Workers::inline(registry),
+            move_catalogs: MoveCatalogCourier::new(WorkersWanted::Anywhere, WORKER_COUNT),
+        }
+    }
+
+    fn answer_requests(&mut self) {
+        self.workers.pump();
+        self.move_catalogs
+            .update(&mut self.game.move_catalogs, &mut self.workers);
+        for request in self.game.files.take_requests() {
+            let path = self.content.join(&request.path);
+            let served =
+                std::fs::read_to_string(&path)
+                    .ok()
+                    .and_then(|text| match (self.wants_face, request.path.as_str()) {
+                        // The KFM motif, which has a logo and an intro.
+                        (_, CONFIG) => {
+                            Some(text.replace("motif = data/mugen1/system.def", &format!("motif = {KFM_MOTIF}")))
+                        }
+                        (WantsFace::Nothing, _) => None,
+                        (_, OPTIONS_FONT) => Some(text.replace("arial.ttf", "msgothic.ttc")),
+                        (WantsFace::TitleToo, KFM_MOTIF) => Some(text.replace("font/jg.fnt", OPTIONS_FONT)),
+                        _ => None,
+                    });
+            let answer = match served {
+                Some(text) => FileAnswer::Found(text.into_bytes().into()),
+                None => match std::fs::read(&path) {
+                    Ok(bytes) => FileAnswer::Found(bytes.into()),
+                    Err(_) => FileAnswer::NotFound,
+                },
+            };
+            self.game.files.complete(request, answer);
+        }
+    }
+
+    /// One frame in the program's order (`RetroMugen::frame_steps` in `retro-mugen`), then the
+    /// host's render.
+    fn frame(&mut self, input: FrameInput) -> Frame {
+        self.answer_requests();
+        let done = self.frame_steps(input);
+        self.repeated = engine::host::take_repeat_request(&mut self.renderer);
+        self.scratch.clear();
+        self.renderer.render_primitives_into(&mut self.scratch);
+        self.renderer.record_render(&RenderStats::default());
+        done
+    }
+
+    fn frame_steps(&mut self, input: FrameInput) -> Frame {
+        if self.presentation.fonts_waiting() {
+            self.presentation.hold(&mut self.renderer);
+            return Frame::WaitedForFonts;
+        }
+        if self.presentation.warm_up(&mut self.renderer).unwrap() {
+            self.presentation.hold(&mut self.renderer);
+            return Frame::Waited;
+        }
+        let before_game = self
+            .presentation
+            .before_game(&mut self.renderer, &self.game.shown_screen())
+            .unwrap();
+        match before_game {
+            BeforeGame::Wait => return Frame::Waited,
+            BeforeGame::ShowFirst => {}
+            BeforeGame::Run => {
+                for event in self.game.update(TICK, input).unwrap() {
+                    self.carry_out(event);
+                }
+                if self.presentation.fonts_waiting() {
+                    self.presentation.hold(&mut self.renderer);
+                    return Frame::WaitedForFonts;
+                }
+                if self.presentation.warm_up(&mut self.renderer).unwrap() {
+                    self.presentation.hold(&mut self.renderer);
+                    return Frame::Ran;
+                }
+            }
+        }
+        self.presentation
+            .show(&mut self.renderer, &self.game.shown_screen())
+            .unwrap();
+        // The program's end of a frame: one in which nothing new was drawn is held.
+        let first_drawing = before_game == BeforeGame::ShowFirst;
+        if !first_drawing && (self.game.ticks_in_last_update() == 0 || self.presentation.fonts_waiting()) {
+            self.presentation.hold(&mut self.renderer);
+        }
+        match before_game {
+            BeforeGame::ShowFirst => Frame::DrawnFirst,
+            _ => Frame::Ran,
+        }
+    }
+
+    /// What the program does with an event (`events.rs` in `retro-mugen`), as far as the views go.
+    fn carry_out(&mut self, event: GameEvent) {
+        let renderer = &mut self.renderer;
+        match event {
+            GameEvent::Loaded => {
+                let resources = self.game.resources().unwrap();
+                let size = output_size(&resources.space);
+                renderer
+                    .set_logical_viewport(ViewportConfig {
+                        size: uvec2(size.width, size.height),
+                        projection: Projection::Letterbox,
+                    })
+                    .unwrap();
+                self.presentation.prepare(renderer, resources).unwrap();
+            }
+            GameEvent::LogoFinished => self.presentation.release_logo(renderer).unwrap(),
+            GameEvent::StoryboardReleased => self.presentation.release_storyboard(renderer).unwrap(),
+            GameEvent::FightLoaded(sprites) => {
+                let resources = self.game.resources().unwrap();
+                let fight = self.game.fight().unwrap();
+                self.presentation
+                    .prepare_fight(renderer, resources, fight, sprites)
+                    .unwrap();
+            }
+            GameEvent::FightReleased => self.presentation.release_fight(renderer).unwrap(),
+            GameEvent::FightCharactersArrived(sprites) => self
+                .presentation
+                .fight_characters_arrived(renderer, self.game.fight(), sprites)
+                .unwrap(),
+            GameEvent::PortraitsReleased => self.presentation.release_portraits(renderer).unwrap(),
+            _ => {}
+        }
+    }
+
+    /// Lets go of the title, if it is made, and makes a picture of it ahead, as the select
+    /// screen's making ahead would, while the select screen still shows.
+    fn half_make_title(&mut self) {
+        let shown = self.game.shown_screen();
+        let Some(resources) = super::motif_resources(&shown) else {
+            return;
+        };
+        if !matches!(shown, ShownScreen::Select { .. }) {
+            return;
+        }
+        if self.presentation.menu_made(MenuScreen::Title) {
+            self.presentation
+                .release_menu(&mut self.renderer, MenuScreen::Title)
+                .unwrap();
+        }
+        self.presentation
+            .advance_menu(
+                &mut self.renderer,
+                MenuScreen::Title,
+                resources,
+                PreparationBudget::ONE_PICTURE,
+                false,
+            )
+            .unwrap();
+        assert!(
+            self.presentation
+                .making
+                .as_ref()
+                .is_some_and(|making| making.menu == MenuScreen::Title)
+                || self.presentation.menu_made(MenuScreen::Title),
+            "the title is half made"
+        );
+    }
+
+    /// Whether this frame is black, drawn rather than repeated: nothing drawn but the quads that
+    /// only upload a prewarmed texture, which have no area.
+    fn black(&self) -> bool {
+        let drawn = self.scratch.iter().any(|primitive| match primitive {
+            RenderPrimitive::Quad(quad) => quad.positions != [Vec2::ZERO; 4],
+            RenderPrimitive::Mesh(_) => true,
+        });
+        !self.repeated && self.renderer.clear_color() == Color::BLACK && !drawn
+    }
+
+    fn deliver_face(&mut self) {
+        self.presentation
+            .shared_fonts
+            .japanese_face
+            .arrive(Ok(japanese_face().clone()));
+    }
+
+    /// Runs frames until the title shows, settled, its cursor on the `wanted` item.
+    fn reach_title_item(&mut self, wanted: MainMenuOption) {
+        for _ in 0..5000 {
+            self.frame(FrameInput::NONE);
+            if self.presentation.fonts_waiting() {
+                self.deliver_face();
+            }
+            if let ShownScreen::Title { resources, state } = self.game.shown_screen() {
+                if state.fade_level() != mugen_screens::UNFADED_LEVEL {
+                    continue;
+                }
+                if resources.motif.title.menu.items[state.selected].kind == wanted {
+                    return;
+                }
+                self.frame(holding(PlayerButton::Up));
+            }
+        }
+        panic!("the title never settled on {wanted:?}");
+    }
+}
+
+fn content() -> Option<PathBuf> {
+    std::env::var_os("RETRO_MUGEN_CONTENT").map(PathBuf::from)
+}
+
+/// Input with `button` held by the first player.
+fn holding(button: PlayerButton) -> FrameInput {
+    FrameInput {
+        held: [ButtonSet::EMPTY.with(button), ButtonSet::EMPTY],
+        exit_held: false,
+        ..FrameInput::NONE
+    }
+}
+
+#[test]
+fn a_menu_screen_whose_texts_wait_for_a_face_is_drawn_before_the_game_runs_on_it() {
+    let Some(content) = content() else { return };
+    // No room for screens not showing: the options screen is made when the game changes to it.
+    let mut fetching = Fetching::new(&content, MemoryBudget::of(0), WantsFace::Options);
+    fetching.reach_title_item(MainMenuOption::Options);
+    assert!(
+        fetching.presentation.shared_fonts.japanese_face.waits() == 0,
+        "the title didn't want the face"
+    );
+    // The options screen's texts, in the options font, want it.
+    let mut frames = Vec::new();
+    let mut changed = None;
+    let mut delivered = false;
+    for _ in 0..5000 {
+        let done = fetching.frame(holding(PlayerButton::A));
+        frames.push(done);
+        let on_options = matches!(fetching.game.shown_screen(), ShownScreen::Options { .. });
+        if on_options && changed.is_none() {
+            changed = Some(frames.len() - 1);
+        }
+        // The face arrives a while after the screen asked for it, as a fetch does.
+        let waited_for_fonts = frames.iter().filter(|&&frame| frame == Frame::WaitedForFonts).count();
+        if !delivered && waited_for_fonts == 10 {
+            fetching.deliver_face();
+            delivered = true;
+        }
+        if done == Frame::DrawnFirst && on_options {
+            break;
+        }
+    }
+    let changed = changed.expect("the game changed to the options screen");
+    let into = &frames[changed..];
+    assert!(delivered, "the options screen's texts waited for the face: {into:?}");
+    assert_eq!(
+        into[0],
+        Frame::Ran,
+        "the frame the game changed to the options screen in"
+    );
+    assert_eq!(into.last(), Some(&Frame::DrawnFirst), "{into:?}");
+    assert!(
+        into[1..].iter().all(|&frame| frame != Frame::Ran),
+        "the game didn't run between changing to the screen and drawing it: {into:?}"
+    );
+}
+
+#[test]
+fn sitting_on_the_title_while_the_options_screen_would_want_the_face_the_game_runs_on() {
+    let Some(content) = content() else { return };
+    let mut fetching = Fetching::new(&content, MemoryBudget::DEFAULT, WantsFace::Options);
+    fetching.reach_title_item(MainMenuOption::Options);
+    // Long enough for every screen that can follow the title to be made ahead, not for its demo.
+    for _ in 0..200 {
+        let done = fetching.frame(FrameInput::NONE);
+        assert_eq!(done, Frame::Ran, "the title runs and is drawn every frame");
+    }
+    let face = &fetching.presentation.shared_fonts.japanese_face;
+    assert!(!face.waiting(), "nothing fetches the face for a screen not shown");
+    assert!(
+        !fetching.presentation.menu_made(MenuScreen::Options),
+        "the options screen waits for the face to be made"
+    );
+    assert!(
+        fetching.presentation.menu_made(MenuScreen::Select),
+        "the screens that don't want it are made ahead"
+    );
+    // Chosen, the options screen asks for the face, and the game waits for it then.
+    let mut waited_for_fonts = 0;
+    for _ in 0..5000 {
+        let done = fetching.frame(holding(PlayerButton::A));
+        if done == Frame::WaitedForFonts {
+            waited_for_fonts += 1;
+            if waited_for_fonts == 10 {
+                fetching.deliver_face();
+            }
+        }
+        if done == Frame::DrawnFirst && matches!(fetching.game.shown_screen(), ShownScreen::Options { .. }) {
+            assert!(waited_for_fonts >= 10);
+            return;
+        }
+    }
+    panic!("the options screen never showed");
+}
+
+#[test]
+fn the_logo_and_intro_play_on_while_the_title_made_ahead_would_want_the_face() {
+    let Some(content) = content() else { return };
+    let mut fetching = Fetching::new(&content, MemoryBudget::DEFAULT, WantsFace::TitleToo);
+    let mut storyboard_frames = 0;
+    for _ in 0..5000 {
+        let done = fetching.frame(FrameInput::NONE);
+        match fetching.game.shown_screen() {
+            ShownScreen::Logo { .. } | ShownScreen::Storyboard { .. } => {
+                storyboard_frames += 1;
+                assert_ne!(
+                    done,
+                    Frame::WaitedForFonts,
+                    "a storyboard never waits for the title's face"
+                );
+                assert!(
+                    !fetching.presentation.shared_fonts.japanese_face.waiting(),
+                    "nothing fetches the face while a storyboard plays"
+                );
+            }
+            ShownScreen::Title { .. } => break,
+            _ => {}
+        }
+    }
+    assert!(
+        storyboard_frames > 100,
+        "the logo and the intro played: {storyboard_frames}"
+    );
+}
+
+#[test]
+fn waiting_for_the_face_after_the_logo_is_let_go_of_draws_black() {
+    let Some(content) = content() else { return };
+    // No room ahead: the title is made, and asks for the face, once the game has changed to it.
+    let mut fetching = Fetching::new(&content, MemoryBudget::of(0), WantsFace::TitleToo);
+    let (mut waited_for_fonts, mut black_frames) = (0, 0);
+    for _ in 0..5000 {
+        let done = fetching.frame(FrameInput::NONE);
+        let on_title = matches!(fetching.game.shown_screen(), ShownScreen::Title { .. });
+        let nothing_left = fetching.presentation.logo.is_none() && fetching.presentation.storyboard.is_none();
+        if on_title && done != Frame::DrawnFirst && nothing_left {
+            assert!(
+                fetching.black(),
+                "black is drawn while the title is made and its face fetched: {done:?} {} {:?} {}",
+                fetching.repeated,
+                fetching.renderer.clear_color(),
+                fetching.scratch.len()
+            );
+            black_frames += 1;
+        }
+        if done == Frame::WaitedForFonts {
+            waited_for_fonts += 1;
+            if waited_for_fonts == 10 {
+                fetching.deliver_face();
+            }
+        }
+        if on_title && done == Frame::DrawnFirst {
+            assert!(waited_for_fonts >= 10, "the title waited for the face");
+            assert!(black_frames >= 10, "on black");
+            return;
+        }
+    }
+    panic!("the title never showed");
+}
+
+#[test]
+fn a_screen_half_made_ahead_is_let_go_of_when_the_screen_it_could_follow_goes() {
+    let Some(content) = content() else { return };
+    let mut fetching = Fetching::new(&content, MemoryBudget::DEFAULT, WantsFace::Nothing);
+    fetching.reach_title_item(MainMenuOption::Arcade);
+    let confirm = FrameInput {
+        held: [ButtonSet::EMPTY.with(PlayerButton::A); 2],
+        exit_held: false,
+        ..FrameInput::NONE
+    };
+    // To the select screen, settled.
+    for _ in 0..5000 {
+        fetching.frame(confirm);
+        fetching.frame(FrameInput::NONE);
+        if matches!(fetching.game.shown_screen(), ShownScreen::Select { .. })
+            && fetching.presentation.menu_made(MenuScreen::Versus)
+        {
+            break;
+        }
+    }
+    // Chosen: versus, then the fight. On every frame on the select screen the title is let go of
+    // and a picture of it made again ahead, so that it is half made when the game leaves.
+    let allowance = MemoryBudget::DEFAULT.resting_screens();
+    let (mut half_made, mut fight_frames) = (0, 0);
+    for frame in 0..5000 {
+        let on_select = matches!(fetching.game.shown_screen(), ShownScreen::Select { .. });
+        if on_select {
+            fetching.frame(if frame % 2 == 0 { confirm } else { FrameInput::NONE });
+            fetching.half_make_title();
+            half_made += 1;
+            continue;
+        }
+        fetching.frame(FrameInput::NONE);
+        assert!(fetching.presentation.making.is_none(), "nothing half made is kept");
+        assert!(fetching.presentation.held_memory(&fetching.renderer).resting_screens <= allowance);
+        if matches!(fetching.game.shown_screen(), ShownScreen::Fight { .. }) {
+            fight_frames += 1;
+            if fight_frames == 60 {
+                assert!(half_made > 0);
+                return;
+            }
+        }
+    }
+    panic!("the fight never started: {}", fetching.presentation.drawn.is_some());
+}

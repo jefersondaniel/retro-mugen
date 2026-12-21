@@ -1,0 +1,49 @@
+{
+  // The retro-mugen online service. Deploying it to your own account is described in README.md.
+  // Renaming the Worker deploys a new, empty one (rooms and the queue live in its Durable
+  // Objects, which last two hours at most) and leaves the old one deployed until it is removed.
+  "name": "retro-mugen-lobby",
+  "main": "build/index.js",
+  "compatibility_date": "2026-11-01",
+  "build": {
+    // The `worker` profile is in the workspace's Cargo.toml; the output goes to build/.
+    "command": "worker-build --profile worker"
+  },
+  "vars": {
+    // STUN servers, comma separated. A relay provider is optional and set up outside this file of
+    // the repository: RELAY_PROVIDER (a service binding) or RELAY_PROVIDER_ADDRESS (a variable),
+    // and the secret RELAY_PROVIDER_KEY. See README.md.
+    "ICE_SERVERS": "stun:stun.cloudflare.com:3478"
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "ROOM", "class_name": "Room" },
+      { "name": "MATCHMAKER", "class_name": "Matchmaker" }
+    ]
+  },
+  // How often one address (an IPv4 address, or an IPv6 /64) may ask for a seat, per minute: the
+  // period must stay 60, which a refusal's Retry-After names (src/request_limits.rs). Each limit
+  // is about three times what one eager player asks for, so a few players behind one shared
+  // address still fit. One address then costs the relay provider about 40 registrations a minute
+  // at most: its queue entries, its invites, and the joins of its own rooms. A namespace_id is the limit's counters, and must be used by nothing else in the
+  // account. See README.md, "Request limits".
+  "ratelimits": [
+    // Entering the queue: a player who is refused as busy, or cancels, queues again; about six
+    // times a minute at most.
+    { "name": "QUEUE_ENTRY_LIMIT", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } },
+    // Making an invite: one per match, a few more when a friend is slow to join.
+    { "name": "INVITE_LIMIT", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } },
+    // Joining a room: one per match, a few more for a mistyped code; also slows guessing codes.
+    { "name": "JOIN_LIMIT", "namespace_id": "1003", "simple": { "limit": 20, "period": 60 } }
+  ],
+  // SQLite-backed classes: the only kind the free plan offers.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room", "Matchmaker"] }],
+  // Nothing about a request is kept: no Workers Logs, no invocation logs, no Logpush, no traces.
+  "observability": {
+    "enabled": false,
+    "logs": { "enabled": false, "invocation_logs": false },
+    "traces": { "enabled": false }
+  },
+  "logpush": false,
+  "upload_source_maps": false
+}

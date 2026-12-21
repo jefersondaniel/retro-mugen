@@ -1,0 +1,102 @@
+; retro-mugen test motif: animated title backgrounds.
+;
+; Made for this repository. It names no sprite file of its own: spr,
+; snd and the font are found through the motif's fallback folders, in the
+; content folder's data/ and font/.
+
+[Info]
+name = "retro-mugen animated backgrounds test"
+localcoord = 320,240
+
+[Files]
+spr = system.sff
+snd = system.snd
+font3 = font/jg.fnt
+select = select.def
+fight = fight.def
+
+[Music]
+title.bgm =
+
+[Title Info]
+fadein.time = 20
+fadeout.time = 20
+menu.pos = 159,158
+menu.item.font = 3,0,0
+menu.item.active.font = 3,5,0
+menu.item.spacing = 0, 13
+menu.window.margins.y = 12, 8
+menu.window.visibleitems = 5
+menu.boxcursor.visible = 1
+menu.boxcursor.coords = -58,-10,57,2
+cursor.move.snd = 100,0
+cursor.done.snd = 100,1
+cancel.snd = 100,2
+
+[TitleBGdef]
+bgclearcolor = 0,0,40
+
+; Small sprites cycling with a different flip and blending on each frame,
+; repeated across the screen with spacing, and drifting right.
+[TitleBG Cursor Row]
+type = anim
+actionno = 10
+start = 0, 112
+tile = 1, 0
+tilespacing = 40, 0
+velocity = 0.5, 0
+
+; The logo floating on a sine, its offset and blending interpolated.
+[TitleBG Logo]
+type = anim
+actionno = 20
+start = 0, 30
+sin.y = 6, 120, 0
+
+; Linked to the logo: it follows it, subtracting.
+[TitleBG Logo Shadow]
+type = anim
+actionno = 21
+start = 3, 3
+positionlink = 1
+trans = sub
+
+; In front of the menu, clipped to the bottom of the screen.
+[TitleBG Sparks]
+type = anim
+actionno = 30
+layerno = 1
+start = 0, 220
+tile = 1, 0
+tilespacing = 60, 0
+velocity = -1, 0
+window = 0, 205, 319, 239
+
+[Begin Action 10]
+150,0, -13,-13, 8
+151,0, -12,-12, 8, , A
+160,0, -14,-14, 8, H
+161,0, -13,-13, 8, V, AS128D128
+170,0, -14,-14, 8, HV, A1
+171,0, -13,-13, 8, , S
+
+[Begin Action 20]
+0,0, 0,0, 40, , AS256D0
+Interpolate Offset
+Interpolate Blend
+0,0, 0,-10, 40, , AS200D200
+Loopstart
+Interpolate Offset
+Interpolate Blend
+0,0, 0,0, 40, , AS256D0
+
+[Begin Action 21]
+0,0, 0,0, -1
+
+[Begin Action 30]
+200,0, 0,0, 3, , A
+200,1, 0,0, 3, , A
+Loopstart
+200,2, 0,0, 3, , A
+200,3, 0,0, 3, , A
+200,4, 0,0, 3, , A

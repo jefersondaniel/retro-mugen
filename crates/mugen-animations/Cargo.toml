@@ -1,0 +1,17 @@
+[package]
+name = "mugen-animations"
+description = "Reads M.U.G.E.N animations (.air actions) and steps them tick by tick"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde = { workspace = true, optional = true }
+mugen-geometry.workspace = true
+mugen-sprites.workspace = true
+mugen-text.workspace = true
+
+[features]
+# Lets a character cross to a background worker, whole.
+serde = ["dep:serde", "mugen-geometry/serde", "mugen-sprites/serde"]

@@ -1,0 +1,33 @@
+[package]
+name = "mugen-characters"
+description = "M.U.G.E.N characters: what their files say about how they look"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde = { workspace = true, optional = true }
+mugen-animations.workspace = true
+mugen-commands.workspace = true
+mugen-expressions.workspace = true
+mugen-file-system.workspace = true
+mugen-geometry.workspace = true
+# For reading which directions a recipe holds.
+mugen-input.workspace = true
+mugen-random.workspace = true
+mugen-sprites.workspace = true
+mugen-states.workspace = true
+mugen-text.workspace = true
+
+[features]
+# Lets a character, and the plain values its move catalog is made from, cross to a background
+# worker.
+serde = [
+    "dep:serde",
+    "mugen-animations/serde",
+    "mugen-commands/serde",
+    "mugen-expressions/serde",
+    "mugen-geometry/serde",
+    "mugen-states/serde",
+]

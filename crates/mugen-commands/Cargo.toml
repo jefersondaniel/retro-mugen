@@ -1,0 +1,17 @@
+[package]
+name = "mugen-commands"
+description = "M.U.G.E.N commands: the names a character's .cmd file gives to what its player does with the buttons"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde = { workspace = true, optional = true }
+mugen-input.workspace = true
+mugen-text.workspace = true
+
+[features]
+# Lets a character, and the plain values its move catalog is made from, cross to a background
+# worker.
+serde = ["dep:serde", "mugen-input/serde"]

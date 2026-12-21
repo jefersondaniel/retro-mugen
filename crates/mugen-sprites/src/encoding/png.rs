@@ -1,0 +1,389 @@
+//! PNG sprite data (SFF v2 formats 10, 11 and 12). An indexed PNG keeps
+//! its palette indices and is drawn with the sprite file's palette, not
+//! the PNG's own; other PNGs become red, green, blue, alpha pixels.
+//!
+//! [`encode`] writes a decoded sprite's pixels back as a PNG, for the SFF v2 writer.
+
+use std::borrow::Cow;
+use std::io::Cursor;
+
+use mugen_geometry::Size;
+
+use super::pixel_count;
+use super::pixel_writer::{largest_after, PixelWriter};
+use super::{DecodedIndices, DecodedPixels, PixelDecoder};
+use crate::{Palette, SpriteError, SpritePixels};
+
+/// Red, green, blue and alpha.
+const RGBA_BYTES: usize = 4;
+const OPAQUE_ALPHA: u8 = u8::MAX;
+
+pub(crate) struct PngDecoder;
+
+impl PixelDecoder for PngDecoder {
+    /// An indexed PNG of one byte a pixel is decoded into `buffer`'s memory, and becomes the
+    /// image (its largest index unknown); one of fewer bits is unpacked into it.
+    fn decode(&self, data: &[u8], size: Size, buffer: Vec<u8>) -> Result<DecodedPixels, SpriteError> {
+        let invalid = |_| SpriteError::Corrupt("invalid PNG");
+        let mut decoder = png::Decoder::new(Cursor::new(data));
+        // Keep palette indices as they are; expand 16-bit channels to 8 bits.
+        decoder.set_transformations(png::Transformations::STRIP_16);
+        let mut reader = decoder.read_info().map_err(invalid)?;
+        let buffer_size = reader
+            .output_buffer_size()
+            .ok_or(SpriteError::Corrupt("PNG too large"))?;
+        let one_byte_a_pixel = reader.output_color_type() == (png::ColorType::Indexed, png::BitDepth::Eight);
+        let (mut decoded, spare) = if one_byte_a_pixel {
+            (buffer, Vec::new())
+        } else {
+            (Vec::new(), buffer)
+        };
+        // Zeroed, as the PNG decoder is not relied on to write every byte; new memory comes
+        // zeroed.
+        let reused = decoded.capacity() >= buffer_size;
+        if reused {
+            decoded.clear();
+            decoded.resize(buffer_size, 0);
+        } else {
+            decoded = vec![0; buffer_size];
+        }
+        let frame = reader.next_frame(&mut decoded).map_err(invalid)?;
+        if one_byte_a_pixel && frame.line_size == frame.width as usize {
+            return whole_rows(decoded, frame.buffer_size(), size, reused).map(DecodedPixels::Indices);
+        }
+        let rows = Rows {
+            bytes: &decoded[..frame.buffer_size()],
+            line_size: frame.line_size,
+            width: frame.width as usize,
+        };
+        match frame.color_type {
+            png::ColorType::Indexed => rows.indices(frame.bit_depth, size, spare).map(DecodedPixels::Indices),
+            color_type => {
+                if frame.bit_depth != png::BitDepth::Eight {
+                    return Err(SpriteError::UnsupportedFormat("PNG with less than 8 bits per channel"));
+                }
+                rows.rgba(color_type, size).map(DecodedPixels::Rgba)
+            }
+        }
+    }
+}
+
+/// Red, green and blue, in a PNG's palette.
+const PNG_PALETTE_COLOR_STRIDE: usize = 3;
+
+/// What an image with no pixels is written as: one pixel, the least a PNG holds.
+const EMPTY_IMAGE_SIZE: Size = Size::new(1, 1);
+
+/// `pixels`, an image of `size`, as a PNG: 8-bit indices with a palette of the colours they use,
+/// or 8-bit red, green, blue and alpha. Reading it back gives the same pixels. The PNG's palette
+/// is only there because the format needs one: the sprite file's palette is what draws it.
+///
+/// A PNG can't be empty, so an image with no pixels is written as one transparent pixel: its
+/// sprite header keeps the real size, and decoding stops at that size. The same pixels always
+/// give the same bytes.
+pub(crate) fn encode(pixels: &SpritePixels, size: Size) -> Result<Vec<u8>, SpriteError> {
+    let unwritable = |_| SpriteError::Unwritable("the PNG encoder refused the image");
+    let empty = size.width == 0 || size.height == 0;
+    let encoded = if empty { EMPTY_IMAGE_SIZE } else { size };
+    let mut bytes = Vec::new();
+    let mut encoder = png::Encoder::new(&mut bytes, encoded.width, encoded.height);
+    encoder.set_depth(png::BitDepth::Eight);
+    encoder.set_compression(png::Compression::High);
+    let data: Cow<'_, [u8]> = match pixels {
+        SpritePixels::Indexed { indices, palette, .. } => {
+            encoder.set_color(png::ColorType::Indexed);
+            let used_colors = indices.iter().max().map_or(1, |&highest| usize::from(highest) + 1);
+            let mut png_palette = Vec::with_capacity(used_colors * PNG_PALETTE_COLOR_STRIDE);
+            for color in &palette.colors()[..used_colors] {
+                png_palette.extend_from_slice(&[color.red, color.green, color.blue]);
+            }
+            encoder.set_palette(png_palette);
+            if empty {
+                Cow::Owned(vec![0])
+            } else {
+                Cow::Borrowed(indices)
+            }
+        }
+        SpritePixels::TrueColor { rgba } => {
+            encoder.set_color(png::ColorType::Rgba);
+            if empty {
+                Cow::Owned(vec![0; RGBA_BYTES])
+            } else {
+                Cow::Borrowed(rgba)
+            }
+        }
+    };
+    let mut writer = encoder.write_header().map_err(unwritable)?;
+    writer.write_image_data(&data).map_err(unwritable)?;
+    writer.finish().map_err(unwritable)?;
+    Ok(bytes)
+}
+
+/// The indices of a PNG of one byte a pixel, whose rows follow one another with nothing between
+/// them: the first `length` bytes of `buffer`, which it was decoded into, are the pixels row after
+/// row, and become the sprite's image as they are, cut or padded to its size as [`Rows`] would.
+/// Its largest index isn't known: finding it is reading every pixel, which an engine does.
+fn whole_rows(mut buffer: Vec<u8>, length: usize, size: Size, reused: bool) -> Result<DecodedIndices, SpriteError> {
+    let pixel_count = pixel_count(size)?;
+    buffer.truncate(length.min(pixel_count));
+    buffer.resize(pixel_count, Palette::TRANSPARENT_INDEX);
+    // A sprite smaller than its PNG keeps no more than its own pixels; memory lent to decode into
+    // is its lender's to keep.
+    if !reused {
+        buffer.shrink_to_fit();
+    }
+    Ok(DecodedIndices::unscanned(buffer))
+}
+
+/// The decoded rows of a PNG. Pixels are read row after row and fill the
+/// sprite's image in order, cut or padded to its size.
+struct Rows<'a> {
+    bytes: &'a [u8],
+    line_size: usize,
+    width: usize,
+}
+
+impl Rows<'_> {
+    fn lines(&self) -> impl Iterator<Item = &[u8]> {
+        self.bytes.chunks(self.line_size.max(1))
+    }
+
+    /// Palette indices of 1, 2, 4 or 8 bits. Smaller indices are packed
+    /// several to a byte, the first pixel in the highest bits. Each byte is
+    /// taken apart in turn, with no division by pixel: on 32-bit ARM a
+    /// division is a call.
+    fn indices(&self, bit_depth: png::BitDepth, size: Size, buffer: Vec<u8>) -> Result<DecodedIndices, SpriteError> {
+        let bits = bit_depth as u32;
+        let mask = ((1u16 << bits) - 1) as u8;
+        let mut output = PixelWriter::new(size, buffer)?;
+        let mut largest = u8::MIN;
+        'lines: for line in self.lines() {
+            let mut columns_left = self.width;
+            for &byte in line {
+                let mut shift = u8::BITS;
+                while shift > 0 {
+                    if columns_left == 0 {
+                        continue 'lines;
+                    }
+                    if output.is_full() {
+                        break 'lines;
+                    }
+                    shift -= bits;
+                    let index = (byte >> shift) & mask;
+                    let written = output.push(index);
+                    largest = largest_after(largest, index, written);
+                    columns_left -= 1;
+                }
+            }
+        }
+        Ok(output.finish(largest))
+    }
+
+    /// 8-bit gray, gray and alpha, red green blue, or red green blue alpha
+    /// pixels, as red, green, blue and alpha bytes.
+    fn rgba(&self, color_type: png::ColorType, size: Size) -> Result<Vec<u8>, SpriteError> {
+        let rgba_length = pixel_count(size)? * RGBA_BYTES;
+        let channels = color_type.samples();
+        let mut rgba = Vec::with_capacity(rgba_length);
+        'lines: for line in self.lines() {
+            for pixel in line[..self.width * channels].chunks_exact(channels) {
+                if rgba.len() == rgba_length {
+                    break 'lines;
+                }
+                let color = match color_type {
+                    png::ColorType::Grayscale => [pixel[0], pixel[0], pixel[0], OPAQUE_ALPHA],
+                    png::ColorType::GrayscaleAlpha => [pixel[0], pixel[0], pixel[0], pixel[1]],
+                    png::ColorType::Rgb => [pixel[0], pixel[1], pixel[2], OPAQUE_ALPHA],
+                    // Red, green, blue, alpha.
+                    _ => [pixel[0], pixel[1], pixel[2], pixel[3]],
+                };
+                rgba.extend_from_slice(&color);
+            }
+        }
+        // Pixels the PNG doesn't cover are transparent black.
+        rgba.resize(rgba_length, 0);
+        Ok(rgba)
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+    use crate::encoding::checks::checked;
+
+    const BITS_PER_BYTE: usize = 8;
+
+    /// A PNG of the given colour type and depth with already packed rows.
+    pub fn png_bytes(
+        width: u32,
+        height: u32,
+        color_type: png::ColorType,
+        bit_depth: png::BitDepth,
+        rows: &[u8],
+    ) -> Vec<u8> {
+        let mut bytes = Vec::new();
+        let mut encoder = png::Encoder::new(&mut bytes, width, height);
+        encoder.set_color(color_type);
+        encoder.set_depth(bit_depth);
+        if color_type == png::ColorType::Indexed {
+            // A PNG palette the decoder must ignore.
+            encoder.set_palette(vec![255; 16 * 3]);
+        }
+        let mut writer = encoder.write_header().unwrap();
+        writer.write_image_data(rows).unwrap();
+        writer.finish().unwrap();
+        bytes
+    }
+
+    /// What the decoder gives, checked as every decoder's is (`checks`), without its largest
+    /// index, which [`indices_of_fewer_bits_know_their_largest_index`] looks at.
+    fn decode(bytes: &[u8], size: Size) -> DecodedPixels {
+        match checked(|buffer| PngDecoder.decode(bytes, size, buffer)).unwrap() {
+            DecodedPixels::Indices(decoded) => indices(decoded.indices),
+            rgba => rgba,
+        }
+    }
+
+    fn indices(indices: Vec<u8>) -> DecodedPixels {
+        DecodedPixels::Indices(DecodedIndices {
+            indices,
+            largest_index: None,
+        })
+    }
+
+    #[test]
+    fn indices_of_fewer_bits_know_their_largest_index() {
+        // An 8-bit PNG's rows are the image as they are: their largest index is left to find.
+        let largest = |bit_depth, rows: &[u8]| match PngDecoder.decode(
+            &png_bytes(2, 1, png::ColorType::Indexed, bit_depth, rows),
+            Size::new(2, 1),
+            Vec::new(),
+        ) {
+            Ok(DecodedPixels::Indices(decoded)) => decoded.largest_index,
+            other => panic!("indexed, not {other:?}"),
+        };
+        assert_eq!(largest(png::BitDepth::Eight, &[3, 9]), None);
+        assert_eq!(largest(png::BitDepth::Four, &[0b0011_1001]), Some(9));
+        assert_eq!(largest(png::BitDepth::Two, &[0b0110_0000]), Some(2));
+        assert_eq!(largest(png::BitDepth::One, &[0b0000_0000]), Some(0));
+    }
+
+    #[test]
+    fn reads_8_bit_indices() {
+        let bytes = png_bytes(2, 2, png::ColorType::Indexed, png::BitDepth::Eight, &[1, 2, 3, 4]);
+        assert_eq!(decode(&bytes, Size::new(2, 2)), indices(vec![1, 2, 3, 4]));
+    }
+
+    #[test]
+    fn unpacks_indices_smaller_than_a_byte() {
+        // Two rows of three 2-bit pixels, each row padded to a byte.
+        let rows = [0b01_10_11_00, 0b11_00_01_00];
+        let bytes = png_bytes(3, 2, png::ColorType::Indexed, png::BitDepth::Two, &rows);
+        assert_eq!(decode(&bytes, Size::new(3, 2)), indices(vec![1, 2, 3, 3, 0, 1]));
+        let rows = [0b1010_0101];
+        let bytes = png_bytes(2, 1, png::ColorType::Indexed, png::BitDepth::Four, &rows);
+        assert_eq!(decode(&bytes, Size::new(2, 1)), indices(vec![10, 5]));
+        let rows = [0b1011_0000];
+        let bytes = png_bytes(4, 1, png::ColorType::Indexed, png::BitDepth::One, &rows);
+        assert_eq!(decode(&bytes, Size::new(4, 1)), indices(vec![1, 0, 1, 1]));
+    }
+
+    #[test]
+    fn reads_true_colour_as_rgba() {
+        let bytes = png_bytes(1, 2, png::ColorType::Rgb, png::BitDepth::Eight, &[1, 2, 3, 4, 5, 6]);
+        assert_eq!(
+            decode(&bytes, Size::new(1, 2)),
+            DecodedPixels::Rgba(vec![1, 2, 3, 255, 4, 5, 6, 255])
+        );
+    }
+
+    #[test]
+    fn an_image_empty_one_way_is_written_as_one_pixel() {
+        for size in [Size::new(10, 0), Size::new(0, 3), Size::new(0, 0)] {
+            let pixels = SpritePixels::TrueColor { rgba: Vec::new() };
+            assert!(encode(&pixels, size).is_ok(), "{size:?}");
+        }
+    }
+
+    #[test]
+    fn rejects_invalid_data() {
+        assert_eq!(
+            PngDecoder.decode(b"not a png", Size::new(1, 1), Vec::new()),
+            Err(SpriteError::Corrupt("invalid PNG"))
+        );
+    }
+
+    use crate::encoding::reference_writer::{MadeUpNumbers, ReferenceWriter};
+
+    /// The indices of packed `rows` of a PNG `width` wide, a pixel at a time, filling an image
+    /// of `size` in order, cut or padded to it.
+    fn reference_indices(rows: &[u8], width: usize, bits: usize, size: Size) -> Vec<u8> {
+        let row_length = (width * bits).div_ceil(BITS_PER_BYTE);
+        let mut output = ReferenceWriter::new(size).unwrap();
+        for row in rows.chunks(row_length) {
+            for column in 0..width {
+                let bit = column * bits;
+                let byte = row[bit / BITS_PER_BYTE];
+                let shift = BITS_PER_BYTE - bits - bit % BITS_PER_BYTE;
+                output.push((byte >> shift) & ((1 << bits) - 1) as u8);
+            }
+        }
+        output.finish()
+    }
+
+    #[test]
+    fn indices_of_every_depth_and_width_match_the_reference() {
+        // Images the sprite's size, smaller and larger, so the PNG's pixels are cut or padded.
+        const WIDTHS: std::ops::RangeInclusive<u32> = 1..=17;
+        const HEIGHTS: std::ops::RangeInclusive<u32> = 1..=3;
+        let mut numbers = MadeUpNumbers::new(0x5EED_0010);
+        for bit_depth in [
+            png::BitDepth::One,
+            png::BitDepth::Two,
+            png::BitDepth::Four,
+            png::BitDepth::Eight,
+        ] {
+            let bits = bit_depth as usize;
+            for width in WIDTHS {
+                for height in HEIGHTS {
+                    let row_length = (width as usize * bits).div_ceil(BITS_PER_BYTE);
+                    let rows: Vec<u8> = (0..row_length * height as usize).map(|_| numbers.byte()).collect();
+                    let bytes = png_bytes(width, height, png::ColorType::Indexed, bit_depth, &rows);
+                    for size in [
+                        Size::new(width, height),
+                        Size::new(width, height - 1),
+                        Size::new(width + 1, height),
+                        Size::new(1, 1),
+                        Size::new(0, 0),
+                        Size::new(width + 3, height + 2),
+                    ] {
+                        assert_eq!(
+                            decode(&bytes, size),
+                            indices(reference_indices(&rows, width as usize, bits, size)),
+                            "{bits} bits, {width} × {height} into {size:?}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_sprite_too_large_fails_after_the_png_is_read() {
+        let bytes = png_bytes(1, 1, png::ColorType::Indexed, png::BitDepth::Eight, &[1]);
+        assert_eq!(
+            PngDecoder.decode(&bytes, Size::new(u16::MAX as u32, u16::MAX as u32), Vec::new()),
+            Err(SpriteError::UnsupportedFormat(
+                "sprite larger than the supported maximum"
+            ))
+        );
+        assert_eq!(
+            PngDecoder.decode(
+                &bytes[..bytes.len() / 2],
+                Size::new(u16::MAX as u32, u16::MAX as u32),
+                Vec::new()
+            ),
+            Err(SpriteError::Corrupt("invalid PNG"))
+        );
+    }
+}

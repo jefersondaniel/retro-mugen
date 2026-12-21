@@ -1,0 +1,17 @@
+[package]
+name = "mugen-stages"
+description = "M.U.G.E.N stages: what a stage's .def file says, and the camera"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+mugen-animations.workspace = true
+mugen-backgrounds.workspace = true
+mugen-file-system.workspace = true
+mugen-geometry.workspace = true
+mugen-sounds.workspace = true
+mugen-sprites.workspace = true
+mugen-text.workspace = true
+libm.workspace = true

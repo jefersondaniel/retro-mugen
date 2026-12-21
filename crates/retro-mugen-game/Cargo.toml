@@ -1,0 +1,35 @@
+[package]
+name = "retro-mugen-game"
+description = "The retro-mugen game without its host engine: loading, the tick clock and the screen flow"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true
+mugen-animations.workspace = true
+mugen-backgrounds.workspace = true
+mugen-ai.workspace = true
+mugen-characters = { workspace = true, features = ["serde"] }
+mugen-config.workspace = true
+mugen-elements.workspace = true
+mugen-fight.workspace = true
+mugen-file-system.workspace = true
+mugen-fonts.workspace = true
+mugen-geometry.workspace = true
+mugen-input.workspace = true
+mugen-random.workspace = true
+mugen-screens.workspace = true
+mugen-sounds.workspace = true
+mugen-sprites.workspace = true
+mugen-stages.workspace = true
+mugen-states.workspace = true
+mugen-commands.workspace = true
+mugen-text.workspace = true
+netplay.workspace = true
+netplay-protocol.workspace = true
+sha2.workspace = true
+
+[dev-dependencies]
+mugen-expressions.workspace = true

@@ -1385,24 +1385,509 @@ pub enum ControllerKind {
     ForceFeedback(u32),
     /// Where its `HitDef` and its own parameters are in
     /// [`CharacterStates`](crate::CharacterStates).
+    ///
+    /// # Reference
+    ///
+    /// - Names: `Projectile`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Fires a projectile: an attack that leaves the player and flies by itself, playing an
+    /// action of the player's own. It hits as a [HitDef](../hitdef/) does, and takes all of
+    /// `HitDef`'s parameters as well as its own.
+    ///
+    /// It starts where `offset` and `postype` say, facing the way the player faces, and moves at
+    /// its `velocity`. It turns round when its velocity takes it back. It ends when it goes past
+    /// one of its bounds, when its `projremovetime` runs out, when it has given its last hit,
+    /// and when another projectile or a player's attack cancels it. As it ends it can play one
+    /// last action, which depends on how it ended. A projectile that a helper fires belongs at
+    /// once to the root player: it counts among the root's, and its hits are the root's. The
+    /// helper works out its parameters, and where it starts.
+    ///
+    /// A player has at most `PlayerProjectileMax` projectiles at once (32 in the stock
+    /// `mugen.cfg`), its helpers' included. Past that, a `Projectile` fires nothing. While the
+    /// player lies down, none of its projectiles can hit.
+    ///
+    /// ## Parameters
+    ///
+    /// ### Its attack
+    ///
+    /// Every parameter of [HitDef](../hitdef/) is read as it is there. `sparkxy`, `mindist`,
+    /// `maxdist`, `snap` and the hit velocities count from the projectile and the way it faces,
+    /// not from the player. These work differently:
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `pausetime` | The ticks the projectile stops, then the ticks the target shakes, on a hit. The player that fired it doesn't stop. | `0, 0` |
+    /// | `guard.pausetime` | The same, on a guard. | `pausetime` |
+    /// | `air.juggle` | The juggle points the projectile's first hit on a falling target costs. Its later hits cost none. | `0` |
+    /// | `guard.dist` | How near the projectile an opponent has to be, in front of it, to start guarding. | The character's `[Size] proj.attack.dist` |
+    /// | `hitonce`, `p1sprpriority`, `p1facing`, `p1getp2facing` | Do nothing on a projectile. | — |
+    ///
+    /// ### How it flies
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `velocity` | Its velocity when fired, as `x, y`: x forward of where it faces, a negative y up. | `0, 0` |
+    /// | `accel` | Added to its velocity on each tick. | `0, 0` |
+    /// | `velmul` | What its velocity is multiplied by on each tick. | `1, 1` |
+    /// | `remvelocity` | Its velocity while it plays its last action, whatever ended it. Nothing speeds it up or slows it down then. | `0, 0` |
+    /// | `projedgebound` | How far past the screen's edges it can go before it ends. | `40` in a character 320 wide, scaled to its `localcoord` |
+    /// | `projstagebound` | How far past the stage's edges it can go, in the way it moves, before it ends. | `40` in a character 320 wide, scaled to its `localcoord` |
+    /// | `projheightbound` | The highest and the lowest it can go, as `high, low`: -240 is 240 above the floor. Moving past either, it ends. | `-240, 1` in a character 320 wide, scaled to its `localcoord` |
+    /// | `projremovetime` | The ticks it flies before it ends. -1 sets no time. -2 or less ends it when its action has played through. | `-1` |
+    /// | `supermovetime` | The ticks it goes on moving during a `SuperPause`, after the tick it is fired on. -1 moves it through every one. | `0` |
+    /// | `pausemovetime` | The same, during a `Pause`. | `0` |
+    ///
+    /// ### Where it starts
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `offset` | Where it starts, as `x, y` from the place `postype` names, each cut to a whole number. x is forward of where the player faces, a negative y is up. | `0, 0` |
+    /// | `postype` | What `offset` counts from: `p1` the player, `p2` its opponent (the player when it has none), `front` and `back` the screen's edges in front of the player and behind it, `left` and `right` the screen's edges, `none` the stage's middle. From `left`, `right` and `none`, x is to the right. Away from players, y counts from the floor. Written blank, or as another word, it leaves the controller out. | `p1` |
+    ///
+    /// ### Its actions
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `projanim` | The action it flies with, from the player's animations. An action the character doesn't have shows the action the player plays, from its start. | `0` |
+    /// | `projhitanim` | The action it plays when it ends by its last hit. -1 makes it go at once. | `-1` |
+    /// | `projremanim` | The action it plays when it ends at a bound or at its time. | `projhitanim` |
+    /// | `projcancelanim` | The action it plays when it is cancelled. | `projremanim` |
+    ///
+    /// For a last action the character doesn't have, or the one it already plays, it goes on with
+    /// the action it plays until that ends. A last action that never ends, or has no time, makes
+    /// it go at once.
+    ///
+    /// ### Hits and clashes
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `projid` | Its number, for `ProjHit`, `ProjGuarded`, `ProjContact`, `ProjCancelTime` and `NumProjID`. A negative one is 0. | `0` |
+    /// | `projhits` | How many hits it can give. After each but the last it stops for its `pausetime`. | `1` |
+    /// | `projremove` | 1 ends it with its last hit. 0 keeps it flying, unable to hit. | `1` |
+    /// | `projmisstime` | The ticks after each hit, once its pause is over, before it can hit again. | `0` |
+    /// | `projpriority` | How strong it is against other projectiles. When two meet (their `Clsn2` boxes touch), one of higher priority than the other loses a point of priority, and any other loses a hit. Out of hits, it is cancelled; with hits left, it stops for its `pausetime`. | `1` |
+    ///
+    /// ### How it looks
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `projsprpriority` | Its sprite priority: higher is drawn in front. | `3` |
+    /// | `projscale` | Its size, as `x, y`. With `proj.doscale` in the `[Size]` of the player that fires it, it is also scaled by that player's `xscale` and `yscale`, or a helper's `size.xscale` and `size.yscale`. | `1, 1` |
+    /// | `projshadow` | Its shadow, as `red, green, blue`: 0 draws none, -1 draws one in the stage's shadow colour, and another colour draws one in that colour. | `0`: no shadow |
+    /// | `ownpal` | 0 shows the root player's palette effects (`PalFX`) and remaps (`RemapPal`) as they change. 1 keeps its own: no palette effects, and the remaps the player had when it fired it. | `0` |
+    /// | `remappal` | With `ownpal = 1`, the palette its sprites are drawn in, as `group, number`. -1 for the group keeps the player's remaps. | `-1, 0` |
+    /// | `afterimage.time`, `afterimage.length`, and the other `afterimage.` keys | An after-image for the projectile, with the parameters of [AfterImage](../afterimage/), each with `afterimage.` before it. It ends with the projectile. | None |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1000, Fireball]
+    /// type = Projectile
+    /// trigger1 = AnimElem = 3
+    /// projid = 1000
+    /// projanim = 1010
+    /// projhitanim = 1015
+    /// velocity = 5
+    /// offset = 40, -60
+    /// attr = S, SP
+    /// damage = 60, 6
+    /// animtype = Medium
+    /// guardflag = MA
+    /// hitflag = MAFD
+    /// pausetime = 0, 12
+    /// sparkxy = -10, 0
+    /// hitsound = 5, 2
+    /// guardsound = 6, 0
+    /// ground.type = High
+    /// ground.slidetime = 12
+    /// ground.hittime = 14
+    /// ground.velocity = -6
+    /// air.velocity = -4, -3
+    /// air.fall = 1
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// - `projremovetime` of -2 or less, `postype = none`, the three values of `projshadow` and
+    ///   -1 for `supermovetime` and `pausemovetime` come from Ikemen-GO.
+    /// - From `postype = left` or `right`, x is to the right whatever way the player faces, and
+    ///   from `front`, `back`, `left` and `right`, y counts from the floor, as in Ikemen-GO.
+    /// - A pause holds a projectile by its own `supermovetime` and `pausemovetime` alone,
+    ///   whether or not it holds the player, as in Ikemen-GO.
+    /// - In a clash, a projectile with hits left after it loses one goes on, as in Ikemen-GO.
+    ///   With one hit each, as by default, this is what the documentation says.
+    /// - A projectile that gives its last hit starts its last action and its `remvelocity` on
+    ///   the next tick, without stopping for its `pausetime`.
+    /// - While the player lies down, its projectiles can't hit, as in Ikemen-GO.
     Projectile {
         hit_definition: u32,
         projectile: u32,
     },
     /// Where its parameters are in [`CharacterStates`](crate::CharacterStates).
+    ///
+    /// # Reference
+    ///
+    /// - Names: `Helper`
+    /// - Origin: 1.1
+    /// - Support: partial
+    ///
+    /// Makes a helper: another player of the same character, which runs its own states next to
+    /// the player that made it. The player that made it is its parent; the root player its
+    /// family started from is its root. It stays in the fight until it runs
+    /// [DestroySelf](../destroyself/) or the round ends.
+    ///
+    /// The helper gets a new `ID` and starts in `stateno`, which runs on the same tick. It has
+    /// its parent's size, but for the `size.` keys written, and starts with nothing written in
+    /// its clipboard. A normal helper runs no state -3 or -2, and state -1 only with `keyctrl`.
+    /// Once the fight has as many helpers as `HelperMax` in `mugen.cfg` allows (56 in the stock
+    /// one), a `Helper` makes none. `name` does nothing: the helper has no name of its own.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `helpertype` | `normal` or `player`. A normal helper can go off the screen, the camera doesn't follow it, and it pushes nobody. A `player` helper fights as a player does: it is kept on the screen, the camera follows it, it pushes, it runs states -3 and -2, and an opponent can take it as its nearest opponent. A word that starts with `proj` reads as `normal`. Written blank, or as another word, it leaves the controller out. | `normal` |
+    /// | `name` | Does nothing. | — |
+    /// | `id` | The helper's number, for `helper(id)`, `NumHelper(id)` and `IsHelper(id)`. Several helpers can share one. A negative one is 0. | `0` |
+    /// | `stateno` | The state it starts in. A negative one is 0. | `0` |
+    /// | `pos` | Where it starts, as `x, y` from the place `postype` names: x forward of the way that place faces, a negative y up. | `0, 0` |
+    /// | `postype` | What `pos` counts from: `p1` the player, `p2` its opponent, `front` and `back` the screen's edges in front of the player and behind it, `left` and `right` the screen's edges, `none` the stage's middle. From `front` and `back`, x is forward of the player; from `left`, `right` and `none`, to the right. Away from players, y counts from the floor. Written blank, or as another word, it leaves the controller out. | `p1` |
+    /// | `facing` | 1 makes it face the way its `postype` place faces, -1 the other way. From `left`, `right` and `none`, that place faces right; from `p2`, as the opponent; otherwise as the player. | `1` |
+    /// | `keyctrl` | 1 lets it read its root's buttons and commands and run state -1. | `0` |
+    /// | `ownpal` | 0 shows its parent's palette effects (`PalFX`) and remaps (`RemapPal`) as they change. 1 gives it palette effects and remaps of its own, which its parent's don't change. | `0` |
+    /// | `remappal` | With `ownpal = 1`, the palette its sprites are drawn in, as `group, number`. -1 for the group keeps its parent's remaps. | `-1, 0` |
+    /// | `supermovetime` | The ticks it goes on moving during a `SuperPause`. A negative number moves it through every one. | `0` |
+    /// | `pausemovetime` | The same, during a `Pause`. | `0` |
+    /// | `size.xscale`, `size.yscale` | How much its sprites are scaled. | The parent's |
+    /// | `size.ground.back`, `size.ground.front`, `size.air.back`, `size.air.front`, `size.height` | Its width behind and in front of it, on the ground and in the air, and its height, as the `[Size]` of the constants say. | The parent's |
+    /// | `size.proj.doscale` | 1 scales its projectiles by its `size.xscale` and `size.yscale`. | The parent's |
+    /// | `size.head.pos`, `size.mid.pos`, `size.shadowoffset` | Where its head and middle are, and how far its shadow is moved, as the `[Size]` of the constants say. | The parent's |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1000, Make the shadow]
+    /// type = Helper
+    /// trigger1 = Time = 0
+    /// helpertype = normal
+    /// name = "Shadow"
+    /// id = 1000
+    /// stateno = 1010
+    /// pos = -20, 0
+    /// postype = p1
+    /// ownpal = 1
+    /// supermovetime = 30
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// - `helpertype = player` works, as in Ikemen-GO, where the M.U.G.E.N 1.1 documentation
+    ///   says it isn't supported.
+    /// - From `postype` `front`, `back`, `left` and `right`, y counts from the floor, as in
+    ///   Ikemen-GO, not from the player. `postype = none` comes from Ikemen-GO.
+    /// - With `postype = p2` and no opponent, `pos` counts from the stage's middle at the floor,
+    ///   facing right, as in Ikemen-GO.
+    /// - A negative `stateno` or `id` reads as 0, as in Ikemen-GO.
+    /// - `name` does nothing: the helper has no name of its own.
     Helper(u32),
+    /// # Reference
+    ///
+    /// - Names: `DestroySelf`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Takes a helper out of the fight, at once: nothing after it in the state runs. The helper
+    /// lets go of its targets, and of the players and explods bound to it. In a root player it
+    /// does nothing, and the state goes on.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `recursive` | 1 takes the helper's own helpers with it, and theirs. Otherwise they stay, without a parent. | `0` |
+    /// | `removeexplods` | 1 removes the helper's explods too, and with `recursive`, those of the helpers that go with it. Otherwise they stay, without an owner. | `0` |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1010, Gone]
+    /// type = DestroySelf
+    /// trigger1 = AnimTime = 0
+    /// removeexplods = 1
+    /// ```
     DestroySelf(DestroySelfParameters),
+    /// # Reference
+    ///
+    /// - Names: `BindToParent`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Holds a helper in place next to its parent. From the end of this tick, once everyone has
+    /// moved, the helper is put at `pos` from its parent, on each tick for `time` ticks. It takes
+    /// the place of anything that held the helper before. The bind ends when its parent leaves
+    /// the fight. In a root player it does nothing. [BindToRoot](../bindtoroot/) holds a helper
+    /// to its root instead.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `time` | The ticks the bind lasts. A negative time keeps it until something ends it, and 0 ends the one there is. | `1` |
+    /// | `facing` | 1 keeps the helper facing the way its parent faces, -1 the other way. 0 leaves it facing its own way. | `0` |
+    /// | `pos` | Where the helper is held, as `x, y` from its parent's axis: x forward of the way the parent faces, a negative y up. | `0, 0` |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1020, Stay by my parent]
+    /// type = BindToParent
+    /// trigger1 = 1
+    /// pos = 30, -50
+    /// facing = 1
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// These follow Ikemen-GO, where the M.U.G.E.N 1.1 documentation says nothing: a negative
+    /// `time` holds the helper until something ends the bind, and `time = 0` ends it.
     BindToParent(FamilyBindParameters),
+    /// # Reference
+    ///
+    /// - Names: `BindToRoot`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Holds a helper in place next to its root: the root player its family started from. It
+    /// works as [BindToParent](../bindtoparent/) does, with the root in place of the parent.
+    /// From the end of this tick, once everyone has moved, the helper is put at `pos` from its
+    /// root, on each tick for `time` ticks. It takes the place of anything that held the helper
+    /// before. In a root player it does nothing.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `time` | The ticks the bind lasts. A negative time keeps it until something ends it, and 0 ends the one there is. | `1` |
+    /// | `facing` | 1 keeps the helper facing the way its root faces, -1 the other way. 0 leaves it facing its own way. | `0` |
+    /// | `pos` | Where the helper is held, as `x, y` from its root's axis: x forward of the way the root faces, a negative y up. | `0, 0` |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1030, Float over the root]
+    /// type = BindToRoot
+    /// trigger1 = 1
+    /// time = -1
+    /// pos = 0, -100
+    /// facing = 1
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// These follow Ikemen-GO, where the M.U.G.E.N 1.1 documentation says nothing: a negative
+    /// `time` holds the helper until something ends the bind, and `time = 0` ends it.
     BindToRoot(FamilyBindParameters),
     /// `ParentVarSet`.
+    ///
+    /// # Reference
+    ///
+    /// - Names: `ParentVarSet`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Sets one of the parent's variables, from a helper: an int variable (`var`) or a float
+    /// one (`fvar`). The helper works out the variable's number and the value, so `var(1)` in
+    /// `value` is the helper's own. It does nothing in a root player, once the parent has left
+    /// the fight, for a number out of range, and for system variables (`sysvar`, `sysfvar`).
+    /// [ParentVarAdd](../parentvaradd/) adds to the variable instead.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `v` | The number of the parent's int variable to set, 0 to 59. | Required, or `fv`, or a `var(…)` key |
+    /// | `fv` | The number of the parent's float variable to set, 0 to 39. | Required, or `v`, or an `fvar(…)` key |
+    /// | `value` | The value it is set to. An int variable takes it cut to a whole number. | Required with `v` or `fv` |
+    /// | `var(…)`, `fvar(…)` | The other way to write it, without `value`: `var(5) = 10` sets the parent's `var(5)` to 10. | — |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1040, Tell the parent it hit]
+    /// type = ParentVarSet
+    /// trigger1 = MoveHit = 1
+    /// v = 20
+    /// value = 1
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// These follow Ikemen-GO, where the documentation allows one variable: with `value`, `fv`
+    /// is the one set when both `v` and `fv` are written; without `value`, the first `var(…)` or
+    /// `fvar(…)` key is.
     ParentVariableSet(VariableWrite),
     /// `ParentVarAdd`.
+    ///
+    /// # Reference
+    ///
+    /// - Names: `ParentVarAdd`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Adds to one of the parent's variables, from a helper: an int variable (`var`) or a float
+    /// one (`fvar`). It works as [ParentVarSet](../parentvarset/) does, adding the value
+    /// instead of setting it. The helper works out the variable's number and the value. It does
+    /// nothing in a root player, once the parent has left the fight, for a number out of range,
+    /// and for system variables (`sysvar`, `sysfvar`).
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `v` | The number of the parent's int variable to add to, 0 to 59. | Required, or `fv`, or a `var(…)` key |
+    /// | `fv` | The number of the parent's float variable to add to, 0 to 39. | Required, or `v`, or an `fvar(…)` key |
+    /// | `value` | The value added. An int variable takes it cut to a whole number. | Required with `v` or `fv` |
+    /// | `var(…)`, `fvar(…)` | The other way to write it, without `value`: `var(5) = 1` adds 1 to the parent's `var(5)`. | — |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1040, Count the hits for the parent]
+    /// type = ParentVarAdd
+    /// trigger1 = MoveHit = 1
+    /// v = 21
+    /// value = 1
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// These follow Ikemen-GO, where the documentation allows one variable: with `value`, `fv`
+    /// is the one added to when both `v` and `fv` are written; without `value`, the first
+    /// `var(…)` or `fvar(…)` key is.
     ParentVariableAdd(VariableWrite),
     /// `DisplayToClipboard`: where its parameters are in [`CharacterStates`](crate::CharacterStates).
+    ///
+    /// # Reference
+    ///
+    /// - Names: `DisplayToClipboard`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Writes a text, with the values of expressions in it, to the player's clipboard, in place
+    /// of what was there. It is a help for making characters: the debug display (Ctrl+D) shows
+    /// the clipboard, when `mugen.cfg` allows the debug display. Each player and each helper has
+    /// its own. [AppendToClipboard](../appendtoclipboard/) adds to the clipboard instead, and
+    /// [ClearClipboard](../clearclipboard/) empties it.
+    ///
+    /// A clipboard keeps its last two lines. A line holds 80 characters; text past that goes on
+    /// in a new line. A root player keeps its clipboard from round to round. The values in
+    /// `params` are always worked out, even when the debug display isn't allowed, so an
+    /// assignment in one (`:=`) always happens.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `text` | The text, between double quotes. `\n` starts a new line and `\t` moves on to the next tab stop, 4 characters apart; `\\` and `\"` write `\` and `"`. `%d` or `%i` writes the next value of `params` as an integer, and `%f`, `%e` or `%g` (or `%F`, `%E`, `%G`) as a float. `%%` writes `%`. Between `%` and the letter can come flags (`-`, `+`, a space, `#`, `0`), a width, and a precision after `.`, as in C's `printf`. At most 6 values. | Required: without it, or without quotes, the controller is left out |
+    /// | `params` | The expressions whose values `text` writes, in order, one for each `%` of it that takes a value. A different number of them leaves the controller out. | None: each value written is 0 |
+    ///
+    /// A float given to `%d` is written as `%g` writes it, without the conversion's flags, width
+    /// and precision. An integer given to `%f` is written as that number, with them.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State -2, Show life and speed]
+    /// type = DisplayToClipboard
+    /// trigger1 = 1
+    /// text = "Life: %d, speed: %.2f"
+    /// params = Life, Vel X
+    /// ignorehitpause = 1
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// - The clipboard keeps two lines, as Ikemen-GO's does by default, and a line holds 80
+    ///   characters.
+    /// - These follow Ikemen-GO: `%u` reads as `%d`, and a length letter (`h`, `l` or `L`)
+    ///   before the conversion letter changes nothing. A `%` followed by a letter none of these
+    ///   is written as it stands, and takes no value.
     DisplayToClipboard(u32),
     /// `AppendToClipboard`: where its parameters are in [`CharacterStates`](crate::CharacterStates).
+    ///
+    /// # Reference
+    ///
+    /// - Names: `AppendToClipboard`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Adds a text, with the values of expressions in it, to the player's clipboard, after what
+    /// is there. The text goes on from where the last one ended, on the same line: start it with
+    /// `\n` to put it on a new line. It reads `text` and `params` as
+    /// [DisplayToClipboard](../displaytoclipboard/) does, and the debug display (Ctrl+D) shows
+    /// the clipboard the same way. Its values are always worked out.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `text` | The text, between double quotes, written as for `DisplayToClipboard`: `%d` and `%f` write the values of `params`, `\n` starts a new line. At most 6 values. | Required: without it, or without quotes, the controller is left out |
+    /// | `params` | The expressions whose values `text` writes, in order, one for each `%` of it that takes a value. A different number of them leaves the controller out. | None: each value written is 0 |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State -2, Add the power]
+    /// type = AppendToClipboard
+    /// trigger1 = 1
+    /// text = "\nPower: %d"
+    /// params = Power
+    /// ignorehitpause = 1
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// The text goes on from where the last one ended, on the same line, as in Ikemen-GO. The
+    /// M.U.G.E.N 1.1 documentation puts it on a new line.
     AppendToClipboard(u32),
+    /// # Reference
+    ///
+    /// - Names: `ClearClipboard`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Empties the player's clipboard: the text that
+    /// [DisplayToClipboard](../displaytoclipboard/) and
+    /// [AppendToClipboard](../appendtoclipboard/) write for the debug display. It has no
+    /// parameters.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 0, Start again]
+    /// type = ClearClipboard
+    /// trigger1 = Time = 0
+    /// ```
     ClearClipboard,
+    /// # Reference
+    ///
+    /// - Names: `Null`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Does nothing. Its triggers are still worked out, so an assignment in one
+    /// (`var(10) := Life`) still happens. Changing a controller's type to `Null` turns it off
+    /// and keeps its text.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State -2, Remember the life]
+    /// type = Null
+    /// trigger1 = var(10) := Life
+    /// ```
     Null,
 }
 

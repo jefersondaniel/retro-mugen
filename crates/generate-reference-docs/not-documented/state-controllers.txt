@@ -1,22 +1,15 @@
 # State controllers the engine reads that have no # Reference section yet, one name a line.
 # This list only shrinks: take a name off once it is documented (docs/REFERENCE-COMMENTS.md).
 # The case written here is how the index shows the name.
-AppendToClipboard
 AssertSpecial
 AttackDist
 AttackMulSet
-BindToParent
-BindToRoot
 BindToTarget
 ChangeAnim
 ChangeAnim2
-ClearClipboard
 CtrlSet
 DefenceMulSet
-DestroySelf
-DisplayToClipboard
 Gravity
-Helper
 HitAdd
 HitBy
 HitFallDamage
@@ -28,10 +21,7 @@ LifeAdd
 LifeSet
 MoveHitReset
 NotHitBy
-Null
 Offset
-ParentVarAdd
-ParentVarSet
 Pause
 PlayerPush
 PlaySnd
@@ -40,7 +30,6 @@ PosFreeze
 PosSet
 PowerAdd
 PowerSet
-Projectile
 ReversalDef
 ScreenBound
 SndPan

@@ -1,0 +1,70 @@
+---
+title: Parameters
+description: How controller parameters hold expressions, lists of them, and the F and S prefixes.
+sidebar:
+  order: 9
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+Most parameters of a controller are expressions, worked out each time the controller runs.
+
+```ini
+[State 1000, Spark]
+type = Explod
+trigger1 = AnimElem = 2
+anim = F60
+pos = 30 + var(4), -50
+postype = p1
+```
+
+## Lists
+
+A parameter with several parts separates them with commas: `pos = 30 + var(4), -50`. Each part
+is its own expression. A part left blank, as in `pos = , -50`, keeps its default.
+
+## Ints and floats
+
+A parameter that wants an int cuts a float toward zero; one that wants a float takes an int as
+it is. A part that comes to [bottom](../bottom/) gives 0.
+
+## Parameters that aren't expressions
+
+These keys hold letters, words or text, and are not worked out:
+
+`type`, `persistent`, `ignorehitpause`, `attr`, `hitflag`, `guardflag`, `flag` to `flag8`,
+`trans`, `space`, `postype`, `animtype`, `ground.type`, `air.type`, `air.animtype`,
+`fall.animtype`, `statetype`, `movetype`, `physics`, `text`, `priority`, `affectteam`,
+`helpertype`, `name`, `guard.type`, `reversal.attr`, `waveform`, `afterimage.trans`, and the
+trigger lines.
+
+`persistent` and `ignorehitpause` are plain numbers: `persistent = 0`, not `persistent = 1 - 1`.
+
+## The `F` and `S` prefixes
+
+A value that names an action, a sound or a spark may start with a letter saying whose it is:
+
+| Prefix | Whose | Example | Origin | Support |
+|---|---|---|---|---|
+| `F` | The fight's own, from `fightfx` and the common sounds | `anim = F60`, `value = F5,0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `S` | The character's own | `sparkno = S7000` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+The letter is a prefix when what follows it is not a letter, such as a number or a space, or
+when it is a trigger name. Otherwise the whole value is the expression: `floor(2.5)` and `sin(0)`
+keep their first letter.
+
+Because a trigger name after the letter makes it a prefix, `anim = fvar(3)` is the fight's action
+`var(3)`, not the character's action numbered by `fvar(3)`. Write `anim = 0 + fvar(3)` for that.
+
+## A parameter that can't be read
+
+A controller parameter that doesn't load leaves the controller out of its state, and the engine
+warns. A `[Statedef]` parameter that doesn't load counts as not written, and the engine warns too.
+See [State files](../../characters/state-files/).
+
+Lengths and speeds in parameters are in the coordinates of whoever's state is running: see
+[Units](../units/).
+
+**Source:** [`mugen-states/src/parameter_reader.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-states/src/parameter_reader.rs#L1-L80),
+[`mugen-expressions/src/parameter_keys.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/parameter_keys.rs#L1-L60),
+[`mugen-expressions/src/tree_builder.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/tree_builder.rs#L50-L75)

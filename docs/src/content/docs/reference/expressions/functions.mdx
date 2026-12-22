@@ -1,0 +1,51 @@
+---
+title: Functions
+description: IfElse, Cond, the maths functions, and the constants pi and e.
+sidebar:
+  order: 6
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+Functions take values in parentheses and give one back. Their names ignore case.
+
+```ini
+[State 1000, Speed]
+type = VelSet
+trigger1 = Time = 0
+x = Cond(var(1) > 0, 6, 4) * cos(fvar(2))
+```
+
+## Choosing a value
+
+| Function | What it gives | Origin | Support |
+|---|---|---|---|
+| `IfElse(c, a, b)` | `a` when `c` is true, else `b`. All three are worked out. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `Cond(c, a, b)` | `a` when `c` is true, else `b`. Only `c` and the branch picked are worked out. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+Bottom in the branch not picked doesn't reach the answer of either. Prefer `Cond`. Use `IfElse`
+only when both branches hold an [assignment](../assignment/) that must always run.
+
+## Maths
+
+| Function | What it gives | Origin | Support |
+|---|---|---|---|
+| `abs(x)` | `x` without its sign. An int stays an int. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `floor(x)` | The largest whole number not above `x`, as an int. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `ceil(x)` | The smallest whole number not below `x`, as an int. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `sin(x)`, `cos(x)`, `tan(x)` | Sine, cosine, tangent of `x` in radians, as a float. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `asin(x)`, `acos(x)` | Arc sine, arc cosine, in radians. Bottom unless `x` is from −1 to 1. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `atan(x)` | Arc tangent, in radians. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `exp(x)` | e to the power `x`. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `ln(x)` | Natural logarithm. Bottom unless `x` is above 0. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `log(b, x)` | Logarithm of `x` in base `b`. Bottom unless both are above 0. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `pi` | 3.14159…, a float. Takes no parentheses. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `e` | 2.71828…, a float. Takes no parentheses. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+- A maths function given bottom gives bottom.
+- `floor` and `ceil` of a float past the int range give the largest or smallest int.
+- Each function needs exactly the number of values it takes: `log(8)` doesn't load.
+
+**Source:** [`mugen-expressions/src/math_function.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/math_function.rs#L1-L63),
+[`mugen-expressions/src/tree_builder.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/tree_builder.rs#L477-L510),
+[`mugen-expressions/src/assembler.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/assembler.rs#L290-L345)

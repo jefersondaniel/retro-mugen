@@ -1,0 +1,154 @@
+---
+title: Fight screen and stages
+description: What fight.def is, its files, its layouts and layers, and the pages for the fight screen, stages and backgrounds.
+sidebar:
+  order: 1
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+The fight screen is everything drawn over a fight that isn't the stage or a character: life and
+power bars, faces, names, the timer, the combo counter, the round calls and the win icons. A motif
+describes it in one file, usually `fight.def`, which `system.def` names in its `[Files]` section
+with `fight = fight.def`. Without that key, the engine looks for a file named `fight.def` beside
+`system.def`, then in the game folder, then in `data/`.
+
+The file is written in the motif's coordinates: the `localcoord` of `system.def`'s `[Info]`
+section, 320 wide when the motif doesn't say.
+
+## Pages in this folder
+
+- [Life and power bars](bars/): `[Lifebar]`, `[Simul Lifebar]`, `[Turns Lifebar]`, `[Powerbar]`.
+- [Faces and names](faces-and-names/): `[Face]`, `[Simul Face]`, `[Turns Face]`, `[Name]`,
+  `[Simul Name]`, `[Turns Name]`.
+- [Timer and combo counter](time-and-combo/): `[Time]`, `[Combo]`.
+- [Rounds](round/): `[Round]`, its timing, announcements and sounds.
+- [Win icons](win-icons/): `[WinIcon]`.
+- [Stages](stages/): every section of a stage `.def` file.
+- [Stage camera](stage-camera/): how the camera follows players, zooms and fits the screen.
+- [Backgrounds](backgrounds/): background elements and controllers, for stages, motif screens and
+  storyboards.
+
+## `[Files]`
+
+The files the fight screen uses. Each one is looked for beside `fight.def` first, then beside
+`system.def`, then in the game folder, then in `data/`. Fonts are loaded only when an element draws
+with them.
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `sff` | Sprite file of the bars, faces' frames, icons and announcements. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `snd` | Sound file of the round calls, KO calls and power level sounds. A fight goes on without it. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `common.snd` | Sounds every character can play: a state's sound written with `F` in front (`F5,0`), and the hit sounds. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `fightfx.sff` | Sprites of hit sparks, dust and other effects of the fight's own. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `fightfx.air` | Actions of those effects. A hit spark number is an action of this file. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `font0` … `font9` | Fonts the fight screen's texts use, by number. They are not the fonts of `system.def`. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `fontN.height` | Height a TrueType font is opened at, in place of its own. Bitmap fonts ignore it. | the font's own | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+**Source:** [`definition.rs#L84-L96`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/definition.rs#L84-L96),
+[`fight_loader.rs#L497-L536`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/loading/fight_loader.rs#L497-L536),
+[`font.rs#L45-L58`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fonts/src/font.rs#L45-L58)
+
+## `[FightFx]`
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `scale` | Size of the `fightfx` effects, in the motif's coordinates. In a motif 1280 wide, `scale = 4` draws them at the size they have in a 320-wide game. | `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+**Source:** [`explod.rs#L424-L428`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/explod.rs#L424-L428)
+
+## Actions
+
+`[Begin Action N]` sections anywhere in `fight.def` hold the actions that fight-screen elements
+play with `anim`. They are written as in an `.air` file. The sprites come from `[Files] sff`.
+
+## Elements
+
+Each part of the fight screen is an element: a group of keys that start with the same name, such as
+`p1.bg0.anim` and `p1.bg0.offset`. An element shows an action (`anim`), a sprite (`spr`) or a text
+(`font` with `text`), placed with `offset`, `facing`, `scale` and the other shared keys. Those keys
+work the same in every motif file and are described on the
+[element keys page](../screens/elements/). The pages in this folder list which elements each
+section has.
+
+### `layerno` on the fight screen
+
+`layerno` says where in the fight an element is drawn:
+
+| `layerno` | Drawn |
+|---|---|
+| `0` | Over the stage's back layer, under the players. The default of most elements. |
+| `1` | Over the players and over the stage's front layer. |
+| `2` | Over everything else. A number above 2 counts as 2. |
+| below `0` | Never drawn. |
+
+On each layer, the bars, faces, names, timer and win icons come first, then the combo counters,
+then the round announcements.
+
+A fight is drawn in this order, back to front:
+
+1. the stage's clear colour, then its back layer (`layerno = 0` elements)
+2. reflections, then shadows
+3. fight screen layer 0
+4. the players, helpers, projectiles and effects
+5. the stage's front layer (`layerno = 1` elements)
+6. fight screen layer 1
+7. what goes on top: hit sparks, and each `Explod` made with `ontop = 1`
+8. fight screen layer 2
+
+:::note[Differs from M.U.G.E.N 1.1]
+The notes in M.U.G.E.N 1.1's `fight.def` say layer 1 is behind the stage's foreground. The engine
+draws layer 1 over the stage's front layer, as Ikemen-GO does.
+:::
+
+**Source:** [`layer.rs#L6-L33`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/layer.rs#L6-L33),
+[`fight_view.rs#L245-L262`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/views/fight_view.rs#L245-L262),
+[`fight_view.rs#L324-L387`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/views/fight_view.rs#L324-L387)
+
+## Layouts: Single, Simul and Turns
+
+Life bars, faces and names have three versions, one per way a side can fight. Each side picks its
+own:
+
+| Layout | When | Sections |
+|---|---|---|
+| Simul | The side has a partner on screen. The leader shows as `p1` or `p2`, the partner as `p3` or `p4`. | `[Simul Lifebar]`, `[Simul Face]`, `[Simul Name]` |
+| Turns | The side has two members or more who fight one after the other. | `[Turns Lifebar]`, `[Turns Face]`, `[Turns Name]` |
+| Single | Any other side. | `[Lifebar]`, `[Face]`, `[Name]` |
+
+Only Simul draws `p3` and `p4`. When the file has no `[Simul …]` or `[Turns …]` section, that layout
+uses the plain one: a `fight.def` with only `[Lifebar]` still shows life bars in team modes.
+
+`[Powerbar]`, `[Time]`, `[Combo]`, `[Round]` and `[WinIcon]` have one version for every layout.
+
+**Source:** [`layout.rs#L14-L48`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/layout.rs#L14-L48),
+[`layout.rs#L93-L123`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/layout.rs#L93-L123)
+
+## Languages
+
+Any section can have a translated copy named `[<language>.<section>]`, such as `[ja.Round]`. When
+`mugen.cfg`'s language is `ja`, the engine reads `[ja.Round]` in place of the whole `[Round]`. For a
+team layout, a missing `[ja.Simul Lifebar]` falls back to `[Simul Lifebar]`, then to `[ja.Lifebar]`,
+then to `[Lifebar]`.
+
+## Example
+
+The start of M.U.G.E.N 1.1's stock `data/mugen1/fight.def`:
+
+```ini
+[Files]
+sff = fight.sff
+snd = fight.snd
+font1 = enter48.def
+font2 = num48.def
+fightfx.sff = fightfx.sff
+fightfx.air = fightfx.air
+common.snd = common.snd
+
+[FightFx]
+scale = 4
+```
+
+## Not read
+
+- `[FightBGdef]` and `[FightBG …]` sections: `fight.def` draws no background.

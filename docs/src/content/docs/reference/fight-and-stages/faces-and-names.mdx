@@ -1,0 +1,81 @@
+---
+title: Faces and names
+description: The face, teammate and name sections of fight.def.
+sidebar:
+  order: 3
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+These `fight.def` sections draw each player's portrait, the row of waiting teammates in Turns
+mode, and each player's name. Each section has a Single, Simul and Turns version, chosen per side
+(see [layouts](../#layouts-single-simul-and-turns)); a missing team section uses the plain one.
+Keys start with the player: `p1`, `p2`, and in Simul also `p3` and `p4`. Every element named here
+takes the [shared element keys](../../screens/elements/).
+
+## `[Face]`, `[Simul Face]`, `[Turns Face]`
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `pN.pos` | Where the portrait and its backgrounds are drawn from, in motif pixels. | `0,0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `pN.bg0`, `pN.bg1` | Elements behind the portrait, from the fight screen's sprites, `bg0` first. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `pN.face` | The portrait, from the character's own sprite file: `p1.face.spr = 9000,0` shows the character's sprite 9000,0. Also takes `offset`, `scale`, `facing` and the other element keys. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+:::note[Differs from M.U.G.E.N 1.1]
+`pN.face.anim` plays an action from the character's own `.air` file, so a portrait can be
+animated, as some motif authors do. If the character has no such action, the `spr` written beside
+`anim` shows instead, or nothing.
+:::
+
+**Source:** [`face.rs#L11-L64`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/face.rs#L11-L64),
+[`face.rs#L68-L89`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/face.rs#L68-L89)
+
+## Teammates in `[Turns Face]`
+
+A side that fights in turns also shows its other members in a row of small faces. The waiting
+members come first, in the order they will fight, then those knocked out, with `teammate.ko` over
+them. The fighting member isn't in the row. The keys are read from `[Turns Face]`, or from `[Face]`
+when the file has no `[Turns Face]`.
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `pN.teammate.pos` | Where the first place of the row is, in motif pixels. | `0,0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `pN.teammate.spacing` | How far each place is from the one before. | `0,0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `pN.teammate.bg0`, `pN.teammate.bg1` | Elements behind each place. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `pN.teammate.face` | The member's portrait, a sprite of its character's: only `spr` works. An `anim` shows nothing. | none | <Badge text="1.1" variant="note" /> | <Badge text="Partial" variant="caution" /> |
+| `pN.teammate.ko` | Drawn over the face of a member who has been knocked out. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+**Source:** [`teammates.rs#L12-L81`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/teammates.rs#L12-L81),
+[`layout.rs#L116-L123`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/layout.rs#L116-L123)
+
+## `[Name]`, `[Simul Name]`, `[Turns Name]`
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `pN.pos` | Where the name and its background are drawn from, in motif pixels. | `0,0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `pN.bg` | Element behind the name. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `pN.name` | Writes the character's `displayname` with `pN.name.font`. Only a text: an `anim` or `spr` here shows nothing. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+**Source:** [`name.rs#L9-L34`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/name.rs#L9-L34)
+
+## Example
+
+Player 1 in Turns mode in M.U.G.E.N 1.1's stock `fight.def`: a portrait at the top left, and a row
+of small faces under it, each 50 pixels to the right of the one before.
+
+```ini
+[Turns Face]
+p1.pos    = 20,20
+p1.bg0.spr = 50,0
+p1.bg1.anim = 51
+p1.face.spr = 9000,0
+p1.face.facing = 1
+p1.teammate.pos = 144,80
+p1.teammate.spacing = 50,0
+p1.teammate.bg0.spr = 70,0
+p1.teammate.bg1.anim = 71
+p1.teammate.ko.anim = 72
+p1.teammate.face.spr = 9000,0
+p1.teammate.face.scale = 0.4,0.4
+p1.teammate.face.facing = 1
+```

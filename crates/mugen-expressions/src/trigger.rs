@@ -746,9 +746,9 @@ pub enum Trigger {
     /// How many of the player's projectiles are flying. It answers an int.
     ///
     /// A projectile that is playing its hit, cancel or remove action no longer counts. The count
-    /// is taken once a tick, when hits are checked, so a projectile fired on this tick counts
-    /// from the next. A helper's projectiles are its root's: they count for the root, and a
-    /// helper answers 0.
+    /// is taken once everyone's states have run, so a projectile fired on this tick counts from
+    /// the next. A helper's projectiles are its root's: they count for the root, and a helper
+    /// answers 0.
     ///
     /// ## Example
     ///

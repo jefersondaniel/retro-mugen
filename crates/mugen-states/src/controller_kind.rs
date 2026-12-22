@@ -330,7 +330,7 @@ pub enum ControllerKind {
     ///
     /// | Parameter | What it does | Default |
     /// |---|---|---|
-    /// | `value` | The sound's group and number, as `2, 0`. An `F` before the group takes it from the fight's sounds (`F5, 2`); an `S`, or no letter, from the character's own. A group of -1, or a number below 0, plays nothing. | Required: without it the controller is left out |
+    /// | `value` | The sound's group and number, as `2, 0`. An `F` before the group takes it from the fight's sounds (`F5, 2`); an `S`, or no letter, from the character's own. A negative group, or a number below 0, plays nothing. | Required: without it the controller is left out |
     /// | `volumescale` | How loud it plays, in percent: 100 is as loud as the sound itself. | 100 |
     /// | `channel` | The player's channel it plays on, from 0 to 31. Another number plays it on no channel. | -1: no channel |
     /// | `lowpriority` | Not 0: a sound still playing on the channel goes on, and this one doesn't play. | 0 |
@@ -479,7 +479,7 @@ pub enum ControllerKind {
     /// | `pos` | Where the animation shows, from the player's axis, in the character's units: x toward where the player faces, y down. | 0, 0 |
     /// | `sound` | The sound to play, as `10, 0`, from the fight's sounds. An `S` before the group takes it from the character's own (`S10, 0`). | No sound |
     /// | `darken` | 1 darkens the screen while the pause lasts; 0 doesn't. | 1 |
-    /// | `p2defmul` | What the defence of the player's targets is multiplied by while they are being hit: above 1, they take less damage. 0 or less uses `Super.TargetDefenceMul` from the `[Rules]` of `mugen.cfg`; 1 changes nothing. | 0: the `mugen.cfg` value |
+    /// | `p2defmul` | What the defence of every player on another side that is being hit, guarding included, is multiplied by while it stays being hit: above 1, they take less damage. 0 or less uses `Super.TargetDefenceMul` from the `[Rules]` of `mugen.cfg`; 1 changes nothing. | 0: the `mugen.cfg` value |
     /// | `poweradd` | Power added to the player, as [PowerAdd](../poweradd/) adds it. | 0 |
     /// | `unhittable` | 1: the player can't be hit while the pause lasts; 0: it can. | 1 |
     ///
@@ -820,6 +820,12 @@ pub enum ControllerKind {
     /// trigger1 = Time = 0
     /// var(3) = 0
     /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// These follow Ikemen-GO, where the documentation allows one variable: with `value`, `fv`
+    /// is the one set when both `v` and `fv` are written; without `value`, the first `var(…)` or
+    /// `fvar(…)` key is.
     VariableSet(VariableWrite),
     /// # Reference
     ///
@@ -855,6 +861,12 @@ pub enum ControllerKind {
     /// trigger1 = MoveHit = 1
     /// var(3) = 1
     /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// These follow Ikemen-GO, where the documentation allows one variable: with `value`, `fv`
+    /// is the one added to when both `v` and `fv` are written; without `value`, the first
+    /// `var(…)` or `fvar(…)` key is.
     VariableAdd(VariableWrite),
     /// # Reference
     ///
@@ -1350,6 +1362,8 @@ pub enum ControllerKind {
     /// - A `ground.type = None` hit gives no pause, power or combo hit, as in Ikemen-GO.
     /// - A `HitDef` that doesn't read is left out with a warning, and the character still loads;
     ///   Ikemen-GO refuses the character.
+    /// - The shake `envshake` makes fades out over its time, as in Ikemen-GO; an
+    ///   [EnvShake](../envshake/) keeps its size to the end.
     HitDefinition(u32),
     /// Where its parameters are in [`CharacterStates`](crate::CharacterStates).
     ///

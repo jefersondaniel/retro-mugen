@@ -90,7 +90,8 @@ The start distances and bounds are written for a stage 320 wide and grow with a 
 | `autoturn` | `1` turns players to face each other. `0` leaves them as they are. | `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
 | `resetBG` | `1` starts the background again each round: positions, controllers and animations. `0` lets it go on. | `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
 | `localcoord` | The stage's size in its own units. The stage's width fills the game's width. | `320,240` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `xscale`, `yscale` | Scale of the background: its sprites, positions and motion. Players, the floor and the camera's keys aren't scaled. | `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `hires` | `1` says the background's sprites are drawn at twice the stage's size, so `xscale` and `yscale` default to `0.5`. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `xscale`, `yscale` | Scale of the background: its sprites, positions and motion. Players, the floor and the camera's keys aren't scaled. | `1`; `0.5` with `hires` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
 
 **Source:** [`definition.rs#L81-L130`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/definition.rs#L81-L130),
 [`definition.rs#L147-L159`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/definition.rs#L147-L159)

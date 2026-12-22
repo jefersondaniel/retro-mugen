@@ -45,7 +45,7 @@ nothing. The rest of the file still loads.
   over.
 - A linked sprite shows the picture of an earlier sprite, at its own axis. A link to itself or
   to a later sprite shows nothing.
-- A sprite larger than 8192 × 8192 pixels is refused.
+- A sprite with more pixels than 8192 × 8192 (67,108,864) is refused, whatever its shape.
 - A sprite without a palette is drawn in shades of grey.
 - In SFF v1, a sprite marked as sharing the previous palette uses the palette of the last sprite
   before it that carries one. The palette type in the v1 header is not read.

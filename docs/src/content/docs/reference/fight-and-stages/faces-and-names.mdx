@@ -19,6 +19,8 @@ takes the [shared element keys](../../screens/elements/).
 |---|---|---|---|---|
 | `pN.pos` | Where the portrait and its backgrounds are drawn from, in motif pixels. | `0,0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
 | `pN.bg0`, `pN.bg1` | Elements behind the portrait, from the fight screen's sprites, `bg0` first. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `pN.bg` | An element behind the portrait, from older fight screens: drawn before `bg0`. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `pN.bg2` | One more element behind the portrait, drawn after `bg1`. | none | <Badge text="Ikemen-GO" variant="caution" /> | <Badge text="Full" variant="success" /> |
 | `pN.face` | The portrait, from the character's own sprite file: `p1.face.spr = 9000,0` shows the character's sprite 9000,0. Also takes `offset`, `scale`, `facing` and the other element keys. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
 
 :::note[Differs from M.U.G.E.N 1.1]
@@ -41,7 +43,7 @@ when the file has no `[Turns Face]`.
 |---|---|---|---|---|
 | `pN.teammate.pos` | Where the first place of the row is, in motif pixels. | `0,0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
 | `pN.teammate.spacing` | How far each place is from the one before. | `0,0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `pN.teammate.bg0`, `pN.teammate.bg1` | Elements behind each place. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `pN.teammate.bg`, `pN.teammate.bg0`, `pN.teammate.bg1`, `pN.teammate.bg2` | Elements behind each place, in that order. `bg2` comes from Ikemen-GO. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
 | `pN.teammate.face` | The member's portrait, a sprite of its character's: only `spr` works. An `anim` shows nothing. | none | <Badge text="1.1" variant="note" /> | <Badge text="Partial" variant="caution" /> |
 | `pN.teammate.ko` | Drawn over the face of a member who has been knocked out. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
 

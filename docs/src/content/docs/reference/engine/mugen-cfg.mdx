@@ -207,8 +207,9 @@ layout's input for that button.
 | Key | What it does | Default | Origin | Support |
 |---|---|---|---|---|
 | `Service` | The address of the online service, such as `wss://example.org`. Without one, the title shows no Online item. The host may name another, which wins: see [Command line and environment](../command-line-and-environment/#online-service). | none | <Badge text="retro-mugen" variant="tip" /> | <Badge text="Full" variant="success" /> |
-| `NoticeAccepted` | Other than 0: the player has accepted, once, the notice that an opponent online can see their public address. The game writes it to the saved settings when the player accepts; you don't need to write it. | `0` | <Badge text="retro-mugen" variant="tip" /> | <Badge text="Full" variant="success" /> |
-| `ShowStatistics` | Other than 0: an online fight shows the connection's and rollback's numbers along the bottom of the screen (Online Statistics). | `0` | <Badge text="retro-mugen" variant="tip" /> | <Badge text="Full" variant="success" /> |
+
+`NoticeAccepted` and `ShowStatistics`, the notice the player accepted and Online Statistics, are
+kept in the [saved settings](../saved-settings/) only: written in `mugen.cfg`, they do nothing.
 
 The Online item shows only when all three hold:
 

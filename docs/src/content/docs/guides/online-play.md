@@ -197,7 +197,7 @@ Other messages before a match:
 ## Statistics and logs
 
 To see how the connection is doing, turn on **Online Statistics** in Options (it shows only in a
-game that offers online play), then keep it with Load/Save > Save. A line along the bottom of
+game that offers online play), then keep it with **Options File** (right saves). A line along the bottom of
 every online fight then shows, refreshed twice a second:
 
 ```text

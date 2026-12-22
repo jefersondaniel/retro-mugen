@@ -60,7 +60,8 @@ load. The second part may use `=`, `!=`, `<`, `<=`, `>` or `>=`, or an interval 
 - a `+` or other stray text before its number is passed over: `AnimElem = 3, >= +2`.
 
 **`TimeMod`**: like `AnimElem`, whatever is written before the first `=` is passed over. `d` can't be 0, and `r` is required: `TimeMod = 4` doesn't load.
-The second part reads like `AnimElem`'s.
+The second part reads like `AnimElem`'s, except that a bare number needs its comma: `TimeMod = 4, 2`
+loads, `TimeMod = 4 2` doesn't.
 
 **`ProjHit`, `ProjContact`, `ProjGuarded`**: without an id, as in `ProjHit = 1`, any projectile
 counts. The operator and the second part read like `AnimElem`'s.

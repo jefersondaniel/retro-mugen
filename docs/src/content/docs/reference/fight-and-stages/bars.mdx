@@ -23,6 +23,7 @@ and `p2`, and in Simul also `p3` (player 1's partner) and `p4` (player 2's partn
 | `pN.pos` | Where every element of the bar is drawn from, in motif pixels. | `0,0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
 | `pN.range.x` | The bar's two ends, across, counted from `pos`, both ends included. The first number is where the bar is held; it fills toward the second. Damage takes it back from the second end toward the first. | `0,0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
 | `pN.bg0`, `pN.bg1` | Elements drawn whole behind the bar, `bg0` first. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `pN.bg2` | One more element behind the bar, drawn after `bg1`. | none | <Badge text="Ikemen-GO" variant="caution" /> | <Badge text="Full" variant="success" /> |
 | `pN.mid` | The damage just taken: the stretch between the life now and the life before the hits. It stays while the player is being hit and for 30 ticks after, then drains to the life. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
 | `pN.front` | The life the player has, cut to its share of the range. When life drops, it closes half the way to the new life each tick. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
 
@@ -43,6 +44,7 @@ One power bar per side, `p1` and `p2`, in every layout.
 | `pN.pos` | Where every element of the bar is drawn from, in motif pixels. | `0,0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
 | `pN.range.x` | The bar's two ends, as for the life bar. | `0,0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
 | `pN.bg0`, `pN.bg1` | Elements drawn whole behind the bar. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `pN.bg2` | One more element behind the bar, drawn after `bg1`. | none | <Badge text="Ikemen-GO" variant="caution" /> | <Badge text="Full" variant="success" /> |
 | `pN.mid` | Power just spent: it trails the power down, then catches up with it. Power gained shows at once. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
 | `pN.front` | The power the side has, cut to its share of the range. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
 | `pN.counter` | The power level: whole thousands of power. A `text` with `%i` writes the level in place of its first `%i` (`Lv %i` shows `Lv 3`); without a text, the number alone. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |

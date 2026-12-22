@@ -112,9 +112,106 @@ pub enum ProjectileContact {
 #[derive(Clone, Copy, PartialEq, Debug)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Trigger {
+    /// # Reference
+    ///
+    /// - Names: `AILevel`
+    /// - Origin: 1.1
+    /// - Support: partial
+    ///
+    /// The level the computer plays a player at, from 1 (easiest) to 8 (hardest), or 0. It answers an
+    /// int, and a helper answers what its root does.
+    ///
+    /// A character's own computer code, the AI written in its files, never runs here: the engine's
+    /// [computer player](../../engine/computer-players/) plays instead. So `AILevel` answers 0 wherever
+    /// it would start that code. It answers the true level, 0 for a player a person plays, only in a
+    /// controller that asks it of an enemy, through `enemy` or `enemynear`, as a character does to pick
+    /// a screen or keep a score against the computer. In such a controller every `AILevel` answers the
+    /// truth, in its triggers and its parameters, the player's own included.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State -3, Fighting the computer]
+    /// type = VarSet
+    /// trigger1 = enemynear, AILevel > 0
+    /// var(20) = 1
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// M.U.G.E.N 1.1, and Ikemen-GO, answer the level wherever `AILevel` is asked. Here it is 0 except
+    /// in a controller that asks it of an enemy, so a character's own AI code never starts.
     AiLevel,
+    /// # Reference
+    ///
+    /// - Names: `Alive`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// 1 while the player can still fight, 0 once it has been knocked out. It answers an int.
+    ///
+    /// A player is knocked out when its life reaches 0, a helper too, and it stays so for the rest of
+    /// the round. `AssertSpecial`'s `NoKO`, a demo fight and training keep everyone standing, and there
+    /// it stays 1.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State -2, Knocked out]
+    /// type = VarSet
+    /// trigger1 = !Alive
+    /// var(5) = 0
+    /// ```
     Alive,
+    /// # Reference
+    ///
+    /// - Names: `Anim`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// The number of the action the player plays. It answers an int.
+    ///
+    /// It is the number however the action was chosen: by a state's `anim`, by `ChangeAnim`, or by
+    /// `ChangeAnim2`, which plays an action of the character whose states the player runs.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 200, Back to standing]
+    /// type = ChangeState
+    /// trigger1 = Anim = 200 && AnimTime = 0
+    /// value = 0
+    /// ctrl = 1
+    /// ```
     Animation,
+    /// # Reference
+    ///
+    /// - Names: `AnimElemNo`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// The number of the element of the player's action that shows a given number of ticks from now.
+    /// Elements count from 1. It answers an int.
+    ///
+    /// 0 asks about now, a positive time about the future and a negative one about the past. Forward,
+    /// past the action's last element, it goes on round the loop for as long as it takes, and stops on
+    /// a last element timed -1. Back, from within the looping part, it goes round the loop backward.
+    /// A time before the action started answers bottom, the error value.
+    ///
+    /// ## Arguments
+    ///
+    /// | Argument | What it is |
+    /// |---|---|
+    /// | time | An expression: the ticks from now, negative for the past. A float is cut toward zero. |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 220, Slide on the second element]
+    /// type = VelSet
+    /// trigger1 = AnimElemNo(0) = 2
+    /// x = 3
+    /// ```
     AnimationElementNumber,
     /// # Reference
     ///
@@ -152,14 +249,214 @@ pub enum Trigger {
     /// counts bottom as 0, as in Ikemen-GO, so `AnimElemTime(4) = 0` is true on every tick of an
     /// action with three elements.
     AnimationElementTime,
+    /// # Reference
+    ///
+    /// - Names: `AnimExist`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// 1 when the player's character has an action of the given number, else 0. It answers an int.
+    ///
+    /// It looks among the actions of the character whose action the player plays. In another player's
+    /// states, playing that player's actions, it looks among them, as in Ikemen-GO; the documentation
+    /// leaves that case open. [SelfAnimExist](../selfanimexist/) always looks among the player's own.
+    ///
+    /// ## Arguments
+    ///
+    /// | Argument | What it is |
+    /// |---|---|
+    /// | action | An expression: the action's number. A float is cut toward zero. |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 200, Its own action when it has one]
+    /// type = ChangeAnim
+    /// trigger1 = Time = 0 && AnimExist(201)
+    /// value = 201
+    /// ```
     AnimationExists,
+    /// # Reference
+    ///
+    /// - Names: `AnimTime`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// How far the player's action is from its end, in ticks: below 0 while it plays, 0 when it reaches
+    /// its end. It answers an int.
+    ///
+    /// It is the time the action has played less its length, its elements' times added. When the
+    /// action loops, the time starts again from where the loop starts, so it goes below 0 again. An
+    /// action that ends on an element timed -1 never ends, and there it is above 0.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 200, Back to standing]
+    /// type = ChangeState
+    /// trigger1 = AnimTime = 0
+    /// value = 0
+    /// ctrl = 1
+    /// ```
     AnimationTime,
+    /// # Reference
+    ///
+    /// - Names: `BackEdge`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// The x position, on the stage, of the edge of the screen behind the player. It answers a float, a
+    /// length in the coordinates of whoever asks.
+    ///
+    /// The stage's x grows to the right. It is `LeftEdge` for a player that faces right and
+    /// `RightEdge` for one that faces left.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State -2, Near the back of the screen]
+    /// type = VarSet
+    /// trigger1 = Facing * (Pos X + CameraPos X - BackEdge) < 40
+    /// var(3) = 1
+    /// ```
     BackEdge,
+    /// # Reference
+    ///
+    /// - Names: `BackEdgeBodyDist`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// How far the back of the player's body is from the edge of the screen behind it. It answers an
+    /// int, a length in the coordinates of whoever asks, cut toward zero.
+    ///
+    /// It is [BackEdgeDist](../backedgedist/) less the back `edge` width a `Width` controller gives the
+    /// player on this tick, and a little more in the air or lying down, as M.U.G.E.N measures it.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State -1, Roll out of the corner]
+    /// type = ChangeState
+    /// trigger1 = command = "back" && BackEdgeBodyDist < 30 && Ctrl
+    /// value = 710
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// The documentation says it answers a float. As in Ikemen-GO, it answers an int, cut toward zero.
     BackEdgeBodyDistance,
+    /// # Reference
+    ///
+    /// - Names: `BackEdgeDist`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// How far the player's axis is from the edge of the screen behind it. It answers an int, a length
+    /// in the coordinates of whoever asks, cut toward zero.
+    ///
+    /// The edge is as far as a player can go on that side: the screen's edge less the stage's
+    /// `screenleft` or `screenright`.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State -2, Cornered]
+    /// type = VarSet
+    /// trigger1 = BackEdgeDist < 30
+    /// var(4) = 1
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// The documentation says it answers a float. As in Ikemen-GO, it answers an int, cut toward zero.
     BackEdgeDistance,
+    /// # Reference
+    ///
+    /// - Names: `BottomEdge`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// The y position, on the stage, of the bottom edge of the screen. It answers a float, a length in
+    /// the coordinates of whoever asks.
+    ///
+    /// The stage's y is 0 on the ground and below 0 above it. It is `TopEdge` plus the height the
+    /// screen shows at the camera's zoom.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1000, Fallen off the screen]
+    /// type = DestroySelf
+    /// trigger1 = Pos Y > BottomEdge + 20
+    /// ```
     BottomEdge,
+    /// # Reference
+    ///
+    /// - Names: `CameraPos`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Where the camera is on the stage, across or up and down. It answers a float, a length in the
+    /// coordinates of whoever asks.
+    ///
+    /// `CameraPos X` grows as the camera moves right, and `CameraPos Y` gets smaller as it moves up.
+    ///
+    /// ## Arguments
+    ///
+    /// | Argument | What it is |
+    /// |---|---|
+    /// | component | `X` or `Y`, after a space: `CameraPos X`. Any other letter doesn't load. |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State -2, Camera left of the centre]
+    /// type = VarSet
+    /// trigger1 = CameraPos X < 0
+    /// var(6) = 1
+    /// ```
     CameraPosition(ScreenAxis),
+    /// # Reference
+    ///
+    /// - Names: `CameraZoom`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// The camera's zoom: 1 at the stage's normal size, above 1 closer in, below 1 further out. It
+    /// answers a float.
+    ///
+    /// A stage zooms within its `zoomin` and `zoomout`; on one that sets neither, it stays 1.
+    /// [GameWidth](../gamewidth/) and [GameHeight](../gameheight/) grow as the camera draws back.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State -2, Camera drawn back]
+    /// type = VarSet
+    /// trigger1 = CameraZoom < 1
+    /// var(7) = 1
+    /// ```
     CameraZoom,
+    /// # Reference
+    ///
+    /// - Names: `CanRecover`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// 1 when the player, falling from a hit, can recover now, else 0. It answers an int.
+    ///
+    /// It turns 1 once the fall has gone on for the hit's `fall.recovertime`, if its `fall.recover`
+    /// lets the player recover. When the player isn't falling, it tells nothing useful.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State -1, Recover in the air]
+    /// type = ChangeState
+    /// trigger1 = CanRecover && command = "recovery"
+    /// trigger1 = StateNo = 5050
+    /// value = 5210
+    /// ```
     CanRecover,
     /// `AILevel` where it is asked to tell what kind of fight this is, and so answers with the
     /// level the computer plays the player at, 0 for a person's. [`Self::AiLevel`]
@@ -168,26 +465,511 @@ pub enum Trigger {
     ///
     /// [`Names::tell_who_plays`]: crate::Names::tell_who_plays
     ComputerLevel,
+    /// # Reference
+    ///
+    /// - Names: `Const`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// One of the constants of the player's character, such as its life or its walking speed. It
+    /// answers an int or a float, as the key says.
+    ///
+    /// The keys are the values of the `[Data]`, `[Size]`, `[Velocity]` and `[Movement]` sections of the
+    /// character's constants. [Const keys](../const-keys/) lists them, with what each answers. A key is
+    /// written in any case, and one that isn't on the list doesn't load. A length or a speed comes back
+    /// in the coordinates of whoever asks; the lengths of `[Size]` come back as whole numbers, cut
+    /// toward zero. A helper answers its own size, which its `Helper` controller can set.
+    ///
+    /// ## Arguments
+    ///
+    /// | Argument | What it is |
+    /// |---|---|
+    /// | key | One of the [Const keys](../const-keys/), written as it is, not an expression: `Const(size.height)`. |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 20, Walk forward]
+    /// type = VelSet
+    /// trigger1 = command = "holdfwd"
+    /// x = Const(velocity.walk.fwd.x)
+    /// ```
     Const(ConstKey),
+    /// # Reference
+    ///
+    /// - Names: `Const240p`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// A length written for a game 320 wide, in the coordinates of whoever asks. It answers a float.
+    ///
+    /// The value is scaled by the ratio of the widths: `Const240p(3)` is 3 for a character made at
+    /// `320,240`, 6 for one made at `640,480` and 12 for one made at `1280,720`. Shared states use it
+    /// so one number fits characters of every size. [Const480p](../const480p/) and
+    /// [Const720p](../const720p/) do the same for lengths written for 640 and 1280 wide.
+    ///
+    /// ## Arguments
+    ///
+    /// | Argument | What it is |
+    /// |---|---|
+    /// | value | An expression: the length, in units of a game 320 wide. Bottom answers bottom. |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 5000, Pushed back]
+    /// type = PosAdd
+    /// trigger1 = Time = 0
+    /// x = Const240p(-3)
+    /// ```
     Const240p,
+    /// # Reference
+    ///
+    /// - Names: `Const480p`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// A length written for a game 640 wide, in the coordinates of whoever asks. It answers a float.
+    ///
+    /// The value is scaled by the ratio of the widths: `Const480p(6)` is 3 for a character made at
+    /// `320,240`, 6 for one made at `640,480` and 12 for one made at `1280,720`. [Const240p](../const240p/)
+    /// and [Const720p](../const720p/) do the same for lengths written for 320 and 1280 wide.
+    ///
+    /// ## Arguments
+    ///
+    /// | Argument | What it is |
+    /// |---|---|
+    /// | value | An expression: the length, in units of a game 640 wide. Bottom answers bottom. |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 5000, Pushed back]
+    /// type = PosAdd
+    /// trigger1 = Time = 0
+    /// x = Const480p(-6)
+    /// ```
     Const480p,
+    /// # Reference
+    ///
+    /// - Names: `Const720p`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// A length written for a game 1280 wide, in the coordinates of whoever asks. It answers a float.
+    ///
+    /// The value is scaled by the ratio of the widths: `Const720p(12)` is 3 for a character made at
+    /// `320,240`, 6 for one made at `640,480` and 12 for one made at `1280,720`. [Const240p](../const240p/)
+    /// and [Const480p](../const480p/) do the same for lengths written for 320 and 640 wide.
+    ///
+    /// ## Arguments
+    ///
+    /// | Argument | What it is |
+    /// |---|---|
+    /// | value | An expression: the length, in units of a game 1280 wide. Bottom answers bottom. |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 5000, Pushed back]
+    /// type = PosAdd
+    /// trigger1 = Time = 0
+    /// x = Const720p(-12)
+    /// ```
     Const720p,
+    /// # Reference
+    ///
+    /// - Names: `Ctrl`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// 1 when the player has control, so its commands can start moves, else 0. It answers an int.
+    ///
+    /// A state's `ctrl`, `CtrlSet` and `ChangeState`'s `ctrl` give or take it. Being hit takes it, and
+    /// the round gives it as the fight starts and takes it as the round ends.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State -1, Punch]
+    /// type = ChangeState
+    /// trigger1 = command = "x" && Ctrl
+    /// trigger1 = StateType = S
+    /// value = 200
+    /// ```
     Control,
+    /// # Reference
+    ///
+    /// - Names: `DrawGame`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// 1 once the round has ended in a draw, else 0. It answers an int.
+    ///
+    /// A draw is a round no side wins, as when both sides are knocked out on the same tick. It is 0
+    /// while the round goes on. A helper answers what its root does.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 181, Draw pose]
+    /// type = ChangeAnim
+    /// trigger1 = DrawGame && Time = 0
+    /// value = 182
+    /// ```
     DrawGame,
+    /// # Reference
+    ///
+    /// - Names: `Facing`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// 1 when the player faces right, -1 when it faces left. It answers an int.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 200, Facing left]
+    /// type = VarSet
+    /// trigger1 = Facing = -1
+    /// var(8) = 1
+    /// ```
     Facing,
+    /// # Reference
+    ///
+    /// - Names: `FrontEdge`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// The x position, on the stage, of the edge of the screen in front of the player. It answers a
+    /// float, a length in the coordinates of whoever asks.
+    ///
+    /// The stage's x grows to the right. It is `RightEdge` for a player that faces right and
+    /// `LeftEdge` for one that faces left.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State -2, Near the front of the screen]
+    /// type = VarSet
+    /// trigger1 = Facing * (FrontEdge - Pos X - CameraPos X) < 40
+    /// var(3) = 1
+    /// ```
     FrontEdge,
+    /// # Reference
+    ///
+    /// - Names: `FrontEdgeBodyDist`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// How far the front of the player's body is from the edge of the screen in front of it. It
+    /// answers an int, a length in the coordinates of whoever asks, cut toward zero.
+    ///
+    /// It is [FrontEdgeDist](../frontedgedist/) less the front `edge` width a `Width` controller gives
+    /// the player on this tick, and a little more in the air or lying down, as M.U.G.E.N measures it.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1000, Stop at the screen's edge]
+    /// type = VelSet
+    /// trigger1 = FrontEdgeBodyDist < 10
+    /// x = 0
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// The documentation says it answers a float. As in Ikemen-GO, it answers an int, cut toward zero.
     FrontEdgeBodyDistance,
+    /// # Reference
+    ///
+    /// - Names: `FrontEdgeDist`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// How far the player's axis is from the edge of the screen in front of it. It answers an int, a
+    /// length in the coordinates of whoever asks, cut toward zero.
+    ///
+    /// The edge is as far as a player can go on that side: the screen's edge less the stage's
+    /// `screenleft` or `screenright`.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State -2, Opponent's corner ahead]
+    /// type = VarSet
+    /// trigger1 = FrontEdgeDist < 30
+    /// var(4) = 1
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// The documentation says it answers a float. As in Ikemen-GO, it answers an int, cut toward zero.
     FrontEdgeDistance,
+    /// # Reference
+    ///
+    /// - Names: `FVar`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// One of the player's float variables. It answers a float.
+    ///
+    /// A player has 40 of them, numbered 0 to 39. `VarSet` with `fv`, and `FVar(n) := value` in an
+    /// expression, set them.
+    ///
+    /// ## Arguments
+    ///
+    /// | Argument | What it is |
+    /// |---|---|
+    /// | number | An expression: the variable's number, 0 to 39. A float is cut toward zero. Any other number answers bottom, the error value. |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State -2, Charged]
+    /// type = VarSet
+    /// trigger1 = FVar(5) >= 1.5
+    /// var(9) = 1
+    /// ```
     FloatVariable,
+    /// # Reference
+    ///
+    /// - Names: `GameHeight`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// How tall the part of the stage the camera shows is. It answers a float, a length in the
+    /// coordinates of whoever asks.
+    ///
+    /// It is the height of the game's screen divided by the camera's zoom
+    /// ([CameraZoom](../camerazoom/)), so it doubles when the camera draws back to a zoom of 0.5.
+    /// `ScreenHeight` stays the same whatever the zoom.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State -2, In the top half of the screen]
+    /// type = VarSet
+    /// trigger1 = ScreenPos Y < GameHeight / 2
+    /// var(10) = 1
+    /// ```
     GameHeight,
+    /// # Reference
+    ///
+    /// - Names: `GameTime`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// The ticks the match has run so far: 0 on its first tick, one more on each tick after. It answers
+    /// an int.
+    ///
+    /// It goes on through the rounds and doesn't start over until the next match. Ticks that slow
+    /// motion holds back count too.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State -2, Every 27 ticks]
+    /// type = PlaySnd
+    /// trigger1 = (GameTime % 27) = 0
+    /// value = 0, 1
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// The documentation counts the ticks of the whole game. Here the count starts at 0 with each match.
     GameTime,
+    /// # Reference
+    ///
+    /// - Names: `GameWidth`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// How wide the part of the stage the camera shows is. It answers a float, a length in the
+    /// coordinates of whoever asks.
+    ///
+    /// It is the width of the game's screen divided by the camera's zoom
+    /// ([CameraZoom](../camerazoom/)), so it doubles when the camera draws back to a zoom of 0.5.
+    /// `ScreenWidth` stays the same whatever the zoom.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State -2, In the right half of the screen]
+    /// type = VarSet
+    /// trigger1 = ScreenPos X >= GameWidth / 2
+    /// var(10) = 1
+    /// ```
     GameWidth,
+    /// # Reference
+    ///
+    /// - Names: `HitCount`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// How many hits the player's attacks have landed since it entered its state. It answers an int.
+    ///
+    /// On each tick its `HitDef` hits, it goes up by that `HitDef`'s `numhits`, once however many
+    /// players it hits; `UniqHitCount` counts each of them. `HitAdd` adds to it too. It goes back to 0
+    /// when the player changes state, unless the new state's `hitcountpersist` keeps it.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 200, Cancel after two hits]
+    /// type = ChangeState
+    /// trigger1 = HitCount >= 2 && command = "x"
+    /// value = 210
+    /// ```
     HitCount,
+    /// # Reference
+    ///
+    /// - Names: `HitFall`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// 1 when the last hit makes the player fall, else 0. It answers an int.
+    ///
+    /// It is the hit's `fall`, and a knockout makes it 1 too. Once the player is no longer being hit,
+    /// it goes back to 0.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 5000, Fall down]
+    /// type = ChangeState
+    /// trigger1 = HitOver && HitFall
+    /// value = 5050
+    /// ```
     HitFall,
+    /// # Reference
+    ///
+    /// - Names: `HitOver`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// 1 when the player's hit time has run out, else 0. It answers an int.
+    ///
+    /// The hit time comes from the hit, its `ground.hittime` or `air.hittime`, or the guard's. Once the
+    /// player has stopped shaking, it counts down a tick at a time while the player is being hit, and
+    /// `HitOver` turns 1 when it goes below 0. It is 1 before any hit.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 5000, Back to standing]
+    /// type = ChangeState
+    /// trigger1 = HitOver
+    /// value = 0
+    /// ctrl = 1
+    /// ```
     HitOver,
+    /// # Reference
+    ///
+    /// - Names: `HitPauseTime`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// How many more ticks the player stays frozen in the pause its own attack earned when it landed,
+    /// 0 when it isn't in one. It answers an int.
+    ///
+    /// The pause is the first value of the `HitDef`'s `pausetime`, or of its `guard.pausetime` when the
+    /// hit is guarded. Being hit ends it. Only a controller with `ignorehitpause` runs during the pause,
+    /// so most code reads 0.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 200, Cancel during the hit pause]
+    /// type = ChangeState
+    /// trigger1 = HitPauseTime > 0 && command = "x"
+    /// value = 210
+    /// ignorehitpause = 1
+    /// ```
     HitPauseTime,
+    /// # Reference
+    ///
+    /// - Names: `HitShakeOver`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// 1 when the player has stopped shaking from the last hit, else 0. It answers an int.
+    ///
+    /// The shake lasts the hit's second `pausetime` value, or its `guard.pausetime` one, and counts
+    /// down a tick at a time while the player is being hit. It is 1 before any hit.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 5000, Still shaking]
+    /// type = VarSet
+    /// trigger1 = !HitShakeOver
+    /// var(11) = 1
+    /// ```
     HitShakeOver,
+    /// # Reference
+    ///
+    /// - Names: `GetHitVar`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// What the last hit the player took did, by a key: its damage, its times, its speeds and more. It
+    /// answers an int or a float, as the key says.
+    ///
+    /// [GetHitVar keys](../gethitvar-keys/) lists the keys and what each answers. A key is written in
+    /// any case, and one that isn't on the list doesn't load. A length or a speed comes back in the
+    /// coordinates of whoever asks. The values stay after the hit, until the next one, though some go
+    /// back to their start once the player is no longer being hit.
+    ///
+    /// ## Arguments
+    ///
+    /// | Argument | What it is |
+    /// |---|---|
+    /// | key | One of the [GetHitVar keys](../gethitvar-keys/), written as it is, not an expression: `GetHitVar(hittime)`. |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 5000, Hit low]
+    /// type = ChangeAnim
+    /// trigger1 = Time = 0 && GetHitVar(type) = 2
+    /// value = 5010
+    /// ```
     HitVariable(HitVarKey),
+    /// # Reference
+    ///
+    /// - Names: `HitVel`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// The speed the last hit gave the player, across or up and down, in units a tick. It answers a
+    /// float, a length in the coordinates of whoever asks.
+    ///
+    /// The signs are the ones `HitVelSet` gives the player's speed: a negative `HitVel X` moves the
+    /// player backward, away from where it faces, and a negative `HitVel Y` moves it up. `HitVel Z` is
+    /// always 0, as the fight has no depth.
+    ///
+    /// ## Arguments
+    ///
+    /// | Argument | What it is |
+    /// |---|---|
+    /// | component | `X`, `Y` or `Z`, after a space: `HitVel X`. Any other letter doesn't load. |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 5000, Knocked back hard]
+    /// type = VarSet
+    /// trigger1 = HitVel X < -5
+    /// var(12) = 1
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// The documentation says a positive `HitVel X` moves the player backward and a positive
+    /// `HitVel Y` moves it up. Here, as in Ikemen-GO, the signs are those the speed is set with, so
+    /// negative X is backward and negative Y is up. `Z`, which the documentation doesn't have, follows
+    /// Ikemen-GO.
     HitVelocity(Axis),
     Id,
     InGuardDistance,

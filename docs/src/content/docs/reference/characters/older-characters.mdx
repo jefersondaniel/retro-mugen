@@ -1,0 +1,77 @@
+---
+title: Older characters and localcoord
+description: What mugenversion and localcoord change — WinMUGEN rules, M.U.G.E.N 1.0 rules, and characters made at other sizes.
+sidebar:
+  order: 6
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+Characters made for WinMUGEN, M.U.G.E.N 1.0 and M.U.G.E.N 1.1 play side by side. Two keys of the
+character's [`.def` file](../def-file/) tell the engine how to treat each one: `mugenversion`
+says which rules it plays by, and `localcoord` says what size it was made at.
+
+```ini
+[Info]
+mugenversion = 1.0
+localcoord = 320,240
+```
+
+## `mugenversion`
+
+| Written | Rules | Origin | Support |
+|---|---|---|---|
+| `1.1` | M.U.G.E.N 1.1 | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `1.0`, `1` | M.U.G.E.N 1.0 | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| Anything else, or missing | WinMUGEN | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+Only the numbers before and after the first point count, and both must be digits alone. So
+`1.10` is not 1.1, and a date such as `04,14,2002` is not a version: both play by WinMUGEN's rules.
+What follows a second point is passed over: `1.0.1` is 1.0.
+
+### What WinMUGEN rules change
+
+A character that plays by WinMUGEN's rules:
+
+- pauses one tick less when its attack lands: a `HitDef` with `pausetime = 12, 12` pauses the
+  attacker for 11 ticks (the opponent's shake is not shortened);
+- keeps its drawing offset, how it is drawn and what it asserts through its own hit pause;
+- reads horizontal distances, such as `P2Dist X` and `P2BodyDist X`, in whole units of its own,
+  cut toward zero;
+- turns to face its opponent, by itself or with `facep2`, only when the opponent is behind it by
+  a whole unit of its own or more;
+- keeps the commands it holds one tick longer after its hit pause ends.
+
+### What 1.0 rules change
+
+A character made for 1.0 or older places an `Explod` that writes no `postype` as `postype = p1`.
+One made for 1.1 places it from the middle of the stage, as `postype = none`.
+
+## `localcoord`
+
+`localcoord` is the width and height of the screen the character was drawn for. Older
+characters write `320,240`, which is also the default. A character drawn at high resolution writes
+`1280,720` or similar.
+
+The engine draws the fight at the width `[Config] GameWidth` gives. Each character is scaled by
+that width divided by its own `localcoord` width: a `320,240` character in a game 1280 wide is
+drawn four times as large, and a `1280,720` one at its own size. That is how characters of
+different sizes fight on the same stage at the same height.
+
+Everything the character's files write is in its own coordinates: offsets in the `.air` file,
+lengths and speeds in its constants, and positions and speeds in its states. When its expressions
+ask about another player, the engine answers in the asking character's coordinates. A `320,240`
+character and a `1280,720` one both read `P2Dist X` in their own units.
+
+Some [constants](../constants/) have defaults that grow with the `localcoord` width, so that a
+high-resolution character that leaves them out still has sizes and speeds that fit it.
+
+A `localcoord` part of 0 or less counts as 1. Such a character loads, but is far too large to
+play.
+
+**Source:** [`mugen-characters/src/definition.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-characters/src/definition.rs#L148-L205),
+[`mugen-fight/src/hit_resolution.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/hit_resolution.rs#L1553-L1565),
+[`mugen-fight/src/bounds.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/bounds.rs#L145-L200),
+[`mugen-fight/src/movement.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/movement.rs#L50-L70),
+[`mugen-fight/src/explod.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/explod.rs#L44-L47),
+[`mugen-geometry/src/local_scale.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-geometry/src/local_scale.rs#L1-L30)

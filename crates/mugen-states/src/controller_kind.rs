@@ -1887,7 +1887,7 @@ pub enum ControllerKind {
     /// ```ini
     /// [State 3100, Ride the target]
     /// type = BindToTarget
-    /// trigger1 = Time = 0
+    /// trigger1 = 1
     /// pos = 20, 0, Mid
     /// ```
     ///
@@ -2610,7 +2610,7 @@ pub enum ControllerKind {
     /// ## Example
     ///
     /// ```ini
-    /// [State 1100, Slow the spin]
+    /// [State 1100, Turn back upright]
     /// type = AngleMul
     /// trigger1 = 1
     /// value = 0.9

@@ -613,7 +613,7 @@ pub enum Trigger {
     /// ## Example
     ///
     /// ```ini
-    /// [State 181, Draw pose]
+    /// [State 175, Draw pose]
     /// type = ChangeAnim
     /// trigger1 = DrawGame && Time = 0
     /// value = 182
@@ -1469,6 +1469,7 @@ pub enum Trigger {
     /// trigger1 = NumExplod(1000) = 0
     /// anim = 1000
     /// id = 1000
+    /// postype = p1
     /// ```
     ExplodCount,
     /// # Reference
@@ -2222,6 +2223,7 @@ pub enum Trigger {
     /// trigger1 = Time = 0
     /// anim = 8000
     /// space = screen
+    /// postype = none
     /// pos = 0, ScreenHeight
     /// ```
     ScreenHeight,
@@ -2269,6 +2271,7 @@ pub enum Trigger {
     /// trigger1 = Time = 0
     /// anim = 8000
     /// space = screen
+    /// postype = none
     /// pos = ScreenWidth / 2, ScreenHeight / 2
     /// ```
     ScreenWidth,
@@ -2581,6 +2584,7 @@ pub enum Trigger {
     /// type = Explod
     /// trigger1 = TimeMod = 4, 3
     /// anim = 8100
+    /// postype = p1
     /// ```
     ///
     /// ## Differs from M.U.G.E.N 1.1

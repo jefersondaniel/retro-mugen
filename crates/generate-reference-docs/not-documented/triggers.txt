@@ -1,8 +1,6 @@
 # Triggers the engine reads that have no # Reference section yet, one name a line.
 # This list only shrinks: take a name off once it is documented (docs/REFERENCE-COMMENTS.md).
 # The case written here is how the index shows the name.
-Abs
-ACos
 AILevel
 Alive
 Anim
@@ -10,8 +8,6 @@ AnimElem
 AnimElemNo
 AnimExist
 AnimTime
-ASin
-ATan
 AuthorName
 BackEdge
 BackEdgeBodyDist
@@ -20,20 +16,14 @@ BottomEdge
 CameraPos
 CameraZoom
 CanRecover
-Ceil
 Command
-Cond
 Const
 Const240p
 Const480p
 Const720p
-Cos
 Ctrl
 DrawGame
-E
-Exp
 Facing
-Floor
 FrontEdge
 FrontEdgeBodyDist
 FrontEdgeDist
@@ -50,15 +40,12 @@ HitPauseTime
 HitShakeOver
 HitVel
 ID
-IfElse
 InGuardDist
 IsHelper
 IsHomeTeam
 LeftEdge
 Life
 LifeMax
-Ln
-Log
 Lose
 LoseKO
 LoseTime
@@ -89,7 +76,6 @@ P3Name
 P4Name
 PalNo
 ParentDist
-Pi
 PlayerIDExist
 Pos
 Power
@@ -112,7 +98,6 @@ ScreenHeight
 ScreenPos
 ScreenWidth
 SelfAnimExist
-Sin
 StageVar
 StandBy
 StateNo
@@ -120,7 +105,6 @@ StateTime
 StateType
 SysFVar
 SysVar
-Tan
 TeamMode
 TeamSide
 TicksPerSecond

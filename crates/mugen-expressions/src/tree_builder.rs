@@ -366,6 +366,43 @@ impl<'a, 'names> TreeBuilder<'a, 'names> {
 
     /// The trigger called `name`, in lower case, read on from here, or `None` when no trigger is
     /// called that.
+    ///
+    /// # Reference
+    ///
+    /// - Names: `E`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// The number e, about 2.718282, as a float: the base of the natural logarithm, which
+    /// [Exp](../exp/) raises and [Ln](../ln/) undoes.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1000, Fade out]
+    /// type = VarSet
+    /// trigger1 = 1
+    /// fv = 0
+    /// value = E ** (-Time / 30.0)
+    /// ```
+    ///
+    /// # Reference
+    ///
+    /// - Names: `Pi`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// The number pi, about 3.141593, as a float: half a turn in radians, the unit of
+    /// [Sin](../sin/), [Cos](../cos/) and the other angle functions.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1000, Float up and down once a second]
+    /// type = VelSet
+    /// trigger1 = 1
+    /// y = 2 * Sin(Time * 2 * Pi / 60)
+    /// ```
     fn known_trigger(&mut self, name: &str) -> Result<Option<Node>, ExpressionError> {
         use Trigger as T;
         Ok(Some(match name {

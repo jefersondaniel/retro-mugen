@@ -1,0 +1,249 @@
+---
+title: mugen.cfg
+description: Every section and key of mugen.cfg the engine reads, with its default, its range and how far it is supported.
+sidebar:
+  order: 1
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+`mugen.cfg` holds a game's settings: how the computer plays, how long rounds last, the volumes and
+each player's keys. It is always `data/mugen.cfg` in the content folder, the folder you start
+retro-mugen with. The engine reads it once, when the game starts.
+
+```ini
+[Options]
+Difficulty = 6
+Time = 60
+motif = data/mugen1/system.def
+
+[Config]
+GameWidth = 1280
+Language = "en"
+
+[P1 Keys]
+A = KeyZ
+B = KeyX
+```
+
+## How the file is read
+
+- **No file**: the game starts with every default below. A missing `mugen.cfg` is no error.
+- **Sections and keys** are read as every M.U.G.E.N text file is: case doesn't matter, the first
+  of two equal keys wins, and `;` starts a comment. See [File syntax](../file-syntax/).
+- **A key left out, written blank (`Life =`) or written with no number (`Life = lots`)** keeps its
+  default. A number followed by other letters reads as that number: `GameSpeed = 70fps` is 70.
+  This follows Ikemen-GO.
+- **Paths** in `motif` and `StartStage` may be written the Windows way: `data\mugen1\system.def`
+  reads as `data/mugen1/system.def`, and `.` and `..` are worked out.
+- **The engine never writes `mugen.cfg`.** The options screen changes a copy, and Options File →
+  Save keeps that copy apart, in the host's storage. See [Saved settings](../saved-settings/).
+
+**Source:** [`mugen-config/src/config.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/config.rs#L190-L278),
+[`mugen-config/src/game_settings.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/game_settings.rs#L85-L126)
+
+## [Options]
+
+The settings the options screen changes. Its row for each is named in brackets.
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `Difficulty` | The level the computer plays at, from 1 to 8 (Difficulty Level). A value outside is brought to 1 or 8. See [Computer players](../computer-players/). | `4` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `Life` | Each player's life, in percent of its character's (Life). | `100` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `Time` | How long a round lasts, in counts of the round timer; `-1` is no limit (Time Limit). | `99` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `GameSpeed` | How much faster or slower fights run, from -9 to 9 (Game Speed). Each step adds or takes 5 ticks a second from `[Config] GameSpeed`; a fight never runs slower than 1 tick a second. Menus and other screens always run at 60. This follows Ikemen-GO. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `Team.1VS2Life` | A lone player's life when it faces a team, in Simul or in Turns, in percent of its own: `150` gives it half its life again. The team keeps its own life (Single VS Team Life). | `150` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `Team.LoseOnKO` | `0`: a computer partner keeps fighting after the person on its side is knocked out, and the side loses once both are down. Any other value: the side loses as soon as its person falls (Player KOed Lose). This follows Ikemen-GO. | side loses with its person | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `motif` | The screenpack's `system.def`, as a path from the content folder. When that file is missing, `data/system.def` is used. | `data/mugen1/system.def` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+:::note
+The stock `mugen.cfg` writes `Team.LoseOnKO = 0`, so a stock game keeps a computer partner
+fighting. A file that leaves the key out makes the side lose with its person.
+:::
+
+## [Rules]
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `Super.TargetDefenceMul` | How much the defence of a player hit by a super rises, as a multiplier: a larger number means less damage from a combo into a super. | `1.5` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+:::note[Differs from M.U.G.E.N 1.1]
+`Default.Attack.LifeToPowerMul` and `Default.GetHit.LifeToPowerMul` are not read. A hit that
+doesn't set its own power always gives the stock values: 0.7 of its damage to the attacker and
+0.6 to the one hit ([`hit_definition.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/hit_definition.rs#L41-L44)).
+:::
+
+## [Config]
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `GameSpeed` | How many ticks a second fights run at when `[Options] GameSpeed` is 0. A value under 1 is 1. | `60` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `GameWidth` | The game's width in pixels. The screenpack is scaled to fill it. A value under 1 is 1. | `1280` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `GameHeight` | The game's height in pixels. Read, but the height the game draws at follows the screenpack's shape at `GameWidth`: a 4:3 screenpack in a game 1280 wide is drawn at 1280×960. | `720` | <Badge text="1.1" variant="note" /> | <Badge text="Partial" variant="caution" /> |
+| `Language` | The language, such as `en` or `ja`. Files with sections for it, such as `[ja.Files]`, are read in that language: the screenpack, `select.def`, storyboards, characters and stages. See [File syntax](../file-syntax/#language-sections). | `en` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `HelperMax` | How many helpers a whole fight can have at once. A fight keeps it between 4 and 56. | `56` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `ExplodMax` | How many explods a whole fight shows at once, every player's and helper's together. Hit and guard sparks, dust and super pause effects count too. Past it, none is made. At most 4096. This follows Ikemen-GO. | `256` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `PlayerProjectileMax` | How many projectiles each player can have at once, its helpers' counting towards its own. Past it, a `Projectile` fires nothing. At most 128. | `32` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `AfterImageMax` | How many after-images a whole fight runs at once. Past it, a new one doesn't start. At most 1024. | `16` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `LayeredSpriteMax` | How many sprites sorted by priority a fight's frame draws. It changes only what shows, nothing in the fight. Kept between 32 and 16384. | `256` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+The highest values keep a mistyped number from reserving more memory than a small device has.
+
+## [Debug]
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `Debug`, `AllowDebugMode` | Either one other than 0 lets Ctrl+D show the debug display in a fight. Only `AllowDebugMode = 0` with `Debug` 0 or left out keeps it away. | `0`, `1` | <Badge text="1.1" variant="note" /> | <Badge text="Partial" variant="caution" /> |
+| `StartStage` | The stage to fight on when `select.def` offers none, as a path from the content folder. | `stages/stage0-720.def` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+:::note[Differs from M.U.G.E.N 1.1]
+`Debug = 1` doesn't start the game in debug mode. It only allows Ctrl+D. Scroll Lock, which steps
+a paused fight on by one tick, works whatever `[Debug]` says.
+:::
+
+## [Video]
+
+The host decides the window: on a desktop it starts windowed at 1280×720 and takes the game's
+size once `mugen.cfg` is read; phones and TVs go fullscreen. Most of 1.1's `[Video]` keys are not
+read (see the end of this page).
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `WindowScaleMode` | How the game's picture is scaled to the window. `1`: smooth, each window pixel blends the nearest four. Any other value: hard pixels, of uneven widths when the scale isn't a whole number. | `1` | <Badge text="Ikemen-GO" variant="caution" /> | <Badge text="Full" variant="success" /> |
+| `KeepScreenOn` | Other than 0: the device's screen stays on during fights and the screens a player watches (logos, storyboards, versus, victory), which a pad doesn't keep awake on many devices. Menus, the select screen and the title's demo fights still let it sleep. `0`: the device's own timeout decides everywhere. | `1` | <Badge text="retro-mugen" variant="tip" /> | <Badge text="Full" variant="success" /> |
+
+**Source:** [`window_scale_mode.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/window_scale_mode.rs),
+[`shown_screen.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/shown_screen.rs#L74-L92)
+
+## [Sound]
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `Sound` | `0` silences all sound and music. | `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `MasterVolume` | The volume of everything, 0 to 100 (Master Volume). | `100` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `WavVolume` | The volume of sound effects, 0 to 100 (SFX Volume). | `80` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `BGMVolume` | The volume of music, 0 to 100 (BGM Volume). | `75` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `StereoEffects` | Other than 0: a fight's sounds pan towards where they come from, and follow a player as it moves. `0`: every sound plays in the middle, even one `SndPan` moves. | `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `PanningWidth` | How wide the field sounds pan across is. Wider sounds nearer the middle; 0 or less pans nothing. | `240` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `ReverseStereo` | Other than 0: the left and right speakers are swapped. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+Volumes outside 0 to 100 are brought to the nearest end. The three stereo keys are read once, as
+the game starts; the options screen doesn't change them.
+
+**Source:** [`volumes.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/volumes.rs#L39-L56),
+[`stereo.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/stereo.rs#L12-L48)
+
+## [Misc]
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `ForceStageZoomout` | Above 0: how far the camera zooms out on a stage whose `zoomin` and `zoomout` are both 1. 0 or less forces nothing. The stock file leaves it as a comment. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+## [Arcade]
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `AI.RandomColor` | Other than 0: the computer's characters take a random palette. `0`: their first palette. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `arcade.AIramp.start`, `arcade.AIramp.end` | How the computer's level rises through arcade mode, written `matches won, offset`. The offset added to `Difficulty` is the start one until that many matches are won, the end one from the end's count on, and rises evenly between. Team arcade and team co-op use it against a lone opponent too. | `2, 0` and `4, 2` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `team.AIramp.start`, `team.AIramp.end` | The same, in team arcade and team co-op against teams of two or more. | `1, 0` and `3, 2` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `survival.AIramp.start`, `survival.AIramp.end` | The same through survival and survival co-op, counting the opponents beaten so far as matches won. This follows Ikemen-GO. | `0, -3` and `16, 4` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+The level is always kept between 1 and 8. With the stock arcade ramp at `Difficulty = 4`, six
+matches play at levels 4, 4, 4, 5, 6, 6, as the stock file's comment says. A key left out takes
+the stock file's pair, which is its default.
+
+:::note
+The stock `mugen.cfg` writes `AI.RandomColor = 1`. A file that leaves the key out gives the
+computer its characters' first palette.
+:::
+
+**Source:** [`ai_ramp.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/ai_ramp.rs#L13-L86)
+
+## [Input]
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `P1.UseKeyboard`, `P2.UseKeyboard` | `0` turns the player's keys off. | `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `AnyKeyUnpauses` | Other than 0: any button unpauses a paused fight, unless training's menu shows. `0`: only Pause does. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+:::note[Differs from M.U.G.E.N 1.1]
+`P1.Joystick.type` and `P2.Joystick.type` are not read from `mugen.cfg`: a pad that connects
+always works. Only the Joystick row of Options → Input Config turns a pad off, and saved settings
+keep that.
+:::
+
+## [P1 Keys] and [P2 Keys]
+
+One key per button. The keys are `Jump` (up), `Crouch` (down), `Left`, `Right`, `A`, `B`, `C`,
+`X`, `Y`, `Z` and `Start`.
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `Jump` … `Start` | The keyboard key for that button: a name such as `KeyL` or `ArrowUp`, or the number the stock file writes, such as `108` or `273`. `0`, a blank value or a name or number with no key leaves the button unbound. See [Input names](../input-names/#keys). | player 1: arrows, `, . / l ; '`, Enter; player 2: `W S A D`, `F G H R T Y`, `U` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+A button the section leaves out keeps its stock key, and a missing section gives the player every
+stock key. Key names are retro-mugen's own; the numbers are 1.1's.
+
+## [P1 Joystick] and [P2 Joystick]
+
+One pad input per button, with the same keys as `[P1 Keys]`.
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `Jump` … `Start` | The pad input for that button, by name: `South`, `RightShoulder`, `LeftY-`. A blank value, `0` or a negative number leaves the button unbound. See [Input names](../input-names/#pad-inputs). | the default pad layout | <Badge text="1.1" variant="note" /> | <Badge text="Partial" variant="caution" /> |
+
+:::note[Differs from M.U.G.E.N 1.1]
+The stock file writes bare numbers here (`Jump = 9`), which name inputs of one pad driver and are
+documented nowhere. A number of 1 or more, or any value that isn't a name, takes the default
+layout's input for that button.
+:::
+
+**Source:** [`player_controls.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/player_controls.rs#L150-L226)
+
+## [Online]
+
+<Badge text="retro-mugen" variant="tip" /> retro-mugen's own section, for [online play](../../../guides/online-play/). M.U.G.E.N 1.1 ignores it.
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `Service` | The address of the online service, such as `wss://example.org`. Without one, the title shows no Online item. The host may name another, which wins: see [Command line and environment](../command-line-and-environment/#online-service). | none | <Badge text="retro-mugen" variant="tip" /> | <Badge text="Full" variant="success" /> |
+| `NoticeAccepted` | Other than 0: the player has accepted, once, the notice that an opponent online can see their public address. The game writes it to the saved settings when the player accepts; you don't need to write it. | `0` | <Badge text="retro-mugen" variant="tip" /> | <Badge text="Full" variant="success" /> |
+| `ShowStatistics` | Other than 0: an online fight shows the connection's and rollback's numbers along the bottom of the screen (Online Statistics). | `0` | <Badge text="retro-mugen" variant="tip" /> | <Badge text="Full" variant="success" /> |
+
+The Online item shows only when all three hold:
+
+1. a service is named, here or by the host;
+2. the build carries online play: desktop, Android (7.0 or later) and web builds do, libretro
+   doesn't;
+3. the build knows the commit it was made from (see
+   [`RETRO_MUGEN_ENGINE_VERSION`](../command-line-and-environment/#retro_mugen_engine_version)).
+
+**Source:** [`config.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/config.rs#L270-L276),
+[`game.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/game.rs#L438-L452)
+
+## Not read
+
+The engine doesn't read these keys of the stock 1.1 `mugen.cfg`. Writing them changes nothing.
+
+- `[Rules] GameType`: only `VS` exists.
+- `[Rules] Default.Attack.LifeToPowerMul`, `Default.GetHit.LifeToPowerMul`: the stock 0.7 and 0.6
+  always apply.
+- `[Config] DrawShadows`, `SpriteDecompressionBufferSize`, `FirstRun`.
+- `[Config] SysExplodMax`: Ikemen-GO has no such room either; system effects count towards
+  `ExplodMax`.
+- `[Debug] AllowDebugKeys`, `Speedup`, `HideDevelopmentBuildBanner`.
+- `[Video] RenderMode`, `SafeMode`, `Width`, `Height`, `Depth`, `VRetrace`, `FullScreen`,
+  `Resizable`, `KeepAspect`, `BlitMode`, `StageFit`, `SystemFit`: the host draws the game and
+  decides the window.
+- `[Sound] SampleRate`: sound is always mixed at 44,100 Hz in stereo, or at the device's own rate
+  when it can't play that one. `BufferSize`, `WavChannels`, `SFXResampleMethod`,
+  `SFXResampleQuality`, `BGMResampleQuality`.
+- `[Music]`, the whole section: WAV, MP3 and OGG are decoded built in, with no plugins. Other
+  music formats don't play.
+- `[Misc] PlayerCache`, `Precache`, `BufferedRead`, `UnloadSystem`: the engine plans its memory
+  itself. `PauseOnDefocus`, `SFXBackgroundMode`, `BGMBackgroundMode`.
+- `[Arcade] AI.Cheat`: the computer always presses buttons as a person does
+  ([Computer players](../computer-players/)).
+- `[Input] P1.Joystick.type`, `P2.Joystick.type` (see [[Input]](#input)), `InputDirMode`.
+- `[P3 Keys]`, `[P4 Keys]`, `[P3 Joystick]`, `[P4 Joystick]` (Ikemen-GO): two players can hold
+  buttons at once.

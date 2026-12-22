@@ -253,23 +253,336 @@ pub enum ControllerKind {
     /// As for `ChangeState`, these follow Ikemen-GO: a negative `value` goes to state 0, a
     /// negative `ctrl` leaves control as it is, and `anim = -1` keeps the action playing.
     SelfState(StateChange),
+    /// # Reference
+    ///
+    /// - Names: `ChangeAnim`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Plays another action from the player's own animations. The action starts again even when
+    /// it is the one playing.
+    ///
+    /// An action the character doesn't have changes nothing: the action playing goes on. While a
+    /// hit has put the player in another character's states, it still plays its own actions:
+    /// [ChangeAnim2](../changeanim2/) plays the other character's.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `value` | The number of the action to play. A negative number plays action 0. | Required: without it the controller is left out |
+    /// | `elem` | The element to start from, counting from 1. An element the action doesn't have, 0 and below too, starts it from its first. | 1: the first element |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 200, Recover]
+    /// type = ChangeAnim
+    /// trigger1 = AnimTime = 0
+    /// value = 201
+    /// ```
     ChangeAnimation(AnimationChange),
+    /// # Reference
+    ///
+    /// - Names: `ChangeAnim2`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Plays another action from the animations of the character whose states the player runs.
+    /// It is for throws: when a hit has put the opponent in the attacker's states (`p2stateno`),
+    /// this plays an action of the attacker's, such as a being-thrown pose drawn for the
+    /// opponent.
+    ///
+    /// In its own states, the player plays its own actions, as with
+    /// [ChangeAnim](../changeanim/). An action the character doesn't have changes nothing, and
+    /// the action starts again even when it is the one playing.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `value` | The number of the action to play. A negative number plays action 0. | Required: without it the controller is left out |
+    /// | `elem` | The element to start from, counting from 1. An element the action doesn't have, 0 and below too, starts it from its first. | 1: the first element |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 810, Thrown]
+    /// type = ChangeAnim2
+    /// trigger1 = Time = 0
+    /// value = 810
+    /// ```
     ChangeAnimation2(AnimationChange),
+    /// # Reference
+    ///
+    /// - Names: `PlaySnd`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Plays a sound, from the character's own sounds or the fight's.
+    ///
+    /// A player has channels, from 0 to 31. A sound played on a channel stops the one playing
+    /// there, unless `lowpriority` says otherwise. Channel 0 is for the voice: a hit stops what
+    /// plays on it. The character's own sounds are also scaled by the `volumescale` in the
+    /// `[Data]` section of its constants.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `value` | The sound's group and number, as `2, 0`. An `F` before the group takes it from the fight's sounds (`F5, 2`); an `S`, or no letter, from the character's own. A group of -1, or a number below 0, plays nothing. | Required: without it the controller is left out |
+    /// | `volumescale` | How loud it plays, in percent: 100 is as loud as the sound itself. | 100 |
+    /// | `channel` | The player's channel it plays on, from 0 to 31. Another number plays it on no channel. | -1: no channel |
+    /// | `lowpriority` | Not 0: a sound still playing on the channel goes on, and this one doesn't play. | 0 |
+    /// | `freqmul` | What the sound's pitch is multiplied by: above 1 is higher, below 1 lower. | 1 |
+    /// | `loop` | Not 0: the sound plays over and over until something stops it, as [StopSnd](../stopsnd/) does. | 0 |
+    /// | `pan` | How far from the player the sound comes from, in the character's units: a positive value is in front of it, a negative one behind. | 0: from the player |
+    /// | `abspan` | Like `pan`, but from the middle of the screen, a positive value to the right. Written with `pan`, it is the one used. | Not used |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 200, Shout]
+    /// type = PlaySnd
+    /// trigger1 = Time = 2
+    /// value = 0, 1
+    /// channel = 0
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// This follows Ikemen-GO: a sound played from the player, with `pan` or without, follows
+    /// the player while it plays.
     PlaySound(PlaySoundParameters),
     /// `StopSnd`.
+    ///
+    /// # Reference
+    ///
+    /// - Names: `StopSnd`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Stops the sound playing on one of the player's channels, or every sound of the fight.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `channel` | The player's channel to stop, from 0 to 31. -1 stops every sound of the fight, other players' too. Any other number stops nothing. | Required: without it the controller is left out |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1000, Quiet]
+    /// type = StopSnd
+    /// trigger1 = Time = 0
+    /// channel = 0
+    /// ```
     StopSound {
         channel: ExpressionId,
     },
     /// `SndPan`.
+    ///
+    /// # Reference
+    ///
+    /// - Names: `SndPan`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Moves the sound playing on one of the player's channels to a new place, left or right.
+    /// Fired on every tick, it can move a sound across the screen.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `channel` | The player's channel, from 0 to 31. A number below 0 moves the sounds of every channel of the player. A number above 31 does nothing. | Required: without it the controller is left out |
+    /// | `pan` | How far from the player the sound comes from, in the character's units: a positive value is in front of it, a negative one behind. | 0: from the player |
+    /// | `abspan` | Like `pan`, but from the middle of the screen, a positive value to the right. Written with `pan`, it is the one used. | Not used |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1000, Sound follows the dash]
+    /// type = SndPan
+    /// trigger1 = 1
+    /// channel = 2
+    /// pan = 0
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// The M.U.G.E.N 1.1 documentation asks for exactly one of `pan` and `abspan`. These follow
+    /// Ikemen-GO: with neither, the sound moves to where the player is; with both, `abspan` is
+    /// used.
     SoundPan(SoundPanParameters),
+    /// # Reference
+    ///
+    /// - Names: `Pause`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Stops the fight for a number of ticks. Players stand still, unless `movetime` lets the
+    /// one who made the pause move, and the stage stops unless `pausebg` says otherwise.
+    ///
+    /// The pause holds the fight from the next tick. A new `Pause` takes the place of one that
+    /// is running. A `Pause` made during a [SuperPause](../superpause/) waits for it to end, and
+    /// a `SuperPause` made during a `Pause` holds it: the `Pause` doesn't count down until the
+    /// `SuperPause` ends.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `time` | How many ticks the pause lasts. 0 or less makes no pause. | 0: no pause |
+    /// | `movetime` | How many ticks, from the start, the player who made the pause keeps moving. It can hit and be hit then. A value outside 0 to `time` counts as 0. | 0 |
+    /// | `pausebg` | 1 stops the stage's background too; 0 lets it move. | 1 |
+    /// | `endcmdbuftime` | How many ticks before the end the commands of players who can't move are kept, so a move pressed then comes out once the pause ends. A value outside 0 to `time` counts as 0. | 0 |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 3000, Freeze]
+    /// type = Pause
+    /// trigger1 = Time = 0
+    /// time = 30
+    /// movetime = 10
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// This follows Ikemen-GO: a `Pause` made while another one holds the fight gives a tick
+    /// less of `movetime`.
     Pause(PauseParameters),
+    /// # Reference
+    ///
+    /// - Names: `SuperPause`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Stops the fight for a dramatic moment, as a super move starts. The screen darkens, an
+    /// animation and a sound can play, and the player can't be hit while it lasts.
+    ///
+    /// It works as [Pause](../pause/) does, and goes first: a `Pause` running when a
+    /// `SuperPause` starts waits for it to end. A new `SuperPause` takes the place of one that is
+    /// running. The animation shows at once; the pause holds the fight from the next tick.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `time` | How many ticks the pause lasts. 0 or less makes no pause. | 30 |
+    /// | `movetime` | How many ticks, from the start, the player who made the pause keeps moving. A value outside 0 to `time` counts as 0. | 0 |
+    /// | `pausebg` | 1 stops the stage's background too; 0 lets it move. | 1 |
+    /// | `endcmdbuftime` | How many ticks before the end the commands of players who can't move are kept, so a move pressed then comes out once the pause ends. A value outside 0 to `time` counts as 0. | 0 |
+    /// | `anim` | The action to show, from the fight's effects (`fightfx.air`). An `S` before the number takes it from the character's own animations (`S10`). A negative number shows nothing. | 100 |
+    /// | `pos` | Where the animation shows, from the player's axis, in the character's units: x toward where the player faces, y down. | 0, 0 |
+    /// | `sound` | The sound to play, as `10, 0`, from the fight's sounds. An `S` before the group takes it from the character's own (`S10, 0`). | No sound |
+    /// | `darken` | 1 darkens the screen while the pause lasts; 0 doesn't. | 1 |
+    /// | `p2defmul` | What the defence of the player's targets is multiplied by while they are being hit: above 1, they take less damage. 0 or less uses `Super.TargetDefenceMul` from the `[Rules]` of `mugen.cfg`; 1 changes nothing. | 0: the `mugen.cfg` value |
+    /// | `poweradd` | Power added to the player, as [PowerAdd](../poweradd/) adds it. | 0 |
+    /// | `unhittable` | 1: the player can't be hit while the pause lasts; 0: it can. | 1 |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 3000, Super start]
+    /// type = SuperPause
+    /// trigger1 = Time = 0
+    /// time = 40
+    /// anim = S3005
+    /// sound = S20, 0
+    /// poweradd = -1000
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// These follow Ikemen-GO: the default `anim` is 100, where the M.U.G.E.N 1.1 documentation
+    /// says 30. A `movetime`, `pausebg` or `endcmdbuftime` that can't be read keeps its default,
+    /// rather than leaving the controller out, as some characters write notes there.
     SuperPause(SuperPauseParameters),
+    /// # Reference
+    ///
+    /// - Names: `PowerAdd`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Adds to the player's power, the bar that super moves spend. Power stays between 0 and the
+    /// most the side can hold.
+    ///
+    /// Power belongs to the side: what a helper or a partner adds goes to the side's first
+    /// player, and every player of the side reads it. Once the round is decided, power doesn't
+    /// change.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `value` | The power to add. A negative number takes power away. | Required: without it the controller is left out |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 3000, Spend a bar]
+    /// type = PowerAdd
+    /// trigger1 = Time = 0
+    /// value = -1000
+    /// ```
     PowerAdd {
         value: ExpressionId,
     },
+    /// # Reference
+    ///
+    /// - Names: `PowerSet`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Sets the player's power, the bar that super moves spend. Power stays between 0 and the
+    /// most the side can hold.
+    ///
+    /// As for [PowerAdd](../poweradd/), power belongs to the side, and doesn't change once the
+    /// round is decided.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `value` | The new power. | Required: without it the controller is left out |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State -2, Keep power full]
+    /// type = PowerSet
+    /// trigger1 = Power < PowerMax
+    /// value = PowerMax
+    /// ```
     PowerSet {
         value: ExpressionId,
     },
+    /// # Reference
+    ///
+    /// - Names: `CtrlSet`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Gives the player control, or takes it away. With control, the player's commands can start
+    /// moves: walking, jumping, and the attacks its command file allows.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `value` | 0 takes control away; any other number gives it. | Required: without it the controller is left out |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 200, Can act again]
+    /// type = CtrlSet
+    /// trigger1 = AnimElem = 4
+    /// value = 1
+    /// ```
     ControlSet {
         value: ExpressionId,
     },
@@ -299,34 +612,559 @@ pub enum ControllerKind {
     /// y = -8.4
     /// ```
     VelocitySet(AxisParameters),
+    /// # Reference
+    ///
+    /// - Names: `VelAdd`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Adds to the player's velocity: how far it moves on each tick. A part that isn't written
+    /// stays as it is. Velocities are in the character's own units, those of its `localcoord`.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `x` | Added to the horizontal velocity, toward where the player faces: a positive value speeds it forward, a negative one back. | 0: unchanged |
+    /// | `y` | Added to the vertical velocity: a positive value pulls the player down, a negative one up. | 0: unchanged |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1050, Fall faster]
+    /// type = VelAdd
+    /// trigger1 = 1
+    /// y = 0.3
+    /// ```
     VelocityAdd(AxisParameters),
+    /// # Reference
+    ///
+    /// - Names: `VelMul`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Multiplies the player's velocity: how far it moves on each tick. A part that isn't
+    /// written stays as it is. Fired on every tick with a number below 1, it slows the player
+    /// down, as friction does.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `x` | What the horizontal velocity is multiplied by. | 1: unchanged |
+    /// | `y` | What the vertical velocity is multiplied by. | 1: unchanged |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 100, Slow down]
+    /// type = VelMul
+    /// trigger1 = 1
+    /// x = 0.85
+    /// ```
     VelocityMultiply(AxisParameters),
+    /// # Reference
+    ///
+    /// - Names: `PosSet`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Puts the player at a place on the stage, at once. A part that isn't written stays as it
+    /// is. Positions are in the character's own units, those of its `localcoord`.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `x` | The horizontal position, from the middle of the screen: a positive value is to the right, whichever way the player faces. | Unchanged |
+    /// | `y` | The vertical position, from the floor: a negative value is above it. | Unchanged |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 191, Back on the floor]
+    /// type = PosSet
+    /// trigger1 = Time = 0
+    /// y = 0
+    /// ```
     PositionSet(AxisParameters),
+    /// # Reference
+    ///
+    /// - Names: `PosAdd`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Moves the player by a distance, at once, without changing its velocity. Distances are in
+    /// the character's own units, those of its `localcoord`.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `x` | How far it moves toward where it faces: a negative value moves it back. | 0 |
+    /// | `y` | How far it moves down: a negative value moves it up. | 0 |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1000, Step in]
+    /// type = PosAdd
+    /// trigger1 = AnimElem = 2
+    /// x = 15
+    /// ```
     PositionAdd(AxisParameters),
+    /// # Reference
+    ///
+    /// - Names: `PosFreeze`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Keeps the player from moving by its velocity on this tick. Its velocity stays as it is,
+    /// and [PosSet](../posset/) and [PosAdd](../posadd/) still move it. It lasts one tick, so
+    /// fire it on every tick the player should hold still.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `value` | 0 lets the player move; any other number holds it. | 1 |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1100, Hang in the air]
+    /// type = PosFreeze
+    /// trigger1 = Time < 10
+    /// ```
     PositionFreeze {
         value: Option<ExpressionId>,
     },
+    /// # Reference
+    ///
+    /// - Names: `StateTypeSet`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Changes the player's state type, move type or physics, without changing its state. A part
+    /// that isn't written stays as it is. A move that leaves the ground uses it to say the player
+    /// is now in the air.
+    ///
+    /// Only the first letter of a value counts, in either case. A letter that isn't one of those
+    /// below leaves the controller out.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `statetype` | `S` standing, `C` crouching, `A` in the air, `L` lying down. | Unchanged |
+    /// | `value` | Read as `statetype` when that isn't written. | Not used |
+    /// | `movetype` | `I` idle, `A` attacking, `H` being hit. | Unchanged |
+    /// | `physics` | How the engine moves the player: `S` standing, `C` crouching, `A` in the air, `N` none. | Unchanged |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1200, Leave the ground]
+    /// type = StateTypeSet
+    /// trigger1 = AnimElem = 3
+    /// statetype = A
+    /// physics = A
+    /// ```
     StateTypeSet(StateTypeChange),
+    /// # Reference
+    ///
+    /// - Names: `Turn`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Turns the player to face the other way, at once. No turning animation plays.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1300, Cross over]
+    /// type = Turn
+    /// trigger1 = AnimElem = 5
+    /// ```
     Turn,
+    /// # Reference
+    ///
+    /// - Names: `VarSet`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Sets one of the player's variables: numbers it keeps for its own use, which triggers read
+    /// as `Var(n)`, `FVar(n)`, `SysVar(n)` and `SysFVar(n)`.
+    ///
+    /// Name the variable in one of two ways: with `v` or `fv` and `value`, or in the key itself,
+    /// as `var(3) = 10`. Only the key form writes system variables. A variable number out of
+    /// range writes nothing. With `value` written, a variable named in a key is passed over.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `v` | The number of the int variable to set, 0 to 59. | Not used |
+    /// | `fv` | The number of the float variable to set, 0 to 39. Written with `v`, it is the one used. | Not used |
+    /// | `value` | The value to set. Set into an int variable, its fraction is cut off. | Required with `v` or `fv` |
+    /// | `var(n)`, `fvar(n)`, `sysvar(n)`, `sysfvar(n)` | Sets that variable to the value written after `=`: `var` 0 to 59, `fvar` 0 to 39, `sysvar` and `sysfvar` 0 to 4. With more than one, the first is set. | Not used |
+    ///
+    /// With `value` but neither `v` nor `fv`, nothing is set. Without `value` or a variable
+    /// named in a key, the controller is left out.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 200, Reset the counter]
+    /// type = VarSet
+    /// trigger1 = Time = 0
+    /// var(3) = 0
+    /// ```
     VariableSet(VariableWrite),
+    /// # Reference
+    ///
+    /// - Names: `VarAdd`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Adds to one of the player's variables: numbers it keeps for its own use, which triggers
+    /// read as `Var(n)`, `FVar(n)`, `SysVar(n)` and `SysFVar(n)`.
+    ///
+    /// The variable is named as for [VarSet](../varset/): with `v` or `fv` and `value`, or in the
+    /// key itself, as `var(3) = 1`. Only the key form adds to system variables. A variable number
+    /// out of range changes nothing. With `value` written, a variable named in a key is passed
+    /// over.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `v` | The number of the int variable to add to, 0 to 59. | Not used |
+    /// | `fv` | The number of the float variable to add to, 0 to 39. Written with `v`, it is the one used. | Not used |
+    /// | `value` | What to add. Added to an int variable, its fraction is cut off. | Required with `v` or `fv` |
+    /// | `var(n)`, `fvar(n)`, `sysvar(n)`, `sysfvar(n)` | Adds the value written after `=` to that variable: `var` 0 to 59, `fvar` 0 to 39, `sysvar` and `sysfvar` 0 to 4. With more than one, the first is used. | Not used |
+    ///
+    /// With `value` but neither `v` nor `fv`, nothing changes. Without `value` or a variable
+    /// named in a key, the controller is left out.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 200, Count the hits]
+    /// type = VarAdd
+    /// trigger1 = MoveHit = 1
+    /// var(3) = 1
+    /// ```
     VariableAdd(VariableWrite),
+    /// # Reference
+    ///
+    /// - Names: `VarRandom`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Sets an int variable to a random whole number from a range, both ends included. Float
+    /// variables can't be set this way.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `v` | The number of the int variable to set, 0 to 59. Another number sets nothing. | Required: without it the controller is left out |
+    /// | `range` | The least and the greatest value, as `1, 3`. One number alone is the greatest, from 0. The two the other way round are swapped. | 0, 1000 |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 195, Pick a taunt]
+    /// type = VarRandom
+    /// trigger1 = Time = 0
+    /// v = 10
+    /// range = 1, 3
+    /// ```
     VariableRandom {
         index: ExpressionId,
         range_low: Option<ExpressionId>,
         range_high: Option<ExpressionId>,
     },
+    /// # Reference
+    ///
+    /// - Names: `VarRangeSet`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Sets a run of int variables, or of float variables, all to the same value. System
+    /// variables are left alone.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `value` | The value for the int variables. | Required: `value` or `fvalue`; with neither the controller is left out |
+    /// | `fvalue` | The value for the float variables, when `value` isn't written. | Not used |
+    /// | `first` | The number of the first variable to set. Below 0, or past `last`, nothing is set. | 0 |
+    /// | `last` | The number of the last variable to set. Past the last variable there is, it stops there. | 59 for int variables, 39 for float variables |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 5900, Clear the variables]
+    /// type = VarRangeSet
+    /// trigger1 = RoundNo = 1
+    /// value = 0
+    /// ```
     VariableRangeSet(VariableRangeWrite),
+    /// # Reference
+    ///
+    /// - Names: `Width`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Widens the player for one tick: how close it gets to the screen's edges, and to other
+    /// players. It lasts one tick, so fire it on every tick it should hold.
+    ///
+    /// The edge width keeps the player that far in from the edges of the screen. The player
+    /// width is added to the width in its constants (`ground.front`, `ground.back`, `air.front`,
+    /// `air.back`) when players push each other. Widths are in the character's own units. Each
+    /// time it runs, it sets all four widths, 0 for any it isn't given.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `edge` | The edge width in front of the player, then behind it. | 0, 0 |
+    /// | `player` | The player width in front of the player, then behind it. | 0, 0 |
+    /// | `value` | Both widths at once, in front then behind, when neither `edge` nor `player` is written. | Not used |
+    ///
+    /// With none of the three, the controller is left out.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1400, Wide stance]
+    /// type = Width
+    /// trigger1 = 1
+    /// player = 20, 10
+    /// ```
     Width(WidthParameters),
+    /// # Reference
+    ///
+    /// - Names: `SprPriority`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Sets the player's sprite priority: when players overlap, the one with the higher number
+    /// is drawn in front.
+    ///
+    /// It stays until something changes it: another `SprPriority`, a state's `sprpriority`, or
+    /// a hit's `p1sprpriority` and `p2sprpriority`.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `value` | The priority. Characters use -5 to 5. | 0 |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1000, In front]
+    /// type = SprPriority
+    /// trigger1 = Time = 0
+    /// value = 2
+    /// ```
     SpritePriority {
         value: Option<ExpressionId>,
     },
+    /// # Reference
+    ///
+    /// - Names: `AssertSpecial`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Turns on up to three special flags, such as `invisible` or `nowalk`. A flag lasts the tick
+    /// it is asserted on, so assert it on every tick it should hold.
+    ///
+    /// Following Ikemen-GO, `timerfreeze` and `nokoslow` asserted while a pause holds the fight
+    /// stay on until the pause ends.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `flag` | The name of a flag, in any case. | Required: without it the controller is left out |
+    /// | `flag2` | A second flag. | None |
+    /// | `flag3` | A third flag. | None |
+    ///
+    /// A name that isn't one of the flags below, or a flag key written blank, leaves the
+    /// controller out.
+    ///
+    /// ## Flags
+    ///
+    /// | Flag | What it does |
+    /// |---|---|
+    /// | `intro` | The character is playing its intro: the round doesn't start while any character asserts it. |
+    /// | `invisible` | The player isn't drawn, nor are its shadow and reflection. Its afterimages still show. |
+    /// | `roundnotover` | The character is playing its win pose: the round doesn't end while it is asserted, unless a button skips the win poses. |
+    /// | `nobardisplay` | Hides the life and power bars and the rest of the fight screen. |
+    /// | `nobg` | Hides the stage's background. |
+    /// | `nofg` | Hides the stage's foreground. |
+    /// | `nostandguard` | The player can't guard standing. |
+    /// | `nocrouchguard` | The player can't guard crouching. |
+    /// | `noairguard` | The player can't guard in the air. |
+    /// | `noautoturn` | The player doesn't turn by itself to face its opponent. |
+    /// | `nojugglecheck` | The player's hits don't count juggle points: they hit an opponent in the air whatever its juggle points. |
+    /// | `noko` | Nobody is knocked out: a player whose life runs out stays in the fight. An Ikemen-GO extra. |
+    /// | `nokosnd` | A player knocked out while it is asserted makes no knockout sound (sound 11, 0). |
+    /// | `nokoslow` | The end of the round isn't shown in slow motion. |
+    /// | `noshadow` | The player casts no shadow or reflection. |
+    /// | `globalnoshadow` | No shadows or reflections show: of players, projectiles and explods. |
+    /// | `nomusic` | The music pauses, and goes on from where it was. |
+    /// | `nowalk` | The player can't go into its walk states, even with control. |
+    /// | `timerfreeze` | The round's timer doesn't count down. |
+    /// | `unguardable` | The player's hits can't be guarded. |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 191, Intro]
+    /// type = AssertSpecial
+    /// trigger1 = 1
+    /// flag = intro
+    /// flag2 = nobardisplay
+    /// ```
     AssertSpecial(Assertions),
+    /// # Reference
+    ///
+    /// - Names: `ScreenBound`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Sets, for one tick, whether the player stays on the screen and whether the camera
+    /// follows it. Fire it on every tick it should hold.
+    ///
+    /// When it runs, all it doesn't turn on is off: written with no parameters, it lets the
+    /// player leave the screen, and the camera doesn't follow it. Without it, a player, or a
+    /// helper with `helpertype = player`, stays on the screen and is followed; a normal helper is
+    /// neither.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `value` | 1 keeps the player within the screen and the stage's bounds; 0 lets it leave them. | 0 |
+    /// | `movecamera` | Two flags, for x then y: 1 makes the camera follow the player along that axis. | 0, 0 |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1500, Fly off the screen]
+    /// type = ScreenBound
+    /// trigger1 = 1
+    /// value = 0
+    /// movecamera = 0, 0
+    /// ```
     ScreenBound(ScreenBoundParameters),
+    /// # Reference
+    ///
+    /// - Names: `Zoom`
+    /// - Origin: Ikemen-GO
+    /// - Support: partial
+    ///
+    /// Shows a close-up of the fight for the tick it fires on. Fire it on every tick the
+    /// close-up should last; once it stops, the view goes back to the camera's at once.
+    ///
+    /// The close-up stays within what the camera shows and within the stage's bounds. Ikemen-GO's
+    /// `endlag`, `time`, `camerabound` and `stagebound` aren't read: written, they do nothing.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `pos` | Where the view moves, from where the camera looks, in the character's units: x to the right, y down. | 0, 0 |
+    /// | `scale` | How much closer the view is: 2 shows things twice as big. 1 or less shows what the camera shows; 0 or less counts as 1. | 1 |
+    /// | `lag` | How slowly the view moves to what the zoom asks for, from 0, at once, toward 1, slower. A value outside 0 to 1 counts as 0. | 0 |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 3000, Close-up]
+    /// type = Zoom
+    /// trigger1 = Time < 60
+    /// scale = 1.5
+    /// lag = 0.2
+    /// ```
     Zoom(ZoomParameters),
+    /// # Reference
+    ///
+    /// - Names: `PlayerPush`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Sets, for one tick, whether the player pushes other players away when their bodies
+    /// overlap. Turned off, players pass through each other, but can still hit and be hit.
+    ///
+    /// Without it, players push each other from the intro to the end of the round, and a normal
+    /// helper doesn't push.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `value` | 0 turns pushing off for this tick; any other number turns it on. | Required: without it the controller is left out |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 700, Roll through]
+    /// type = PlayerPush
+    /// trigger1 = 1
+    /// value = 0
+    /// ```
     PlayerPush {
         value: ExpressionId,
     },
+    /// # Reference
+    ///
+    /// - Names: `Gravity`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Pulls the player down: adds the `yaccel` of the `[Movement]` section of its constants to
+    /// its vertical velocity. Fire it on every tick the player should fall.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1050, Fall]
+    /// type = Gravity
+    /// trigger1 = 1
+    /// ```
     Gravity,
+    /// # Reference
+    ///
+    /// - Names: `Offset`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Draws the player away from where it is, for one tick. Its collision boxes move with the
+    /// picture; its position doesn't change. Offsets are in the character's own units, and the
+    /// `draw.offset` of its constants is added to them.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `x` | How far right on the screen the player is drawn, whichever way it faces. | 0 |
+    /// | `y` | How far down the player is drawn: a negative value draws it higher. | 0 |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 5000, Shake when hit]
+    /// type = Offset
+    /// trigger1 = Time % 2 = 0
+    /// x = 2
+    /// ```
     Offset(AxisParameters),
     /// Where its parameters are in [`CharacterStates`](crate::CharacterStates).
     ///

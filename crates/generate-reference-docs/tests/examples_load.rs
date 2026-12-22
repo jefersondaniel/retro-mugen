@@ -23,7 +23,10 @@ fn pages_on_disk(folder: &Path, pages: &mut Vec<Page>) {
         let path = entry.unwrap().path();
         if path.is_dir() {
             pages_on_disk(&path, pages);
-        } else if path.extension().is_some_and(|extension| extension == "md" || extension == "mdx") {
+        } else if path
+            .extension()
+            .is_some_and(|extension| extension == "md" || extension == "mdx")
+        {
             pages.push(Page {
                 path: path.display().to_string(),
                 text: fs::read_to_string(&path).unwrap(),
@@ -84,10 +87,17 @@ fn every_state_example_loads() {
     for page in &pages {
         for example in state_examples(&page.text) {
             examples += 1;
-            problems.extend(problems_of(example).into_iter().map(|problem| format!("{}: {problem}", page.path)));
+            problems.extend(
+                problems_of(example)
+                    .into_iter()
+                    .map(|problem| format!("{}: {problem}", page.path)),
+            );
         }
     }
-    assert!(examples > catalog.state_controllers.documented.len(), "only {examples} examples were found");
+    assert!(
+        examples > catalog.state_controllers.documented.len(),
+        "only {examples} examples were found"
+    );
     assert!(problems.is_empty(), "\n{}\n", problems.join("\n"));
 }
 

@@ -514,56 +514,765 @@ pub enum ControllerKind {
     ///   Ikemen-GO refuses the character.
     HitDefinition(u32),
     /// Where its parameters are in [`CharacterStates`](crate::CharacterStates).
+    ///
+    /// # Reference
+    ///
+    /// - Names: `ReversalDef`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Gets the player ready to reverse attacks: to stop an opponent's attack and answer it.
+    ///
+    /// A reversal happens when one of the player's attack boxes (`Clsn1`) touches an attack box
+    /// of an opponent whose `HitDef` can still hit, and that attack is of a kind `reversal.attr`
+    /// names. The attack's state letter is the state its player is in now. The reversed attack
+    /// hits no more, and `MoveReversed` turns true for its player. The player who reverses gets
+    /// `MoveHit`, the reversed player as a target, and goes to `p1stateno` when it has one. A
+    /// reversal takes no life: the attack in `p1stateno` does that. Projectiles can't be
+    /// reversed, and reversals land before the tick's hits.
+    ///
+    /// It stays ready as a [HitDef](../hitdef/) does: until the player enters a state without
+    /// `hitdefpersist`, another `HitDef` or `ReversalDef` replaces it, or, with `hitonce`, it has
+    /// reversed once. A player can't attack and reverse at once. Each opponent is reversed once.
+    /// A `ReversalDef` with `reversal.attr` written blank reverses nothing: write one to stop a
+    /// reversal early.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `reversal.attr` | The attacks it reverses, written as a `HitDef`'s `attr`: the states, then the kinds, as in `SA, NA, SA`. Written blank, it reverses nothing. | Required: without it the controller is left out |
+    /// | `attr` | What the reversal itself is, as a `HitDef`'s `attr`. A `HitOverride` of the reversed player that matches it stops a reversal with `p1stateno` or `p2stateno`. | None |
+    /// | `pausetime` | The ticks the player stops, then the ticks the reversed player shakes. The reversed player can't be hit for the first number of ticks, and one more. | `0, 0` |
+    /// | `sparkno` | The spark shown, as in a `HitDef`. -1 shows none. | The character's `[Data] sparkno` |
+    /// | `sparkxy` | Where the spark shows: x from the player, toward where it faces; y added to the `sparkxy` of the reversed attack, from the reversed player. | `0, 0` |
+    /// | `hitsound` | The sound played, as in a `HitDef`. | None |
+    /// | `p1stateno` | The state the player goes to when it reverses, without control. | None |
+    /// | `p2stateno` | The state the reversed player goes to, being hit and without control. | None |
+    /// | `p2getp1state` | 1 puts the reversed player in the player's states for `p2stateno`, 0 in its own. | `1` with `p2stateno`, else `0` |
+    /// | `p1sprpriority` | The player's sprite priority once it reverses. | `1` |
+    /// | `p2sprpriority` | The reversed player's sprite priority. | `0` |
+    ///
+    /// These `HitDef` parameters count too, as they do there: `affectteam` (whose attacks it
+    /// reverses), `hitonce`, `id`, `numhits`, the first value of `getpower`, `p2facing`,
+    /// `ground.type` and `air.type` (with `None`, the player doesn't stop and no hit is counted),
+    /// the fall parameters (`fall`, `air.fall`, `forcenofall`, `fall.xvelocity`,
+    /// `fall.yvelocity`, `fall.recover`, `fall.recovertime`, `fall.damage`, `fall.kill` and
+    /// `fall.envshake`), `palfx` and `envshake`. The others, `damage` among them, do nothing here.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1300, Reversal]
+    /// type = ReversalDef
+    /// trigger1 = Time = 0
+    /// reversal.attr = SA, AA
+    /// pausetime = 0, 0
+    /// sparkno = 40
+    /// sparkxy = 40, 0
+    /// hitsound = 6, 0
+    /// p1stateno = 1310
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// - More `HitDef` parameters count than the five the documentation names, as in Ikemen-GO.
+    /// - Only the y of `sparkxy` is added to the reversed attack's; its x is from the player, as
+    ///   in Ikemen-GO.
     ReversalDefinition(u32),
+    /// # Reference
+    ///
+    /// - Names: `HitBy`, `NotHitBy`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Says which attacks can hit the player, for a while. `HitBy` lets only the attacks it names
+    /// hit; `NotHitBy` lets every attack hit but those it names.
+    ///
+    /// The player has two slots for this, set with `value` or `value2`. Each controller sets one
+    /// slot and replaces what it held. An attack hits only if it fits every slot that is on: its
+    /// state letter must be in the slot, and so must one of its kinds. The state letter is the
+    /// state the attacker is in now, or for a projectile the one written in its `attr`. A slot
+    /// that is off lets everything through.
+    ///
+    /// `NotHitBy` fills its slot with every state and every kind it doesn't name, the states and
+    /// the kinds each on their own. So `NotHitBy` with `value = S, NA` stops every attack made
+    /// standing and every normal attack, not only standing normal attacks.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `value` | The attacks the first slot names, written as a `HitDef`'s `attr`: the states, then the kinds, as in `SCA, NA, SA`. Written blank, `HitBy` lets nothing hit and `NotHitBy` lets everything hit. | Required, or `value2`: without either the controller is left out |
+    /// | `value2` | The same, for the second slot. Read only when `value` isn't written. | None |
+    /// | `time` | The ticks the slot stays on. A negative time keeps it on until another `HitBy` or `NotHitBy` sets that slot. | `1` |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1310, Invincible]
+    /// type = NotHitBy
+    /// trigger1 = Time = 0
+    /// value = SCA
+    /// time = 10
+    /// ```
     HitBy(HitByParameters),
+    /// # Reference
+    ///
+    /// - Names: `HitOverride`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Sends the player to a state of its own when an attack of a given kind hits it, in place of
+    /// its usual hit states.
+    ///
+    /// The player has 8 override slots. When an attack hits it and fits an override that is on
+    /// (the attack's state letter, the state its attacker is in now, and one of its kinds are in
+    /// `attr`), the player takes the hit's damage and what the hit sets for `GetHitVar`, then
+    /// goes to `stateno` in its own states. It doesn't guard such a hit, and the attacker doesn't
+    /// get it as a target, so target controllers don't reach it. An attack with `p1stateno` or
+    /// `p2stateno`, as a throw has, misses a player with an override it fits; so does a
+    /// `ReversalDef` with either.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `attr` | The attacks it takes, written as a `HitDef`'s `attr`: the states, then the kinds, as in `SA, AP`. Written blank, it takes none. | None: it takes no attack |
+    /// | `stateno` | The state the player goes to, in its own states. Without it, or with a negative number, the player goes to its usual hit state, but the override still takes the hit. | None |
+    /// | `slot` | Which of the 8 slots, 0 to 7, it goes in, in place of what that slot held. A number out of range is 0. | `0` |
+    /// | `time` | The ticks it stays on, counted only out of the player's hit pause. -1 keeps it on until another override takes its slot. 0, or a number below -1, is one tick. | `1` |
+    /// | `forceair` | 1 takes the hit as if the player were in the air: the hit's `air.` values apply. | `0` |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1300, Counter projectiles]
+    /// type = HitOverride
+    /// trigger1 = Time = 0
+    /// attr = SA, AP
+    /// stateno = 1310
+    /// time = 8
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// - `attr` and `stateno` aren't required. Without `stateno`, or with a negative one, the
+    ///   player goes to its usual hit state, as in Ikemen-GO.
+    /// - A `time` of 0, or below -1, lasts a tick, as in Ikemen-GO.
+    /// - An attack with `p2stateno` misses a player with an override it fits whatever its
+    ///   `p2getp1state`, where the documentation names `p2getp1state = 1`.
     HitOverride(HitOverrideParameters),
+    /// # Reference
+    ///
+    /// - Names: `HitVelSet`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Sets the player's velocity to the one the last hit gave it, on the axes it names. The
+    /// M.U.G.E.N 1.1 documentation calls it obsolete, but common states still use it.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `x` | A number other than 0 sets the horizontal velocity to the hit's. | `0`: unchanged |
+    /// | `y` | A number other than 0 sets the vertical velocity to the hit's. | `0`: unchanged |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 5030, Hit velocity]
+    /// type = HitVelSet
+    /// trigger1 = Time = 0
+    /// x = 1
+    /// y = 1
+    /// ```
     HitVelocitySet(AxisParameters),
+    /// # Reference
+    ///
+    /// - Names: `HitFallVel`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Sets the player's velocity to the bounce of its fall: the `fall.xvelocity` and
+    /// `fall.yvelocity` of the hit that made it fall, or what `HitFallSet` set.
+    ///
+    /// It does something only while the player is being hit (`MoveType = H`). A positive x
+    /// velocity moves the player forward, toward where it faces. When the hit had no
+    /// `fall.xvelocity`, the x velocity is left as it is. It has no parameters.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 5101, Bounce]
+    /// type = HitFallVel
+    /// trigger1 = Time = 0
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// It acts whenever the player is being hit, falling or not, as in Ikemen-GO. The
+    /// documentation says only in a falling state, which the states that use it are.
     HitFallVelocity,
+    /// # Reference
+    ///
+    /// - Names: `HitFallDamage`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Takes the damage of a fall from the player's life: the `fall.damage` of the hit that made
+    /// it fall.
+    ///
+    /// It does something only while the player is being hit (`MoveType = H`), and once: the
+    /// damage is then used up. The damage is scaled by the player's defence, as `LifeAdd` scales
+    /// it, and is at least 1 point. With the hit's `fall.kill = 0`, it leaves the player at least
+    /// 1 life. It has no parameters.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 5100, Fall damage]
+    /// type = HitFallDamage
+    /// trigger1 = Time = 0
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// It acts whenever the player is being hit, falling or not, and the damage is scaled by the
+    /// player's defence, as in Ikemen-GO. The documentation says only in a falling state, and
+    /// says nothing of defence.
     HitFallDamage,
+    /// # Reference
+    ///
+    /// - Names: `HitFallSet`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Changes the player's fall after a hit: whether it falls, and the velocity it bounces with.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `value` | 1, or any number above 0, makes the player fall; 0 stops its fall. A negative number leaves the fall as it is. | `-1` |
+    /// | `xvel` | The x velocity of the bounce, as a `HitDef`'s `fall.xvelocity`, which `HitFallVel` uses. | Unchanged |
+    /// | `yvel` | The y velocity of the bounce, as a `HitDef`'s `fall.yvelocity`. | Unchanged |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 5000, No fall]
+    /// type = HitFallSet
+    /// trigger1 = Time = 0
+    /// value = 0
+    /// ```
     HitFallSet(HitFallSetParameters),
+    /// # Reference
+    ///
+    /// - Names: `AttackDist`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Sets how near an opponent has to be to start guarding against the player's attack.
+    ///
+    /// It takes the place of the current `HitDef`'s `guard.dist`, or of the character's
+    /// `[Size] attack.dist`. It lasts until the player enters a state without `hitdefpersist`, or
+    /// a `HitDef` with a `guard.dist` fires. Only an attacking player (`MoveType = A`) makes
+    /// opponents guard, and only those ahead of it.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `value` | The distance, forward of the player, in the character's own units. It is a whole number: a fraction is dropped. | Required: without it the controller is left out |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1000, Guard distance]
+    /// type = AttackDist
+    /// trigger1 = Time = 0
+    /// value = 160
+    /// ```
     AttackDistance {
         value: ExpressionId,
     },
+    /// # Reference
+    ///
+    /// - Names: `AttackMulSet`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Sets how strong the player's attacks are: the damage they deal is multiplied by `value`.
+    ///
+    /// It counts on top of the character's `attack` constant: 2 deals twice what the character
+    /// deals by default, guarded hits too. It lasts until another `AttackMulSet` changes it. A
+    /// hit uses the multiplier the player has as it lands; a projectile, the one it had when the
+    /// projectile was fired.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `value` | What the damage is multiplied by. 1 is no change. | Required: without it the controller is left out |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 3000, Power up]
+    /// type = AttackMulSet
+    /// trigger1 = Time = 0
+    /// value = 1.5
+    /// ```
     AttackMultiplierSet {
         value: ExpressionId,
     },
+    /// # Reference
+    ///
+    /// - Names: `DefenceMulSet`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Sets how much damage the player takes while it is being hit: the damage is multiplied by
+    /// `value`.
+    ///
+    /// 0.5 halves the damage. It counts on top of the character's `defence` constant, and only
+    /// while the player is being hit (`MoveType = H`): the hit that starts a combo isn't changed.
+    /// It also scales life a `LifeAdd`, `TargetLifeAdd` or `HitFallDamage` takes then. It lasts
+    /// until another `DefenceMulSet` changes it.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `value` | What the damage is multiplied by. 1 is no change. | Required: without it the controller is left out |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State -2, Half damage]
+    /// type = DefenceMulSet
+    /// trigger1 = Var(10) = 1
+    /// value = 0.5
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// It counts only while the player is being hit, as in Ikemen-GO, and scales the life
+    /// `LifeAdd` takes then, where the documentation says `LifeAdd` isn't scaled.
     DefenceMultiplierSet {
         value: ExpressionId,
     },
+    /// # Reference
+    ///
+    /// - Names: `LifeAdd`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Adds to the player's life, or takes from it with a negative value.
+    ///
+    /// Life taken is scaled by the player's defence: its `defence` constant, raised after a fall,
+    /// and `DefenceMulSet` while it is being hit. It is rounded, and is at least 1 point. Life
+    /// given isn't scaled. The life stays between 0 and the most the player can have. Taking the
+    /// last of a player's life knocks it out. A value of 0 does nothing.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `value` | The life to add. A negative number takes life. | Required: without it the controller is left out |
+    /// | `kill` | 0 leaves the player at least 1 life, and gives 1 to a player with none. | `1` |
+    /// | `absolute` | 1 adds `value` as it is, without the player's defence. | `0` |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 3000, Life cost]
+    /// type = LifeAdd
+    /// trigger1 = Time = 0
+    /// value = -50
+    /// kill = 0
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// `DefenceMulSet` scales the life it takes while the player is being hit, as in Ikemen-GO,
+    /// where the documentation of `DefenceMulSet` says it doesn't.
     LifeAdd(LifeAddParameters),
+    /// # Reference
+    ///
+    /// - Names: `LifeSet`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Sets the player's life. Setting it to 0 knocks the player out.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `value` | The life the player has after it, kept between 0 and the most it can have. | Required: without it the controller is left out |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 3000, Full life]
+    /// type = LifeSet
+    /// trigger1 = Time = 0
+    /// value = LifeMax
+    /// ```
     LifeSet {
         value: ExpressionId,
     },
+    /// # Reference
+    ///
+    /// - Names: `MoveHitReset`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Sets `MoveHit`, `MoveContact`, `MoveGuarded` and `MoveReversed` back to 0, as if the
+    /// player's attack had touched no one. It has no parameters.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1000, Ready for the next hit]
+    /// type = MoveHitReset
+    /// trigger1 = AnimElem = 4
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// It sets `MoveReversed` back to 0 too, as Ikemen-GO does.
     MoveHitReset,
+    /// # Reference
+    ///
+    /// - Names: `HitAdd`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Adds hits to the combo counter of the player's side.
+    ///
+    /// It adds `value` to the player's `HitCount` and `UniqHitCount` too. When the player has
+    /// targets, the first of them receives the hits, and the counter grows by them once. When it
+    /// has none, each opponent (not a helper) that is being hit, or is in a combo, receives them,
+    /// and the counter grows by them for each. An opponent at rest starts no combo.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `value` | How many hits to add. 0 does nothing. | Required: without it the controller is left out |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 3000, Extra hits]
+    /// type = HitAdd
+    /// trigger1 = MoveHit = 1
+    /// value = 2
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// It also adds to `HitCount` and `UniqHitCount`, and without a target it adds hits only
+    /// against an opponent already in a combo, as in Ikemen-GO.
     HitAdd {
         value: ExpressionId,
     },
+    /// # Reference
+    ///
+    /// - Names: `TargetBind`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Holds the player's targets at a place from it. The targets are the players its attacks
+    /// have hit that are still being hit.
+    ///
+    /// The targets are put there at the end of the player's tick, and move as it moves. The x
+    /// is forward of where the player faces now, so the targets turn round with it. A target
+    /// stays held while it is a target: once it stops being hit, the player lets go of it.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `time` | The ticks it holds them. 0 lets go of them now; a negative time holds them as long as they are targets. | `1` |
+    /// | `id` | Only the targets whose last hit had this `id`, a `HitDef`'s `id`. -1 is every target. | `-1` |
+    /// | `pos` | Where, from the player's axis, as `x, y`: x forward of the player, y down. In the character's own units. | `0, 0` |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 810, Hold the thrown player]
+    /// type = TargetBind
+    /// trigger1 = AnimElemTime(2) >= 0 && AnimElemTime(5) < 0
+    /// pos = 58, 0
+    /// ```
     TargetBind(BindParameters),
+    /// # Reference
+    ///
+    /// - Names: `BindToTarget`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Moves the player to its target, at a place from the target's feet, middle or head.
+    ///
+    /// Only the first target named counts. The player is put there once. Then the target is held
+    /// where it is from the player for `time` ticks, as [TargetBind](../targetbind/) holds it.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `time` | The ticks the target is held where it is from the player. 0 holds nothing; a negative time holds it as long as it is a target. | `1` |
+    /// | `id` | The first target whose last hit had this `id`, a `HitDef`'s `id`. -1 is the first target. | `-1` |
+    /// | `pos` | Where to go, as `x, y, place`: x forward of where the target faces, y down, from the target's `Foot` (its axis), `Mid` (its `size.mid.pos`) or `Head` (its `size.head.pos`). An x not written is 0; a y not written leaves the player's height. Only the first letter of the place is read; another word leaves the controller out. | `0`, the player's height, `Foot` |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 3100, Ride the target]
+    /// type = BindToTarget
+    /// trigger1 = Time = 0
+    /// pos = 20, 0, Mid
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// The player moves to the target once, and the target is then held from the player, as in
+    /// Ikemen-GO: during the bind the target follows the player, not the player the target.
     BindToTarget(BindParameters),
+    /// # Reference
+    ///
+    /// - Names: `TargetState`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Sends the player's targets to a state. The targets are the players its attacks have hit
+    /// that are still being hit.
+    ///
+    /// The targets go to that state of the character whose states the controller is written in,
+    /// and lose control: a throw puts the thrown player in the thrower's states. A target goes
+    /// back to its own states with `SelfState`.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `value` | The number of the state. A negative number does nothing. | Required: without it the controller is left out |
+    /// | `id` | Only the targets whose last hit had this `id`, a `HitDef`'s `id`. -1 is every target. | `-1` |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 810, Throw]
+    /// type = TargetState
+    /// trigger1 = AnimElem = 11
+    /// value = 821
+    /// ```
     TargetState {
         value: ExpressionId,
         id: Option<ExpressionId>,
     },
+    /// # Reference
+    ///
+    /// - Names: `TargetLifeAdd`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Adds to the life of the player's targets, or takes from it with a negative value. The
+    /// targets are the players its attacks have hit that are still being hit.
+    ///
+    /// Unless `absolute`, what is added is scaled by each target's defence, life given as well as
+    /// life taken. Life taken is rounded, at least 1 point, and no more than the target has. The
+    /// player's own `AttackMulSet` doesn't count. Taking the last of a target's life knocks it
+    /// out.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `value` | The life to add. A negative number takes life; 0 does nothing. | Required: without it the controller is left out |
+    /// | `id` | Only the targets whose last hit had this `id`, a `HitDef`'s `id`. -1 is every target. | `-1` |
+    /// | `kill` | 0 leaves each target at least 1 life. | `1` |
+    /// | `absolute` | 1 adds `value` as it is, without the target's defence. | `0` |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 810, Throw damage]
+    /// type = TargetLifeAdd
+    /// trigger1 = AnimElem = 11
+    /// value = -78
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// The player's attack multiplier never scales it, and life given is scaled by the target's
+    /// defence too, as in Ikemen-GO. The documentation has `absolute` leave out both the attack
+    /// and the defence multipliers.
     TargetLifeAdd {
         life: LifeAddParameters,
         id: Option<ExpressionId>,
     },
+    /// # Reference
+    ///
+    /// - Names: `TargetPowerAdd`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Adds to the power of the player's targets. The targets are the players its attacks have
+    /// hit that are still being hit.
+    ///
+    /// A target that is a helper gets none, unless it is a `helpertype = player` helper, as in
+    /// Ikemen-GO.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `value` | The power to add. A negative number takes power. | Required: without it the controller is left out |
+    /// | `id` | Only the targets whose last hit had this `id`, a `HitDef`'s `id`. -1 is every target. | `-1` |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 3000, Drain power]
+    /// type = TargetPowerAdd
+    /// trigger1 = MoveHit = 1
+    /// value = -500
+    /// ```
     TargetPowerAdd {
         value: ExpressionId,
         id: Option<ExpressionId>,
     },
+    /// # Reference
+    ///
+    /// - Names: `TargetFacing`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Turns the player's targets to face the way the player faces, or the other way. The
+    /// targets are the players its attacks have hit that are still being hit.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `value` | A number above 0 turns the targets the way the player faces; below 0, the other way. 0 does nothing. | Required: without it the controller is left out |
+    /// | `id` | Only the targets whose last hit had this `id`, a `HitDef`'s `id`. -1 is every target. | `-1` |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 810, Turn the target]
+    /// type = TargetFacing
+    /// trigger1 = AnimElem = 6
+    /// value = -1
+    /// ```
     TargetFacing {
         value: ExpressionId,
         id: Option<ExpressionId>,
     },
+    /// # Reference
+    ///
+    /// - Names: `TargetVelSet`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Sets the velocity of the player's targets. The targets are the players its attacks have
+    /// hit that are still being hit.
+    ///
+    /// A part that isn't written keeps its value. Velocities are in the player's own units.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `x` | The horizontal velocity, forward of where each target faces. | Unchanged |
+    /// | `y` | The vertical velocity: a negative value moves the target up, a positive one down. | Unchanged |
+    /// | `id` | Only the targets whose last hit had this `id`, a `HitDef`'s `id`. -1 is every target. | `-1` |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 820, Throw the target]
+    /// type = TargetVelSet
+    /// trigger1 = AnimElem = 3
+    /// x = -4
+    /// y = -6
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// `x` is forward of where each target faces, as in Ikemen-GO and as for `TargetVelAdd`. The
+    /// documentation says forward of where the player faces.
     TargetVelocitySet {
         axes: AxisParameters,
         id: Option<ExpressionId>,
     },
+    /// # Reference
+    ///
+    /// - Names: `TargetVelAdd`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Adds to the velocity of the player's targets. The targets are the players its attacks have
+    /// hit that are still being hit.
+    ///
+    /// A part that isn't written is left as it is. Velocities are in the player's own units.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `x` | Added to the horizontal velocity, forward of where each target faces. | `0` |
+    /// | `y` | Added to the vertical velocity: a negative value moves the target up, a positive one down. | `0` |
+    /// | `id` | Only the targets whose last hit had this `id`, a `HitDef`'s `id`. -1 is every target. | `-1` |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 820, Pull the target down]
+    /// type = TargetVelAdd
+    /// trigger1 = 1
+    /// y = 0.45
+    /// ```
     TargetVelocityAdd {
         axes: AxisParameters,
         id: Option<ExpressionId>,
     },
+    /// # Reference
+    ///
+    /// - Names: `TargetDrop`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Lets go of the player's targets, but those whose last hit had a given `id`. The targets
+    /// are the players its attacks have hit that are still being hit.
+    ///
+    /// A target let go of stays in the state it is in. If the player held it, it is held no more.
+    /// Target controllers, and the `Target` redirection, no longer reach it. Throws use it to
+    /// throw one opponent only.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `excludeid` | Keeps the targets whose last hit had this `id`, a `HitDef`'s `id`. A negative number lets go of every target. | `-1` |
+    /// | `keepone` | A number other than 0 keeps only one of those, picked at random. | `1` |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 800, One target only]
+    /// type = TargetDrop
+    /// trigger1 = Time = 0
+    /// excludeid = 800
+    /// keepone = 1
+    /// ```
     TargetDrop(TargetDropParameters),
     /// Where its parameters are in [`CharacterStates`](crate::CharacterStates).
     Explod(u32),

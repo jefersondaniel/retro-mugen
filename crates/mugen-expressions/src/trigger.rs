@@ -116,6 +116,41 @@ pub enum Trigger {
     Alive,
     Animation,
     AnimationElementNumber,
+    /// # Reference
+    ///
+    /// - Names: `AnimElemTime`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// The ticks since an element of the action the player plays started: 0 on the tick it
+    /// starts, negative before it, positive after. Elements count from 1. It answers an int.
+    ///
+    /// For an element the action doesn't have, it answers bottom, the error value. A comparison
+    /// counts bottom as 0, so `AnimElemTime(4) = 0` is true when the action has no fourth
+    /// element; an interval test, `AnimElemTime(4) = [0, 5]`, stays bottom, which is false. After the action loops, the time goes on from where the loop
+    /// starts, so `AnimElemTime(1) = 0` isn't true again on the tick it loops: use
+    /// `AnimElemTime(1) = 0 || AnimTime = 0` for that.
+    ///
+    /// ## Arguments
+    ///
+    /// | Argument | What it is |
+    /// |---|---|
+    /// | element | An expression: the number of the element, from 1. A float is cut toward zero. |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 210, Sound on the third element]
+    /// type = PlaySnd
+    /// trigger1 = AnimElemTime(3) = 0
+    /// value = 0, 1
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// The documentation says a line that compares bottom never triggers. Here a comparison
+    /// counts bottom as 0, as in Ikemen-GO, so `AnimElemTime(4) = 0` is true on every tick of an
+    /// action with three elements.
     AnimationElementTime,
     AnimationExists,
     AnimationTime,

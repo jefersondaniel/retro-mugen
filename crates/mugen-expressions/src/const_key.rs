@@ -51,6 +51,12 @@ const fn length_float(name: &'static str) -> ConstKeyInfo {
 }
 
 /// Every key a character's constants accept, which is more than the docs list.
+///
+/// # Reference
+///
+/// | Key | What it answers | Origin | Support |
+/// |---|---|---|---|
+/// | `data.life` | The character's full life: `life` in the `[Data]` section of its constants, 1000 when it isn't written. | 1.1 | full |
 pub const CONST_KEYS: &[ConstKeyInfo] = &[
     raw_int("data.life"),
     raw_int("data.power"),

@@ -1,0 +1,39 @@
+# GetHitVar(...) keys the engine reads that have no # Reference section yet, one name a line.
+# This list only shrinks: take a name off once it is documented (docs/REFERENCE-COMMENTS.md).
+# The case written here is how the index shows the name.
+type
+animtype
+airtype
+groundtype
+damage
+hitcount
+fallcount
+hitshaketime
+hittime
+slidetime
+ctrltime
+recovertime
+xoff
+yoff
+zoff
+xvel
+yvel
+yaccel
+xveladd
+yveladd
+chainid
+hitid
+isbound
+fall
+fall.damage
+fall.xvel
+fall.yvel
+fall.recover
+fall.time
+fall.recovertime
+fall.kill
+fall.envshake.time
+fall.envshake.freq
+fall.envshake.ampl
+fall.envshake.phase
+fall.envshake.dir

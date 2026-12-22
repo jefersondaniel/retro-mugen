@@ -25,7 +25,8 @@ only has to be put in its folder. Order pages with `sidebar.order` in their fron
 
 `reference/state-controllers/` and `reference/triggers/` are not committed: `generate-reference-docs`
 writes them from the doc comments of the code that implements each controller and trigger, so a
-change to a controller changes its page. Never edit them by hand.
+change to a controller changes its page. Never edit them by hand. [REFERENCE-COMMENTS.md](REFERENCE-COMMENTS.md)
+gives the format of those comments.
 
 ## Badges
 

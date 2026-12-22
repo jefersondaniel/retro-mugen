@@ -56,7 +56,8 @@ which:
 `dev` and `site` run it first. The pages' links to the code point at the commit checked out, or at
 `REFERENCE_DOCS_COMMIT` when it is set, as the workflow sets it. A name with no section that isn't
 on the crate's list of names not documented yet is a warning here, and fails
-`cargo test -p generate-reference-docs`.
+`cargo test -p generate-reference-docs`, as the
+[Check reference docs](../.github/workflows/check-reference-docs.yml) workflow does on every pull request.
 
 ## Publishing it
 

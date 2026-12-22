@@ -61,9 +61,10 @@ players or content authors see changes its page in the same pull request.
 - **Everything else** (guides, configuration, file formats, screens) is written by
   hand in `docs/src/content/docs/`. [`docs/WRITING.md`](docs/WRITING.md) says how.
 
-`cargo test -p generate-reference-docs` fails when a name has no section or a
-section is out of format. It can't tell that a section no longer matches the
-code: check that yourself.
+`cargo test -p generate-reference-docs`, which also runs on every pull request,
+fails when a name has no section, a section is out of format or a state example
+doesn't load. It can't tell that a section no longer matches the code: check
+that yourself.
 
 ## Checks
 

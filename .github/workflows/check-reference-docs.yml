@@ -1,0 +1,29 @@
+name: Check reference docs
+
+# Checks, on every pull request, that the documentation keeps up with the code: every state
+# controller, trigger and key has a well-formed `# Reference` section (docs/REFERENCE-COMMENTS.md),
+# and every state example on the site loads. It publishes nothing: publish-docs.yml does.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-reference-docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check the reference sections and examples
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: reference-docs
+      - run: cargo test --locked -p generate-reference-docs

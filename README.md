@@ -180,8 +180,8 @@ player 1.
 
 - In the game: **Options → Input Config**, then Key Config or Joystick Config.
 - Config all asks for every button of a column. Choosing a button's own row changes that one alone.
-- **Load/Save → Save** keeps them, with the other options, in the host's storage for this game.
-  `mugen.cfg` is never written.
+- **Options File** on the options screen keeps them, with the other options, in the host's storage
+  for this game: press right to show Save, then choose it. `mugen.cfg` is never written.
 - `mugen.cfg` also takes names:
   - `[P1 Keys]` and `[P2 Keys]`: key names (`Jump = ArrowUp`, `A = KeyL`) as well as the old
     numbers.
@@ -225,7 +225,7 @@ Each file is text, one JSON object per line. It holds:
 - what the computer decided, against whom, what it expected and what happened;
 - at each round's end, what it learned of each opponent's habits.
 
-The first line gives the format's version, currently 3. The documentation of
+The first line gives the format's version, currently 4. The documentation of
 `retro_mugen_game::PlayLog` explains each field.
 
 A log names neither the device nor the player. To help tune the computer players, play some

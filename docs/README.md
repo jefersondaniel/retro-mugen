@@ -6,17 +6,21 @@ runs the game in the browser on [godot-mugen-data](https://github.com/jefersonda
 ```
 docs/
 ├── astro.config.mjs        the site, its sidebar and theme
+├── WRITING.md              how the pages are laid out and written
+├── REFERENCE-COMMENTS.md   the comment format the generated pages are written from
 ├── scripts/stage-demo.sh   copies the game and its content to public/play/game/
 └── src/
     ├── components/         PlayGame.astro, the Play page's game frame
-    ├── content/docs/       the pages
+    ├── content/docs/       the pages; reference/state-controllers/ and reference/triggers/
+    │                       are generated and not committed
     └── styles/theme.css    colours and the pixel face
 ```
 
 ## Previewing it
 
-Needs a current Node (the workflow uses 24) and pnpm, plus what [`crates/retro-mugen/web/build.sh`](../crates/retro-mugen/web/build.sh)
-needs for the game. From the repository's root:
+Needs a current Node (the workflow uses 24), pnpm and Rust's `cargo`, plus what
+[`crates/retro-mugen/web/build.sh`](../crates/retro-mugen/web/build.sh) needs for the game. From the
+repository's root:
 
 ```sh
 crates/retro-mugen/web/build.sh
@@ -33,8 +37,30 @@ online service in the staged copy of the content's `mugen.cfg`, as the published
 `pnpm --dir docs run site` writes the finished site to `docs/dist/`; `pnpm --dir docs preview`
 serves it.
 
+## The pages written from the code
+
+The state controller and trigger pages, and the key tables of `Const` and `GetHitVar`, are written
+from the `# Reference` sections of the code's doc comments, so a change to a controller and to its
+page are made in the same place. [REFERENCE-COMMENTS.md](REFERENCE-COMMENTS.md) gives the format.
+
+`pnpm --dir docs run generate` runs [`generate-reference-docs`](../crates/generate-reference-docs),
+which:
+
+1. reads the names the engine accepts from the code that matches them (`read_kind` for
+   controllers, `known_trigger` for triggers, `HitVarKey::from_name` and `CONST_KEYS` for keys);
+2. reads every `# Reference` section in `crates/mugen-states/src` and `crates/mugen-expressions/src`;
+3. empties `src/content/docs/reference/state-controllers/` and `.../triggers/`, then writes a page
+   for each documented name, an index of each folder that lists every name, documented or not,
+   and the two key tables.
+
+`dev` and `site` run it first. The pages' links to the code point at the commit checked out, or at
+`REFERENCE_DOCS_COMMIT` when it is set, as the workflow sets it. A name with no section that isn't
+on the crate's list of names not documented yet is a warning here, and fails
+`cargo test -p generate-reference-docs`.
+
 ## Publishing it
 
-The [Publish docs](../.github/workflows/publish-docs.yml) workflow, started by hand, builds the
-game, stages the demo, generates the site and deploys it to GitHub Pages. It reads the demo's
+The [Publish docs](../.github/workflows/publish-docs.yml) workflow, started by hand, writes the
+reference pages from the code, builds the game, stages the demo, generates the site and deploys it
+to GitHub Pages. It reads the demo's
 online service from the repository secret `RETRO_MUGEN_ONLINE_SERVICE`.

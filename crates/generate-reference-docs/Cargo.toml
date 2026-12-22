@@ -1,0 +1,16 @@
+[package]
+name = "generate-reference-docs"
+description = "Writes the documentation site's state controller and trigger pages from the Reference sections of the code's doc comments"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+# Reads the source files the pages come from, comments and all, without compiling them.
+syn = { version = "2", default-features = false, features = ["full", "parsing", "visit"] }
+# `span-locations`: the line each item is on, for the pages' links to the code.
+proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }
+# What each `Const(...)` and `GetHitVar(...)` key answers as, and which words are triggers.
+mugen-expressions.workspace = true

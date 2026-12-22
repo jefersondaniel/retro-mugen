@@ -4,8 +4,9 @@
   "type": "module",
   "packageManager": "pnpm@12.26.0",
   "scripts": {
-    "dev": "astro dev",
-    "site": "astro build",
+    "generate": "cargo run --quiet --locked --package generate-reference-docs",
+    "dev": "pnpm run generate && astro dev",
+    "site": "pnpm run generate && astro build",
     "preview": "astro preview",
     "astro": "astro"
   },

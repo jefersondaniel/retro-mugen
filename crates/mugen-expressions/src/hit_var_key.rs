@@ -33,6 +33,13 @@ pub enum HitVarKey {
     VelocityAddY,
     // Which hit it was, and how it holds the player.
     ChainId,
+    /// # Reference
+    ///
+    /// - Names: `guarded`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// 1 when the last hit the player took was guarded, 0 when it landed or before any hit.
     Guarded,
     IsBound,
     // The fall, and the screen shake it ends with.

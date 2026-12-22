@@ -566,57 +566,822 @@ pub enum ControllerKind {
     },
     TargetDrop(TargetDropParameters),
     /// Where its parameters are in [`CharacterStates`](crate::CharacterStates).
+    ///
+    /// # Reference
+    ///
+    /// - Names: `Explod`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Shows one of the character's actions, or one of the fight's, by itself for a while: a
+    /// spark, a flash, dust, a glow. It moves on its own, can follow a player, and goes after a
+    /// time or once its action has played. Triggers such as `NumExplod` count it, and
+    /// [ModifyExplod](../modifyexplod/), [RemoveExplod](../removeexplod/) and
+    /// [ExplodBindTime](../explodbindtime/) change it, by its `ID`.
+    ///
+    /// The fight shows at most `ExplodMax` explods at once (`mugen.cfg`, 256 by default), hit
+    /// sparks, dust and what [GameMakeAnim](../gamemakeanim/) shows included. With no room left,
+    /// nothing is made. Positions, velocities and accelerations are in the character's own units.
+    ///
+    /// ## Parameters
+    ///
+    /// ### What it shows
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `anim` | The action to play. An `F` before the number takes it from the fight's effects (`fightfx.air`), as in `F60`; an `S`, or nothing, from the character's own. A number the actions don't have makes nothing. | The character's action 0 |
+    /// | `ID` | The explod's number, for the triggers and controllers that name explods. A negative one is 0. | `0` |
+    /// | `removetime` | How long it shows, in ticks. -1 keeps it until something removes it; -2, or any lower number, removes it once its action has played through. | `-2` |
+    /// | `scale` | What its width and height are multiplied by, as `x, y`. | `1, 1` |
+    /// | `angle` | How far it is turned, in degrees. | `0` |
+    /// | `xangle`, `yangle` | How far it is turned in depth, about the horizontal and the vertical axis, in degrees. | `0` |
+    /// | `sprpriority` | Where it is drawn among players and other explods: a higher number is drawn over a lower one. | `0` |
+    /// | `ontop` | 1 draws it over everything on the stage, its front layers included. It wins over `sprpriority`. | `0` |
+    /// | `shadow` | 0 casts no shadow. Up to three values, red, green and blue, give the shadow that colour; a negative red gives it the stage's shadow colour. | `0`: no shadow |
+    /// | `trans` | How it is blended: `default` (as its action says), `none`, `add`, `add1`, `addalpha` or `sub`, as in [Trans](../trans/). A word it doesn't know counts as not written. | As its action says |
+    /// | `alpha` | The weights of an adding `trans`, as `source, destination`, each from 0 to 256. It is read only after a `trans` word it knows. | The `trans` type's own |
+    /// | `ownpal` | 1 keeps its colours as they are: the player's later `PalFX` and `RemapPal` don't change it. With 0 it shows them. | `0`, or `1` for an action of the fight's |
+    /// | `remappal` | With `ownpal = 1` and one of the character's actions, draws all its sprites in this palette, as `group, item`. A group of -1 does nothing. | `-1, 0` |
+    ///
+    /// ### Where it goes and how it moves
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `postype` | What `pos` counts from: `p1` the player's axis, `p2` its opponent's, `front` and `back` the edge of the screen the player faces and the one behind it, `left` and `right` the screen's edges, `none` the middle of the stage at the floor. It is read by its first letter, and the second for `p2`. A word with another first letter leaves the controller out. | `p1` for a character whose `mugenversion` is below 1.1, `none` for 1.1 and up |
+    /// | `space` | `stage`: it is on the stage, and moves and zooms with the camera. `screen`: it is on the screen, from its top left corner, and the camera doesn't move it. A word it doesn't know counts as not written; written blank, it leaves the controller out. | `screen` for `front`, `back`, `left` and `right`, else `stage` |
+    /// | `pos` | Where it shows, as `x, y`, from what `postype` says. With `p1` or `p2`, x counts forward of where that player faces. A positive y is down. | `0, 0` |
+    /// | `random` | Moves it a random amount from `pos`, up to half of each value either way, as `x, y`. | `0, 0` |
+    /// | `facing` | -1 turns it the other way from the way its `postype` faces it. | `1` |
+    /// | `vfacing` | -1 draws it upside down. | `1` |
+    /// | `vel` | Its velocity, as `x, y`, x toward the way it faces. `velocity` is read when `vel` isn't written. | `0, 0` |
+    /// | `accel` | What is added to its velocity on each tick, as `x, y`. | `0, 0` |
+    /// | `bindID` | Whom it follows while `bindtime` lasts, at its `pos` from them. -1 is the player its `postype` names, or the one that made it; another number is the player or helper with that `ID`. -2 follows nobody, but a `p1` or `p2` explod on the stage follows its player all the same. One on the screen follows nobody. | `-2` |
+    /// | `bindtime` | How many ticks it follows that player. -1 follows for ever. | `1` |
+    ///
+    /// ### Pauses and hits
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `pausemovetime` | How many ticks old it can be and still move during a `Pause`: once that old, a pause holds it. -1 and -2 always move it; a lower number never does. | `0` |
+    /// | `supermovetime` | The same, for a `SuperPause`. | `0` |
+    /// | `supermove` | Old: 1 always moves it during a `SuperPause`, 0 never. A `supermovetime` written wins over it. | `0` |
+    /// | `ignorehitpause` | 0 holds it while the player that made it is held by a hit. | `1` |
+    /// | `removeongethit` | 1 removes it when the player that made it is hit. A guarded hit doesn't. | `0` |
+    ///
+    /// A `postype` written blank, or a value that isn't an expression that reads, leaves the
+    /// controller out, and the rest of the character still loads.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1000, Fireball glow]
+    /// type = Explod
+    /// trigger1 = Time = 3
+    /// anim = 1050
+    /// ID = 1050
+    /// postype = p1
+    /// pos = 40, -60
+    /// bindtime = -1
+    /// removetime = -2
+    /// sprpriority = 3
+    /// ownpal = 1
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// - `anim` isn't required: without it the explod plays the character's action 0. Games use
+    ///   such explods, scaled to nothing, as flags that `NumExplod` counts.
+    /// - `random` moves it by any amount up to half of each value either way, fractions included,
+    ///   as in Ikemen-GO.
+    /// - `shadow` takes a colour, from Ikemen-GO.
+    /// - `supermove = 1` moves the explod through super pauses, as `supermovetime = -1` does,
+    ///   where the documentation keeps it until the pause ends.
+    /// - `ExplodMax` counts hit sparks, dust and `GameMakeAnim` too, for the whole fight, as the
+    ///   stock `mugen.cfg` says; Ikemen-GO gives each player that many.
     Explod(u32),
     /// Where its parameters are in [`CharacterStates`](crate::CharacterStates).
+    ///
+    /// # Reference
+    ///
+    /// - Names: `ModifyExplod`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Changes the player's explods that have its `ID`: what it writes changes, and what it
+    /// leaves out stays as it was. Each value is worked out once, so a `random` puts them all in
+    /// the same place.
+    ///
+    /// It takes the parameters of [Explod](../explod/), but for `anim` and `ownpal`: an explod's
+    /// action and its own palette stay as they were made. Where an explod is and how it moves
+    /// (`pos`, `random`, `space`, `vel`, `accel`, `facing`, `vfacing`) change only when
+    /// `postype` is written too: the explod is then placed again, as a new one would be.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `ID` | Which explods it changes. -1 changes every explod of the player. | `-1` |
+    /// | `postype` | Places the explods again from here, with `pos`, `random`, `space`, `vel`, `accel`, `facing` and `vfacing`, as an `Explod` does. Without `bindtime`, one on the stage keeps the time it had left to follow its player, or follows for one tick. | Where they are stays |
+    /// | `bindID` | Without `postype`, changes only whom they follow, at the same offset, for the time they have left: -1 the player itself, -2 nobody. One on the screen follows nobody. | Whom they follow stays |
+    /// | `remappal` | For an explod of the character's actions with its own palette (`ownpal = 1`), draws its palette 1,1 in this one, as `group, item`. A group of -1 draws it as itself again. | No change |
+    /// | `removetime` | As `Explod`'s, counted from when the explod was made: one already older goes at once. | No change |
+    /// | `bindtime`, `pausemovetime`, `supermovetime`, `supermove`, `scale`, `angle`, `xangle`, `yangle`, `sprpriority`, `ontop`, `shadow`, `trans`, `alpha`, `removeongethit`, `ignorehitpause` | As `Explod`'s. Of `shadow`, only the colours written change. | No change |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1000, Fade the glow]
+    /// type = ModifyExplod
+    /// trigger1 = Time = 20
+    /// ID = 1050
+    /// trans = add
+    /// alpha = 128, 128
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// The documentation says only that it takes `Explod`'s parameters. These follow Ikemen-GO:
+    /// place and movement change only with `postype`, `remappal` changes palette 1,1 alone, and a
+    /// `remappal` group of -1 undoes it, where for `Explod` it does nothing.
     ModifyExplod(u32),
+    /// # Reference
+    ///
+    /// - Names: `RemoveExplod`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Removes the player's explods: all of them, or those with an `ID`. What its
+    /// [GameMakeAnim](../gamemakeanim/) shows counts as one of its explods with `ID` 0, and goes
+    /// too.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `ID` | The `ID` of the explods to remove. -1, or any lower number, removes them all. | All the player's explods |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1000, Glow off]
+    /// type = RemoveExplod
+    /// trigger1 = MoveContact
+    /// ID = 1050
+    /// ```
     RemoveExplod {
         id: Option<ExpressionId>,
     },
+    /// # Reference
+    ///
+    /// - Names: `ExplodBindTime`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Changes how long the player's explods follow whom they are bound to: all of them, or those
+    /// with an `ID`. Once that time is over, an explod stays where it is, and moves only by its
+    /// velocity.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `ID` | The `ID` of the explods to change. -1, or any lower number, changes them all. | All the player's explods |
+    /// | `time` | How many ticks they go on following. -1, or any lower number, follows for ever; 0 lets go at once. `value` is read when `time` isn't written. | `1` |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1000, Let the glow go]
+    /// type = ExplodBindTime
+    /// trigger1 = Time = 15
+    /// ID = 1050
+    /// time = 0
+    /// ```
     ExplodBindTime {
         id: Option<ExpressionId>,
         time: Option<ExpressionId>,
     },
     /// `PalFX`. Where its parameters are in [`CharacterStates`](crate::CharacterStates).
+    ///
+    /// # Reference
+    ///
+    /// - Names: `PalFX`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Changes the player's colours for a while: a flash, a glow, a fade to grey. It replaces the
+    /// one the player shows, if any.
+    ///
+    /// Its explods and helpers that don't keep their own palette (`ownpal`) show it too. A helper
+    /// like that shows its parent's colours, so a `PalFX` it runs shows nothing. Each colour
+    /// first goes toward grey by `color`, is inverted by `invertall`, gets `add` and the wave of
+    /// `sinadd` added, then is multiplied by `mul` / 256. The effect counts its time on the ticks
+    /// the player runs. A hit's `palfx` parameters start the same effect on the player hit.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `time` | How many ticks it lasts. -1, or any negative number, lasts until another replaces it; 0 ends the one the player shows. | `0` |
+    /// | `add` | Added to red, green and blue, as `r, g, b`. | `0, 0, 0` |
+    /// | `mul` | What red, green and blue are multiplied by, in 256ths: 256 leaves a colour as it is. | `256, 256, 256` |
+    /// | `sinadd` | A wave added to red, green and blue, as `r, g, b, period`: each value is how far it goes up and down, and the period is how many ticks a whole wave takes. A negative period starts the wave downward. | `0, 0, 0, 0`: no wave |
+    /// | `invertall` | 1 inverts the colours, as in a film negative. | `0` |
+    /// | `color` | How much colour is left, from 0 (grey) to 256 (all of it). | `256` |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 3000, Red flash]
+    /// type = PalFX
+    /// trigger1 = Time = 0
+    /// time = 12
+    /// add = 128, 0, 0
+    /// mul = 256, 192, 192
+    /// sinadd = 64, 0, 0, 6
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// Without `time`, it lasts 0 ticks, and so ends the effect the player shows, as in
+    /// Ikemen-GO. The documentation gives no default.
     PaletteEffect(u32),
     /// `BGPalFX`: a palette effect on the stage. Its parameters are a `PalFX`'s.
+    ///
+    /// # Reference
+    ///
+    /// - Names: `BGPalFX`
+    /// - Origin: 1.1
+    /// - Support: partial
+    ///
+    /// Changes the colours of the stage for a while, as [PalFX](../palfx/) does to a player. The
+    /// fight screen (life bars and the rest) isn't changed. It replaces the one the stage
+    /// shows, if any, whichever player runs it.
+    ///
+    /// Its time counts on every tick, pauses included. An [AllPalFX](../allpalfx/) running at the
+    /// same time adds to it on the stage. A new round ends it.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `time` | How many ticks it lasts. -1, or any negative number, lasts until another replaces it; 0 ends the one the stage shows. | `0` |
+    /// | `add` | Added to red, green and blue, as `r, g, b`. | `0, 0, 0` |
+    /// | `mul` | What red, green and blue are multiplied by, in 256ths: 256 leaves a colour as it is. | `256, 256, 256` |
+    /// | `sinadd` | A wave added to red, green and blue, as `r, g, b, period`, as in `PalFX`. | `0, 0, 0, 0`: no wave |
+    /// | `invertall` | 1 inverts the colours. | `0` |
+    /// | `color` | How much colour is left, from 0 (grey) to 256 (all of it). | `256` |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 3000, Darken the stage]
+    /// type = BGPalFX
+    /// trigger1 = Time = 0
+    /// time = 60
+    /// mul = 96, 96, 128
+    /// color = 128
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// It changes the stage alone, as in Ikemen-GO: the documentation says it changes the life
+    /// bars too.
     BackgroundPaletteEffect(u32),
     /// `AllPalFX`: a palette effect on everything shown. Its parameters are a `PalFX`'s.
+    ///
+    /// # Reference
+    ///
+    /// - Names: `AllPalFX`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Changes the colours of everything shown for a while: the stage, the fight screen, every
+    /// player and every explod, whatever their `ownpal`. It works as [PalFX](../palfx/) does to a
+    /// player, and replaces the one shown, if any, whichever player runs it.
+    ///
+    /// It goes on top of each player's own `PalFX`, and of a [BGPalFX](../bgpalfx/) on the
+    /// stage. Its time counts on every tick, pauses included. A new round ends it.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `time` | How many ticks it lasts. -1, or any negative number, lasts until another replaces it; 0 ends the one shown. | `0` |
+    /// | `add` | Added to red, green and blue, as `r, g, b`. | `0, 0, 0` |
+    /// | `mul` | What red, green and blue are multiplied by, in 256ths: 256 leaves a colour as it is. | `256, 256, 256` |
+    /// | `sinadd` | A wave added to red, green and blue, as `r, g, b, period`, as in `PalFX`. | `0, 0, 0, 0`: no wave |
+    /// | `invertall` | 1 inverts the colours. | `0` |
+    /// | `color` | How much colour is left, from 0 (grey) to 256 (all of it). | `256` |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 3000, Everything goes grey]
+    /// type = AllPalFX
+    /// trigger1 = Time = 0
+    /// time = 90
+    /// color = 0
+    /// ```
     AllPaletteEffect(u32),
     /// `EnvColor`.
+    ///
+    /// # Reference
+    ///
+    /// - Names: `EnvColor`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Fills the screen with one colour for a while, over the stage, which is hidden while it
+    /// shows. Hit sparks, explods with `ontop` and the fight screen's upper layers stay over it.
+    /// A new one replaces the one shown, and a new round ends it.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `value` | The colour, as `r, g, b`, each from 0 to 255. A number outside that range wraps round: 256 is 0, -1 is 255. Written with fewer than three values, or blank, it leaves the controller out. | `255, 255, 255`: white |
+    /// | `time` | How many ticks it shows. -1, or any negative number, shows it until another `EnvColor` replaces it; 0 ends the one shown. | `1` |
+    /// | `under` | 1 draws it under the players, their projectiles and explods, so they show over it. | `0` |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 3000, White flash]
+    /// type = EnvColor
+    /// trigger1 = Time = 0
+    /// value = 255, 255, 255
+    /// time = 4
+    /// ```
     EnvironmentColor(EnvironmentColorParameters),
     /// `Trans`.
+    ///
+    /// # Reference
+    ///
+    /// - Names: `Trans`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Blends the player with what is behind it for this tick, in place of what its action
+    /// says. Run it on every tick the blend should show.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `trans` | How the player is blended: `default` (as its action says), `none` (opaque), `add` (added, weights 256, 256), `add1` (added, weights 256, 128), `addalpha` (added, weights 256, 0) or `sub` (subtracted). A word it doesn't know counts as not written. | `default` |
+    /// | `alpha` | The weights of an adding `trans`, as `source, destination`, each from 0 to 256: how much of the player and of what is behind it show. A value left out keeps the type's own. It is read only after a `trans` word it knows. | The `trans` type's own |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 3000, Fade in]
+    /// type = Trans
+    /// trigger1 = Time < 256
+    /// trans = add
+    /// alpha = Time, 256 - Time
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// `trans` isn't required: without it, or with a word it doesn't know, the controller does
+    /// nothing.
     Trans(TransParameters),
     /// `AngleDraw`.
+    ///
+    /// # Reference
+    ///
+    /// - Names: `AngleDraw`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Draws the player turned about its axis, and scaled, for this tick. The angle is the one
+    /// [AngleSet](../angleset/), [AngleAdd](../angleadd/) and [AngleMul](../anglemul/) keep. A
+    /// positive angle turns a player facing right counter-clockwise, and one facing left the
+    /// other way. It changes only the drawing: the player's boxes stay as they are.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `value` | Sets the angle kept first, in degrees, as `AngleSet` does. | The angle kept |
+    /// | `scale` | What the player's drawing is multiplied by, as `x, y`. Two `AngleDraw`s on one tick multiply each other. | `1, 1` |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1100, Spin]
+    /// type = AngleDraw
+    /// trigger1 = 1
+    /// value = Time * 15
+    /// ```
     AngleDraw(AngleDrawParameters),
     /// `AngleSet`, `AngleAdd` and `AngleMul`: the angle the player is drawn at, kept.
+    ///
+    /// # Reference
+    ///
+    /// - Names: `AngleSet`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Sets the angle [AngleDraw](../angledraw/) turns the player by, in degrees. The angle is
+    /// kept from tick to tick; it starts at 0. [AngleAdd](../angleadd/) and
+    /// [AngleMul](../anglemul/) change it.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `value` | The angle, in degrees. | `0` |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1100, Start upright]
+    /// type = AngleSet
+    /// trigger1 = Time = 0
+    /// value = 0
+    /// ```
     AngleSet {
         value: Option<ExpressionId>,
     },
+    /// # Reference
+    ///
+    /// - Names: `AngleAdd`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Adds to the angle [AngleDraw](../angledraw/) turns the player by, in degrees. The angle
+    /// is kept from tick to tick, as [AngleSet](../angleset/) says.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `value` | The degrees to add. | `0` |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1100, Turn a little more]
+    /// type = AngleAdd
+    /// trigger1 = 1
+    /// value = 10
+    /// ```
     AngleAdd {
         value: Option<ExpressionId>,
     },
+    /// # Reference
+    ///
+    /// - Names: `AngleMul`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Multiplies the angle [AngleDraw](../angledraw/) turns the player by. The angle is kept
+    /// from tick to tick, as [AngleSet](../angleset/) says.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `value` | What the angle is multiplied by. | `0`: the angle goes back to 0 |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1100, Slow the spin]
+    /// type = AngleMul
+    /// trigger1 = 1
+    /// value = 0.9
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// `value` isn't required: without it the angle is multiplied by 0, as in Ikemen-GO. The
+    /// same goes for `AngleSet` and `AngleAdd`, where a missing `value` counts as 0.
     AngleMultiply {
         value: Option<ExpressionId>,
     },
     /// `VictoryQuote`: which of the character's quotes it says if it wins the match.
+    ///
+    /// # Reference
+    ///
+    /// - Names: `VictoryQuote`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Chooses the quote the player says on the victory screen if its side wins the match. The
+    /// quotes are the `victory0` to `victory99` of the `[Quotes]` section of its constants. The
+    /// choice is kept for the rest of the match, until another `VictoryQuote` changes it. Only the
+    /// winning side's first player (in Turns, the one fighting at the end) says its quote. A
+    /// helper's `VictoryQuote` does nothing.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `value` | The quote's number, from 0 to 99. A number the character has no quote for shows an empty quote. Any other number draws one of its quotes at random. | `-1`: one at random |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 3000, Quote for the super finish]
+    /// type = VictoryQuote
+    /// trigger1 = Time = 0
+    /// value = 3
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// A number from 0 to 99 the character has no quote for shows an empty quote rather than
+    /// one at random, as in Ikemen-GO.
     VictoryQuote {
         value: Option<ExpressionId>,
     },
     /// Where its parameters are in [`CharacterStates`](crate::CharacterStates).
+    ///
+    /// # Reference
+    ///
+    /// - Names: `AfterImage`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Leaves a trail of fading copies of the player behind it. As the player runs, it records
+    /// what the player shows and where, and draws some of those records behind the player, each
+    /// older one darker. They keep the turn and scale [AngleDraw](../angledraw/) gave the player.
+    /// [AfterImageTime](../afterimagetime/) changes how long it lasts.
+    ///
+    /// A player has one after-image at a time: a new `AfterImage` starts it again, from no
+    /// records. The fight runs at most `AfterImageMax` of them at once (`mugen.cfg`, 16 by
+    /// default), projectiles' included; with none free, nothing starts.
+    ///
+    /// The newest image's colours go toward grey by `palcolor`, are inverted by `palinvertall`,
+    /// get `palbright` added, and are multiplied by `palcontrast` / 256. Each older image adds
+    /// `paladd` once more and multiplies by `palmul` once more; the first older one adds
+    /// `palpostbright` too.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `time` | How many ticks it records. What it took goes on showing until it is too old to draw. -1, or any negative number, lasts until another `AfterImage` replaces it; 0 ends it at once. | `1` |
+    /// | `length` | How many records it keeps, up to 60. It keeps one less than this: 1 or less shows nothing. | `20` |
+    /// | `timegap` | It records on one tick of every this many: 3 records every third tick. Below 1 is 1. | `1` |
+    /// | `framegap` | It draws one record of every this many, from the one this many back: 4 draws the 4th newest, the 8th, the 12th and so on. Below 1 is 4. | `4` |
+    /// | `palcolor` | How much colour is left, from 0 (grey) to 256 (all of it). | `256` |
+    /// | `palinvertall` | 1 inverts the colours. | `0` |
+    /// | `palbright` | Added to red, green and blue, as `r, g, b`. | `30, 30, 30` |
+    /// | `palcontrast` | What red, green and blue are multiplied by, in 256ths. | `120, 120, 220` |
+    /// | `palpostbright` | Added to red, green and blue from the second image on, as `r, g, b`. | `0, 0, 0` |
+    /// | `paladd` | Added once more to each older image, as `r, g, b`. | `10, 10, 25` |
+    /// | `palmul` | What each older image is multiplied by once more, as `r, g, b`. | `0.65, 0.65, 0.75` |
+    /// | `trans` | How the images are blended: `none`, `add`, `add1`, `addalpha` or `sub`. `default`, or a word it doesn't know, keeps what each image's frame says. | As each frame says |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1100, Trail]
+    /// type = AfterImage
+    /// trigger1 = Time = 0
+    /// time = 30
+    /// length = 12
+    /// framegap = 3
+    /// trans = add
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// These follow Ikemen-GO:
+    ///
+    /// - Without `trans`, the images are blended as their frames say, where the documentation
+    ///   makes them opaque.
+    /// - `palpostbright` isn't added to the newest image, only from the second one on.
+    /// - It keeps one record less than `length`.
     AfterImage(u32),
+    /// # Reference
+    ///
+    /// - Names: `AfterImageTime`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Changes how long the player's [AfterImage](../afterimage/) goes on recording, counting
+    /// again from now. With no after-image running, it does nothing.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `time` | How many more ticks it records. 0 or 1 ends it at once; -1, or any negative number, makes it last until another `AfterImage` replaces it. `value` is read when `time` isn't written. | Without either, the controller does nothing |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 1100, End the trail]
+    /// type = AfterImageTime
+    /// trigger1 = AnimTime = 0
+    /// time = 0
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// A `time` of 1 ends the after-image, as 0 does, as in Ikemen-GO: an after-image of one
+    /// tick draws nothing.
     AfterImageTime {
         time: Option<ExpressionId>,
     },
     /// `EnvShake`.
+    ///
+    /// # Reference
+    ///
+    /// - Names: `EnvShake`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Shakes the stage, and everything on it, up and down for a while. The fight screen stays
+    /// still. There is one shake at a time: a new one replaces the one running, and a shake
+    /// goes on through pauses. On each tick, the stage moves by `ampl` times the sine of `phase`
+    /// plus `freq` for each tick gone, in degrees.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `time` | How many ticks it shakes. | `0`: it ends the shake running |
+    /// | `freq` | How fast it shakes, in degrees a tick, from 0 (slow) to 180 (fast). A negative one is 0. | `60` |
+    /// | `ampl` | How far it shakes, in the character's own units, cut to whole game units. A negative one moves the stage down first. | `-4` |
+    /// | `phase` | Where in its swing it starts, in degrees. | `90` when `freq` is 90 or more, else `0` |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 3000, Ground slam]
+    /// type = EnvShake
+    /// trigger1 = Time = 10
+    /// time = 20
+    /// freq = 120
+    /// ampl = -6
+    /// ```
+    ///
+    /// ## Differs from M.U.G.E.N 1.1
+    ///
+    /// `time` isn't required: without it the controller ends the shake running, as in
+    /// Ikemen-GO.
     EnvironmentShake(ShakeParameters),
     /// `FallEnvShake`: the shake the last hit left for a fall.
+    ///
+    /// # Reference
+    ///
+    /// - Names: `FallEnvShake`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Shakes the stage with the `fall.envshake` parameters of the last hit the player took, as
+    /// [EnvShake](../envshake/) would. It shakes only while `GetHitVar(fall.envshake.time)` isn't
+    /// 0, and sets it to 0, so it shakes once for each hit. The stock `common1.cns` runs it when
+    /// a falling player hits the ground.
+    ///
+    /// It has no parameters.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 5100, Shake as I land]
+    /// type = FallEnvShake
+    /// trigger1 = Time = 0
+    /// ```
     FallEnvironmentShake,
+    /// # Reference
+    ///
+    /// - Names: `MakeDust`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Raises a small cloud of dust near the player: the fight's action 120, played once and
+    /// drawn over the players. Each player raises at most one cloud every `spacing` ticks, its
+    /// `MakeDust` and the dust the fight raises under it by itself together. It is an old
+    /// controller: an [Explod](../explod/) can show the same.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `pos` | Where the cloud shows, as `x, y` from the player's axis, x forward of where it faces. | `0, 0` |
+    /// | `pos2` | Where a second cloud shows, on the same tick. Without it, there is no second cloud. | No second cloud |
+    /// | `spacing` | How many ticks the player waits between clouds. Below 1 is 1. | `3` |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 100, Dust as I run]
+    /// type = MakeDust
+    /// trigger1 = 1
+    /// pos = -5, 0
+    /// spacing = 4
+    /// ```
     MakeDust(DustParameters),
     /// `GameMakeAnim`: one of the fight's actions, shown by itself.
+    ///
+    /// # Reference
+    ///
+    /// - Names: `GameMakeAnim`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Shows one of the fight's actions (`fightfx.air`) near the player, played once. It is an
+    /// old controller: an [Explod](../explod/) can show the same. What it shows counts as one of
+    /// the player's explods with `ID` 0, for `NumExplod` and [RemoveExplod](../removeexplod/),
+    /// takes room among the fight's `ExplodMax`, and holds still during a pause. A number the
+    /// fight's actions don't have shows nothing.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `value` | The number of the fight's action. | `0` |
+    /// | `under` | 1 draws it under the players; 0 over them. | `0` |
+    /// | `pos` | Where it shows, as `x, y` from the player's axis, x forward of where it faces. | `0, 0` |
+    /// | `random` | Moves it a random amount up to half of this, either way, on x and on y apart. | `0` |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 3000, Charge spark]
+    /// type = GameMakeAnim
+    /// trigger1 = Time = 0
+    /// value = 100
+    /// pos = 0, -60
+    /// ```
     GameMakeAnim(GameAnimationParameters),
     /// `RemapPal`.
+    ///
+    /// # Reference
+    ///
+    /// - Names: `RemapPal`
+    /// - Origin: 1.1
+    /// - Support: full
+    ///
+    /// Draws the player's sprites that use one of its palettes in another of its palettes. It
+    /// stays until another `RemapPal` changes it. Its explods and helpers that don't keep their
+    /// own palette (`ownpal`) show it too. A helper like that shows its parent's palettes, so a
+    /// `RemapPal` it runs shows nothing.
+    ///
+    /// The stock `common1.cns` uses it as a round starts to draw the character in the palette
+    /// its player chose.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `source` | The palette to draw differently, as `group, item`. A group of -1 draws every palette in `dest`, and removes every other remap. | `-1, 0` |
+    /// | `dest` | The palette to draw it in, as `group, item`. A group of -1, or the same palette as `source`, draws `source` as itself again. With both groups at -1, as when neither is written, every remap is removed. | `-1, 0` |
+    ///
+    /// A player has up to 8 remaps at once. Past that, a remap fails unless its `source` is
+    /// remapped already. Remaps don't follow on from each other: with 1,0 drawn as 2,0 and 2,0 as
+    /// 3,0, 1,0 is still drawn as 2,0.
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 3000, Shadow colours]
+    /// type = RemapPal
+    /// trigger1 = Time = 0
+    /// source = 1, 1
+    /// dest = 1, 3
+    /// ```
     RemapPalette(PaletteRemapParameters),
     /// Where its parameters are in [`CharacterStates`](crate::CharacterStates).
+    ///
+    /// # Reference
+    ///
+    /// - Names: `ForceFeedback`
+    /// - Origin: 1.1
+    /// - Support: partial
+    ///
+    /// Rumbles a player's game pad. Only a player's pad rumbles, not a helper's: when the pad it
+    /// would rumble is a helper's, or with `self = 0` there is no opponent, it does nothing. The rumble keeps its
+    /// starting strength to the end: how `ampl` changes over time isn't followed.
+    ///
+    /// ## Parameters
+    ///
+    /// | Parameter | What it does | Default |
+    /// |---|---|---|
+    /// | `waveform` | Which motors run: `sine` the large, slow one, `square` the small, fast one, `sinesquare` both, `off` stops the rumble running. Written blank, or as another word, it leaves the controller out. | `sine` |
+    /// | `time` | How many ticks it rumbles. | `60` |
+    /// | `ampl` | How hard it rumbles, from 0 to 255, then how that changes on each tick, as `start, d1, d2, d3`. Only the start counts. | `128, 0, 0, 0` |
+    /// | `freq` | Read and ignored, as in M.U.G.E.N 1.1. | — |
+    /// | `self` | 1 rumbles the pad of the player that runs it; 0, its opponent's. | `1` |
+    ///
+    /// ## Example
+    ///
+    /// ```ini
+    /// [State 5000, Rumble when hit]
+    /// type = ForceFeedback
+    /// trigger1 = Time = 0
+    /// waveform = sinesquare
+    /// time = 15
+    /// ampl = 200
+    /// self = 1
+    /// ```
     ForceFeedback(u32),
     /// Where its `HitDef` and its own parameters are in
     /// [`CharacterStates`](crate::CharacterStates).

@@ -1,0 +1,147 @@
+---
+title: Saved settings
+description: What Options → Save keeps, where each host keeps it, and how it is read back over mugen.cfg.
+sidebar:
+  order: 6
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+<Badge text="retro-mugen" variant="tip" /> M.U.G.E.N 1.1 saves its options screen by writing
+`mugen.cfg`. retro-mugen never writes `mugen.cfg`: the content folder may be read-only, inside an
+app or on a web server. It keeps what you save in the host's own storage instead, as a short text
+in `mugen.cfg`'s sections and keys, and reads it over `mugen.cfg` each time the game starts.
+
+## Saving and loading
+
+On the options screen, the **Options File** row does both: left shows Load, right shows Save.
+
+- **Save** keeps the settings as they are now. A box says `Saving options...` until storage has
+  written them, then `Options saved`, or `Could not save mugen.cfg` when storage refused or failed.
+  Whatever that message says, `mugen.cfg` itself is left alone.
+- **Load** goes back to the settings saved last, or to `mugen.cfg`'s when nothing is saved.
+  Changes made since are lost. The box says `Options loaded`.
+- **Changes you don't save** last until the game closes.
+- **Default Values** on each page sets that page's settings as a `mugen.cfg` that writes none
+  would: on the main page the difficulty, life, time, speed and Online Statistics, not the
+  volumes. It doesn't save them.
+
+**Source:** [`options/settings.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/options/settings.rs#L180-L218),
+[`options/state.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/options/state.rs#L79-L89),
+[`retro-mugen-game/src/saved_settings.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/saved_settings.rs#L10-L43)
+
+## What is saved
+
+Every setting below is written each time, whether you changed it or not.
+
+| Section | Keys |
+|---|---|
+| `[Options]` | `Difficulty`, `Life`, `Time`, `GameSpeed`, `Team.1VS2Life`, `Team.LoseOnKO` |
+| `[Sound]` | `MasterVolume`, `WavVolume`, `BGMVolume` |
+| `[Input]` | `P1.UseKeyboard`, `P2.UseKeyboard`, `P1.Joystick.type`, `P2.Joystick.type` |
+| `[P1 Keys]`, `[P2 Keys]` | Each button's key, by name |
+| `[P1 Joystick]`, `[P2 Joystick]` | Each button's pad input, by name |
+| `[Online]` | `NoticeAccepted`, `ShowStatistics` |
+
+Everything else, such as `[Sound] Sound`, the stereo keys, `[Config]` and `motif`, is always read
+from `mugen.cfg`. `Pn.Joystick.type` is read only here: `mugen.cfg`'s is not (see
+[`[Input]`](../mugen-cfg/#input)).
+
+Accepting the online notice saves `[Online] NoticeAccepted = 1` at once, with the settings saved
+last, not with other changes you haven't saved.
+
+## The saved text
+
+It is plain text, in the [file syntax](../file-syntax/) every M.U.G.E.N file uses:
+
+```ini
+; Settings saved by the game. Edit with care.
+
+[Settings]
+Version = 3
+
+[Options]
+Difficulty = 6
+Life = 100
+Time = 99
+GameSpeed = 0
+Team.1VS2Life = 150
+Team.LoseOnKO = 0
+
+[Sound]
+MasterVolume = 100
+WavVolume = 80
+BGMVolume = 60
+
+[Input]
+P1.UseKeyboard = 1
+P2.UseKeyboard = 1
+P1.Joystick.type = 1
+P2.Joystick.type = 1
+
+[P1 Keys]
+Jump = ArrowUp
+Crouch = ArrowDown
+Left = ArrowLeft
+Right = ArrowRight
+A = KeyZ
+B = KeyX
+C = KeyC
+X = KeyA
+Y = KeyS
+Z = KeyD
+Start = Enter
+```
+
+The `[P2 Keys]`, `[P1 Joystick]`, `[P2 Joystick]` and `[Online]` sections follow. An unbound button
+is written with nothing after `=`. Each value is read and kept in range as in `mugen.cfg`.
+
+| `[Settings] Version` | How it is read |
+|---|---|
+| `3` | As written. The current version. |
+| `2` | As 3, but its pad switches are left out, so both pads are on. It was written while `mugen.cfg`'s `Joystick.type` was still read. |
+| `1` | As 2, and its pad bindings are left out too, so pads take the current default layout. It was written with an older layout. |
+
+Text with no version, an unknown one, or bytes that aren't UTF-8 is not read at all: the game logs
+a warning and starts from `mugen.cfg`'s settings.
+
+**Source:** [`mugen-config/src/saved_settings.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/saved_settings.rs#L12-L127)
+
+## Where it is kept
+
+Saved data lives in the host's storage under the name `mugen-engine`, the same for every game.
+Inside it, each game's settings are kept under a key of their own:
+
+- The key is `settings-` and 16 hexadecimal digits, a hash of the bytes of the game's
+  `mugen.cfg`, such as `settings-3f1c0a9e2b7d4c55`.
+- Two games with different `mugen.cfg` files keep their settings apart.
+- **Editing `mugen.cfg` starts the settings again** from what the edited file writes: its hash,
+  and so its key, changed. What was saved before stays in storage, unused.
+
+Where storage is on each host is retro-game-engine's to decide. Its page
+[Where each host keeps it](https://jefersondaniel.com/retro-game-engine/concepts/saving-data/#where-each-host-keeps-it)
+gives the details; for retro-mugen that is:
+
+| Host | Where |
+|---|---|
+| Linux | `~/.local/share/mugen-engine/` (or `$XDG_DATA_HOME/mugen-engine/`) |
+| Windows | `%APPDATA%\mugen-engine\` |
+| macOS | `~/Library/Application Support/mugen-engine/` |
+| Android | The app's private data folder, `mugen-engine/` |
+| libretro | The frontend's save folder, or the content folder when the frontend has none |
+| Web | The browser's IndexedDB for the page's site, database `retro-game-engine/mugen-engine` |
+
+On a file-based host each key is a file named after it with `.bin` added, such as
+`settings-3f1c0a9e2b7d4c55.bin`, which holds the text above. A browser may clear its storage when
+space runs low.
+
+**Source:** [`settings_key.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/settings_key.rs#L13-L31),
+[`program.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen/src/program.rs#L99-L102),
+[`engine-host/src/saved_settings.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/saved_settings.rs#L1-L102)
+
+## Starting over
+
+The game has no option to forget what it saved. To start from `mugen.cfg`'s settings again, close
+the game and delete its `settings-….bin` file on a desktop, or clear the site's data in the
+browser. Default Values is no way back to `mugen.cfg`: it sets what a `mugen.cfg` that writes none
+would.

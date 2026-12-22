@@ -1,0 +1,145 @@
+---
+title: retro-mugen-packer
+description: The commands, options, report and limits of the tool that turns a M.U.G.E.N game into a folder retro-mugen can play.
+sidebar:
+  order: 5
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+<Badge text="retro-mugen" variant="tip" /> `retro-mugen-packer` turns a M.U.G.E.N game, a folder
+or a `.zip`, `.7z` or `.rar` archive, into a new folder retro-mugen can play. The game you give it
+is never changed, and nothing shipped with a game is run.
+
+retro-mugen reads paths with their case exact on every host, as Linux, Android and web servers
+do. A game made on Windows often writes `chars/Hero/Hero.def` for a file stored as
+`Chars/hero/HERO.DEF`: it runs in M.U.G.E.N, and loses that character in retro-mugen. The packer
+finds every file the game names and makes each name match its file.
+
+```sh
+cargo run -p retro-mugen-packer --release -- import "MUGEN 1.1.zip" mugen-game
+cargo run -p retro-mugen --release --features native -- --content mugen-game
+```
+
+**Source:** [`crates/retro-mugen-packer`](https://github.com/jefersondaniel/retro-mugen/tree/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-packer),
+[its README](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-packer/README.md)
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `import <game> <output>` | Writes `<output>`, a new or empty folder, ready to play. Prints a summary and writes the full report to `<output>/retro-mugen-packer-report.txt`. The output can't be inside the game folder. |
+| `check <game>` | Does everything `import` would, writes nothing, and prints the full report. |
+| `select-cache <folder>` | Writes the select cache and `data/online.manifest` of a folder `import` already wrote, again. Use it after editing `select.def`, adding characters by hand, or changing which sprites the screenpack's portraits show. It adds the `select.cache` key to the screenpack when it lacks it. The only command that writes into an existing folder. |
+
+`--help`, on the program or on a command, says the same.
+
+**Source:** [`command_line.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-packer/src/command_line.rs#L28-L80)
+
+## Options
+
+For `import` and `check`, and only for unusual inputs.
+
+| Option | What it does | Default |
+|---|---|---|
+| `--root <path>` | Which game to use when the input holds several. The message that lists them gives each one's path. | none |
+| `--size-limit <megabytes>` | The most an archive may unpack to. | `32768` (32 GB) |
+| `--entry-limit <count>` | The most entries the input may hold. | `1000000` |
+| `--ratio-limit <ratio>` | The most an archive may unpack to for each of its own bytes. | `100` |
+
+The limits refuse an archive made to fill a disk. Real games unpack to a few gigabytes, hold some
+tens of thousands of files and pack about two or three to one.
+
+**Source:** [`archive_limits.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-packer/src/archive_limits.rs#L10-L34)
+
+## Exit status
+
+| Status | `import` and `check` | `select-cache` |
+|---|---|---|
+| `0` | The game is ready. | The cache and the manifest were written. |
+| `1` | The output was written (or would be, for `check`), but the report lists problems. | One of them wasn't written; the message says why. |
+| `2` | The input can't be used or the output can't be written; the message says why. | The path isn't a folder. |
+
+**Source:** [`import_pipeline.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-packer/src/import_pipeline.rs#L31-L127)
+
+## What import does
+
+1. **Reads the input.** A folder as it is; an archive entry by entry, with built-in readers for
+   zip, 7z and every RAR version from 1.3 to 7.
+2. **Finds the game**: the folder holding `data/mugen.cfg`, in any case, at any depth. With
+   several it stops and lists them; with none it says what the input holds.
+3. **Follows every file the game names**, from `data/mugen.cfg` down: the screenpack and its
+   fonts, music, backgrounds, storyboards and `select.def`; each character's and stage's files;
+   the fight screen. Sections in every language, such as `[ja.Files]`, are followed too. Each path
+   is looked for where retro-mugen looks for it.
+4. **Unpacks characters written as archives.** A `select.def` row such as `suave.zip` or
+   `suave.zip:newsuave.def` names a character packed in `chars/suave.zip`. retro-mugen reads
+   characters from folders only, so the archive is unpacked into the folder `chars/suave.zip/`
+   and the row is written again to point into it. Only `.zip`, as in M.U.G.E.N and Ikemen-GO.
+5. **Repairs the case.** A path that names its file exactly is left alone. Otherwise every folder
+   or file on its way whose name differs is renamed to lowercase, and every path that names it is
+   written again with the final names. Only the path's own bytes change on its line: the
+   encoding, comments and Windows line ends stay.
+6. **Moves music references.** M.U.G.E.N looks for music in several places; retro-mugen in one, so
+   a web page isn't asked for each in turn. A music path found elsewhere is written again as its
+   path from there: a stage's `bgmusic = song.mp3` beside the stage becomes
+   `bgmusic = stages/bridge/song.mp3`.
+7. **Copies what the game needs**: the files its references reach, and nothing else.
+8. **Writes the select cache**, one file with what the select and versus screens show of every
+   character, so they load without opening each character. It adds
+   `select.cache = select.cache` to each `[Files]` section of the screenpack. A game works without
+   one.
+9. **Writes `data/online.manifest`** again, last: online play matches two people on it, and it
+   must describe the files as they are now.
+10. **Writes the report.**
+
+Running `import` on its own output changes nothing.
+
+## The report
+
+The summary counts every file reference by outcome. The report file lists each one that isn't
+exact, with the file and line it is written on.
+
+| Outcome | What it means | What to do |
+|---|---|---|
+| exact | It names its file exactly. | Nothing. |
+| repaired | It names its file now. The report lists each rename and each line written again. | Nothing. |
+| conflict | It can't be made to name its file: two names in one folder differ only in case, or lowercase would give two files one name, or the line can't be written again. | Rename or edit by hand in the game, then import again. |
+| missing | No file of that name is where the game looks, in any case. When one is elsewhere, the report says where; it is never moved. | Usually nothing: games often name files they don't have. Otherwise add the file. |
+| names no file | Written on purpose to name none, such as a stage row written as a folder. | Nothing. |
+| placeholder | A one-word `select.def` row no character is called, such as `blank`, or music written `blank`. Such a cell stays empty. Counted, not listed. | Nothing. |
+| optional and absent | A file the engine does without, such as a Windows TrueType font, which retro-mugen draws with a bundled face. | Nothing. |
+| absent in one language | Named only in another language's section, such as `[ja.Files]`, and not there. | Nothing, unless the game is played in that language. |
+
+It also lists the files left out, the entries skipped while reading the input and why, and names
+that aren't plain ASCII. A zip without its UTF-8 flag doesn't say how its names are encoded; they
+are read as code page 437, so check that those read as their maker meant.
+
+**Source:** [`import_report.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-packer/src/import_report.rs)
+
+## What is never copied
+
+- **Programs, scripts, shortcuts and web pages**, whatever names them: `exe`, `dll`, `bat`, `com`,
+  `scr`, `ps1`, `vbs`, `js`, `msi`, `lnk`, `html`, `jar`, `sh`, `reg` and the like.
+- **Anything the game doesn't name**: a screenpack it doesn't use, characters and stages
+  `select.def` leaves out, notes. The report lists them.
+- **Links**, devices, pipes and encrypted entries.
+- **Names that would land outside the output**: absolute paths, drive letters, `..`, a `:`
+  anywhere in a name.
+- **The game's own `data/online.manifest`**, which is written again.
+
+No file is made executable, and no file is overwritten.
+
+**Source:** [`file_policy.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-packer/src/file_policy.rs#L1-L25)
+
+## Limits
+
+- Case is compared for ASCII letters only.
+- Only the keys retro-mugen reads are followed. A file that only a key retro-mugen doesn't read
+  names is left out, and the report lists it. Play the output to be sure: the title, the select
+  screen, a fight and the endings.
+- A RAR split into volumes isn't read: join it first. Encrypted archives aren't read, nor a zip
+  that holds one name twice.
+- Decoders are held to what a real game's archive needs: 1536 MB for a 7z dictionary, 1 GB for a
+  RAR one. Character archives are unpacked in memory, 1024 MB of them at most; those beyond stay
+  packed, and the report lists them.

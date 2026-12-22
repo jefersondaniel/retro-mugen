@@ -1,0 +1,207 @@
+---
+title: Input names
+description: The key and pad names mugen.cfg takes, the default layouts, the keys you can't change, and rumble.
+sidebar:
+  order: 3
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+The names to write in `mugen.cfg`'s `[P1 Keys]`, `[P2 Keys]`, `[P1 Joystick]` and `[P2 Joystick]`,
+and how the engine reads keyboards and pads. For the layouts at a glance, see
+[Controls](../../../controls/).
+
+```ini
+[P1 Keys]
+Jump = ArrowUp
+A = KeyZ
+Start = 13
+
+[P1 Joystick]
+A = South
+C = RightShoulder
+Jump = LeftY-
+```
+
+## Buttons
+
+Each line of those sections binds one of a player's eleven buttons. Case doesn't matter.
+
+| Name | Button |
+|---|---|
+| `Jump` | Up |
+| `Crouch` | Down |
+| `Left`, `Right` | Left and right |
+| `A`, `B`, `C`, `X`, `Y`, `Z` | The six attack buttons |
+| `Start` | Start |
+
+**Source:** [`player_button.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-input/src/player_button.rs#L37-L52)
+
+## Keys
+
+A key is written by name or by number. `0`, a blank value, or a name or number that isn't below
+leaves the button unbound.
+
+| Way | Example | Origin | Support |
+|---|---|---|---|
+| Name: the key's W3C `KeyboardEvent.code`, in any case | `KeyL`, `ArrowUp`, `Enter` | <Badge text="retro-mugen" variant="tip" /> | <Badge text="Full" variant="success" /> |
+| Number: the SDL 1.2 key number the stock file writes | `108`, `273`, `13` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+A name means the same physical key on every keyboard and every host. A number names the character
+a key types on the machine that wrote the file, which the engine reads as the key in that place on
+a US keyboard: on other layouts, a file can point at a different key than its author pressed.
+Options → Input Config writes names.
+
+### Key names
+
+| Group | Names |
+|---|---|
+| Letters | `KeyA` … `KeyZ` |
+| Digits | `Digit0` … `Digit9` |
+| Punctuation | `Quote`, `Comma`, `Minus`, `Period`, `Slash`, `Semicolon`, `Equal`, `BracketLeft`, `Backslash`, `BracketRight`, `Backquote` |
+| Editing | `Backspace`, `Tab`, `Enter`, `Escape`, `Space`, `Delete`, `Insert`, `Home`, `End`, `PageUp`, `PageDown` |
+| Arrows | `ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight` |
+| Keypad | `Numpad0` … `Numpad9`, `NumpadDecimal`, `NumpadDivide`, `NumpadMultiply`, `NumpadSubtract`, `NumpadAdd`, `NumpadEnter`, `NumpadEqual` |
+| Function | `F1` … `F15` |
+| Locks | `NumLock`, `CapsLock`, `ScrollLock` |
+| Modifiers | `ShiftLeft`, `ShiftRight`, `ControlLeft`, `ControlRight`, `AltLeft`, `AltRight`, `MetaLeft`, `MetaRight` |
+| Others | `Pause`, `PrintScreen`, `ContextMenu` |
+
+Key Config shows a shorter label: the name without `Key`, `Digit` or `Arrow` (`L`, `1`, `Up`).
+Files always take the full name.
+
+### Key numbers
+
+| Number | Key |
+|---|---|
+| `8`, `9`, `13`, `19`, `27`, `32` | `Backspace`, `Tab`, `Enter`, `Pause`, `Escape`, `Space` |
+| `39`, `44`, `45`, `46`, `47` | `Quote`, `Comma`, `Minus`, `Period`, `Slash` |
+| `48` … `57` | `Digit0` … `Digit9` |
+| `59`, `61` | `Semicolon`, `Equal` |
+| `91`, `92`, `93`, `96` | `BracketLeft`, `Backslash`, `BracketRight`, `Backquote` |
+| `97` … `122` | `KeyA` … `KeyZ` (lowercase letters' codes) |
+| `127` | `Delete` |
+| `256` … `265` | `Numpad0` … `Numpad9` |
+| `266` … `272` | `NumpadDecimal`, `NumpadDivide`, `NumpadMultiply`, `NumpadSubtract`, `NumpadAdd`, `NumpadEnter`, `NumpadEqual` |
+| `273`, `274`, `275`, `276` | `ArrowUp`, `ArrowDown`, `ArrowRight`, `ArrowLeft` |
+| `277` … `281` | `Insert`, `Home`, `End`, `PageUp`, `PageDown` |
+| `282` … `296` | `F1` … `F15` |
+| `300`, `301`, `302` | `NumLock`, `CapsLock`, `ScrollLock` |
+| `303` … `308` | `ShiftRight`, `ShiftLeft`, `ControlRight`, `ControlLeft`, `AltRight`, `AltLeft` |
+| `309`, `312` | `MetaRight` |
+| `310`, `311` | `MetaLeft` |
+| `316`, `319` | `PrintScreen`, `ContextMenu` |
+
+**Source:** [`key_code.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-input/src/key_code.rs#L37-L235)
+
+## Pad inputs
+
+Pad inputs are named by where they sit on the pad, so a name means the same on every pad. Case
+doesn't matter. Write a blank value, `0` or a negative number to leave a button unbound.
+
+| Name | On the pad | Key Config label |
+|---|---|---|
+| `South` | Bottom face button (Xbox A, PlayStation Cross) | `South` |
+| `East` | Right face button (Xbox B, PlayStation Circle) | `East` |
+| `West` | Left face button (Xbox X, PlayStation Square) | `West` |
+| `North` | Top face button (Xbox Y, PlayStation Triangle) | `North` |
+| `LeftShoulder`, `RightShoulder` | Upper shoulder buttons (LB, RB) | `L1`, `R1` |
+| `LeftTrigger`, `RightTrigger` | Lower shoulder buttons (LT, RT), pressed or not | `L2`, `R2` |
+| `Select` | Left centre button (Back, View, Share) | `Select` |
+| `Start` | Right centre button (Start, Menu, Options) | `Start` |
+| `LeftStick`, `RightStick` | Pressing a stick in | `L3`, `R3` |
+| `DpadUp`, `DpadDown`, `DpadLeft`, `DpadRight` | The D-pad | `D-Up` … |
+| `LeftX-`, `LeftX+` | Left stick pushed left, right | `LS-Left`, `LS-Right` |
+| `LeftY-`, `LeftY+` | Left stick pushed up, down | `LS-Up`, `LS-Down` |
+
+Origin: <Badge text="retro-mugen" variant="tip" /> Support: <Badge text="Full" variant="success" />
+
+:::note[Differs from M.U.G.E.N 1.1]
+The stock `mugen.cfg` writes numbers in `[P1 Joystick]` (`Jump = 9`), which name inputs of one
+pad driver. A number of 1 or more, or any value that isn't a name, takes the default layout's input
+for that button.
+:::
+
+**Source:** [`pad_input.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-input/src/pad_input.rs#L30-L121),
+[`player_controls.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/player_controls.rs#L186-L226)
+
+## Defaults
+
+A button `mugen.cfg` leaves out takes its default. Options → Input Config → Key Config's Default
+sets the same keys.
+
+| Button | Player 1 key | Player 2 key | Pad (both players) |
+|---|---|---|---|
+| `Jump` | `ArrowUp` | `KeyW` | `DpadUp` |
+| `Crouch` | `ArrowDown` | `KeyS` | `DpadDown` |
+| `Left` | `ArrowLeft` | `KeyA` | `DpadLeft` |
+| `Right` | `ArrowRight` | `KeyD` | `DpadRight` |
+| `A` | `Comma` | `KeyF` | `South` |
+| `B` | `Period` | `KeyG` | `East` |
+| `C` | `Slash` | `KeyH` | `RightShoulder` |
+| `X` | `KeyL` | `KeyR` | `West` |
+| `Y` | `Semicolon` | `KeyT` | `North` |
+| `Z` | `Quote` | `KeyY` | `LeftShoulder` |
+| `Start` | `Enter` | `KeyU` | `Select` |
+
+The keys are the stock `mugen.cfg`'s. The pad layout follows Street Fighter II on the Super NES:
+kicks on the bottom face buttons and C on the right shoulder, punches on the top face buttons and
+Z on the left shoulder. The triggers stay free, as not every pad has them. Start sits on the pad's
+Select, because the pad's Start pauses.
+
+**Source:** [`player_controls.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/player_controls.rs#L7-L58)
+
+## How input is read
+
+- **Shared keys.** Each player's keys are read on their own: a key both players bind drives both,
+  and a key bound to two buttons of one player presses both. This follows Ikemen-GO.
+- **Which pad is whose.** A player keeps the pad that drives them while it stays connected. A
+  player without one takes the first connected pad nobody uses, player 1 first. So a lone pad is
+  player 1's, wherever it is plugged in.
+- **The left stick always moves**, whatever the directions are bound to.
+- **Pads in menus.** South confirms and East goes back; the other buttons only move. On the select
+  screen every button but East picks, each with its own palette. In a fight every input drives the
+  button bound to it.
+- **The pad's Start always pauses**, so a button bound to `Start` on the pad drives nothing.
+- **Nobody gets locked out.** The title and the options screen also take each player's stock keys
+  and the default pad layout, whatever `mugen.cfg` binds.
+- **Turning a pad off.** A connected pad always works. Only the Joystick row of Options → Input
+  Config turns it off, and [saved settings](../saved-settings/) keep that.
+- **libretro.** The frontend owns the layout: each RetroPad port drives its own player on the
+  default layout, the Joystick rows do nothing, and you remap in the frontend's menu.
+
+**Source:** [`retro-mugen-engine-host/src/input.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/input.rs#L1-L43),
+[`input/pads.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/input/pads.rs#L1-L11)
+
+## Keys you can't change
+
+These are read straight from the keyboard, whatever `mugen.cfg` binds. A host without a keyboard
+has the pad and remote buttons in the last column.
+
+| Key | What it does | Without a keyboard |
+|---|---|---|
+| `Esc` | Goes back; leaves a fight; quits from the title. | A pad's East in menus, Android's Back, the RetroPad's L3 |
+| `Pause` | Pauses and unpauses a fight. | A pad's Start, a remote's Menu, the RetroPad's R3 |
+| `F1`, `F2` | On the title, F1 opens the information box. On the options screen, F1 opens Input Config; there F1 goes to Key Config and F2 to Joystick Config; in Key Config they start player 1's and player 2's Config all. | none |
+| `Ctrl`+`D` | Shows the debug display in a fight, when [`[Debug]`](../mugen-cfg/#debug) allows it. | none |
+| `Scroll Lock` | Steps a paused fight on by one tick. | none |
+| `M` | Minimises training's menu. | A pad's Select |
+
+In a browser, a function key also does what the browser does with it: F1 may open the browser's
+help.
+
+## Rumble
+
+`ForceFeedback` in a character's states rumbles a pad. Origin: <Badge text="1.1" variant="note" />
+Support: <Badge text="Partial" variant="caution" />
+
+- It rumbles the pad of the player it names: the one running it, or its opponent. Only a player's
+  own pad rumbles, never for a helper, and the keyboard has none. This follows Ikemen-GO.
+- `waveform = sine`, the default, runs the large slow motor, `square` the small fast one,
+  `sinesquare` both, and `off` stops it. `time` is how long, in ticks: 60 when left out.
+- The pad rumbles at `ampl`'s first value, out of 255 (128 when left out), for the whole time. How
+  the strength changes over the rumble isn't followed.
+- Whether a pad can rumble depends on the host and the pad; one that can't feels nothing.
+
+**Source:** [`fight_rumble.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_rumble.rs#L29-L71),
+[`rumble.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/rumble.rs#L1-L22)

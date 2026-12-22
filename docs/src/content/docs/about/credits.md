@@ -67,8 +67,11 @@ non-commercial purposes, and attribution is optional. The other files state no l
 
 | Font | Used for | Made by | Licence |
 |---|---|---|---|
-| Your device's own fonts | All text but the site's name | — | — |
-| Silkscreen, from the [Fontsource](https://fontsource.org/fonts/silkscreen) package | The site's name | The Silkscreen Project Authors | SIL Open Font License 1.1 |
+| Chakra Petch, from the [Fontsource](https://fontsource.org/fonts/chakra-petch) package | Headings and buttons | The Chakra Petch Project Authors | SIL Open Font License 1.1 |
+| Inter, from the [Fontsource](https://fontsource.org/fonts/inter) package | All other text | The Inter Project Authors | SIL Open Font License 1.1 |
+
+The map behind the home page's title is drawn from [Natural Earth](https://www.naturalearthdata.com/), which is in
+the public domain.
 
 ## Trademark
 

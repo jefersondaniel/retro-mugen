@@ -1,0 +1,67 @@
+---
+// The home page's banner: the grid, the map of squares and the fighter behind Starlight's hero.
+// Both pictures are decoration, so they carry no text for a screen reader.
+import DefaultHero from '@astrojs/starlight/components/Hero.astro';
+import fighter from '../assets/brand/fighter.svg?url';
+import worldMap from '../assets/brand/world-map.svg?url';
+---
+
+<div class="banner">
+	<div class="banner-inner">
+		<img class="map" src={worldMap} alt="" width="1210" height="450" />
+		<img class="fighter" src={fighter} alt="" width="936" height="889" />
+		<DefaultHero><slot /></DefaultHero>
+	</div>
+</div>
+
+<style>
+	/* As wide as the window, out of the page's column. */
+	.banner {
+		margin-inline: calc(50% - 50vw);
+		overflow: hidden;
+		background-color: var(--brand-banner);
+		background-image:
+			linear-gradient(#8091a01a 1px, transparent 1px), linear-gradient(90deg, #8091a01a 1px, transparent 1px);
+		background-size: 1rem 1rem;
+	}
+
+	.banner-inner {
+		position: relative;
+		max-width: 74rem;
+		margin-inline: auto;
+		padding-inline: var(--sl-content-pad-x);
+	}
+
+	.map,
+	.fighter {
+		position: absolute;
+		max-width: none;
+		pointer-events: none;
+	}
+
+	.map {
+		top: 12%;
+		inset-inline-end: 4%;
+		width: 40rem;
+		height: auto;
+		opacity: 0.28;
+	}
+
+	.fighter {
+		bottom: 0;
+		inset-inline-end: 0;
+		width: auto;
+		height: 100%;
+	}
+
+	/* No room beside the text: the pictures stay behind it, faint. */
+	@media (max-width: 60rem) {
+		.map {
+			display: none;
+		}
+		.fighter {
+			opacity: 0.16;
+			inset-inline-end: -25%;
+		}
+	}
+</style>

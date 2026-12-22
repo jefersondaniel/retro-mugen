@@ -9,12 +9,28 @@ export default defineConfig({
 	trailingSlash: 'always',
 	integrations: [
 		starlight({
-			title: 'retro-mugen',
+			title: 'RetroMugen',
+			logo: {
+				light: './src/assets/brand/logo-light.svg',
+				dark: './src/assets/brand/logo-dark.svg',
+				alt: '',
+				replacesTitle: true,
+			},
+			components: {
+				Hero: './src/components/BrandHero.astro',
+				SocialIcons: './src/components/HeaderLinks.astro',
+			},
 			description: 'A M.U.G.E.N 1.1–compatible engine, written in Rust, that you can play in your browser.',
 			social: [
 				{ icon: 'github', label: 'GitHub', href: 'https://github.com/jefersondaniel/retro-mugen' },
 			],
-			customCss: ['@fontsource/silkscreen/latin-700.css', './src/styles/theme.css'],
+			customCss: [
+				'@fontsource/chakra-petch/latin-600.css',
+				'@fontsource/chakra-petch/latin-700.css',
+				'@fontsource-variable/inter',
+				'@fontsource-variable/inter/wght-italic.css',
+				'./src/styles/theme.css',
+			],
 			// Each Reference group lists its folder's pages, so a page only has to be added to its
 			// folder. state-controllers/ and triggers/ are written by generate-reference-docs from
 			// the code's comments, and are not committed (WRITING.md).

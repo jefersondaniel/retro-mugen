@@ -1,0 +1,53 @@
+---
+// The site's main sections, beside Starlight's social links.
+import DefaultSocialIcons from '@astrojs/starlight/components/SocialIcons.astro';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const links = [
+	{ label: 'Home', path: '/', section: '/' },
+	{ label: 'Demo', path: '/play/', section: '/play/' },
+	{ label: 'Features', path: '/what-it-plays/', section: '/what-it-plays/' },
+	{ label: 'Guides', path: '/guides/run-your-game/', section: '/guides/' },
+	{ label: 'Documentation', path: '/reference/', section: '/reference/' },
+];
+const here = Astro.url.pathname.slice(base.length) || '/';
+const isIn = (section: string) => (section === '/' ? here === '/' : here.startsWith(section));
+---
+
+<nav class="header-links" aria-label="Sections">
+	{links.map(({ label, path, section }) => (
+		<a href={base + path} aria-current={isIn(section) ? 'true' : undefined}>{label}</a>
+	))}
+</nav>
+<DefaultSocialIcons />
+
+<style>
+	.header-links {
+		display: none;
+		gap: 1.5rem;
+		margin-inline-end: 0.5rem;
+	}
+
+	a {
+		padding-block: 0.25rem;
+		border-block-end: 3px solid transparent;
+		color: var(--sl-color-white);
+		font-size: var(--sl-text-sm);
+		font-weight: 500;
+		text-decoration: none;
+	}
+
+	a:hover {
+		border-color: var(--sl-color-gray-4);
+	}
+
+	a[aria-current] {
+		border-color: var(--brand-ochre);
+	}
+
+	@media (min-width: 72rem) {
+		.header-links {
+			display: flex;
+		}
+	}
+</style>

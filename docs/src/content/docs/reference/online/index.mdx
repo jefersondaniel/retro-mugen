@@ -1,0 +1,61 @@
+---
+title: Online services
+description: The service that pairs players online, how to host your own, the relay-provider contract, the online protocol and the test bot.
+sidebar:
+  order: 1
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+Online play is retro-mugen's own <Badge text="retro-mugen" variant="tip" />: M.U.G.E.N 1.1 has
+none. These pages are for people who host the service that pairs players, write a relay provider
+for it, or work on online play itself. How to play online is in the
+[Online play guide](../../guides/online-play/).
+
+## How it fits together
+
+Two players each run the whole fight on their own machine. Only their buttons travel between
+them. A small service, the **lobby**, introduces the two players. Once their games are connected,
+the lobby is out of the way: it never sees a button.
+
+1. **A seat.** The game asks the lobby for a seat in a room. It makes a room, joins one by its
+   six-digit code, or waits in the queue for anyone. The lobby answers with a seat: the room's
+   code, seat 0 or 1, a token, and the servers that help the two games find each other.
+2. **Signalling.** With its token, each game opens the room's signal socket. The lobby passes the
+   WebRTC offer, answer and network candidates from one game to the other.
+3. **The connection.** The two games connect directly with WebRTC, or through a relay when their
+   networks cannot reach each other. Messages and buttons go straight between them.
+
+A few words these pages use:
+
+- **Peer**: one side of a match. A person's game on any host, or the [test bot](online-bot/).
+- **Match key**: what two peers must have in common to meet: the online protocol version, the
+  engine version, and a digest of the game data.
+- **Seat**: a place in a room. Seat 0 made the room, or waited longer in the queue. Seat 1 joined.
+- **STUN server**: a server that tells a game its public address, so the other game can reach it
+  directly.
+- **Relay** (TURN server): a server that carries the traffic between two games whose networks
+  cannot reach each other directly. The lobby runs none; a **relay provider** can hand one out.
+
+## The pages
+
+| Page | For | What it holds |
+|---|---|---|
+| [Hosting a lobby](hosting-a-lobby/) | People who run a service | Deploying your own lobby to Cloudflare, its settings, STUN and relays, and pointing the game at it. |
+| [Lobby service](lobby-service/) | People who run a service, or write a client | Its routes and replies, its limits and request limits, its close codes and what it logs. |
+| [Relay-provider contract](relay-provider-contract/) | People who write a relay provider | The two calls the lobby makes to get a player's relay, and what it accepts back. |
+| [Online protocol](online-protocol/) | Contributors | How the game and the lobby talk, how two peers connect, and what they say to each other. |
+| [Online bot](online-bot/) | People who run or test a service | `retro-mugen-bot`, a peer without a window, and how to run it. |
+
+## The code
+
+| Crate | What it is |
+|---|---|
+| [`lobby-service`](https://github.com/jefersondaniel/retro-mugen/tree/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service) | The lobby: one Cloudflare Worker, written in Rust. |
+| [`netplay-protocol`](https://github.com/jefersondaniel/retro-mugen/tree/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay-protocol) | What the game and the lobby share: the match key, the room code, the lobby's replies. |
+| [`netplay`](https://github.com/jefersondaniel/retro-mugen/tree/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay) | The rollback session, the match flow two peers run, and the requests the game leaves for its host. |
+| [`netplay-transport`](https://github.com/jefersondaniel/retro-mugen/tree/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay-transport) | The network: the lobby's WebSockets and the WebRTC connection, native and in a browser. |
+| [`retro-mugen-bot`](https://github.com/jefersondaniel/retro-mugen/tree/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-bot) | The test bot. |
+
+The long explanation of online play, rollback included, is the
+[`netplay` README](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay/README.md).

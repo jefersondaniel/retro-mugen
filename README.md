@@ -258,9 +258,10 @@ retro-mugen/
 ├── AGENTS.md                working rules for humans and AI agents
 ├── Cargo.toml               the workspace
 ├── LICENSE                  the MIT licence
-├── THIRD-PARTY-NOTICES.md   licences of work retro-mugen follows
+├── THIRD-PARTY-NOTICES.md   licences of the work retro-mugen follows or uses
 ├── crates/                  the workspace's crates (below)
 ├── docs/                    the documentation site
+├── scripts/                 repository chores, such as refreshing THIRD-PARTY-NOTICES.md
 └── test-content/            content made for this repository
 ```
 
@@ -272,6 +273,9 @@ retro-mugen/
 
 retro-mugen is licensed under the [MIT licence](LICENSE).
 
-Bundled fonts keep their own licences, in `crates/retro-mugen-engine-host/fonts/`.
+Bundled fonts keep their own licences, in `crates/retro-mugen-engine-host/fonts/`. The licences
+of Ikemen-GO, whose logic parts of the game follow, and of every Rust crate the programs use are in
+[`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md); `scripts/list-third-party-licences.sh` refreshes
+the crates' part after a change to `Cargo.lock`.
 
 M.U.G.E.N is a trademark of Elecbyte. retro-mugen is an independent project.

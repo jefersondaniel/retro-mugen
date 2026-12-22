@@ -1,0 +1,132 @@
+---
+title: Storyboards
+description: Cutscene files, such as the logo, the intro, endings and credits, and the keys of their scenes.
+sidebar:
+  order: 14
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+A storyboard is a cutscene: a `.def` file of scenes, each showing animations, text, sounds, music and
+fades for a set time. Scenes play one after the other, and the storyboard ends after the last.
+
+## Where storyboards play
+
+| Storyboard | Named by | When it plays |
+|---|---|---|
+| Logo | the motif's `[Files] logo.storyboard` | Once, when the game starts. |
+| Intro | the motif's `[Files] intro.storyboard` | After the logo, and again before the title once an arcade run has ended. |
+| Character intro | the character's `[Arcade] intro.storyboard` | Before arcade mode's first match. |
+| Character ending | the character's `[Arcade] ending.storyboard` | When arcade mode is won with that character. |
+| Default ending | `[Default Ending] storyboard` in the motif | When arcade mode is won with a character without an ending. |
+| Credits | `[End Credits] storyboard` in the motif | After an ending. |
+| Game over | `[Game Over Screen] storyboard` in the motif | When arcade mode is lost. |
+
+The motif's storyboards are looked for beside `system.def`, at the root of the content folder, then
+in `data/`. A character's are looked for in its own folder first, then in those places.
+[Victory and win](../victory-and-win/) and [continue and game over](../continue-and-game-over/)
+describe the `[Default Ending]`, `[End Credits]` and `[Game Over Screen]` sections.
+
+A storyboard plays only when its `.def` file and its sprite files can be read. Otherwise it is
+skipped, and the game goes on. A missing sound file or font doesn't stop it: it plays without them.
+
+Esc, or a choosing button of either player, ends the whole storyboard at once. The music stops as a
+storyboard starts and as it ends.
+
+## `[Info]`
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `localcoord` | The canvas the storyboard was made for, as `width, height`. It is scaled to fit the screen. | `320,240` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+## `[SceneDef]`
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `spr` | The sprite file, from the storyboard's folder. | — | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `snd` | The sound file. It is looked for in the storyboard's folder, at the root of the content folder, then in `data/`. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `font0` to `font9` | Fonts for text layers. Each is looked for in the storyboard's folder, then in `font/`. See [fonts](../fonts/). | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `startscene` | The scene to start from, counting from 0 in file order. It skips the scenes before it, for testing. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+`fontN.height` sets the height a TrueType font is drawn at, as in the motif's
+[`[Files]`](../files-and-music/#files).
+
+## `[Scene]`
+
+Each `[Scene]` or `[Scene …]` section is one scene. The animations its layers show are
+`[Begin Action]` sections of the same file, as in an `.air` file. Times are in ticks, 60 a second,
+from the scene's start.
+
+### Time and fades
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `end.time` | The tick the scene ends on; the next scene starts then. A value of 0 or less shows the scene for one tick. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `fadein.time` | Ticks to fade in from `fadein.col` at the scene's start. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `fadein.col` | The colour to fade in from, as `r, g, b`. | `0,0,0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `fadeout.time` | Ticks to fade out to `fadeout.col` at the scene's end. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `fadeout.col` | The colour to fade out to, as `r, g, b`. | `0,0,0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+### Drawing
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `clearcolor` | The colour the screen is cleared with every tick, as `r, g, b`. A red of -1 doesn't clear. A scene without it keeps the previous scene's. | first scene: no clear | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `layerall.pos` | Where layers are drawn, from the canvas's top-left. A scene without it keeps the previous scene's. | `0,0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `window` | Where layers may be drawn, as `x1, y1, x2, y2`, from the canvas's top-left; the right column and bottom row are included. A scene without it keeps the previous scene's. | the whole canvas | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `bg.name` | A background drawn under the layers: the `[<name>Def]` section and the `<name>` elements after it. Its `[<name>Def] spr` may name a sprite file of its own, from the storyboard's folder. See [backgrounds](../../fight-and-stages/backgrounds/). | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+In `clearcolor` and the fade colours, a part outside 0 to 255 keeps its lowest eight bits, so `256`
+is 0 and `-1` is 255. A `window` that writes only some parts keeps the others from the scene that
+wrote them last <Badge text="retro-mugen" variant="tip" />, and is on once all four have been
+written.
+
+### Layers
+
+`layer0` to `layer99`. A higher number draws over a lower one.
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `layerN.anim` | The action the layer shows. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `layerN.text` | The text the layer writes. In quotes, `\n` starts a new line. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `layerN.font` | The text's font, as `font, bank, align, r, g, b`: `font` is one of `font0` to `font9`, and a number outside them writes nothing. See [the font value](../elements/#the-font-value). | — | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `layerN.textdelay` | Ticks between one letter of the text showing and the next. `0` shows it all at once. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `layerN.offset` | Added to `layerall.pos`. | `0,0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `layerN.starttime` | The tick the layer starts showing on. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `layerN.endtime` | The tick the layer stops showing on. A value of 0 or less shows it to the scene's end. | the scene's end | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+An animation starts from its first frame when its layer starts showing, and runs only while it
+shows.
+
+### Sounds and music
+
+`sound0` to `sound99`.
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `soundN.value` | The sound to play, as `group, number` in `snd`. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `soundN.starttime` | The tick it plays on. A negative tick never comes. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `soundN.volumescale` | Its volume, in percent, from 0 to 100. | `100` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `soundN.pan` | Where it plays, from -127 (left) to 127 (right). | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `bgm` | Music that starts with the scene, from the storyboard's folder. A blank value stops the music; a scene without the key lets it go on. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `bgm.loop` | `0` plays the music once. | `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `bgm.volume` | The music's volume, in percent. | `100` | <Badge text="Ikemen-GO" variant="caution" /> | <Badge text="Full" variant="success" /> |
+| `bgm.loopstart`, `bgm.loopend` | Where the loop starts and ends, in sample frames. | the whole file | <Badge text="Ikemen-GO" variant="caution" /> | <Badge text="Full" variant="success" /> |
+
+:::note[Differs from M.U.G.E.N 1.1]
+- Scenes play in the order the file has them, whatever the numbers in their names.
+  `[ja.Scene 2]` replaces the scene named exactly `[Scene 2]`; a localized scene without a plain one
+  of that name is not played.
+- Storyboard music loops unless `bgm.loop = 0`. The 1.1 docs make `bgm.loop` default to 0, so
+  music without the key plays once there.
+- Fades may use any colour. 1.1 offers black and white only.
+- A layer may have both `anim` and `text`: the text is written over the animation. The 1.1 docs
+  don't allow both on one layer.
+:::
+
+**Source:** [`mugen-screens/src/storyboard/definition.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/storyboard/definition.rs),
+[`mugen-screens/src/storyboard/scene.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/storyboard/scene.rs),
+[`mugen-screens/src/storyboard/state.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/storyboard/state.rs),
+[`mugen-sounds/src/music.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-sounds/src/music.rs#L24-L42),
+[`retro-mugen-game/src/storyboard_screen.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/storyboard_screen.rs#L1-L47),
+[`retro-mugen-game/src/loading/storyboard_step.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/loading/storyboard_step.rs#L60-L66).

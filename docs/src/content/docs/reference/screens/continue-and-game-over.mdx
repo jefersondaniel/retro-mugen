@@ -1,0 +1,72 @@
+---
+title: Continue and game over
+description: "[Continue Screen] and [Game Over Screen]: what follows a lost arcade match."
+sidebar:
+  order: 8
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+When a person loses a match in arcade mode, the **continue screen** asks whether to go on. Yes goes
+back to the select screen to fight the same opponent; No ends the run. The screen is drawn over the
+stage, where the fighters stay, so it has no background of its own. After a lost run, the
+**game over** storyboard plays.
+
+## `[Continue Screen]`
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `enabled` | `0` skips the question: a lost match ends the run. | `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `pos` | The point the elements below are placed from. | `160, 40` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `fadein.time` | Ticks of the fade as the question appears. | `8` | <Badge text="Ikemen-GO" variant="caution" /> | <Badge text="Full" variant="success" /> |
+| `fadeout.time` | Ticks of the fade after the answer. | `120` | <Badge text="Ikemen-GO" variant="caution" /> | <Badge text="Full" variant="success" /> |
+| `continue.*` | The question, with every [element key](../elements/). | `Continue?` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `yes.*`, `no.*` | The answers while not selected. | `Yes`, `No` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `yes.active.*`, `no.active.*` | The answers while selected. | `Yes`, `No` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+**Fonts and sprites come from `fight.def`.** The continue screen is drawn on the fight, so a
+`continue.font = 1,0,0` names `fight.def`'s `font1`, not `system.def`'s, and `spr` and `anim` use
+`fight.def`'s sprites and actions. The stock `system.def` notes this too.
+
+Each element the motif leaves out is written by the engine, centred on `pos`, in a font of its own.
+A motif that writes `yes` and `no` but not `yes.active` and `no.active` keeps its own words for the
+answer not selected.
+
+Any direction switches between Yes and No. The move and choose sounds are always sounds `100, 0` and
+`100, 1` of the motif's sound file; no key changes them.
+
+## `[Game Over Screen]`
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `enabled` | `0` plays nothing after a lost run. | `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `storyboard` | The [storyboard](../storyboards/) played after a lost run. Without it, nothing plays. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+## Example
+
+```ini
+[Continue Screen]
+enabled = 1
+pos = 640,240
+continue.text = "CONTINUE?"
+continue.font = 1,0,0
+yes.text = "YES"
+yes.font = 1,0,0, 128,128,128
+yes.offset = -80, 60
+yes.active.text = "YES"
+yes.active.font = 1,3,0
+yes.active.offset = -80, 60
+no.text = "NO"
+no.font = 1,0,0, 128,128,128
+no.offset = 80, 60
+no.active.text = "NO"
+no.active.font = 1,3,0
+no.active.offset = 80, 60
+
+[Game Over Screen]
+enabled = 1
+storyboard = gameover.def
+```
+
+**Source:** [`mugen-screens/src/arcade/continue_screen.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/arcade/continue_screen.rs#L9-L115),
+[`mugen-screens/src/arcade/storyboards.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/arcade/storyboards.rs#L6-L46).

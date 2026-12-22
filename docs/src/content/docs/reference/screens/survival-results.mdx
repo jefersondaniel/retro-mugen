@@ -1,0 +1,40 @@
+---
+title: Survival results
+description: "[Survival Results Screen]: the rounds won at the end of a survival run."
+sidebar:
+  order: 10
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+When a survival run ends, the people's team poses on the stage under a text that says how many
+rounds it won. It poses as winners once it has won `roundstowin` rounds, and as losers otherwise.
+Every round the team didn't lose counts, a drawn one included. The screen is drawn over the stage,
+so it has no background of its own. Esc or a choosing button (A, B, C, X, Y, Z or Start) ends it
+early.
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `enabled` | `0` skips the screen. | `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `winstext.*` | The text, with every [element key](../elements/), in the motif's coordinates and fonts. Its `%i` takes the rounds won (see [values in texts](../elements/#values-in-texts)). | nothing | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `fadein.time` | Ticks of the fade as the screen opens. | `32` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `show.time` | Ticks the team poses before the fade-out. A negative value waits for a button. | `300` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `fadeout.time` | Ticks of the fade as it closes. | `64` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `roundstowin` | Rounds the team must win to pose as winners. | `5` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+## Example
+
+```ini
+[Survival Results Screen]
+enabled = 1
+winstext.text = "Rounds survived: %i"
+winstext.font = 3,0,0
+winstext.offset = 640,240
+winstext.displaytime = -1
+winstext.layerno = 2
+show.time = 300
+roundstowin = 5
+```
+
+**Source:** [`mugen-screens/src/survival/results_screen.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/survival/results_screen.rs#L9-L81),
+[`mugen-screens/src/pose_screen.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/pose_screen.rs#L9-L23).

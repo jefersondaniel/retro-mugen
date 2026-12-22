@@ -1,0 +1,88 @@
+---
+title: "[Info], [Files] and [Music]"
+description: The system.def sections that set a motif's coordinates, files, fonts and music.
+sidebar:
+  order: 3
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+These three sections of `system.def` set the motif's coordinates, the files it uses and the music
+its screens play. Each can be localized, such as `[ja.Files]` (see the [overview](../)).
+
+## `[Info]`
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `localcoord` | The width and height the motif was made for. Every position in `system.def` is in these coordinates, and the screen is scaled to fit. A part below 1 counts as 1. | `320, 240` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+## `[Files]`
+
+File names are looked for in the motif's folder, then at the root of the content folder, then in
+`data/`; fonts also in `font/`. A key written blank (`logo.storyboard =`) names no file.
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `spr` | The motif's sprite file: cursors, portraits' frames, backgrounds and every `spr` or `anim` element of `system.def`. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `snd` | The motif's sound file, which every `*.snd` key of `system.def` plays from. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `logo.storyboard` | A [storyboard](../storyboards/) played once at start-up. Skipped when it can't be loaded. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `intro.storyboard` | A storyboard played after the logo, and again before the title after demos and finished runs. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `select` | The [`select.def`](../select-def/) file: the characters and stages offered. | `select.def` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `fight` | The `fight.def` file: the [fight screen](../../fight-and-stages/). | `fight.def` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `font0` … `font9` | Up to ten [fonts](../fonts/), named by number in every `font` key of `system.def`. Each one written is loaded, used or not. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `font0.height` … `font9.height` | The height a TrueType font is opened at, in place of its own. Bitmap fonts ignore it. | the font's | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `select.cache` | The select cache: a file the packer writes so the select and versus screens load faster. The game works without it, and ignores one that no longer matches `select.def`. See [`select.def`](../select-def/#the-select-cache). | none | <Badge text="retro-mugen" variant="tip" /> | <Badge text="Full" variant="success" /> |
+
+## `[Music]`
+
+Each screen's music has a file key and four option keys. The file path is from the root of the
+content folder, as in `title.bgm = sound/title.mp3`. A blank file plays no music on that screen.
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `title.bgm` | Music of the title screen, also behind the options and online screens. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `select.bgm` | Music of the character select screen. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `vs.bgm` | Music of the versus screen. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `victory.bgm` | Music of the victory screen. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `<screen>.bgm.volume` | Volume in percent of the music volume. A negative value is silent. | `100` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `<screen>.bgm.loop` | `0` plays the music once; any other value loops it. | loops | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `<screen>.bgm.loopstart` | Where the loop starts, in sample frames. 0 or less is the start of the file. | start | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `<screen>.bgm.loopend` | Where the loop ends, in sample frames. 0 or less, or a point before `loopstart`, is the end of the file. | end | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+When the next screen asks for the same file and both musics loop, the music goes on from where it
+is. Otherwise it stops and the next one starts from its beginning. A fight plays its stage's
+music; storyboards play their own (see [storyboards](../storyboards/)).
+
+## Example
+
+```ini
+[Info]
+localcoord = 1280,720
+
+[Files]
+spr = system.sff
+snd = system.snd
+select = select.def
+fight = fight.def
+font1 = f-4x6.def
+font5 = mssansserif-tt36.def
+font5.height = 36
+
+[Music]
+title.bgm = sound/title.ogg
+title.bgm.volume = 80
+vs.bgm = sound/versus.ogg
+vs.bgm.loop = 0
+```
+
+## Not read
+
+- `[Info] name`, `author`, `versiondate`, `mugenversion`: the motif's own notes. Nothing shows them.
+- Other `[Music]` keys, such as Ikemen-GO's music for the options or results screens: only the four
+  screens above have music of their own.
+
+**Source:** [`mugen-screens/src/local_size.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/local_size.rs#L10-L18),
+[`mugen-screens/src/motif.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/motif.rs#L18-L67),
+[`mugen-fonts/src/font.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fonts/src/font.rs#L34-L60),
+[`mugen-sounds/src/music.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-sounds/src/music.rs#L24-L93),
+[`retro-mugen-engine-host/src/audio.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/audio.rs#L414-L421).

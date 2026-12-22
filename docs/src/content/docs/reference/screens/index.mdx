@@ -1,0 +1,90 @@
+---
+title: Screens
+description: The screenpack (motif), its screens, select.def, storyboards and fonts.
+sidebar:
+  order: 1
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+A **motif** (also called a screenpack) is the set of files that draws every screen outside a fight:
+the title, the character select, the versus screen, the options and the rest. Its main file is
+`system.def`. The engine reads the one that `mugen.cfg` names in `[Options] motif`. Without that key
+it reads `data/mugen1/system.def`, and when that file is missing, `data/system.def`.
+
+`system.def` uses the same text format as every other M.U.G.E.N file: sections in square brackets
+and `key = value` lines. The [file syntax](../engine/file-syntax/) page explains the format.
+
+## How a motif is read
+
+- **Coordinates.** Every position in `system.def` is in the motif's own coordinates, set by
+  `[Info] localcoord` (320×240 by default). The engine scales them to the screen. See
+  [`[Info]`, `[Files]` and `[Music]`](./files-and-music/).
+- **Where files are found.** A file the motif names is looked for in the motif's folder, then at the
+  root of the content folder, then in `data/`. A font is also looked for in `font/`.
+- **Languages.** `mugen.cfg` `[Config] Language` picks a language, such as `ja`. A section written as
+  `[ja.Title Info]` then replaces `[Title Info]` as a whole: keys it leaves out take their defaults,
+  not the plain section's values. Every screen section, `[Files]`, `[Music]`, `[Info]` and each
+  background's `[…BGdef]` can be localized. Background elements (`[TitleBG 1]` and so on) can't.
+- **Elements.** Most screen keys are grouped by a prefix, such as `p1.cursor.active.anim` and
+  `p1.cursor.active.offset`. Every such group reads the same keys:
+  see [element keys](./elements/).
+
+:::note[Differs from M.U.G.E.N 1.1]
+The stock `system.def` says files are looked for in the motif's folder, then `data/`, then the
+M.U.G.E.N folder. The engine looks at the root of the content folder (the M.U.G.E.N folder) before
+`data/`.
+:::
+
+## Screens and their backgrounds
+
+Each screen has a section of keys and, for most, a background. A background is a `[<Name>BGdef]`
+section followed by its elements, `[<Name>BG …]`, written as a stage's backgrounds are: see
+[backgrounds](../fight-and-stages/backgrounds/). `[<Name>BGdef] spr` may name a sprite file of its
+own; without one the background draws from the motif's `[Files] spr`.
+
+| Screen | Section | Background | Origin |
+|---|---|---|---|
+| [Title](./title/) | `[Title Info]`, `[Infobox]`, `[Infobox Text]` | `[TitleBGdef]`, `[TitleBG …]` | <Badge text="1.1" variant="note" /> |
+| [Character select](./select-screen/) | `[Select Info]` | `[SelectBGdef]`, `[SelectBG …]` | <Badge text="1.1" variant="note" /> |
+| [Versus](./versus/) | `[VS Screen]` | `[VersusBGdef]`, `[VersusBG …]` | <Badge text="1.1" variant="note" /> |
+| [Demo mode](./demo-mode/) | `[Demo Mode]` | none: a fight on a stage | <Badge text="1.1" variant="note" /> |
+| [Continue](./continue-and-game-over/) | `[Continue Screen]` | none: drawn over the stage | <Badge text="1.1" variant="note" /> |
+| [Game over](./continue-and-game-over/) | `[Game Over Screen]` | the storyboard's own | <Badge text="1.1" variant="note" /> |
+| [Victory](./victory-and-win/) | `[Victory Screen]` | `[VictoryBGdef]`, `[VictoryBG …]` | <Badge text="1.1" variant="note" /> |
+| [Win, ending and credits](./victory-and-win/) | `[Win Screen]`, `[Default Ending]`, `[End Credits]` | none: drawn over the stage; storyboards have their own | <Badge text="1.1" variant="note" /> |
+| [Survival results](./survival-results/) | `[Survival Results Screen]` | none: drawn over the stage | <Badge text="1.1" variant="note" /> |
+| [Options](./options/) | `[Option Info]` | `[OptionBGdef]`, `[OptionBG …]` | <Badge text="1.1" variant="note" /> |
+| [Online screens](./online-and-host-screens/) | none | `[TitleBGdef]`, `[TitleBG …]`, still | <Badge text="retro-mugen" variant="tip" /> |
+| [Storyboards](./storyboards/) | their own `.def` files | each scene's `bg.name` | <Badge text="1.1" variant="note" /> |
+
+The fight screen (life bars, timer, round calls) is not in `system.def` but in the file
+`[Files] fight` names: see [fight screen and stages](../fight-and-stages/).
+
+## The order screens come in
+
+1. At start-up, the `logo.storyboard`, then the `intro.storyboard`.
+2. The title screen. Left alone, it starts a [demo](./demo-mode/) fight after a while.
+3. The character select screen, then the versus screen, then the fight.
+4. After a fight: the victory screen, the continue screen, or the next match. At the end of arcade
+   mode: the character's ending or the win screen, the default ending, the credits, or the game over
+   storyboard. See [victory, win, ending and credits](./victory-and-win/).
+
+## Pages in this section
+
+- [Element keys](./elements/): `.anim`, `.spr`, `.font`, `.offset` and the rest, shared by every
+  screen.
+- [`[Info]`, `[Files]` and `[Music]`](./files-and-music/).
+- One page per screen: [title](./title/), [character select](./select-screen/),
+  [versus](./versus/), [demo mode](./demo-mode/),
+  [continue and game over](./continue-and-game-over/),
+  [victory, win, ending and credits](./victory-and-win/),
+  [survival results](./survival-results/), [options](./options/),
+  [online and host screens](./online-and-host-screens/).
+- [`select.def`](./select-def/): the characters and stages offered, and arcade order.
+- [Storyboards](./storyboards/): logo, intro, endings and other cutscenes.
+- [Fonts](./fonts/): FNT v1, FNT v2 bitmap and TrueType fonts.
+
+**Source:** [`mugen-screens/src/motif.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/motif.rs#L102-L137),
+[`mugen-file-system/src/path.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-file-system/src/path.rs#L73-L83),
+[`mugen-text/src/text_file.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-text/src/text_file.rs#L71-L80).

@@ -1,0 +1,53 @@
+---
+title: Online and host screens
+description: The engine's own screens for online play and device prompts, and what a motif changes in them.
+sidebar:
+  order: 12
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+<Badge text="retro-mugen" variant="tip" /> retro-mugen adds screens M.U.G.E.N 1.1 doesn't have: the online play screens, and prompts about the
+device the game runs on. They have no section in `system.def`. Their words are the engine's, in
+English, and no language section changes them. A motif still changes how some of them look,
+through keys it already has for the title screen.
+
+How online play works for players is in the [online play guide](../../../guides/online-play/).
+
+## Online screens
+
+The Online item of the title menu (`menu.itemname.online`, see [title](../title/)) leads to them. It
+shows only where the game offers online play; the Options screen's Online Statistics row too.
+
+| What | Comes from |
+|---|---|
+| Background | The title's background, `[TitleBGdef]` and `[TitleBG …]`, shown still. |
+| Heading, items and the room code's digits | `[Title Info] menu.item.active.font` for the heading and the selected item or digit, `menu.item.font` for the rest. A motif with only one of the two uses it for both; with neither, a font the engine ships. |
+| Item spacing | `[Title Info] menu.item.spacing`. |
+| Box around the selected item or digit | A still box like the title's box cursor. |
+| Body text | `[Infobox] text.font` and its colour, as the title's F1 box writes; else `font/f-6x9.def`, else a font the engine ships. |
+| Panel behind the text | The engine's own. |
+
+The screens don't fade.
+
+During an online fight, two more things may show, both the engine's own:
+
+- **A band across the screen** with the choice to leave the match, or a notice that nothing has
+  come from the opponent for a moment. It uses the same fonts as the online screens.
+- **A statistics line** along the bottom, when the Options screen's Online Statistics is On: the
+  connection's numbers, in a small font the engine ships.
+
+## Host prompts
+
+Some devices need the player to do something first. In a browser, sound can only start after a
+click, a tap or a key press, so a prompt asks for one. Where the game is played with a controller,
+a prompt asks for one. These prompts show over every screen, in a box that looks like the title's
+F1 box, with a large icon. They are written in a font the engine ships, and no motif key changes
+them.
+
+**Source:** [`retro-mugen-engine-host/src/views/online_screen_view.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/views/online_screen_view.rs#L1-L30),
+[`retro-mugen-engine-host/src/views/online_texts_view.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/views/online_texts_view.rs#L1-L20),
+[`retro-mugen-engine-host/src/views/online_overlay_view.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/views/online_overlay_view.rs#L1-L18),
+[`retro-mugen-engine-host/src/views/online_statistics_view.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/views/online_statistics_view.rs#L1-L31),
+[`retro-mugen-engine-host/src/views/host_prompt_view.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/views/host_prompt_view.rs#L1-L27),
+[`retro-mugen-game/src/online/online_texts.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/online/online_texts.rs#L1-L10).

@@ -1,0 +1,48 @@
+---
+title: Reference
+description: How retro-mugen reads every part of a M.U.G.E.N game, from mugen.cfg to each state controller and trigger.
+sidebar:
+  label: Overview
+  order: 0
+---
+
+import { Badge, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+The reference says how retro-mugen reads each file, key, controller and trigger of a game made for
+M.U.G.E.N 1.1: what it does, its default, and where retro-mugen does something else. To run a
+game first, start with [Run your M.U.G.E.N game](../guides/run-your-game/).
+
+## Reading a page
+
+Each key, controller and trigger has two badges. The first says where it comes from:
+
+| Badge | Means |
+|---|---|
+| <Badge text="1.1" variant="note" /> | Part of M.U.G.E.N 1.1. |
+| <Badge text="Ikemen-GO" variant="caution" /> | An Ikemen-GO addition that retro-mugen also reads. |
+| <Badge text="retro-mugen" variant="tip" /> | retro-mugen's own. |
+
+The second says how much of it works:
+
+| Badge | Means |
+|---|---|
+| <Badge text="Full" variant="success" /> | Works as documented. |
+| <Badge text="Partial" variant="caution" /> | Works in part; the page says what is missing. |
+| <Badge text="Ignored" variant="danger" /> | Read, so the game loads, but it does nothing. |
+
+Where retro-mugen behaves differently from M.U.G.E.N 1.1, a **Differs from M.U.G.E.N 1.1** note
+says how. The state controller and trigger pages are written from the engine's code, so they
+change with it; each links to the code it describes.
+
+## Areas
+
+<CardGrid>
+	<LinkCard title="State controllers" href="state-controllers/" description="Every controller a character's states can run, from ChangeState to Projectile." />
+	<LinkCard title="Triggers" href="triggers/" description="Every trigger and function, and the Const and GetHitVar keys." />
+	<LinkCard title="Expressions" href="expressions/" description="The language triggers and parameters are written in: values, operators, redirection." />
+	<LinkCard title="Characters and formats" href="characters/" description="A character's files, and the sprite, sound and palette formats." />
+	<LinkCard title="Screens" href="screens/" description="The screenpack: title, select, versus, options, storyboards and fonts." />
+	<LinkCard title="Fight screen and stages" href="fight-and-stages/" description="Life bars, round display, stages, the camera and backgrounds." />
+	<LinkCard title="Engine" href="engine/" description="mugen.cfg, the command line, the packer, saved settings and play logs." />
+	<LinkCard title="Online services" href="online/" description="The lobby, the relay contract and the online protocol." />
+</CardGrid>

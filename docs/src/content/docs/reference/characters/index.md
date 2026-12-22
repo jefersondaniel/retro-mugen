@@ -83,7 +83,7 @@ screenpack's folder, before `data/`.
 
 Paths are case-sensitive on every host. A path written `KFM.sff` doesn't find `kfm.sff`. Games
 made on Windows often have such paths: prepare them with the packer's `import`, which repairs the
-case of every path (see [What it plays](../../what-it-plays/#preparing-a-game)).
+case of every path (see [Run your M.U.G.E.N game](../../guides/run-your-game/#1-pack-the-game)).
 
 ## Text files
 

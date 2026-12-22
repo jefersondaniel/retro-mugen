@@ -22,7 +22,7 @@ export default defineConfig({
 				{
 					label: 'Start here',
 					items: [
-						{ label: 'Play', slug: 'play' },
+						{ label: 'Try the demo', slug: 'play' },
 						{ label: 'Controls', slug: 'controls' },
 						{ label: 'What it plays', slug: 'what-it-plays' },
 					],
@@ -37,6 +37,7 @@ export default defineConfig({
 				{
 					label: 'Reference',
 					items: [
+						{ label: 'Overview', slug: 'reference' },
 						{ label: 'Engine', collapsed: true, items: [{ autogenerate: { directory: 'reference/engine' } }] },
 						{ label: 'Screens', collapsed: true, items: [{ autogenerate: { directory: 'reference/screens' } }] },
 						{ label: 'Fight screen and stages', collapsed: true, items: [{ autogenerate: { directory: 'reference/fight-and-stages' } }] },

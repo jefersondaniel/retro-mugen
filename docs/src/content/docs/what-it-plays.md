@@ -1,6 +1,6 @@
 ---
 title: What it plays
-description: What retro-mugen plays of M.U.G.E.N 1.1, where it runs, and what a game folder needs.
+description: What retro-mugen plays of M.U.G.E.N 1.1, where it runs, and where to go next.
 ---
 
 retro-mugen plays games made for M.U.G.E.N 1.1, on desktop, the web, Android and libretro.
@@ -29,54 +29,24 @@ It runs on [retro-game-engine](https://jefersondaniel.com/retro-game-engine/), f
 | Online play | Yes | Yes | 7.0 and later | No |
 | Play logs | With `--play-logs` | No | No | No |
 
-How to run each is in the [README](https://github.com/jefersondaniel/retro-mugen#run).
+How to run each is in [Run your M.U.G.E.N game](../guides/run-your-game/#2-run-it).
 
 ## Online play
 
 Two players each run the whole fight on their own machine, and only their buttons travel between
-them. A small service introduces the two players; once their games are connected, it is out of the
-way.
+them. Both need the same game files and the same version of retro-mugen. For now it is two
+players, single fighters, with no spectators. How it works, and how to turn it on for your game:
+[Online play](../guides/online-play/).
 
-- Both players need the same game files and the same version of retro-mugen. Joining a room with
-  different ones is refused, naming what differs; Quick match only pairs players who match.
-- The players connect directly when their networks allow it. Each can see the other's public
-  address, and the game says so before the first match.
-- Some pairs of networks cannot reach each other directly. They need a relay, which the service
-  hands out when it has one; without one, the game gives up after 30 seconds.
-- Not yet: more than two players, team modes other than single fighters, spectators and
-  reconnection.
+## Your own game
 
-A game folder names its service in `data/mugen.cfg`, unless the host names one: the
-`RETRO_MUGEN_ONLINE_SERVICE` environment variable on desktop, or the page's `online` parameter on
-the web. With neither, the title offers no online play:
+retro-mugen ships no M.U.G.E.N content: point it at a game folder, the one that holds
+`data/mugen.cfg`. Games made on Windows usually need one step first, with the packer, because
+paths are case-sensitive here. [Run your M.U.G.E.N game](../guides/run-your-game/) walks through
+it.
 
-```ini
-[Online]
-Service = wss://online.example.org
-```
+## How close it is to M.U.G.E.N 1.1
 
-## M.U.G.E.N content
-
-retro-mugen ships no M.U.G.E.N content. Point it at a content folder: the folder that holds
-`data/mugen.cfg`, such as a M.U.G.E.N 1.1 installation.
-
-Paths in content files are case-sensitive.
-
-## Preparing a game
-
-Games made on Windows often write a path in a different case than the file's name. retro-mugen
-won't find those files. Prepare the game first, from its folder or its `.zip`, `.7z` or `.rar`
-archive:
-
-```sh
-cargo run -p retro-mugen-packer --release -- import <game> <output>
-```
-
-This writes a new folder, `<output>`, with:
-
-- the game's data files, every path matching its file exactly;
-- a select cache, so the select and versus screens load faster;
-- a report of what changed and what is still missing.
-
-The original game is never changed. Run retro-mugen with `--content <output>`. More in
-[`crates/retro-mugen-packer`](https://github.com/jefersondaniel/retro-mugen/tree/main/crates/retro-mugen-packer).
+The [reference](../reference/) has a page for every state controller, trigger and key: each says
+whether it works fully, in part or not at all, and where retro-mugen does something different from
+M.U.G.E.N 1.1.

@@ -166,6 +166,15 @@ fn item_page(folder: &Folder, entry: &DocumentedName, commit: &str) -> Page {
     }
 }
 
+/// How many of the names have a page, between the introduction and the table.
+fn count_sentence(documented_count: usize, accepted_count: usize) -> String {
+    if documented_count == accepted_count {
+        format!("\n\nAll {accepted_count} have a page.\n\n")
+    } else {
+        format!("\n\n{documented_count} of the {accepted_count} have a page so far.\n\n")
+    }
+}
+
 fn index_page(folder: &Folder, group: &ItemGroup) -> Page {
     let mut text = frontmatter(folder.title, folder.description, Some(folder.index_label));
     text.push_str(folder.introduction);
@@ -174,10 +183,7 @@ fn index_page(folder: &Folder, group: &ItemGroup) -> Page {
         .iter()
         .filter(|name| documented(group, name).is_some())
         .count();
-    text.push_str(&format!(
-        "\n\n{documented_count} of the {} have a page so far.\n\n",
-        group.accepted.len()
-    ));
+    text.push_str(&count_sentence(documented_count, group.accepted.len()));
     text.push_str(&format!(
         "| {} | What it does | Origin | Support |\n|---|---|---|---|\n",
         folder.column
@@ -345,6 +351,12 @@ mod tests {
         for text in expected {
             assert!(page.text.contains(text), "{text} in\n{}", page.text);
         }
+    }
+
+    #[test]
+    fn the_count_says_all_once_every_name_has_a_page() {
+        assert_eq!(count_sentence(3, 3), "\n\nAll 3 have a page.\n\n");
+        assert_eq!(count_sentence(2, 3), "\n\n2 of the 3 have a page so far.\n\n");
     }
 
     #[test]

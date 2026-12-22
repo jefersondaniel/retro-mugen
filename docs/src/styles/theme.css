@@ -26,3 +26,8 @@
 .hero .tagline {
 	max-width: 38rem;
 }
+
+/* Keep a badge on one line, so "Partial" doesn't break in a narrow table column. */
+.sl-badge {
+	white-space: nowrap;
+}

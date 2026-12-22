@@ -477,8 +477,9 @@ pub enum Trigger {
     /// The keys are the values of the `[Data]`, `[Size]`, `[Velocity]` and `[Movement]` sections of the
     /// character's constants. [Const keys](../const-keys/) lists them, with what each answers. A key is
     /// written in any case, and one that isn't on the list doesn't load. A length or a speed comes back
-    /// in the coordinates of whoever asks; the lengths of `[Size]` come back as whole numbers, cut
-    /// toward zero. A helper answers its own size, which its `Helper` controller can set.
+    /// in the coordinates of whoever asks; the lengths of `[Size]` come back as whole numbers:
+    /// `ground.back`, `ground.front`, `air.back`, `air.front` and `height` rounded to the nearest,
+    /// the others cut toward zero. A helper answers its own size, which its `Helper` controller can set.
     ///
     /// ## Arguments
     ///
@@ -830,7 +831,8 @@ pub enum Trigger {
     ///
     /// 1 when the last hit makes the player fall, else 0. It answers an int.
     ///
-    /// It is the hit's `fall`, and a knockout makes it 1 too. Once the player is no longer being hit,
+    /// It is 1 once a hit of the combo had `fall` (a later hit without it doesn't take it back,
+    /// unless it has `forcenofall`), and a knockout makes it 1 too. Once the player is no longer being hit,
     /// it goes back to 0.
     ///
     /// ## Example
@@ -1009,8 +1011,8 @@ pub enum Trigger {
     /// An enemy, a helper too, counts while its move type is `A` (attacking) and the player is in
     /// front of it, nearer than its guard distance: the `guard.dist` of its `HitDef`, or else the
     /// `attack.dist` of its constants. An attack that only hits its own side (`affectteam = F`)
-    /// doesn't count. An enemy's projectile with an attack counts the same way, by its own guard
-    /// distance.
+    /// doesn't count. An enemy's projectile with an attack counts too, by its own guard distance
+    /// and only near its height, whichever side it hits.
     ///
     /// It is worked out once a tick, for everyone at once, when hits are checked, so the player's
     /// states read what the last check found. This follows Ikemen-GO.
@@ -1224,8 +1226,8 @@ pub enum Trigger {
     ///
     /// 1 once the match is decided, else 0. It answers an int.
     ///
-    /// It turns 1 when the round that decides the match is counted: `over.hittime` ticks after
-    /// the round ends, from the `[Round]` section of the fight screen's `fight.def`. A match that
+    /// It turns 1 when the round that decides the match is counted: one tick before
+    /// `over.hittime` has gone by since the round ended, from the `[Round]` section of the fight screen's `fight.def`. A match that
     /// ends in a draw is decided too. A helper answers as its root does.
     ///
     /// ## Example
@@ -1527,9 +1529,9 @@ pub enum Trigger {
     ///
     /// How many of the player's projectiles are flying. It answers an int.
     ///
-    /// A projectile that is playing its hit, cancel or remove action no longer counts. The count
-    /// is taken once everyone's states have run, so a projectile fired on this tick counts from
-    /// the next. A helper's projectiles are its root's: they count for the root, and a helper
+    /// A projectile that is playing its hit, cancel or remove action no longer counts. A
+    /// projectile counts from the moment it is fired, so a `NumProj` read later on the same tick
+    /// already sees it. A helper's projectiles are its root's: they count for the root, and a helper
     /// answers 0.
     ///
     /// ## Example
@@ -1929,8 +1931,8 @@ pub enum Trigger {
     ///
     /// The most power the player's side can hold. It answers an int.
     ///
-    /// It is `power` in the `[Data]` section of the constants of the side's leader, its first
-    /// player, 3000 when it isn't written. A Simul partner reads its leader's too, and a helper
+    /// It is `power` in the `[Data]` section of the constants of the side's leader (in Turns, the
+    /// one fighting now), 3000 when it isn't written. A Simul partner reads its leader's too, and a helper
     /// its parent's. See [Power](../power/).
     ///
     /// ## Example
@@ -2731,8 +2733,8 @@ pub enum Trigger {
     /// - Support: full
     ///
     /// Whether the player's side has won the round with every player of the side at full life:
-    /// 1 if it has, 0 if not. A knockout's win is perfect when the side has all its life on the
-    /// tick the round is decided; a time over's, while it has. A helper reads its root's. It
+    /// 1 if it has, 0 if not. A knockout's win is perfect once the side has all its life at any
+    /// tick from the knockout until the round is counted; a time over's, while it has. A helper reads its root's. It
     /// answers an int. [Win](../win/) is any win.
     ///
     /// ## Example

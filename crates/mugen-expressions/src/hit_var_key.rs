@@ -267,7 +267,9 @@ pub enum HitVarKey {
     ///
     /// The x velocity the player bounces with off the ground: the last hit's `fall.xvelocity`,
     /// positive forward, the way the player faces. -32760 when the hit doesn't set it, which keeps
-    /// the x velocity the player has, and before any hit. `HitFallSet` can change it.
+    /// the x velocity the player has, and before any hit. Like any speed it is divided by the
+    /// asking character's scale, -32760 too: in a 1280-wide game, a 320-wide character reads it as
+    /// -8190. `HitFallSet` can change it.
     FallVelocityX,
     /// # Reference
     ///
@@ -342,7 +344,9 @@ pub enum HitVarKey {
     /// - Support: full
     ///
     /// How far the screen shakes at the end of the fall: the last hit's `fall.envshake.ampl`, -4
-    /// when the hit doesn't set it. 0 before any hit.
+    /// when the hit doesn't set it. 0 before any hit. It is read as the attacker wrote it, then
+    /// divided by the asking character's scale, as a length is: in a 1280-wide game, a 320-wide
+    /// character reads -4 as -1.
     FallShakeAmplitude,
     /// # Reference
     ///

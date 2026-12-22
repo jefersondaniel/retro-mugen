@@ -180,8 +180,8 @@ player 1.
 
 - In the game: **Options → Input Config**, then Key Config or Joystick Config.
 - Config all asks for every button of a column. Choosing a button's own row changes that one alone.
-- **Load/Save → Save** keeps them, with the other options, in the host's storage for this game.
-  `mugen.cfg` is never written.
+- **Options File** on the options screen keeps them, with the other options, in the host's storage
+  for this game: press right to show Save, then choose it. `mugen.cfg` is never written.
 - `mugen.cfg` also takes names:
   - `[P1 Keys]` and `[P2 Keys]`: key names (`Jump = ArrowUp`, `A = KeyL`) as well as the old
     numbers.
@@ -225,7 +225,7 @@ Each file is text, one JSON object per line. It holds:
 - what the computer decided, against whom, what it expected and what happened;
 - at each round's end, what it learned of each opponent's habits.
 
-The first line gives the format's version, currently 3. The documentation of
+The first line gives the format's version, currently 4. The documentation of
 `retro_mugen_game::PlayLog` explains each field.
 
 A log names neither the device nor the player. To help tune the computer players, play some
@@ -258,9 +258,10 @@ retro-mugen/
 ├── AGENTS.md                working rules for humans and AI agents
 ├── Cargo.toml               the workspace
 ├── LICENSE                  the MIT licence
-├── THIRD-PARTY-NOTICES.md   licences of work retro-mugen follows
+├── THIRD-PARTY-NOTICES.md   licences of the work retro-mugen follows or uses
 ├── crates/                  the workspace's crates (below)
 ├── docs/                    the documentation site
+├── scripts/                 repository chores, such as refreshing THIRD-PARTY-NOTICES.md
 └── test-content/            content made for this repository
 ```
 
@@ -272,6 +273,9 @@ retro-mugen/
 
 retro-mugen is licensed under the [MIT licence](LICENSE).
 
-Bundled fonts keep their own licences, in `crates/retro-mugen-engine-host/fonts/`.
+Bundled fonts keep their own licences, in `crates/retro-mugen-engine-host/fonts/`. The licences
+of Ikemen-GO, whose logic parts of the game follow, and of every Rust crate the programs use are in
+[`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md); `scripts/list-third-party-licences.sh` refreshes
+the crates' part after a change to `Cargo.lock`.
 
 M.U.G.E.N is a trademark of Elecbyte. retro-mugen is an independent project.

@@ -340,7 +340,10 @@ Any other request that should be a WebSocket and is not gets 426.
   a signal socket frame that is not a signalling message (1008).
 - A queue holds at most 512 waiting players; the next one is refused with `Busy`.
 - A room has two seats and accepts one signal socket per seat.
-- A room is deleted two hours after it was made, its sockets closed.
+- A room is deleted two hours after it was made, its sockets closed (1001).
+- After a deploy, a signal socket or a queued player's socket that the version before opened, and
+  whose saved state this version can't read, is closed when the service next handles it (1012,
+  Service Restart). The player connects to the room again, or queues again.
 - A new room tries eight random codes before refusing with `Busy`.
 - Nothing stores or logs an address or a request header: the Worker passes on only the path, the
   query and the upgrade, never the client's headers. With a relay provider, the player's address,

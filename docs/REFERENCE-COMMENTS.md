@@ -21,8 +21,9 @@ it. Text for developers stays above the section, as it is.
 | A `GetHitVar(...)` key | Its `HitVarKey` variant (`crates/mugen-expressions/src/hit_var_key.rs`) |
 | A `Const(...)` key | A row of the key table in the comment of `CONST_KEYS` (`crates/mugen-expressions/src/const_key.rs`) |
 
-Any `///` comment in `crates/mugen-states/src` can hold a controller's section, and any in
-`crates/mugen-expressions/src` a trigger's, but put it where the table says.
+The generator reads the `///` comments of enum variants, constants, functions, structs and enums
+in `crates/mugen-states/src` for controllers and `crates/mugen-expressions/src` for triggers and
+keys. A section anywhere else (a field, a module's `//!`) isn't read. Put it where the table says.
 
 - **One page per name.** A section lists every name it documents; each gets a page with the same
   text. List several names when one variant serves them, as `HitBy` serves `HitBy` and
@@ -142,7 +143,8 @@ keys of `CONST_KEYS`, and fail when:
 - a name has a section and is still on its list;
 - a section, or a list, names something the engine doesn't accept (a misspelling);
 - a name is documented twice;
-- a section doesn't follow the format above (the message gives the file and line).
+- a section's list items, summary, subsections or key table are missing or out of shape (the
+  message gives the file and the line of the item the comment is on).
 
 A new controller or trigger needs its section, not a place on the list. To see the pages, run
 `pnpm --dir docs dev` ([README.md](README.md)).

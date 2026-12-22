@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use crate::catalog::{CONST_KEY_SOURCE, HIT_VAR_KEY_SOURCE};
-use crate::mdx::{escaped, first_sentence, quoted};
+use crate::mdx::{escaped, escaped_cell, first_sentence, quoted};
 use crate::{source_link, Catalog, DocumentedName, ItemGroup, KeyGroup, DIFFERS_HEADING};
 
 /// The folders the pages go in, under the site's `reference/`. They hold nothing else, and are
@@ -198,7 +198,7 @@ fn index_page(folder: &Folder, group: &ItemGroup) -> Page {
                     "| [{}]({}/) | {} | {} | {} |\n",
                     entry.name,
                     slug(&entry.name),
-                    escaped(&first_sentence(&entry.section.summary)),
+                    escaped_cell(&first_sentence(&entry.section.summary)),
                     entry.section.origin.badge(),
                     entry.section.support.badge()
                 ),
@@ -266,7 +266,7 @@ fn key_page(page: &KeyPage, group: &KeyGroup, commit: &str) -> Page {
                     key.answers_as,
                     entry.origin.badge(),
                     entry.support.badge(),
-                    escaped(&entry.what_it_answers),
+                    escaped_cell(&entry.what_it_answers),
                 ));
                 for name in &entry.names {
                     if let Some(accepted) = group

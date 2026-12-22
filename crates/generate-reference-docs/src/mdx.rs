@@ -4,24 +4,50 @@
 //! a sentence such as `Time < 10` would break the page. Outside code, both are escaped with a
 //! backslash, which Markdown shows as the letter itself.
 
-/// `markdown` with `{`, `}` and `<` escaped outside code blocks and code spans.
+/// `markdown` with `{`, `}` and `<` escaped outside code blocks and code spans. A code span can
+/// wrap onto the next line of its paragraph, so a paragraph is escaped as a whole.
 pub fn escaped(markdown: &str) -> String {
     let mut in_code_block = false;
-    let mut lines = Vec::new();
+    let mut out = Vec::new();
+    let mut paragraph: Vec<&str> = Vec::new();
     for line in markdown.lines() {
-        if line.trim_start().starts_with("```") {
-            in_code_block = !in_code_block;
-            lines.push(line.to_string());
-        } else if in_code_block {
-            lines.push(line.to_string());
+        let fence = line.trim_start().starts_with("```");
+        if in_code_block || fence || line.trim().is_empty() {
+            if !paragraph.is_empty() {
+                out.push(escaped_line(&paragraph.join("\n")));
+                paragraph.clear();
+            }
+            if fence {
+                in_code_block = !in_code_block;
+            }
+            out.push(line.to_string());
         } else {
-            lines.push(escaped_line(line));
+            paragraph.push(line);
         }
     }
-    lines.join("\n")
+    if !paragraph.is_empty() {
+        out.push(escaped_line(&paragraph.join("\n")));
+    }
+    out.join("\n")
 }
 
-/// One line, its code spans left as they are. A span ends at a run of as many backticks as
+/// `text` for one cell of a Markdown table: escaped as [`escaped`] does, and with each `|` not
+/// escaped yet (a `Const` key's cell comes from a table, where it already is) escaped so it
+/// doesn't end the cell.
+pub fn escaped_cell(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut previous = None;
+    for letter in escaped(text).chars() {
+        if letter == '|' && previous != Some('\\') {
+            out.push('\\');
+        }
+        out.push(letter);
+        previous = Some(letter);
+    }
+    out
+}
+
+/// One paragraph, its code spans left as they are. A span ends at a run of as many backticks as
 /// opened it.
 fn escaped_line(line: &str) -> String {
     let mut out = String::with_capacity(line.len());
@@ -71,20 +97,27 @@ pub fn first_sentence(markdown: &str) -> String {
     plain[..end].trim().to_string()
 }
 
-/// `[text](address)` as `text`.
+/// `[text](address)` as `text`. A `[` that doesn't open a link, as in `the [Info] section`,
+/// stays as it is.
 fn without_links(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     while let Some(open) = rest.find('[') {
-        let Some(close) = rest[open..].find("](").map(|close| open + close) else {
+        let Some(close) = rest[open..].find(']').map(|close| open + close) else {
             break;
         };
-        let Some(end) = rest[close..].find(')').map(|end| close + end) else {
-            break;
-        };
-        out.push_str(&rest[..open]);
-        out.push_str(&rest[open + 1..close]);
-        rest = &rest[end + 1..];
+        let address = &rest[close + 1..];
+        match address.strip_prefix('(').and_then(|after| after.find(')')) {
+            Some(end) => {
+                out.push_str(&rest[..open]);
+                out.push_str(&rest[open + 1..close]);
+                rest = &address[end + 2..];
+            }
+            None => {
+                out.push_str(&rest[..=close]);
+                rest = address;
+            }
+        }
     }
     out.push_str(rest);
     out
@@ -93,6 +126,26 @@ fn without_links(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_code_span_can_wrap_onto_the_next_line() {
+        assert_eq!(escaped("see `a <\nb` and {x}"), "see `a <\nb` and \\{x\\}");
+        assert_eq!(escaped("`a\n\nb` <"), "`a\n\nb` \\<");
+    }
+
+    #[test]
+    fn a_cell_escapes_its_bars() {
+        assert_eq!(escaped_cell("`a || b` or c"), "`a \\|\\| b` or c");
+        assert_eq!(escaped_cell("`a \\| b`"), "`a \\| b`");
+    }
+
+    #[test]
+    fn a_bracket_that_is_no_link_stays() {
+        assert_eq!(
+            first_sentence("the [Info] section, like [StageVar](../stagevar/)."),
+            "the [Info] section, like StageVar."
+        );
+    }
 
     #[test]
     fn braces_and_angles_are_escaped_outside_code() {

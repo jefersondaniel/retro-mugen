@@ -2365,7 +2365,7 @@ pub enum Trigger {
     /// ```ini
     /// [State -1, Cancel a punch into a kick]
     /// type = ChangeState
-    /// trigger1 = StateNo = [200, 210] && MoveContact
+    /// trigger1 = (StateNo = [200, 210]) && MoveContact
     /// trigger1 = Command = "b"
     /// value = 230
     /// ```

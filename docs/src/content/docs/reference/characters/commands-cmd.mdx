@@ -71,12 +71,14 @@ Directions are capital letters and buttons small ones. Each key can have prefixe
 | Prefix | What it means | Example |
 |---|---|---|
 | `~` | Let go of the key. A number after it is how long it must have been held first: a charge. | `~30$B, F, x` |
-| `/` | Hold the key, rather than press it. A `/` on one key of a step holds every key of the step. | `/F, x` |
+| `/` | Hold the key, rather than press it. A number after it is how long it must have been held. A `/` on one key of a step holds every key of the step. | `/F, x` |
 | `$` | Any direction that includes this one: `$D` is down, down-back or down-forward. | `$D, $F` |
 | `>` | Nothing else may be pressed between the step before and this one. | `x, >y` |
 
 A few things to know:
 
+- A command made only of held keys, as `/F` or `/$D`, is true only on the ticks they are held:
+  `buffer.time` and `command.buffer.time` do nothing for it.
 - A blank step, as in `x,` or `x,,y`, is met on any tick. `x,` is true on the tick after `x`.
 - The same direction twice, `F, F`, means pressing it twice: holding it doesn't count.
 - A key the engine doesn't know, or a prefix with no key after it, leaves the whole command out.

@@ -337,7 +337,7 @@ pub enum ControllerKind {
     /// | `freqmul` | What the sound's pitch is multiplied by: above 1 is higher, below 1 lower. | 1 |
     /// | `loop` | Not 0: the sound plays over and over until something stops it, as [StopSnd](../stopsnd/) does. | 0 |
     /// | `pan` | How far from the player the sound comes from, in the character's units: a positive value is in front of it, a negative one behind. | 0: from the player |
-    /// | `abspan` | Like `pan`, but from the middle of the screen, a positive value to the right. Written with `pan`, it is the one used. | Not used |
+    /// | `abspan` | How far from the middle of the screen the sound comes from, in the game's own pixels (`GameWidth` in `mugen.cfg` is the screen's whole width), not the character's units: a positive value is to the right, a negative one to the left. Written with `pan`, it is the one used. | Not used |
     ///
     /// ## Example
     ///
@@ -398,7 +398,7 @@ pub enum ControllerKind {
     /// |---|---|---|
     /// | `channel` | The player's channel, from 0 to 31. A number below 0 moves the sounds of every channel of the player. A number above 31 does nothing. | Required: without it the controller is left out |
     /// | `pan` | How far from the player the sound comes from, in the character's units: a positive value is in front of it, a negative one behind. | 0: from the player |
-    /// | `abspan` | Like `pan`, but from the middle of the screen, a positive value to the right. Written with `pan`, it is the one used. | Not used |
+    /// | `abspan` | How far from the middle of the screen the sound comes from, in the game's own pixels (`GameWidth` in `mugen.cfg` is the screen's whole width), not the character's units: a positive value is to the right, a negative one to the left. Written with `pan`, it is the one used. | Not used |
     ///
     /// ## Example
     ///
@@ -1308,7 +1308,7 @@ pub enum ControllerKind {
     /// | `envshake.freq` | How fast it shakes. | `60` |
     /// | `envshake.ampl` | How far it shakes. | `-4` |
     /// | `envshake.phase` | Where in its swing it starts. | `90` when `envshake.freq` is 90 or more, else `0` |
-    /// | `fall.envshake.time`, `.freq`, `.ampl`, `.phase` | The shake when the target reaches the ground from the fall, through `FallEnvShake`. | As `envshake` |
+    /// | `fall.envshake.time`, `.freq`, `.ampl`, `.phase` | The shake when the target reaches the ground from the fall, through `FallEnvShake`. | Their own, whatever `envshake` says: `0` (no shake), `60`, `-4`, and `90` when `fall.envshake.freq` is 90 or more, else `0` |
     /// | `palfx.time` | The ticks the target's colours change for. Only a time above 0 changes them. | `0` |
     /// | `palfx.add` | Added to the target's red, green and blue. | `0, 0, 0` |
     /// | `palfx.mul` | What red, green and blue are multiplied by, 256 for no change. | `256, 256, 256` |

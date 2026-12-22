@@ -144,7 +144,8 @@ keys of `CONST_KEYS`, and fail when:
 - a section, or a list, names something the engine doesn't accept (a misspelling);
 - a name is documented twice;
 - a section's list items, summary, subsections or key table are missing or out of shape (the
-  message gives the file and the line of the item the comment is on).
+  message gives the file and the line of the item the comment is on);
+- a `[State]` or `[Statedef]` example, here or on a handwritten page, doesn't load.
 
 A new controller or trigger needs its section, not a place on the list. To see the pages, run
 `pnpm --dir docs dev` ([README.md](README.md)).

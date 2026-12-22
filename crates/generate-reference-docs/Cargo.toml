@@ -14,3 +14,9 @@ syn = { version = "2", default-features = false, features = ["full", "parsing", 
 proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }
 # What each `Const(...)` and `GetHitVar(...)` key answers as, and which words are triggers.
 mugen-expressions.workspace = true
+
+[dev-dependencies]
+# Load the pages' examples as the engine loads a character's states.
+mugen-commands.workspace = true
+mugen-states.workspace = true
+mugen-text.workspace = true

@@ -3,8 +3,10 @@ title: Credits and licences
 description: Who made the engine, the demo's game and this site, and under which licences.
 ---
 
-Who made what this site and its demo use, and the licence of each part. The full licence texts are
-in [`THIRD-PARTY-NOTICES.md`](https://github.com/jefersondaniel/retro-mugen/blob/main/THIRD-PARTY-NOTICES.md).
+Who made what this site and its demo use, and the licence of each part. The licence texts
+of the engine's and the site's parts are in
+[`THIRD-PARTY-NOTICES.md`](https://github.com/jefersondaniel/retro-mugen/blob/main/THIRD-PARTY-NOTICES.md);
+what is known of the demo's game is [below](#the-demos-game).
 
 ## The engine
 
@@ -56,7 +58,12 @@ non-commercial purposes, and attribution is optional. The other files state no l
 
 ## This site
 
-The site is built with [Astro](https://astro.build/) and [Starlight](https://starlight.astro.build/).
+| Part | Used for | Made by | Licence |
+|---|---|---|---|
+| [Astro](https://astro.build/) | Building the pages | Fred K. Schott and the Astro contributors | MIT |
+| [Starlight](https://starlight.astro.build/) | The site's layout and navigation | The Astro contributors | MIT |
+| [Expressive Code](https://expressive-code.com/) | The code blocks | Tibor Schiemann | MIT |
+| [Pagefind](https://pagefind.app/) | Search | Pagefind | MIT |
 
 | Font | Used for | Made by | Licence |
 |---|---|---|---|

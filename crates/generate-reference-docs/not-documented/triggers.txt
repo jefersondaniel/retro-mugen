@@ -1,27 +1,14 @@
 # Triggers the engine reads that have no # Reference section yet, one name a line.
 # This list only shrinks: take a name off once it is documented (docs/REFERENCE-COMMENTS.md).
 # The case written here is how the index shows the name.
-Abs
-ACos
-ASin
-ATan
 AuthorName
-Ceil
-Cond
-Cos
-E
-Exp
-Floor
 ID
-IfElse
 InGuardDist
 IsHelper
 IsHomeTeam
 LeftEdge
 Life
 LifeMax
-Ln
-Log
 Lose
 LoseKO
 LoseTime
@@ -52,7 +39,6 @@ P3Name
 P4Name
 PalNo
 ParentDist
-Pi
 PlayerIDExist
 Pos
 Power
@@ -65,5 +51,3 @@ ProjGuarded
 ProjGuardedTime
 ProjHit
 ProjHitTime
-Sin
-Tan

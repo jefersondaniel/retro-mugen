@@ -15,6 +15,9 @@ export default defineConfig({
 				{ icon: 'github', label: 'GitHub', href: 'https://github.com/jefersondaniel/retro-mugen' },
 			],
 			customCss: ['@fontsource/silkscreen/latin-700.css', './src/styles/theme.css'],
+			// Each Reference group lists its folder's pages, so a page only has to be added to its
+			// folder. state-controllers/ and triggers/ are written by generate-reference-docs from
+			// the code's comments, and are not committed (WRITING.md).
 			sidebar: [
 				{
 					label: 'Start here',
@@ -24,6 +27,27 @@ export default defineConfig({
 						{ label: 'What it plays', slug: 'what-it-plays' },
 					],
 				},
+				{
+					label: 'Guides',
+					items: [
+						{ label: 'Run your M.U.G.E.N game', slug: 'guides/run-your-game' },
+						{ label: 'Online play', slug: 'guides/online-play' },
+					],
+				},
+				{
+					label: 'Reference',
+					items: [
+						{ label: 'Engine', collapsed: true, items: [{ autogenerate: { directory: 'reference/engine' } }] },
+						{ label: 'Screens', collapsed: true, items: [{ autogenerate: { directory: 'reference/screens' } }] },
+						{ label: 'Fight screen and stages', collapsed: true, items: [{ autogenerate: { directory: 'reference/fight-and-stages' } }] },
+						{ label: 'Characters and formats', collapsed: true, items: [{ autogenerate: { directory: 'reference/characters' } }] },
+						{ label: 'Expressions', collapsed: true, items: [{ autogenerate: { directory: 'reference/expressions' } }] },
+						{ label: 'State controllers', collapsed: true, items: [{ autogenerate: { directory: 'reference/state-controllers' } }] },
+						{ label: 'Triggers', collapsed: true, items: [{ autogenerate: { directory: 'reference/triggers' } }] },
+						{ label: 'Online services', collapsed: true, items: [{ autogenerate: { directory: 'reference/online' } }] },
+					],
+				},
+				{ label: 'About', items: [{ autogenerate: { directory: 'about' } }] },
 			],
 		}),
 	],

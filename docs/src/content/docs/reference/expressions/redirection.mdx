@@ -1,0 +1,59 @@
+---
+title: Redirection
+description: Asking a trigger about another player — parent, root, helper, target, partner, enemy, enemynear and playerid.
+sidebar:
+  order: 7
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+A redirection asks one trigger about another player. It is written before the trigger, with a
+comma: `parent, Life` is the life of the player that made this helper.
+
+```ini
+[State 1000, Follow]
+type = PosSet
+trigger1 = NumHelper(1000) > 0
+x = helper(1000), Pos X + 20
+```
+
+## Redirections
+
+| Written | Who it asks | Origin | Support |
+|---|---|---|---|
+| `parent` | The player that made this helper. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `root` | The player at the top of this helper's family. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `helper`, `helper(id)` | A helper of the same root player with that `ID` number given by `Helper`, the first made of those. Without an id, or with 0 or less, any helper. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `target`, `target(id)` | The first player this one's `HitDef` with that `id` last hit, or any target without an id. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `partner`, `partner(n)` | Its `n`th teammate, counted from 0 by player number. A negative `n` is the first. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `enemy`, `enemy(n)` | The `n`th opponent, counted from 0 by player number, knocked out or not. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `enemynear`, `enemynear(n)` | The `n`th nearest opponent along the stage, counted from 0, knocked out or not. Of two as near, the lower player `ID` first. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `playerid(id)` | The player or helper whose `ID` trigger answers `id`. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+- `parent` and `root` take no number; `playerid` needs one. Writing it otherwise doesn't load.
+- The number can be any expression. A float is cut toward zero, and bottom names nobody.
+- A negative `enemy` or `enemynear` number names nobody.
+
+## How it reads
+
+- **It applies to one trigger.** `parent, Life + 10` is `(parent, Life) + 10`. Exactly one
+  trigger follows the comma, so `root, target, Time` doesn't load: there is no redirection of a
+  redirection.
+- **Nobody there gives [bottom](../bottom/).** With no partner, `partner, Life` is bottom, and a
+  trigger line made only of it is false.
+- **Arguments are the asker's.** In `parent, var(var(1))`, `var(1)` is the asker's own; only the
+  outer `var` is read from the parent.
+- **Lengths come in the asker's coordinates.** `enemy, Pos X` is given in the asking character's
+  units, whatever size the enemy was made at. See [Units](../units/).
+- **`Cond` runs as the other player.** `parent, Cond(Life > 500, 1, 2)` reads the parent's
+  `Life`. Redirected `Cond`s inside each other, 8 deep or more, don't load.
+- **`IfElse` and the maths functions don't.** `parent, IfElse(Life > 500, 1, 2)` only checks that
+  the parent exists, and is then worked out as the asker: `Life` is the asker's. Write
+  `IfElse((parent, Life) > 500, 1, 2)` instead.
+- **`Command` reads the asker's command names.** `helper, Command = "x"` asks whether the
+  helper's buttons made the asker's command `x`.
+
+**Source:** [`mugen-expressions/src/tree_builder.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/tree_builder.rs#L330-L365),
+[`mugen-expressions/src/assembler.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/assembler.rs#L306-L345),
+[`mugen-fight/src/trigger_answers.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/trigger_answers.rs#L160-L200),
+[`mugen-fight/src/trigger_answers.rs` (redirect)](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/trigger_answers.rs#L473-L488)

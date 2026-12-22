@@ -1,0 +1,108 @@
+---
+title: The .def file
+description: A character's .def file — [Info], [Files], [Palette Keymap] and [Arcade].
+sidebar:
+  order: 1
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+A character's `.def` file names the character and lists its other files. It sits in the
+character's folder, and `select.def` points at it. Every other path it writes is relative to it.
+
+```ini
+[Info]
+name = "Kung Fu Man"
+displayname = "Kung Fu Man"
+mugenversion = 1.0
+author = "Elecbyte"
+pal.defaults = 1,2,3,4
+localcoord = 320,240
+
+[Files]
+cmd     = kfm.cmd
+cns     = kfm.cns
+st      = kfm.cns
+stcommon = common1.cns
+sprite  = kfm.sff
+anim    = kfm.air
+sound   = kfm.snd
+pal1    = kfm.act
+
+[Palette Keymap]
+x = 1
+y = 2
+
+[Arcade]
+intro.storyboard = intro.def
+ending.storyboard = ending.def
+```
+
+## `[Info]`
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `name` | The character's name, which the `Name` trigger compares. The double quotes around it are taken off; backslashes stay as written. | empty | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `displayname` | The name the select screen and the fight screen show. Written empty, it shows nothing. | `name`, when the key is missing | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `author` | The author's name, which the `AuthorName` trigger compares. Read like `name`. | empty | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `mugenversion` | The M.U.G.E.N version the character was made for. `1.0` and `1.1` (or `1`) play by those versions' rules. Anything else, a date included, plays by WinMUGEN's rules: see [Older characters](../older-characters/). | WinMUGEN rules | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `localcoord` | The width and height of the screen the character was drawn for. The engine scales the character from it. A value of 0 or less counts as 1. | `320,240` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `pal.defaults` | The palettes the computer gives the character, in order, numbered from 1. Any number of them is read. Those past the first six also take part when two players pick the same character. See [Palettes](../palettes-act/). | `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+## `[Files]`
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `sprite` | The sprite file (`.sff`). Required. See [Sprites](../sff/). | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `anim` | The animation file (`.air`). Required. See [Animations](../animations-air/). | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `cns` | The constants file. Required. See [Constants](../constants/). | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `st` | The first state file. See [State files](../state-files/). | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `st0`, `st1`, `st2`… | More state files, read after `st` by their number. There is no limit. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `stcommon` | The common states, usually `common1.cns`. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `cmd` | The command file. Without one the character has no commands. See [Commands](../commands-cmd/). | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `sound` | The sound file (`.snd`). When it is missing, the character plays without sounds. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `pal1` … `pal12` | The palette files (`.act`) the character can be picked with. See [Palettes](../palettes-act/). | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+A character needs `sprite`, `anim`, `cns` and at least one state file. Without one of them it
+doesn't load.
+
+`st1` and `st01` both come at number 1; such a tie keeps the order the file writes them in. A
+`[Files]` key such as `st_extra` is not a state file.
+
+## `[Palette Keymap]`
+
+Which palette each button picks the character with on the select screen. A value is a palette
+number from 1 to 12. Keys ending in `2` are the button pressed while holding Start.
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `a`, `b`, `c` | Palette picked with A, B, C. | `1`, `2`, `3` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `x`, `y`, `z` | Palette picked with X, Y, Z. | `4`, `5`, `6` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `a2`, `b2`, `c2` | Palette picked with Start and A, B, C. | `7`, `8`, `9` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `x2`, `y2`, `z2` | Palette picked with Start and X, Y, Z. | `10`, `11`, `12` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+A number outside 1 to 12 picks palette 1.
+
+## `[Arcade]`
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `intro.storyboard` | A storyboard played before the character's first arcade match. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `ending.storyboard` | A storyboard played when the character wins arcade mode. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+A storyboard is looked for in the character's folder first, then where the screenpack's files
+are.
+
+## Language sections
+
+`[<language>.Info]`, `[<language>.Files]`, `[<language>.Palette Keymap]` and
+`[<language>.Arcade]`, such as `[ja.Info]`, replace the whole plain section when `mugen.cfg`
+picks that language. Keys they leave out are not taken from the plain section.
+
+## Not read
+
+- `[Info] versiondate`
+- `[Files] ai` (M.U.G.E.N 1.1 doesn't use it either)
+
+**Source:** [`mugen-characters/src/definition.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-characters/src/definition.rs#L80-L232),
+[`mugen-screens/src/select/select_character.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/select/select_character.rs#L10-L175)

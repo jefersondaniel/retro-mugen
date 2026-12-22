@@ -1,0 +1,75 @@
+---
+title: Sounds and music
+description: Which SND sound files and music formats retro-mugen plays, and how music keys are read.
+sidebar:
+  order: 9
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+A character's sounds are in an SND file, which its `.def` names under `sound`. Screenpacks, the
+fight screen and stages have SND files of their own. Music is separate: plain audio files that a
+screenpack, a storyboard, `select.def` or a stage names.
+
+## SND files
+
+| Format | What it holds | Origin | Support |
+|---|---|---|---|
+| SND | Sounds numbered by a group and a sound, such as `0,0`, each a WAV file. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| WAV in an SND | PCM at 8 or 16 bits, any number of channels, any sample rate. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+- The file must start with `ElecbyteSnd`. Its version number is not checked.
+- The first sound of a number wins. A later sound with the same group and number is passed over.
+- A WAV of another kind, such as 24-bit, 32-bit or floating point, doesn't play.
+- A WAV cut short plays the samples it has.
+- A missing SND file is not an error: the character plays without sounds.
+
+A sound plays at most twice as loud as it was recorded, whatever its volume asks. The
+character's `volumescale` ([Constants](../constants/)) and the `PlaySnd` volume scale it.
+
+## Music formats
+
+The engine picks how to read a music file by its extension. The same holds on every host.
+
+| Extension | What plays | Origin | Support |
+|---|---|---|---|
+| `.ogg` | Ogg Vorbis. Long files play as they are read. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `.mp3` | MP3. Long files play as they are read. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `.wav`, `.wave` | WAV, read whole before it plays. Only up to 30 seconds (and 8 MiB): a longer WAV doesn't load. | <Badge text="1.1" variant="note" /> | <Badge text="Partial" variant="caution" /> |
+| `.mid`, `.midi`, `.flac`, `.mod`, `.xm`, `.s3m`, `.it`, CD tracks (`.da`) | Nothing: the music doesn't play, and the engine warns. | <Badge text="1.1" variant="note" /> | <Badge text="Ignored" variant="danger" /> |
+
+To play music from a game that uses MIDI or tracker files, convert them to `.ogg` or `.mp3` and
+change the names in its files. The stock `kfm` stage names `sound/kfm.mid`, which plays nothing.
+
+## Music keys
+
+Where a screenpack or storyboard names music under a key, such as `title.bgm`, these keys go
+with it:
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `<key>` | The music file. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `<key>.volume` | Its volume, in percent of the music volume set in options. | `100` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `<key>.loop` | `0` plays it once. Anything else loops it. | `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `<key>.loopstart` | Where the loop starts, in samples. | the start | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `<key>.loopend` | Where the loop ends, in samples. Ignored unless it is after `loopstart`. | the end | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+A stage writes the same keys as `bgmusic`, `bgmvolume`, `bgmloop`, `bgmloopstart` and
+`bgmloopend` in its `[Music]` section. Its path is from the content folder, not the stage's
+folder.
+
+A loop the music can't take, such as a `loopend` past the end of a WAV, is given up with a
+warning: the music then loops from `loopstart` to its end, or else whole.
+
+When the next screen asks for the same music file and both loop, the music goes on without
+starting over. Otherwise it starts from the beginning.
+
+:::note[Differs from M.U.G.E.N 1.1]
+The 1.1 documentation says storyboard music doesn't loop by default. retro-mugen loops it unless
+its `.loop` key is `0`.
+:::
+
+**Source:** [`mugen-sounds/src/sound_file.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-sounds/src/sound_file.rs#L30-L80),
+[`mugen-sounds/src/wave.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-sounds/src/wave.rs#L1-L60),
+[`mugen-sounds/src/music.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-sounds/src/music.rs#L1-L110),
+[`retro-mugen-engine-host/src/audio.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/audio.rs#L410-L610)

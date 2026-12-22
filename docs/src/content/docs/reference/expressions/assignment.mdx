@@ -1,0 +1,60 @@
+---
+title: Assignment
+description: The := operator, which writes a var or fvar from inside an expression.
+sidebar:
+  order: 5
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+`:=` writes a value into one of the player's variables while an expression is worked out, and
+gives that value. It saves a `VarSet` controller when a trigger line or a parameter already has
+the number at hand.
+
+```ini
+[State 200, Count hits]
+type = Null
+trigger1 = MoveHit = 1
+trigger1 = var(5) := var(5) + 1
+```
+
+| Written | What it does | Origin | Support |
+|---|---|---|---|
+| `var(n) := value` | Writes `value` into int variable `n` (0 to 59). A float is cut toward zero. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `fvar(n) := value` | Writes `value` into float variable `n` (0 to 39). | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+## What can be written
+
+Only a bare `var(n)` or `fvar(n)` of the player itself can be on the left. These don't load,
+with the warning `:= needs a var or fvar on its left`:
+
+- `sysvar(n) := …` and `sysfvar(n) := …`;
+- a redirected variable: `parent, var(1) := 3`;
+- anything else on the left, a variable in parentheses `(var(1)) := 3` included.
+
+Use `VarSet`, `ParentVarSet` and the other variable controllers for those.
+
+## What it gives
+
+- The expression has the value written: an int for `var`, a float for `fvar`.
+- Writing bottom writes 0.
+- A negative index, or an index that is bottom, writes nothing and gives bottom.
+- An index past the last variable, such as `var(60)`, writes nothing, but the expression still
+  has the value.
+
+## How it binds
+
+`:=` binds more loosely than comparisons and more tightly than `&`, `&&` and `||`, and works from
+right to left:
+
+- `var(1) := Time = 5` writes 1 or 0, the answer of `Time = 5`.
+- `var(1) := 5 && var(2) := 6` writes both.
+- `var(1) := var(2) := 0` writes 0 into both.
+
+A trigger line stops at the first false line of its group, and `&&` and `||` skip their right
+side when it can't change the answer, so an assignment there may not run. See
+[Trigger lines](../trigger-lines/). `IfElse` works out both its branches, and `Cond` only the
+one it picks: see [Functions](../functions/).
+
+**Source:** [`mugen-expressions/src/tree_builder.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/tree_builder.rs#L110-L168),
+[`mugen-expressions/src/machine.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/machine.rs#L637-L680)

@@ -1,0 +1,72 @@
+---
+title: Trigger lines
+description: How triggerall and triggerN lines decide whether a controller runs, and what a line that can't be read costs.
+sidebar:
+  order: 8
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+A controller runs on a tick when its trigger lines say so. Each line is an
+[expression](../), read as true or false.
+
+```ini
+[State -1, Fireball]
+type = ChangeState
+triggerall = Command = "QCF_x"
+triggerall = Power >= 1000
+trigger1 = StateType = S && Ctrl
+trigger2 = StateNo = 200 && MoveContact
+value = 1000
+```
+
+## How the lines combine
+
+| Key | What it does | Origin | Support |
+|---|---|---|---|
+| `triggerall` | Every `triggerall` line must be true. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `trigger1`, `trigger2`… | A group of lines with the same number. Every line of one group must be true; one true group is enough. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+So the controller above runs when the command was done and there is enough power, and either
+the character stands with control, or it is in state 200 and its attack made contact.
+
+- The `triggerall` lines are checked first, wherever they are written.
+- The groups are checked in number order, and each group's lines in the order written. The first
+  false line ends its group, and the lines after it are not worked out. This matters for lines
+  with an [assignment](../assignment/).
+- Every controller needs a `trigger1`. Without one it is left out of its state, with the warning
+  `a controller needs a trigger1`.
+- The numbers must follow each other. With `trigger1`, `trigger2` and `trigger4`, `trigger4` is
+  never read.
+- Only digits count after `trigger`, from 1 up with no leading zero. `trigger01`, `trigger0` and
+  `trigger+1` are not trigger lines.
+
+A controller is not looked at while its player is in a hit pause, unless it writes
+`ignorehitpause = 1`. A `persistent` value can also hold it back; see
+[State files](../../characters/state-files/#controllers).
+
+## A line that can't be read
+
+| What is wrong | What happens |
+|---|---|
+| A line that doesn't load: an unknown trigger, a missing `)`, a stray character | The whole controller is left out of its state, and the engine warns. |
+| A line written blank, `trigger1 =` | The whole controller is left out, and the engine warns. |
+| A line that doesn't load, in a group past a gap in the numbers | Only that line is dropped, since it is never read anyway. |
+
+The rest of the state, and of the character, still loads. The warning names the `.def`, the
+controller and the line, for example:
+
+```text
+chars/kfm/kfm.def: left out of its states: [State -1, Fireball]: Comand = "QCF_x": invalid trigger: comand (at byte 6)
+```
+
+Where warnings show depends on the host: see
+[Characters](../../characters/#what-only-warns).
+
+:::note[Differs from M.U.G.E.N 1.1]
+M.U.G.E.N 1.1 refuses to load a character with a trigger line it can't read. retro-mugen loads
+the character without that controller.
+:::
+
+**Source:** [`mugen-states/src/character_states.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-states/src/character_states.rs#L716-L800),
+[`mugen-expressions/src/program.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/program.rs#L152-L230)

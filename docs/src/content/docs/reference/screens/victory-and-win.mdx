@@ -1,0 +1,98 @@
+---
+title: Victory, win, ending and credits
+description: "[Victory Screen], [Win Screen], [Default Ending] and [End Credits]: what follows a won match and a won arcade run."
+sidebar:
+  order: 9
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+These sections set what shows after a match is won:
+
+- The **victory screen** shows the winner's portrait and win quote. It follows a won arcade match
+  that isn't the last, and any versus, team versus or watch match someone won.
+- At the end of a won arcade run, a character with an ending of its own (`[Arcade] ending.storyboard`
+  in its `.def`) plays it. A character without one gets the **win screen**, the winner posing on
+  the stage, then the **default ending**. The **credits** follow either.
+
+## `[Victory Screen]`
+
+The background is `[VictoryBGdef]` and its `[VictoryBG …]` elements (see
+[backgrounds](../../fight-and-stages/backgrounds/)). The music is `[Music] victory.bgm` (see
+[`[Music]`](../files-and-music/#music)). Esc or a choosing button (A, B, C, X, Y, Z or Start)
+ends the screen early.
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `enabled` | `1` shows the screen. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `time` | Ticks the screen shows. | `300` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `fadein.time` | Ticks of the fade as the screen opens. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `fadeout.time` | Ticks of the fade as it closes. | `15` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `p1.*` | The winner's portrait, with every [element key](../elements/). `p1.spr` picks the character's sprite; when the character lacks it, sprite `9000, 1` shows. A negative group shows no portrait. | sprite `9000, 2` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `p1.anim` | An animated portrait. | — | <Badge text="1.1" variant="note" /> | <Badge text="Partial" variant="caution" /> |
+| `p1.name.offset` | Where the winner's name is written. | `0, 0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `p1.name.font` | The name's [font](../elements/#the-font-value). Without it, no name shows. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `winquote.*` | The win quote, with every element key: usually `font`, `offset`, `window` and `textwrap`. It shows a quote from the winner's `[Quotes]`, or `winquote.text` when the winner has none. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+`p1.anim` is accepted, but the character's own actions aren't read for this screen: the portrait
+shows sprite `9000, 1` instead.
+
+Only the winner shows.
+
+## `[Win Screen]`
+
+The win screen is drawn over the stage, with the winners posing on it, so it has no background of
+its own. Esc or a choosing button ends it early.
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `enabled` | `0` skips the screen. | `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `wintext.*` | The text over the posing winner, with every element key, in the motif's coordinates and fonts. `wintext.layerno` and `wintext.displaytime` work as on any motif screen. | nothing | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `fadein.time` | Ticks of the fade as the screen opens. | `32` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `pose.time` | Ticks the winners pose before the fade-out. A negative value waits for a button. | `300` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `fadeout.time` | Ticks of the fade as it closes. | `64` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+## `[Default Ending]` and `[End Credits]`
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `[Default Ending] enabled` | `1` plays the default ending after a won run, for a character without an ending of its own. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `[Default Ending] storyboard` | The default ending's [storyboard](../storyboards/). | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `[End Credits] enabled` | `1` plays the credits after a won run's ending. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `[End Credits] storyboard` | The credits' storyboard. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+A section that is enabled but names no storyboard plays nothing.
+
+## Example
+
+```ini
+[Victory Screen]
+enabled = 1
+time = 300
+fadein.time = 8
+fadeout.time = 15
+p1.offset = 400,-40
+p1.spr = 9000,2
+p1.name.offset = 40,570
+p1.name.font = 3,3,1
+winquote.text = "Winner!"
+winquote.offset = 40,615
+winquote.font = 5,0,1
+winquote.window = 38,521, 1241,708
+winquote.textwrap = w
+
+[Win Screen]
+enabled = 1
+wintext.text = "Congratulations!"
+wintext.font = 3,0,0
+wintext.offset = 640,240
+wintext.displaytime = -1
+wintext.layerno = 2
+pose.time = 300
+```
+
+**Source:** [`mugen-screens/src/victory.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/victory.rs#L9-L103),
+[`mugen-screens/src/arcade/win_screen.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/arcade/win_screen.rs#L9-L45),
+[`mugen-screens/src/pose_screen.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/pose_screen.rs#L9-L23),
+[`mugen-screens/src/arcade/storyboards.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/arcade/storyboards.rs#L6-L46),
+[`retro-mugen-game/src/game_state.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/game_state.rs#L770-L790).

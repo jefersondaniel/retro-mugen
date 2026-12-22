@@ -1,0 +1,124 @@
+---
+title: Rounds
+description: The Round section of fight.def, how a round goes from its start to its end, and what it announces.
+sidebar:
+  order: 5
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+`[Round]` in `fight.def` says how many rounds win a match, how long each part of a round lasts,
+and what the round announces: the round number, "Fight!", the knockout, the winner. Times are in
+ticks, 60 a second. Every announcement is an element and takes the
+[shared element keys](../../screens/elements/).
+
+## How a round goes
+
+1. The screen comes out of black over 30 ticks. `RoundState` is 0 for `start.waittime` ticks.
+2. The characters' intros play (`RoundState` 1) for as long as one asserts `Intro`. A player who
+   holds an attack button skips them: bars close over the screen for `shutter.time` ticks and open
+   again.
+3. The round call: the round's sound plays `round.sndtime` ticks into it, its element shows from
+   `round.time`, and `callfight.time` ticks after that the fight is called. Players are put back
+   where the stage starts them.
+4. The fight: the "Fight!" sound plays `fight.sndtime` ticks after the call, its element shows from
+   `fight.time`, and `ctrl.time` ticks after the call players get control, the timer starts and
+   `RoundState` becomes 2.
+5. The round's end (`RoundState` 3), from the tick a knockout or the timer decides it. A knockout
+   that leaves time on the clock slows the fight for `slow.time` ticks. The KO, DKO or TO element
+   shows `KO.time` + 10 ticks in, and its sound plays `KO.sndtime` + 10 ticks in. Players stop
+   taking damage after `over.hittime` ticks, and input after `over.waittime`.
+6. The win poses (`RoundState` 4) start once `over.waittime` has passed and the players are ready.
+   `over.wintime` ticks in, players go to their win states; `win.time` ticks in, the winner or the
+   draw is announced. After `over.time` ticks the screen goes to black over 30 ticks and the next
+   round starts.
+
+The 30-tick fades have no key: they are Ikemen-GO's default length.
+
+## Match and timing
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `match.wins` | Rounds a side must win to win the match. A side fighting in turns against a team needs as many wins as the other team has members. | `2` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `match.maxdrawgames` | Drawn rounds the match allows. A draw past this many counts as a win for both sides. `-1` allows any number. Survival allows none. | `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `start.waittime` | Ticks before the intros start. At least 1. | `30` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `ctrl.time` | Ticks from the fight's call to control and the timer. Below 0, the fight starts at once and nobody gets control from the round. | `30` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `callfight.time` | Ticks from the round's element showing to the fight's call. | `60` | <Badge text="Ikemen-GO" variant="caution" /> | <Badge text="Full" variant="success" /> |
+| `shutter.time` | Ticks the bars of a skipped intro take to close, and again to open. | `15` | <Badge text="Ikemen-GO" variant="caution" /> | <Badge text="Full" variant="success" /> |
+| `slow.time` | Ticks a knockout slows the fight for. | `60` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `over.hittime` | Ticks into the round's end that players can still be hurt, so a double KO can happen. At least 1. | `10` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `over.waittime` | Ticks into the round's end before players lose input and the win poses can start. At least 1. | `45` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `over.wintime` | Ticks into the win poses before players go to their win states. At least 1. | `45` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `over.time` | Ticks of win poses before the round ends. At least 1. | `210` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+**Source:** [`round.rs#L14-L43`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/round.rs#L14-L43),
+[`round.rs#L155-L209`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/round.rs#L155-L209),
+[`round_flow.rs#L130-L248`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/round_flow.rs#L130-L248),
+[`fight_state.rs#L265-L287`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_state.rs#L265-L287)
+
+## Announcements and sounds
+
+Each announcement is an element drawn from `pos`. One that doesn't write `displaytime` shows for
+1 tick, or for one play of its action when it is an `anim`. The round's start (`round.default`,
+`round1`…, `fight`) is drawn on layer 2 and its end (`KO`, `DKO`, `TO`, `win`, `win2`, `draw`) on
+layer 1, unless the element writes its own `layerno`. Sounds are `group, number` of
+`[Files] snd`; a group below 0 plays nothing.
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `pos` | Where every announcement is drawn from, in motif pixels. | `0,0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `round.default` | Announces each round. Its `text` writes the round's number in place of `%i` (`"Round %i"`). | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `round1` … `round9` | An element of that round's own, shown with `round.default`. | none | <Badge text="1.1" variant="note" /> | <Badge text="Partial" variant="caution" /> |
+| `round.time` | Ticks into the round call that the round's element shows. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `round1.snd` … `round9.snd` | Sound of that round's call. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `round.default.snd` | Sound of a round with no sound of its own, such as round 10. | none | <Badge text="Ikemen-GO" variant="caution" /> | <Badge text="Full" variant="success" /> |
+| `round.sndtime` | Ticks into the round call that its sound plays. | `round.time` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `fight` | The "Fight!" announcement. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `fight.time` | Ticks after the fight's call that `fight` shows. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `fight.snd` | Sound of the fight's call. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `fight.sndtime` | Ticks after the fight's call that `fight.snd` plays. | `fight.time` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `KO` | Shown when a side is knocked out. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `DKO` | Shown when both sides are knocked out. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `TO` | Shown when the time runs out. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `KO.time` | Ticks into the round's end that `KO`, `DKO` or `TO` shows. 10 ticks are added. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Partial" variant="caution" /> |
+| `KO.snd`, `DKO.snd`, `TO.snd` | Sound of each of those. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `KO.sndtime` | Ticks into the round's end that the sound plays, for all three. 10 ticks are added. | `KO.time` | <Badge text="1.1" variant="note" /> | <Badge text="Partial" variant="caution" /> |
+| `win` | Names the winner of a side of one. Its `text` writes the name in place of `%s` (`"%s Wins"`). | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `win2` | Names the winners of a side of two, each name in turn in place of a `%s` (`"%s and %s Win"`). | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `win.time` | Ticks into the win poses that `win`, `win2` or `draw` shows. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `draw` | Shown when a round ends in a draw at time over. A double KO shows only `DKO`. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+:::note[Differs from M.U.G.E.N 1.1]
+- When a round has its own `roundN` element, the engine shows it together with `round.default`,
+  as Ikemen-GO does. If `roundN` writes a text, `round.default` writes no text that round.
+- `KO.time` and `KO.sndtime` always get 10 more ticks, as Ikemen-GO adds for motifs made for
+  1.1. They serve `KO`, `DKO` and `TO` alike: the engine reads no `DKO.time` or `TO.time`.
+:::
+
+**Source:** [`round.rs#L45-L74`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/round.rs#L45-L74),
+[`round.rs#L224-L282`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/round.rs#L224-L282),
+[`round_flow.rs#L940-L978`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/round_flow.rs#L940-L978)
+
+## Example
+
+The round call in M.U.G.E.N 1.1's stock `fight.def`: "Round 1", "Round 2"… in font 1, with a
+voice for the first three rounds.
+
+```ini
+[Round]
+match.wins = 2
+pos = 0,0
+round.time = 0
+round.default.offset = 640, 320
+round.default.font = 1,0, 0
+round.default.text = "Round %i"
+round.default.displaytime = 60
+round1.snd = 0,1
+round2.snd = 0,2
+round3.snd = 0,3
+round.sndtime = 0
+```
+
+## Not read
+
+- `DKO.time`, `TO.time`, `DKO.sndtime`, `TO.sndtime`: `KO.time` and `KO.sndtime` serve all three.

@@ -1,0 +1,95 @@
+---
+title: select.def
+description: The characters and stages a game offers, arcade order and matches, and the select cache.
+sidebar:
+  order: 13
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+`select.def` lists the characters on the select screen's grid and the stages offered, and sets how
+many opponents arcade mode fights. The motif names it in `[Files] select`; the default is
+`select.def`, looked for beside `system.def`, at the root of the content folder, then in `data/`.
+Its sections can be localized, such as `[ja.Characters]` (see the [overview](../)).
+
+## `[Characters]`
+
+Each line is one cell of the grid, filled row by row in file order. Blank lines and comments are
+skipped: they don't make cells. A line is the character's name, then items separated by commas:
+
+```ini
+[Characters]
+kfm, stages/kfm.def
+kfm/alt-kfm.def, stages/mybg.def, music=sound/song.mp3, includestage=0
+suave, stages/mybg.def, order=3
+randomselect
+```
+
+| Item | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| name | The character. `kfm` is `chars/kfm/kfm.def`. A name with a folder is a path inside `chars/`: `kfm/alt-kfm.def`, or `kfm/alt-kfm`, which gets `.def` added. A character that can't be read, or that names no sprite file, leaves its cell empty. | — | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `randomselect` | On a line of its own: a cell that picks a character at random. Any case works. | — | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| stage | The first item ending in `.def`: the stage arcade mode fights this character on. Without one, such as with `random`, arcade mode draws a stage at random. | random | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `includestage` | `0` leaves the line's stage out of the stage choice and random stages; arcade mode still fights on it. Only `1` includes it. | `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `music` | Music that plays instead of the stage's when arcade mode fights this character. The path is from the root of the content folder. | the stage's | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `order` | The arcade group, 1 to 30: group 1 is fought first, then 2, and so on. A value of 0 or less, above 30, or with no number, is never fought in arcade mode. | `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+Parameter names are matched in any case (`Order=3` works). Other parameters, such as Ikemen-GO's,
+are ignored.
+
+Lines past the grid's last cell have no cell, but arcade mode and random picks still choose them, and
+their stages are still offered.
+
+:::note[Differs from M.U.G.E.N 1.1]
+1.1 reads characters inside `.zip` files in `chars/` (`suave.zip`, `suave.zip:newsuave.def`). The
+engine doesn't: the [packer](../../engine/packer/)'s `import` unpacks them and rewrites the lines.
+A name written as a folder (`kfm/`) names no `.def` file, so its cell is empty.
+:::
+
+## `[ExtraStages]`
+
+Each line names a stage offered in the stage choice and drawn at random, besides the characters'
+stages. Only the first comma-separated item is read. A path written as a folder (`stages/`) is
+left out.
+
+The stage list shows `[ExtraStages]` first, then the characters' stages, in file order, each once.
+When two lines name the same stage, the first decides whether it is offered, so a stage of
+`[ExtraStages]` always is. The stage choice shows each stage's `[Info] displayname`, else its
+`name`, else its path. A random stage is drawn so that every stage comes up once before any comes
+up again.
+
+## `[Options]`
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `arcade.maxmatches` | How many opponents of each `order` arcade mode fights, from order 1: `6,1,1` fights six of order 1, one of order 2, one of order 3. An entry with no number counts as 0. | `6,1,1,0,0,0,0,0,0,0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `team.maxmatches` | The same, for team arcade and team co-op when the computer's team has two or more characters. | `4,1,1,0,0,0,0,0,0,0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+Within an order, opponents are drawn at random, and none comes twice in one run against single
+characters. The player's own character may come. When an order runs out of characters, it gives no
+more matches.
+
+When no order lets anyone fight (every `maxmatches` is 0, say), arcade mode draws one opponent at
+random from every character, whatever its order, so the run still has a match.
+<Badge text="retro-mugen" variant="tip" />
+
+## The select cache
+
+The select cache is a file <Badge text="retro-mugen" variant="tip" /> that holds what the select
+and versus screens show of every character: names, palettes and portraits. With it, those screens
+load with one download, which matters on the web, where characters are far away. The motif names it
+in `[Files] select.cache`.
+
+- It is only a faster way to load: the game works the same without it.
+- It is used only while it matches the game: made from the same `select.def`, for the same
+  language, with the same portrait sprites. Otherwise it is ignored as a whole.
+- A character it doesn't hold, such as one added by hand later, is read from its own files.
+- [`retro-mugen-packer`](../../engine/packer/) `import` writes it, and adds the `select.cache` key to
+  the motif. After editing `select.def`, run `retro-mugen-packer select-cache <folder>` to write it
+  again.
+
+**Source:** [`mugen-screens/src/select/select_file.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/select/select_file.rs#L5-L379),
+[`mugen-screens/src/arcade/roster.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/arcade/roster.rs#L7-L74),
+[`mugen-screens/src/arcade/arcade_run.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/arcade/arcade_run.rs#L61-L74),
+[`mugen-screens/src/select/select_data.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/select/select_data.rs#L60-L110),
+[`mugen-screens/src/select_cache.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/select_cache.rs#L1-L20).

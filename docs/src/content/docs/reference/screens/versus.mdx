@@ -1,0 +1,57 @@
+---
+title: Versus screen
+description: "[VS Screen]: the portraits and names shown before a fight, while it loads."
+sidebar:
+  order: 6
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+The versus screen shows who fights whom while the fight loads. `[VS Screen]` lays it out. The
+background is `[VersusBGdef]` and its `[VersusBG …]` elements (see
+[backgrounds](../../fight-and-stages/backgrounds/)).
+
+The screen lasts `time` ticks after its fade-in, then fades out. A person's A, B, C, X, Y, Z or
+Start ends it early; the computer's side doesn't. Either way it waits until the fight has loaded.
+Esc fades the screen out and goes back instead of fighting.
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `time` | Ticks the screen shows after its fade-in. | `150` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `fadein.time`, `fadeout.time` | Ticks of the fade as the screen opens and closes. | `15` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `p1.*`, `p2.*` | Each side's large portrait, with every [element key](../elements/). `pN.spr` picks which sprite of the character's sprite file shows; a negative group shows none. | sprite `9000, 1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `p2.facing` | Which way player 2's portrait faces. Without the key it is mirrored, as if `-1` were written. | `-1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `p1.pos`, `p2.pos` | The older name of the portrait's position. It is added to `pN.offset`, so either places it. | `0, 0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `pN.loading.*` | Shown in place of a portrait until it has loaded. | nothing | <Badge text="retro-mugen" variant="tip" /> | <Badge text="Full" variant="success" /> |
+| `pN.name.offset` | Where the character's name is written. | `0, 0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `pN.name.pos` | The older name of the name's position, added to `pN.name.offset`. | `0, 0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `pN.name.font` | The name's [font](../elements/#the-font-value). | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `pN.name.spacing` | Step from one team member's name to the next. | `0, 14` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `match.text` | In arcade modes, the match number's text: the first `%i` or `%d` takes the number (see [values in texts](../elements/#values-in-texts)). | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `match.font`, `match.offset` and the other element keys | The match text's font and placement. It is a text only: `match.anim` and `match.spr` are ignored. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+`p1.pos` and `p1.name.pos` are the names versions before M.U.G.E.N 1.0 used; 1.0 renamed them to
+`offset`. Both work.
+
+## Example
+
+```ini
+[VS Screen]
+time = 150
+fadein.time = 20
+fadeout.time = 25
+match.text = "Match %i"
+match.offset = 20, 709
+match.font = 2,0,1
+p1.spr = 9000, 1
+p1.offset = 60,30
+p1.window = 60,30, 539,589
+p2.spr = 9000, 1
+p2.offset = 1220,30
+p2.facing = -1
+p1.name.offset = 110,650
+p1.name.font = 3,3,1
+```
+
+**Source:** [`mugen-screens/src/versus.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/versus.rs#L20-L140),
+[`mugen-screens/src/portrait_sprites.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/portrait_sprites.rs#L43-L62).

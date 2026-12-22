@@ -1,0 +1,91 @@
+---
+title: Options screen
+description: "[Option Info]: the options screen's fades, sounds, title and spacing, and the rows it offers."
+sidebar:
+  order: 11
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+The options screen changes the game's settings: the computer's level, life, time, speed, volumes,
+teams and controls. `[Option Info]` sets its fades, sounds, title and spacing. The background is
+`[OptionBGdef]` and its `[OptionBG …]` elements (see
+[backgrounds](../../fight-and-stages/backgrounds/)). The title's music goes on playing.
+
+The box, its rows and their colours are the engine's own. The rows are written with
+`font/options.def`, the program's font, not one of the motif's; a motif can't change it.
+
+## `[Option Info]`
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `fadein.time`, `fadeout.time` | Ticks of the fade as the screen opens and closes. `0` is no fade. | `10` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `cursor.move.snd` | Sound of moving between rows and pages. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `cursor.done.snd` | Sound of choosing a row. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `cancel.snd` | Sound of leaving a page or the screen. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `title.*` | The page title, with every [element key](../elements/), usually `title.offset` and `title.font`. A text title writes each page's own name (OPTIONS, TEAM CONFIG, INPUT CONFIG, KEY CONFIG…) whatever `title.text` says. Without it, the engine writes its own title. It is drawn over the page whatever its `layerno`. | engine's title | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+### Spacing
+
+These keys space the screen's box and rows. `menu.` keys space the pages; `keymenu.` keys space the
+key and joystick configuration. Distances are in **layout units**: an eleventh of the options font's
+height, about one pixel of a 320×240 screen. A value that can't be a distance (missing, too far, or
+of the wrong sign) keeps the default, which leaves room around every text.
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `menu.item.spacing`, `keymenu.item.spacing` | Step `x, y` from one row to the next. `y` must be above 0; `x` moves each row across. | as tall as a row's bar, plus a gap | <Badge text="Ikemen-GO" variant="caution" /> | <Badge text="Full" variant="success" /> |
+| `menu.boxcursor.coords`, `keymenu.boxcursor.coords` | The cursor bar's corners `left, top, right, bottom` around a row, from the row's position. It must hold that position: left and top 0 or less, right and bottom 0 or more. | 8 units past the text across, 3 down | <Badge text="Ikemen-GO" variant="caution" /> | <Badge text="Full" variant="success" /> |
+| `menu.item.value.offset`, `keymenu.item.value.offset` | Where a row's value ends across, and how far down, from the row's position. `x` must be above 0. | the right end of the widest row | <Badge text="Ikemen-GO" variant="caution" /> | <Badge text="Full" variant="success" /> |
+| `menu.item.value.minoffset`, `keymenu.item.value.minoffset` | The least distance from a row's position to the end of its value, when `item.value.offset` isn't written. | `150` (pages), `101` (key config) | <Badge text="retro-mugen" variant="tip" /> | <Badge text="Full" variant="success" /> |
+| `menu.boxbg.margins`, `keymenu.boxbg.margins` | Room between the box's border and its rows' bars, across and down. | `6, 4` | <Badge text="retro-mugen" variant="tip" /> | <Badge text="Full" variant="success" /> |
+| `menu.playerno.spacing`, `keymenu.playerno.spacing` | Its `y`: from the players' names over the columns to the first row. | a row's step plus 4 | <Badge text="retro-mugen" variant="tip" /> | <Badge text="Full" variant="success" /> |
+| `menu.title.margins`, `keymenu.title.margins` | Room above the engine's own title, and between it and the box. | `6, 6` | <Badge text="retro-mugen" variant="tip" /> | <Badge text="Full" variant="success" /> |
+
+## The rows
+
+No key changes the rows. Each setting is saved in `mugen.cfg`'s keys of the same meaning.
+
+**Main page**
+
+| Row | What it changes |
+|---|---|
+| Difficulty Level | The computer's level, 1 to 8 (`[Options] Difficulty`). |
+| Life | Life, 10 % to 300 %, in steps of 10 (`Life`). |
+| Time Limit | The round timer: None, or 0 to 1000 (`Time`). |
+| Game Speed | Slow 9 … Normal … Fast 9 (`GameSpeed`). |
+| Master Volume, SFX Volume, BGM Volume | 0 % to 100 %. |
+| Online Statistics | On or Off: a line of connection numbers during online fights. Only where the game offers online play. <Badge text="retro-mugen" variant="tip" /> |
+| Input Config (F1) | Opens the input page. |
+| Team Config | Opens the team page. |
+| Options File | Load or Save: reads the settings back from, or writes them to, the game's storage. |
+| Default Values | Puts this page's settings back as `mugen.cfg` leaves them; the volumes stay. |
+| Return (Esc) | Back to the title. |
+
+**Team page:** Single VS Team Life (`Team.1VS2Life`), Player KOed Lose (`Team.LoseOnKO`), Default
+Values, Return.
+
+**Input page**, one column per player: Key Config (F1), Joystick, Joystick Config (F2, hidden where
+the device sets up its own pads), Default Values, Return. Key Config and Joystick Config list Config
+all (F1 for player 1, F2 for player 2), every button, then Default and Exit. While a button is
+asked for, Space leaves it unused and Esc stops asking.
+
+## Example
+
+```ini
+[Option Info]
+fadein.time = 10
+fadeout.time = 10
+title.offset = 640,38
+title.font = 4,0,0
+cursor.move.snd = 100,0
+cursor.done.snd = 100,1
+cancel.snd = 100,2
+menu.item.spacing = 0,14
+```
+
+**Source:** [`mugen-screens/src/options/definition.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/options/definition.rs#L19-L97),
+[`mugen-screens/src/options/spacing.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/options/spacing.rs#L1-L198),
+[`mugen-screens/src/options/rows.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/options/rows.rs#L1-L120),
+[`mugen-screens/src/options/settings.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/options/settings.rs#L66-L215),
+[`mugen-screens/src/options/font.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/options/font.rs#L1-L10).

@@ -1,0 +1,120 @@
+---
+title: Element keys
+description: The keys every motif and fight screen element reads, such as .anim, .spr, .font and .offset.
+sidebar:
+  order: 2
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+An **element** is one thing a screen draws: a cursor, a portrait, a name, a title. Its keys share a
+prefix, such as `p1.cursor.active` or `winquote`, followed by a dot and the key's name. The same keys
+work in `system.def` and in `fight.def`, so this page lists them once. A row on another page named
+`p1.cursor.active.*` takes every key below.
+
+## What an element draws
+
+An element draws one thing. When more than one of these is written, the first in this list wins:
+`anim`, then `spr`, then `font` with `text`.
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `<prefix>.anim` | Plays action `N` from a `[Begin Action N]` in the same file. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `<prefix>.spr` | Shows sprite `group, image` from the file's sprite file. Written beside `anim`, it shows when the file has no such action. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `<prefix>.font` | Writes text: `font, bank, align, red, green, blue`, as below. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `<prefix>.text` | The text a `font` element writes. In quotes, `\n` starts a new line; unquoted, `\n` does too. | empty | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+A few elements take only text and ignore `anim` and `spr`, such as the versus screen's `match` and
+the fight screen's names. Their pages say so.
+
+## Where and how it is drawn
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `<prefix>.offset` | Position `x, y`, in the file's coordinates. Most screens add it to a position of their own, such as a section's `pos`. | `0, 0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `<prefix>.facing` | `-1` mirrors it left to right. Any negative number mirrors. Text mirrors too. | `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `<prefix>.vfacing` | `-1` flips it upside down. Any negative number flips. | `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `<prefix>.scale` | Size `x, y`. Text scales too. | `1, 1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `<prefix>.layerno` | Which layer it is drawn on: see [layers](#layers). | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `<prefix>.window` | Clips it to the rectangle `x1, y1, x2, y2`. The corners may come in either order. A missing number is 0; four zeros mean no window. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `<prefix>.displaytime` | How many ticks it shows (60 ticks are one second). 0 or less shows it for as long as the screen lasts. | always shown | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `<prefix>.textwrap` | Breaks a long text into lines at the right edge of its `window` (or of the screen). `w` breaks between words, `c` at any letter, `n` or `0` never. Any other value breaks between words. | no breaks | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `<prefix>.angle` | Turns it by this many degrees. A sprite turns about its axis; a text turns whole, about where it is written. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `<prefix>.xangle`, `<prefix>.yangle` | Turns it in depth, about the horizontal and the vertical axis, after `angle`. | `0` | <Badge text="Ikemen-GO" variant="caution" /> | <Badge text="Full" variant="success" /> |
+
+:::note[Differs from M.U.G.E.N 1.1]
+The 1.1 notes in the stock `fight.def` say `facing`, `vfacing` and `scale` don't change `font`
+elements. The engine mirrors, flips and scales text as it does sprites, as Ikemen-GO does.
+They also say an element shown with no `displaytime` lasts one tick (`spr`, `font`) or one loop of
+its action (`anim`). In the engine, an element with no `displaytime` stays for as long as its screen
+shows it. The fight screen's round announcements have their own rule: see
+[round](../../fight-and-stages/round/).
+:::
+
+## The `font` value
+
+`font = font, bank, align, red, green, blue`. Every part may be left out.
+
+| Part | What it does | Default |
+|---|---|---|
+| `font` | The number of a font from `[Files]` (`font0` to `font9`). `-1`, or a number with no font, writes nothing. | `-1` |
+| `bank` | The font's colour bank. A bank the font lacks draws in bank 0. See [fonts](../fonts/). | `0` |
+| `align` | `1` starts the text at the position, `0` centres it there, `-1` ends it there. Any positive number aligns left and any negative one right. | `0` |
+| `red`, `green`, `blue` | Tints the text: each colour of the font is multiplied by the part over 255. `255` and `256` leave the colours as they are; less darkens, more brightens. The tint applies only when all three are written and none is negative. | no tint |
+
+Each file has its own font list: a number in `system.def` names a font of `system.def`'s `[Files]`,
+and a number in `fight.def` one of `fight.def`'s. The continue screen is the exception: see
+[continue and game over](../continue-and-game-over/).
+
+## Layers
+
+On a motif screen, `layerno` places an element among the screen's background layers:
+
+| `layerno` | Drawn |
+|---|---|
+| below 0 | under everything, the background included |
+| `0` | over the background's back layer (`layerno = 0` elements), under its front layer |
+| `1` | over the background's front layer |
+| `2` or more | over everything else on the screen |
+
+The fight screen reads `layerno` its own way (under or over the fighters): see the
+[fight screen](../../fight-and-stages/).
+
+## Other shared keys
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `*.snd` | A sound, `group, number`, from the file's sound file. A negative group plays nothing. | per screen | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `fadein.time`, `fadeout.time` | How many ticks a screen takes to fade in as it opens and to fade out as it closes. `0` is no fade. | per screen | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+### Values in texts
+
+Some texts take a value: the versus screen's `match.text` takes the match number and the survival
+results' `winstext.text` takes the rounds won. Write it as C's `printf` does: `%i` or `%d` for a
+number, `%%` for a percent sign. Flags, width and precision work too, so `%02d` writes `07`. A
+conversion that can't be written, or has no value, is written as it stands. The fight screen's round
+and winner texts work the same way, with `%s` for a name.
+
+## Example
+
+From the stock motif's victory screen: a portrait clipped to the top of the screen, and a quote that
+wraps between words inside its box.
+
+```ini
+[Victory Screen]
+p1.offset = 400,-40
+p1.spr = 9000,2
+p1.window = 0,0, 1279,500
+winquote.text = "Winner!"
+winquote.offset = 40,615
+winquote.font = 5,0,1
+winquote.window = 38,521, 1241,708
+winquote.textwrap = w
+```
+
+**Source:** [`mugen-elements/src/element.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-elements/src/element.rs#L222-L304),
+[`mugen-elements/src/element_window.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-elements/src/element_window.rs#L28-L42),
+[`mugen-elements/src/element_state.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-elements/src/element_state.rs#L7-L26),
+[`mugen-fonts/src/selection.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fonts/src/selection.rs#L36-L143),
+[`retro-mugen-engine-host/src/views/element_layers.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/views/element_layers.rs#L36-L75),
+[`mugen-elements/src/text_format.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-elements/src/text_format.rs#L1-L10).

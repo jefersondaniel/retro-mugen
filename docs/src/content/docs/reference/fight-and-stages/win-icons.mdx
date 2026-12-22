@@ -1,0 +1,69 @@
+---
+title: Win icons
+description: The WinIcon section of fight.def, the icons of the rounds each side has won.
+sidebar:
+  order: 6
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+`[WinIcon]` in `fight.def` shows the rounds each side has won in the match, one icon per round, the
+icon telling how it was won. Keys start with the side, `p1` or `p2`. Every element named here
+takes the [shared element keys](../../screens/elements/).
+
+Each side has a row of places, one per win it needs, up to `useiconupto`. `bg0` shows at every
+place. Each round won puts an icon at the next place. A side with more wins than `useiconupto`
+shows its count of wins instead of icons.
+
+## `[WinIcon]`
+
+| Key | What it does | Default | Origin | Support |
+|---|---|---|---|---|
+| `pN.pos` | Where the first place is drawn from, in motif pixels. | `0,0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `pN.iconoffset` | How far each place is from the one before. | `0,0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `pN.bg0` | Element shown at every place, won or not. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `pN.counter` | The count of wins, shown in place of the icons once the side has more than `useiconupto`. A `text` with `%i` writes the count in its first `%i`; without a text, the number alone. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `pN.n` | Icon of a round won with a normal attack. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `pN.s` | Icon of a round won with a special attack. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `pN.h` | Icon of a round won with a hyper (super) attack. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `pN.throw` | Icon of a round won with a normal throw. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `pN.c` | Icon of a round won by damage through a guard ("cheese"). | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `pN.t` | Icon of a round won by having more life when the time ran out. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `pN.suicide` | Icon of a round the loser lost by itself. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `pN.teammate` | Icon of a round the loser lost to its own teammate. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `pN.perfect` | Drawn over the icon of a round won without losing any life. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| `useiconupto` | Most wins shown as icons; past it, the count shows. | `4` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+
+Icons of the same kind share one animation, which starts again when a round is won that way.
+
+**Source:** [`win_icon.rs#L10-L105`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/win_icon.rs#L10-L105),
+[`win_icon.rs#L111-L137`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/win_icon.rs#L111-L137),
+[`win_icon.rs#L186-L190`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/win_icon.rs#L186-L190)
+
+## Example
+
+Player 1's icons in M.U.G.E.N 1.1's stock `fight.def`: a row going left from 584,30, 24 pixels
+apart.
+
+```ini
+[WinIcon]
+p1.pos = 584,30
+p1.bg0.spr = 120,0
+p1.iconoffset = -24,0
+p1.counter.offset = 0,5
+p1.counter.font = 4,0,0, 230,255,242
+p1.n.spr = 100,0
+p1.s.spr = 101,0
+p1.h.spr = 102,0
+p1.throw.spr = 103,0
+p1.c.spr = 104,0
+p1.t.spr = 105,0
+p1.suicide.spr = 106,0
+p1.teammate.spr = 107,0
+p1.perfect.spr = 110,0
+useiconupto = 4
+```
+
+## Not read
+
+- `pN.bg1` and `pN.bg2`: only `bg0` is drawn behind the icons.

@@ -2,25 +2,10 @@
 # This list only shrinks: take a name off once it is documented (docs/REFERENCE-COMMENTS.md).
 # The case written here is how the index shows the name.
 AssertSpecial
-AttackDist
-AttackMulSet
-BindToTarget
 ChangeAnim
 ChangeAnim2
 CtrlSet
-DefenceMulSet
 Gravity
-HitAdd
-HitBy
-HitFallDamage
-HitFallSet
-HitFallVel
-HitOverride
-HitVelSet
-LifeAdd
-LifeSet
-MoveHitReset
-NotHitBy
 Offset
 Pause
 PlayerPush
@@ -30,21 +15,12 @@ PosFreeze
 PosSet
 PowerAdd
 PowerSet
-ReversalDef
 ScreenBound
 SndPan
 SprPriority
 StateTypeSet
 StopSnd
 SuperPause
-TargetBind
-TargetDrop
-TargetFacing
-TargetLifeAdd
-TargetPowerAdd
-TargetState
-TargetVelAdd
-TargetVelSet
 Turn
 VarAdd
 VarRandom

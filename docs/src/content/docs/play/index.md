@@ -1,33 +1,26 @@
 ---
 title: Run your M.U.G.E.N game
-description: Build retro-mugen, prepare a M.U.G.E.N game you already have with the packer, and play it on desktop, in the browser or in RetroArch.
+description: Download retro-mugen, prepare a M.U.G.E.N game you already have with the packer, and play it on desktop, in the browser or in RetroArch.
 ---
 
-You can play a M.U.G.E.N 1.1 game you already have. There is no ready-made download of retro-mugen
-yet, so you build it on your computer, with commands in a terminal.
+You can play a M.U.G.E.N 1.1 game you already have, on Linux, Windows or macOS. You download
+retro-mugen, make a **packed copy** of your game, and start that copy with a command in a terminal.
+Your original game stays unchanged.
 
-First, you make a **packed copy** of your game. Then you build retro-mugen and start that copy. Your
-original game stays unchanged.
-
-The steps below are for desktop. You can also play [in a browser](#play-in-a-browser) or [in
-RetroArch](retroarch/). To try a fight without installing anything, [open the demo](../demo/).
+The steps below are for desktop. You can also play [in RetroArch](retroarch/), [in a
+browser](#play-in-a-browser) or [on other devices](#play-on-android). To try a fight without
+installing anything, [open the demo](../demo/).
 
 ## What you need
 
 - **Your game**, as a folder or as a `.zip`, `.7z` or `.rar` archive.
-- **retro-mugen's source code.** Download the source archive from the
-  [repository](https://github.com/jefersondaniel/retro-mugen) and extract it. If you use git, you
-  can clone the repository instead.
-- **Rust**, which builds the program. Install it with [rustup](https://rustup.rs).
-- **An internet connection** for the first build, which downloads the libraries retro-mugen uses.
-- **On Linux, the ALSA and udev development packages**, to play on desktop. On Debian and Ubuntu
-  they are `libasound2-dev` and `libudev-dev`.
+- **retro-mugen**, from its [latest release](https://github.com/jefersondaniel/retro-mugen/releases/latest).
 
 You will use three folders.
 
 | Folder | How to recognise it |
 |---|---|
-| retro-mugen's source | It contains `Cargo.toml` and the `crates` folder. |
+| retro-mugen | You extract it from the download. It contains the programs `retro-mugen` and `retro-mugen-packer`. |
 | Your original game | It contains `data/mugen.cfg`, and usually the `chars` and `stages` folders. You can also start from the game's archive. |
 | Your packed game | The packer creates it. This is the copy you play. |
 
@@ -36,7 +29,32 @@ one. Replace both paths with yours. If a path contains spaces, put it in quotati
 and macOS, start it with `$HOME` instead of `~`, as in `"$HOME/games/My Game-packed"`. On Windows,
 write it like `"C:\Games\My Game-packed"`.
 
-**Open a terminal in the folder of retro-mugen's source**, and run every command below from there.
+## Download retro-mugen
+
+1. Open the [latest release](https://github.com/jefersondaniel/retro-mugen/releases/latest) and
+   download the file for your computer. `X.Y.Z` stands for the version.
+
+   | Computer | File |
+   |---|---|
+   | Linux, 64-bit Intel or AMD | `retro-mugen-vX.Y.Z-linux-x86_64.tar.gz` |
+   | Windows, 64-bit Intel or AMD | `retro-mugen-vX.Y.Z-windows-x86_64.zip` |
+   | macOS, Apple silicon or Intel | `retro-mugen-vX.Y.Z-macos-universal.tar.gz` |
+
+2. Extract the file.
+3. **Open a terminal in the extracted folder**, and run every command below from there.
+4. On macOS, allow the programs to run. They aren't signed by an Apple developer, so macOS blocks
+   them after a download. You do this once for each download.
+
+   ```sh
+   xattr -dr com.apple.quarantine .
+   ```
+
+Windows may also show a warning, because the programs aren't signed. Choose **More info → Run
+anyway**.
+
+The Linux programs need glibc 2.35 or newer, which Ubuntu 22.04 and Debian 12 have. For another kind
+of computer, [build retro-mugen yourself](#build-it-yourself). To make sure that a file comes from
+this project, see [Check a download](#check-a-download).
 
 ## 1. Pack the game
 
@@ -44,26 +62,20 @@ The **packer** makes a copy of your game and corrects differences between upperc
 letters in file names where it can. For example, retro-mugen doesn't find `Hero.def` when the file
 is called `hero.def`, although M.U.G.E.N finds it on Windows. Your original game stays unchanged.
 
-1. Install the packer. You do this only once.
-
-   ```sh
-   cargo install --path crates/retro-mugen-packer --locked
-   ```
-
-2. Pack the game. Give the packer your game's folder or archive, then the folder for the packed
+1. Pack the game. Give the packer your game's folder or archive, then the folder for the packed
    copy. Choose a new or empty folder outside the original game's folder.
 
    ```sh
-   retro-mugen-packer import ~/games/MyGame ~/games/MyGame-packed
+   ./retro-mugen-packer import ~/games/MyGame ~/games/MyGame-packed
    ```
 
    On Windows, the command looks like this:
 
    ```powershell
-   retro-mugen-packer import "C:\Games\My Game.zip" "C:\Games\My Game-packed"
+   .\retro-mugen-packer.exe import "C:\Games\My Game.zip" "C:\Games\My Game-packed"
    ```
 
-3. Read what the packer prints when it finishes.
+2. Read what the packer prints when it finishes.
 
    - **A summary:** the packer made the copy, and you can try it now. The summary may count
      conflicts or missing files. This is common, because many games name music they don't include.
@@ -76,20 +88,19 @@ is called `hero.def`, although M.U.G.E.N finds it on Windows. Your original game
 
 ## 2. Run it
 
-Build retro-mugen and start the packed game:
+Start the packed game:
 
 ```sh
-cargo run -p retro-mugen --features native --release -- --content ~/games/MyGame-packed
+./retro-mugen --content ~/games/MyGame-packed
 ```
 
 On Windows, with the paths of the example above:
 
 ```powershell
-cargo run -p retro-mugen --features native --release -- --content "C:\Games\My Game-packed"
+.\retro-mugen.exe --content "C:\Games\My Game-packed"
 ```
 
-The first build takes the longest. `--release` builds the fast version of the program, which fights
-need. `--content` tells it where the game is. Without `--content`, the program looks in the folder
+`--content` tells the program where the game is. Without `--content`, the program looks in the folder
 you started it from.
 
 See [Starting the engine](../reference/tools/starting-the-engine/) for the other options.
@@ -109,8 +120,11 @@ See [Controls](controls/) for the buttons. You can change the difficulty, volume
 ## Play in a browser
 
 You can play in a browser on your own computer, or publish the game on a web site. [Pack the
-game](#1-pack-the-game) first. These commands are for a Linux or macOS terminal, and they need
-Python 3.
+game](#1-pack-the-game) first.
+
+There is no download for this. You build the page from [retro-mugen's source code, with
+Rust](#build-it-yourself). These commands are for a Linux or macOS terminal in the folder of the
+source, and they need Python 3.
 
 1. Install the web target for Rust:
 
@@ -183,13 +197,37 @@ explains what RetroArch is, how to add the core and how to open your game.
 
 ## Play on Android
 
-There is no Android app to install yet, and no ready-made core to download. If you build the core
-for your device, you can [play through RetroArch for
-Android](retroarch/#set-up-retroarch-for-android).
+The [latest release](https://github.com/jefersondaniel/retro-mugen/releases/latest) has an Android
+app, `retro-mugen-vX.Y.Z-android-demo.apk`. It contains the [demo's](../demo/) game, so you can try a
+fight. It needs Android 5.1 or newer and a **gamepad**, because the app has no buttons on the screen.
+Android asks you to allow the installation, because the app doesn't come from a store.
 
-To build the native Android library, open **Build for the web, libretro or Android** in the
-`README.md` of your copy of retro-mugen's source. The build produces a library. You need to package
-the library and the game files yourself to make an Android app.
+The app can't open another game. To play your own game, use [RetroArch for
+Android](retroarch/#set-up-retroarch-for-android), or make an app that contains it.
+
+To make an app, you need the source code, the Android SDK and NDK, and a JDK. The script
+`scripts/package-android-app.sh` takes a packed game and writes an APK. Its first lines list what to
+install.
+
+```sh
+scripts/package-android-app.sh ~/games/MyGame-packed MyGame.apk
+```
+
+## Play on a device with an Allwinner H133
+
+Some HDMI game sticks have an Allwinner H133 chip. They run Linux, but they don't have RetroArch. The
+[latest release](https://github.com/jefersondaniel/retro-mugen/releases/latest) has a program for
+them, `retro-mugen-vX.Y.Z-h133.tar.gz`.
+
+Copy the program and your packed game to the device's memory card. Then have the device's menu run
+the program with the game's folder. How to add a program to the menu depends on the device.
+
+```sh
+./retro-mugen-h133 /path/to/MyGame-packed
+```
+
+The program takes the whole screen. To quit, hold **Select** and **Start** for a second. It has no
+online play.
 
 ## If the packer reports a problem
 
@@ -240,6 +278,39 @@ the screen.
 
 To add a character or edit a file, change the packed copy, then [update
 it](../reference/tools/packer/#update-a-packed-game) with one command.
+
+## Build it yourself
+
+Build retro-mugen from its source code to play in a browser, to play on a computer that has no
+download, or to change the program.
+
+1. Install Rust with [rustup](https://rustup.rs).
+2. On Linux, install the ALSA and udev development packages. On Debian and Ubuntu they are
+   `libasound2-dev` and `libudev-dev`.
+3. Download the source archive from the [repository](https://github.com/jefersondaniel/retro-mugen)
+   and extract it, or clone the repository with git.
+4. Open a terminal in the folder of the source. It contains `Cargo.toml` and the `crates` folder.
+5. Build the program and the packer. The first build needs an internet connection, to download the
+   libraries retro-mugen uses.
+
+   ```sh
+   cargo build --release --locked -p retro-mugen --features native
+   cargo build --release --locked -p retro-mugen-packer
+   ```
+
+The programs are in the `target/release` folder. Use them from there, as in the steps above.
+
+## Check a download
+
+Every file of a release has an **attestation**: a signed record that GitHub built the file from this
+repository. To check a file, install the [GitHub command line tool](https://cli.github.com) and run
+this command with the file's name:
+
+```sh
+gh attestation verify retro-mugen-vX.Y.Z-linux-x86_64.tar.gz --repo jefersondaniel/retro-mugen
+```
+
+The release also has `SHA256SUMS.txt`, with the checksum of every file.
 
 ## Next
 

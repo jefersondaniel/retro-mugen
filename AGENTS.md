@@ -76,6 +76,9 @@ Test what the change touches. Tests that need real content read
 ## Pull requests
 
 One per unit of work, from a branch off `main`, squash-merged by the owner.
-Titles and commits follow [Conventional Commits](https://www.conventionalcommits.org/).
+Titles and commits follow [Conventional Commits](https://www.conventionalcommits.org/):
+release-please reads the titles to choose the next version and write `CHANGELOG.md`. `feat` raises
+the minor version and `fix`, `perf`, `revert` and `docs` the patch version. The other types make no
+release alone. Never change the version or `CHANGELOG.md` by hand.
 Nothing private, no dates, no issue or commit references, and no paths outside
 this repository.

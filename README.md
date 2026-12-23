@@ -16,6 +16,7 @@
 </h3>
 
 <p align="center">
+  <a href="https://github.com/jefersondaniel/retro-mugen/releases/latest">Download</a> ·
   <a href="https://jefersondaniel.com/retro-mugen/play/">Run your game</a> ·
   <a href="https://jefersondaniel.com/retro-mugen/edit/">Edit</a> ·
   <a href="https://jefersondaniel.com/retro-mugen/reference/">Reference</a> ·
@@ -36,8 +37,9 @@ retro-mugen ships no M.U.G.E.N content. You can use a game folder containing `da
 or a `.zip`, `.7z` or `.rar` archive. The packer makes a copy and leaves your original game
 unchanged.
 
-**[Run your game](https://jefersondaniel.com/retro-mugen/play/)** on Linux, Windows or macOS,
-in a browser or in RetroArch. [Check compatibility](https://jefersondaniel.com/retro-mugen/play/compatibility/)
+**[Download the latest release](https://github.com/jefersondaniel/retro-mugen/releases/latest)**
+for Linux, Windows, macOS, Android or RetroArch, then
+**[run your game](https://jefersondaniel.com/retro-mugen/play/)**. You can also play in a browser. [Check compatibility](https://jefersondaniel.com/retro-mugen/play/compatibility/)
 to see what each platform supports and where retro-mugen differs from M.U.G.E.N 1.1.
 You can also [change the controls](https://jefersondaniel.com/retro-mugen/play/controls/)
 for your keyboard or gamepad.
@@ -86,7 +88,7 @@ These examples use a Linux or macOS terminal. The
 [play guide](https://jefersondaniel.com/retro-mugen/play/) also gives the Windows commands.
 
 <details>
-<summary><strong>Build for the web, libretro or Android</strong></summary>
+<summary><strong>Build for the web, libretro, Android or Allwinner H133</strong></summary>
 
 ### Web
 
@@ -118,31 +120,32 @@ or another libretro frontend.
 
 ### Android
 
-The native Android build produces a library. The repository has no step that packages
-the library into an APK.
+This script builds an app that contains a packed game. The game's files stay in the APK, so
+each game is its own app.
 
-Install the Android SDK and NDK. Set `ANDROID_HOME` and `ANDROID_NDK_HOME` as described
-by [`rge-cli`](https://crates.io/crates/rge-cli). Use the version of `rge-cli` that
-matches `rge-engine` in `Cargo.lock`.
+```sh
+scripts/package-android-app.sh \
+  ~/games/MyGame-packed MyGame.apk
+```
 
-These commands build the 32-bit library for processors that support NEON.
-`cargo rge android-cargo` sets up the NDK for the build.
+It needs the Android SDK and NDK, a JDK, two Rust targets and
+[`rge-cli`](https://crates.io/crates/rge-cli), at the version of `rge-engine` in `Cargo.lock`.
+Set `ANDROID_HOME` and `ANDROID_NDK_HOME` as `rge-cli` describes. The
+[script](scripts/package-android-app.sh) lists the targets and how to sign the app with your own key.
 
 ```sh
 rustup target add \
-  thumbv7neon-linux-androideabi
+  thumbv7neon-linux-androideabi \
+  aarch64-linux-android
 cargo install rge-cli \
   --version 0.11.1 --locked
-cargo rge android-cargo build \
-  --release --target \
-  thumbv7neon-linux-androideabi \
-  -p retro-mugen \
-  --features native --lib
 ```
 
-**Packaging a game.** `cargo rge apk` expects a game's own assets. If you package a game
-yourself, use `--no-compress sff` to store `.sff` files uncompressed. Otherwise, each
-time the engine seeks to a sprite, Android decompresses the file from the beginning.
+### Allwinner H133
+
+The [retro-mugen-h133](crates/retro-mugen-h133/) crate is the program for devices with this chip,
+which have no graphics processor. The
+[Compile programs](.github/workflows/compile-programs.yml) workflow contains its build.
 
 </details>
 
@@ -194,6 +197,13 @@ RETRO_MUGEN_EXTRA_CONTENT=/path/to/characters \
 To study how the computer played, add `--play-logs` after the game folder in the desktop
 command. The [play log guide](https://jefersondaniel.com/retro-mugen/host/play-logs/)
 shows where to find the recordings, what they contain and what to check before sharing them.
+
+## Releases
+
+[release-please](https://github.com/googleapis/release-please) keeps a pull request open with the
+next version and its changelog, taken from the titles of the merged pull requests. Merging it
+publishes a release. The [Publish release](.github/workflows/publish-release.yml) workflow then
+compiles the programs for every platform, attests them and attaches them to the release.
 
 ## Explore the code
 

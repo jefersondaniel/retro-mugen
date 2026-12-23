@@ -238,7 +238,7 @@ list.
 
 <!-- BEGIN rust-crates: written by scripts/list-third-party-licences.sh; do not edit -->
 
-481 crates from crates.io, grouped by the licence each declares. Where a crate offers a
+482 crates from crates.io, grouped by the licence each declares. Where a crate offers a
 choice (`OR`), any one of the licences it names applies. Each licence's text follows once.
 
 ### (MIT OR Apache-2.0) AND Unicode-3.0
@@ -532,6 +532,7 @@ choice (`OR`), any one of the licences it names applies. Each licence's text fol
 | rge-libretro | 0.11.1 | Copyright (c) 2026 The retro-game-engine contributors |
 | rge-native | 0.11.1 | Copyright (c) 2026 The retro-game-engine contributors |
 | rge-soft | 0.11.1 | Copyright (c) 2026 The retro-game-engine contributors |
+| rge-sunxi | 0.11.1 | Copyright (c) 2026 The retro-game-engine contributors |
 | rge-wasm | 0.11.1 | Copyright (c) 2026 The retro-game-engine contributors |
 | ringbuf | 0.5.0 | Copyright (c) 2019 Alexey Gerasev |
 | rtc | 0.21.1 | Copyright (c) 2021 WebRTC.rs |

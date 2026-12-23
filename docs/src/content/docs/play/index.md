@@ -240,9 +240,9 @@ game again.
 There is no Android app to install yet, and no ready-made core to download. If you build the core
 for your device, you can play through RetroArch for Android.
 
-To build the native Android library, follow the **Android** section of `README.md` in your copy of
-retro-mugen's source. The build produces a library. You need to package the library and the game
-files yourself to make an Android app.
+To build the native Android library, open **Build for the web, libretro or Android** in the
+`README.md` of your copy of retro-mugen's source. The build produces a library. You need to package
+the library and the game files yourself to make an Android app.
 
 ## If the packer reports a problem
 

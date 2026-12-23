@@ -1,7 +1,10 @@
 ---
 title: Controls
-description: Keyboard, gamepad and RetroPad controls, and how to change them.
+description: The keyboard, gamepad and RetroPad buttons for playing and for the menus, and how to change them.
 ---
+
+These are the controls a new game starts with. The keyboard column is for player 1. You can [change
+them](#changing-controls) in the game.
 
 | | Keyboard (player 1's stock keys) | Gamepad (default layout) | Libretro RetroPad |
 |---|---|---|---|
@@ -15,40 +18,80 @@ description: Keyboard, gamepad and RetroPad controls, and how to change them.
 | Leave a fight | Esc | Start, then East; or Back on Android | L3, or Start then A |
 | Exit, on the title | Esc | Back, on Android | L3 |
 
-Player 2 uses `W` `S` `A` `D` to move, `F` `G` `H` and `R` `T` `Y` for buttons and `U` for
-Start, or the second gamepad, or RetroPad port 2. Pads take players in slot order: a lone pad is
-player 1.
+South, East, West and North are the bottom, right, left and top buttons on the right side of a
+gamepad. They are A, B, X and Y on an Xbox pad, and Cross, Circle, Square and Triangle on a
+PlayStation pad. The RetroPad is the standard gamepad of libretro frontends such as RetroArch.
+
+## Player 2
+
+Player 2 uses a second gamepad, RetroPad port 2 or these keys:
+
+| | Keyboard |
+|---|---|
+| Up / Down / Left / Right | `W` `S` `A` `D` |
+| A / B / C | `F` `G` `H` |
+| X / Y / Z | `R` `T` `Y` |
+| Start | `U` |
+
+If only one gamepad is connected, it controls player 1.
 
 ## Gamepads
 
-- The layout follows Street Fighter II on the Super NES and leaves the triggers free.
-- In menus, South confirms and East goes back, as on consoles.
-- On the select screen, every button but East picks its own palette.
-- East does nothing on the title, so a stray press can't quit.
-- In a fight East is B, so leave with Start first, then East. Only the pad that paused can
-  leave.
-- Player 1 leads Team Co-op and Survival Co-op, whoever chose the mode: only player 1's pad
-  goes back from the select and versus screens, or answers the continue screen, with East.
+The button layout follows Street Fighter II on the Super NES and leaves the triggers free.
+
+- **In menus**, South confirms and East goes back. On the title screen, East does nothing, so you
+  can't quit by accident.
+- **On the character select screen**, every button except East chooses the character, each with its
+  own palette.
+- **In a fight**, East is the B button. To leave the fight, press Start to pause, then East. Only
+  the gamepad that paused can leave.
+- **In Team Co-op and Survival Co-op**, player 1 leads, whoever chose the mode. Only player 1's
+  gamepad can use East to go back from the select and versus screens or to answer the continue
+  screen.
 
 ## Changing controls
 
-- In the game: **Options → Input Config**, then Key Config or Joystick Config.
-- Config all asks for every button of a column. Choosing a button's own row changes that one alone.
-- **Options File** on the options screen keeps them, with the other options, in the host's storage
-  for this game: press right to show Save, then choose it. `mugen.cfg` is never written.
-- `mugen.cfg` also takes names:
-  - `[P1 Keys]` and `[P2 Keys]`: key names (`Jump = ArrowUp`, `A = KeyL`) as well as the old
-    numbers.
-  - `[P1 Joystick]` and `[P2 Joystick]`: pad names (`A = South`, `C = RightShoulder`,
-    `Jump = LeftY-`).
-- A connected pad always works, whatever `Joystick.type` says. Only the Joystick row of Input
-  Config turns it off.
-- The title and the options screen always take the stock keys and the default pad layout, so
-  nobody gets locked out.
-- On libretro, remap the RetroPad in the frontend's menu.
+1. Open **Options → Input Config**.
+2. Choose **Key Config** for a keyboard or **Joystick Config** for a gamepad.
+3. Choose a button to change it alone. To change every button for one player, choose **Config all**
+   in that player's column.
+4. Go back to **Options** and select **Options File**.
+5. Press Right until **Save** appears, then confirm.
+
+The game saves your controls with your other settings on this device. Your `mugen.cfg` file stays
+unchanged.
+
+The title and options screens always accept the original keys and gamepad layout, so you can always
+reach the options to correct a mistake.
+
+In RetroArch and other libretro frontends, change the buttons in the frontend's menu.
+
+### If a gamepad does nothing
+
+Check the **Joystick** row in **Input Config**: it is the only setting that turns a gamepad off. A
+connected gamepad works whatever `Joystick.type` says in `mugen.cfg`.
+
+### Set the controls in mugen.cfg
+
+If you make a game, you can choose its original controls in `data/mugen.cfg`. Use names or the old
+M.U.G.E.N numbers.
+
+```ini
+[P1 Keys]
+Jump = ArrowUp
+A = KeyL
+
+[P1 Joystick]
+Jump = LeftY-
+A = South
+C = RightShoulder
+```
+
+Player 2's sections are `[P2 Keys]` and `[P2 Joystick]`. See [Keyboard and gamepad
+names](../reference/engine/input-names/) for every name.
 
 ## Android
 
-- Two gamepads drive players 1 and 2.
-- A TV remote drives player 1 until a pad connects. Its center button is South, Back goes back
+- Two gamepads control players 1 and 2.
+- A TV remote controls player 1 until a gamepad connects. Its center button is South, Back goes back
   and Menu pauses.

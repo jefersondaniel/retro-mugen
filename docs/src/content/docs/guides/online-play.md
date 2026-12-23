@@ -1,204 +1,236 @@
 ---
-title: Online play
-description: How online play works, for players.
+title: Play online
+description: Play a one-on-one match over the internet, enable online play for your own game, and find out what to do when a match doesn't connect or stops.
 ---
 
-Two players fight each other over the internet, each on their own machine. This page says where
-online play works, how a game turns it on, how two players meet, and what happens when the
-connection is poor or drops.
+You can play a one-on-one match over the internet. Both players need the same game files and the
+same version of retro-mugen.
 
-## How it works
+If the title menu already shows **Online**, go straight to [Play a match](#play-a-match). The
+[demo](../../play/) shows it. If your own game doesn't, see [If Online is
+missing](#if-online-is-missing).
 
-Each player's machine runs the whole fight. Only the buttons each player presses travel between
-the two machines. Both games feed the same buttons into the same fight, so both show the same
-fight.
+## What both players need
 
-A small **online service** (also called the lobby) introduces the two players and helps their
-games find a path to each other. Once the games are connected, the service is out of the way: it
-never sees a button.
+- **Desktop, or a web browser** that supports WebRTC and Web Workers.
+- **The same game files.** The easiest way is for one person to [pack the
+  game](../run-your-game/#1-pack-the-game) and share the packed folder.
+- **The same version of retro-mugen**, built from the same commit.
 
-## Where it works
-
-| Host | Online play |
+| Platform | Online play |
 |---|---|
 | Desktop (Linux, Windows, macOS) | Yes |
-| Web | Yes, in a browser with WebRTC and Web Workers |
-| Android | 7.0 and later. There is no app to install yet, so this is for developers for now. |
-| Libretro | No. A frontend can pause, rewind or fast-forward a core, and a connection to another player can't follow that. |
+| Web browser | Yes |
+| Android | Android 7.0 and later. There is no app to install yet, so only developers can use it. |
+| RetroArch and other libretro frontends | No. A frontend can pause, rewind or speed up the game, and an online match can't follow that. |
 
-## Turning it on
+## Play a match
 
-A game offers online play when it names an online service. Then the title shows an **Online**
-item; without one, the item is hidden.
+1. Choose **Online** on the title menu. The game prepares its files first and shows "Getting the
+   game ready for online play…".
+2. The first time, read the notice and choose **Accept**. An online match connects you directly to
+   your opponent, so **each of you can see the other's public IP address**. The game remembers that
+   you accepted.
+3. Choose how to find an opponent: [a quick match](#quick-match) or [a
+   room](#create-or-join-a-room).
+4. Choose your character. Each player moves only their own cursor.
+5. Fight.
 
-The game folder names its service in `data/mugen.cfg`:
+If your opponent is a test bot, the fight shows "Your opponent is a bot:" and its name for the first
+three seconds.
+
+### Quick match
+
+**Quick match** pairs you with someone else who is waiting. It looks for a player on your continent
+first. After both of you have waited 20 seconds, it pairs you with a player from anywhere.
+
+The game chooses the stage at random. It uses the life, round time and game speed from `mugen.cfg`,
+and ignores what you changed in Options.
+
+### Create or join a room
+
+Use a room to play with a friend.
+
+- **Create room** shows a six-digit code, such as `042137`. Send it to your friend and wait. Press
+  Back to cancel. A room closes after two hours.
+- **Join room** asks for your friend's code. Press Up or Down to change a digit, and Left or Right
+  to move to another digit.
+
+The player who created the room chooses the stage. The match uses the life, round time and game
+speed from that player's Options.
+
+### After the match
+
+Choose **Rematch**, **Change characters** or **Leave**.
+
+To leave during a fight, press Esc, or Back on Android, and choose **Leave**. The fight continues
+while you decide, and your character doesn't respond to your buttons. Pause does nothing in an
+online fight, because your opponent's game can't stop.
+
+## If Online is missing
+
+The title menu shows **Online** only when the game knows the address of an **online service**, also
+called a lobby. The service introduces the two players to each other.
+
+### Enable online play for your game
+
+Write the service's address in the game's `data/mugen.cfg`, then restart the game:
 
 ```ini
 [Online]
 Service = wss://example.org
 ```
 
-The host can name one in its place, and the host's wins:
+`wss://example.org` is an example. To run a service of your own, see [Hosting a
+lobby](../../reference/online/hosting-a-lobby/).
 
-- **Desktop:** the `RETRO_MUGEN_ONLINE_SERVICE` environment variable.
+You can also give the address when you start the game. The game then uses it instead of the one in
+`mugen.cfg`.
+
+- **Desktop:** set the `RETRO_MUGEN_ONLINE_SERVICE` environment variable.
 
   ```sh
   RETRO_MUGEN_ONLINE_SERVICE=wss://example.org cargo run -p retro-mugen --features native --release -- --content ~/games/MyGame-packed
   ```
 
-- **Web:** the page's `online` query parameter, as in `http://localhost:3000/?online=wss://example.org`.
+- **Web:** add the `online` parameter to the page's address, as in
+  `http://localhost:3000/?online=wss://example.org`.
 
-An `https://` address works too: the game takes it as the same host's `wss://`. The program must
-also know which version of retro-mugen it is. A build from a git clone or from GitHub's source
-archive does; without it, the title offers no online play.
+If the address starts with `https://`, the game uses the `wss://` address of the same server.
 
-More on the key in [`mugen.cfg`](../../reference/engine/mugen-cfg/) and
-[Command line and environment](../../reference/engine/command-line-and-environment/). To run your
-own service, see [Hosting a lobby](../../reference/online/hosting-a-lobby/).
+If **Online** is still missing, check how you built retro-mugen. The program must know its own
+version. It does when you build it from a git clone or from GitHub's source archive.
+
+See [`mugen.cfg`](../../reference/engine/mugen-cfg/#online) and [Command line and
+environment](../../reference/engine/command-line-and-environment/) for the details of these
+settings.
 
 [Source](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/game.rs#L440-L452),
-[the host's service](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen/src/online_carrier.rs#L118-L140)
+[the host's
+service](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen/src/online_carrier.rs#L118-L140)
 
-## Playing a match
+## If you cannot connect
 
-1. Choose **Online** on the title. The game gets ready first ("Getting the game ready for online
-   play…"): it works out what it will compare with the other player.
-2. The first time, read the notice and choose **Accept**. Playing online connects you directly to
-   your opponent, so each of you can see the other's public IP address. The game remembers that
-   you accepted.
-3. Pick a way to meet:
-   - **Quick match** pairs you with someone else who is waiting. It looks on your continent first;
-     after 20 seconds, both of you accept anyone.
-   - **Create room** gives you a six-digit code, such as `042137`. Send it to a friend and wait.
-     Back cancels. A room lasts two hours.
-   - **Join room** takes a friend's code. Up and down change a digit; left and right move between
-     them.
-4. Pick your character. Each player moves only their own cursor.
-5. Fight.
-6. After the match, choose **Rematch**, **Change characters** or **Leave**.
+Find the message the game shows:
 
-What differs between the two ways to meet:
-
-| | Quick match | Room |
+| Message | What it means | What to do |
 |---|---|---|
-| Rules (life, round time, game speed) | The game's own, as `mugen.cfg` writes them. Options set in the game are ignored. | The room creator's, as set in their Options. |
-| Stage | Drawn at random. | The room creator picks it. |
+| The online service can't be reached. | The address is wrong, or the service or your network is down. | Check your connection and the address. |
+| The online service is busy. Try again later. | The service refused the request for now. | Wait, then try again. |
+| No room has that code. | The code is wrong, or the room has closed. | Check the code, or ask for a new room. |
+| That room already has two players. | Someone else joined first. | Create another room. |
+| The other player has another version of retro-mugen. | You use different builds. The message shows both versions. | Build retro-mugen from the same commit. |
+| The other player's game data differs from yours. | Your game files are different. | [Share one packed folder](#matching-game-files-and-versions). |
+| The two games didn't load the same match: | The characters, stage, fight screen or rules differ. The message says which. | Share one packed folder. |
+| No way to the other player's machine was found. | Your two networks can't connect directly, and no [relay](#direct-connections-and-relays) was available. The game stops trying after 30 seconds. | Try another network. |
 
-Online play is versus with one fighter on each side. Simul and Turns teams aren't offered.
+**Quick match** never shows that versions or files differ. It only pairs you with a player whose
+game matches yours, so you keep waiting until there is one.
 
-If you're paired with a test bot, the fight says "Your opponent is a bot:" and its name for its
-first three seconds.
+## If the match stops or feels delayed
 
-## Same game, same version
+| What you see | Why |
+|---|---|
+| "Waiting for the opponent" | Nothing has arrived from the other player for 1 second. The fight continues if they come back. |
+| "The connection to the other player was lost." | Nothing arrived for 5 seconds, so the match ended. You can't reconnect to it. |
+| "The other player left." | The other player chose **Leave**. |
+| "The two games no longer play the same fight. They parted at tick …" | The two fights became different, so the match ended. See [Out of sync](#out-of-sync). |
+| Your opponent jumps a short distance | The game corrected a wrong guess about your opponent's buttons. See [Input delay and rollback](#input-delay-and-rollback). |
+| The fight stutters | The connection is slow or uneven, and your game is waiting for your opponent's buttons. |
 
-Two players meet only when three things match:
+In a browser, keep the game's tab in front. A hidden tab stops the game, and after 5 seconds the
+match ends.
 
-- **The version of online play** their games speak.
-- **The version of retro-mugen.** It names the release and the exact commit built, such as
-  `0.1.0+3cd1ecb2`. Two different builds could play one fight differently.
-- **The game data.** The game sums up, in one fingerprint called the **data digest**, the files
-  that decide how a fight plays:
+## How online play works
+
+Each player's device runs the whole fight. The two devices send each other only the buttons the
+players press. Both games use the same buttons in the same fight, so both players see the same
+fight.
+
+The online service only helps the two games find each other. After they connect, it takes no part in
+the match and never receives your buttons.
+
+### Matching game files and versions
+
+Two players can meet only when these three things match:
+
+- **The version of online play** that their games use.
+- **The version of retro-mugen**, which includes the exact commit, such as `0.1.0+3cd1ecb2`. Two
+  builds could play the same fight differently.
+- **The game data.** The game combines the files that affect a fight into one fingerprint, called
+  the **data digest**, and compares it:
   - `select.def`, the list of characters and stages;
-  - each character's `.def`, its constants, state files, common states, commands and animations
+  - each character's `.def`, constants, state files, common states, commands and animations
     (`.air`);
   - each stage's `.def`;
-  - `fight.def` and its sparks' animations;
-  - the settings of `mugen.cfg` a fight reads.
+  - `fight.def` and the animations of its sparks;
+  - the settings in `mugen.cfg` that affect a fight.
 
-  Sprites, sounds, music, fonts and the motif's other screens aren't in it. So a different
-  portrait doesn't matter, but one different character file does.
+Sprites, sounds, music, fonts and the screenpack's other screens can differ. For example, a
+different portrait doesn't matter, but one different character file does.
 
-The easiest way to match is for one person to [pack the game](../run-your-game/) and share the
-packed folder. The packer writes `data/online.manifest`, the digest worked out ahead of time, so
-the game gets ready faster. If you change the packed game's files later, run
-`retro-mugen-packer select-cache` on it to work out the manifest again.
-
-When something differs:
-
-- **Quick match** never pairs you with that player. You keep waiting for someone who matches.
-- **Join room** is refused, and the game says what differs: "The other player has another version
-  of retro-mugen." (with both versions), or "The other player's game data differs from yours."
+The packer calculates the digest in advance and writes it to `data/online.manifest`, so a packed
+game prepares for online play faster. If you change the packed files, run
+`retro-mugen-packer select-cache` on the folder to update it.
 
 Before the first round, both games check again that they loaded the same characters, stage, fight
-screen and rules. If not, the match ends with "The two games didn't load the same match:" and what
-differs.
+screen and rules.
 
-[Source: the data digest](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/online/entry_step.rs#L17-L90),
-[the messages](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/online/online_texts.rs#L77-L113)
+[Source: the data
+digest](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/online/entry_step.rs#L17-L90),
+[the
+messages](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/online/online_texts.rs#L77-L113)
 
-## During the fight
+### Input delay and rollback
 
-### Input delay
+A **tick** is one step of the fight. There are usually 60 ticks a second.
 
-A button you press plays two **ticks** later, on both machines. A tick is one step of the fight,
-usually 60 a second, so two ticks are about 33 ms. That head start covers most of the time your
-button takes to reach the other machine. The delay is fixed: no option changes it.
+- **Input delay.** Each button works two ticks after you press it, about 33 ms, on both devices.
+  This gives the button time to reach your opponent. The delay is fixed.
+- **Prediction.** If your opponent's buttons haven't arrived yet, your game continues and assumes
+  that they are still holding the same buttons. This guess is usually right.
+- **Rollback.** If the guess was wrong, your game goes back and plays those ticks again with the
+  real buttons. You may see your opponent jump a short distance.
+- **Stall.** Your game predicts at most 8 ticks. After that, it stops for a tick and waits, which
+  looks like a stutter. Stalls happen when the connection is slow or uneven.
 
-### Prediction and rollback
+[Source: delay, window and
+timeouts](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay/src/rollback/session_settings.rs#L1-L31)
 
-When the other player's buttons haven't arrived yet, your game doesn't wait. It guesses that they
-still hold what they held last, which is usually right. When the real buttons arrive and differ,
-your game goes back and plays those ticks again with them: a **rollback**. You may see the other
-fighter jump a little.
+### Direct connections and relays
 
-Your game guesses at most 8 ticks ahead. Past that it stops for a tick and waits: a **stall**,
-which feels like a stutter. Stalls come when the connection is slow or uneven.
+The two games connect **directly** when their networks allow it. A direct connection is the fastest,
+and it is the reason each player can see the other's public IP address.
 
-### Leaving
+Some networks can't connect directly. The games then need a **relay**, which is a server that passes
+the data between them. The online service provides one only if the person who runs it has set one
+up.
 
-Press Esc, or Back on Android, then choose **Leave** or **Keep playing**. The fight doesn't stop
-while you choose, and your buttons don't reach your fighter. Pause does nothing in an online
-fight: the other player's fight can't stop.
+The games always try a direct connection first and use a relay only when that fails. A relay does
+not hide IP addresses.
 
-### When the other player goes quiet
-
-- After 1 second with nothing from the other player, "Waiting for the opponent" shows over the
-  fight. If they come back, the fight goes on.
-- After 5 seconds, the match ends: "The connection to the other player was lost."
-- If they chose Leave: "The other player left."
-
-There is no reconnection: a match that ends this way is over. In a browser, a hidden tab stops the
-game, which the other player sees as silence. Keep the tab in front.
+[Source:
+relays](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay-transport/src/ice_configuration.rs#L18-L20),
+[connection
+deadline](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay-transport/src/peer_watch.rs#L16)
 
 ### Out of sync
 
-Twice a second or so, the two games compare a fingerprint of the fight. If the fights ever differ,
-the match ends: "The two games no longer play the same fight. They parted at tick …". Fights are
-checked to play the same on every host with the stock M.U.G.E.N content; other characters could
-still part. The game writes a report of it to the host's log.
+About twice a second, the two games compare a fingerprint of the fight. If the fights differ, the
+match ends, and the game writes a report to its log.
 
-[Source: delay, window and timeouts](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay/src/rollback/session_settings.rs#L1-L31)
+Fights with the stock M.U.G.E.N content are tested to play the same on every platform. Other
+characters could still cause a difference.
 
-## Direct connections and relays
+## Connection statistics and logs
 
-The two games connect **directly** when their networks allow it. That is the fastest path, and it
-costs nothing. It is also why each player can see the other's public address.
+To see the quality of the connection during a fight:
 
-Some pairs of networks can't reach each other directly. Then the games need a **relay**: a server
-that passes the traffic between them. The online service hands one out if whoever runs it has set
-one up. The games always try the direct path first and use the relay only when no direct path
-works. A relay doesn't hide addresses.
+1. Open **Options** and turn on **Online Statistics**. This option appears only in a game with
+   online play enabled.
+2. To keep it on, select **Options File**, press Right until **Save** appears, then confirm.
 
-Without a relay, such a pair gives up after 30 seconds: "No way to the other player's machine was
-found."
-
-Other messages before a match:
-
-| Message | What it means |
-|---|---|
-| The online service can't be reached. | The address is wrong, or the service or your network is down. |
-| The online service is busy. Try again later. | The service turned you away for now. |
-| No room has that code. | Check the code. Rooms close after two hours. |
-| That room already has two players. | Someone else joined first. |
-
-[Source: relays](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay-transport/src/ice_configuration.rs#L18-L20),
-[connection deadline](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay-transport/src/peer_watch.rs#L16)
-
-## Statistics and logs
-
-To see how the connection is doing, turn on **Online Statistics** in Options (it shows only in a
-game that offers online play), then keep it with **Options File** (right saves). A line along the bottom of
-every online fight then shows, refreshed twice a second:
+A line at the bottom of every online fight then shows these numbers, updated twice a second:
 
 ```text
 ping 12 ms (8) · 60 fps · ahead 0 · predicted 0.4 · rollback 3/s, deepest 2 · stalls 0 (2) · skips 0 (9)
@@ -214,17 +246,28 @@ ping 12 ms (8) · 60 fps · ahead 0 · predicted 0.4 · rollback 3/s, deepest 2 
 | `stalls 0 (2)` | Stalls a second, and in the whole fight. |
 | `skips 0 (9)` | Ticks a game left out to let the other catch up, a second and in the whole fight. A few at the start are normal. |
 
-A good connection shows a small, steady ping, prediction around a tick or two, shallow rollbacks,
-and few or no stalls.
+A good connection has a low, steady ping, about one or two predicted ticks, short rollbacks, and few
+or no stalls.
 
-The game also writes to the host's log: how the connection was made (`online play:` lines,
-including whether it is direct or goes through a relay), a line of numbers every 5 seconds
-(`online fight, last 5 s:`), and a summary at the end of the fight. On desktop the log is the
-terminal; on the web, the browser's developer console. The log never holds an address.
+The game also writes to its log, which is the terminal on desktop and the developer console in a
+browser:
 
-[Source: the statistics line](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/online/online_statistics_reading.rs#L105-L111)
+- how the two games connected, directly or through a relay, in lines that start with `online play:`;
+- the numbers above every 5 seconds, in lines that start with `online fight, last 5 s:`;
+- a summary at the end of the fight.
 
-## Not built yet
+The log never contains an IP address.
 
-More than two players, team modes other than single fighters, spectators, reconnecting to a match,
-accounts, sending game files between players, and saved replays.
+[Source: the statistics
+line](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/online/online_statistics_reading.rs#L105-L111)
+
+## Current limits
+
+Online play supports two players with one fighter each. These features are not available yet:
+
+- more than two players, or Simul and Turns teams;
+- spectators;
+- reconnecting to a match;
+- accounts;
+- sending game files to the other player;
+- saved replays.

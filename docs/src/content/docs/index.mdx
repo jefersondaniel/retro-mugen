@@ -1,10 +1,10 @@
 ---
 title: RetroMugen
-description: An engine, written in Rust, that plays games made for M.U.G.E.N 1.1 on desktop, in the browser and in RetroArch, with online play on desktop and in the browser.
+description: Play games made for M.U.G.E.N 1.1 on desktop, in the browser and in RetroArch, against the computer or online.
 template: splash
 hero:
   title: RetroMugen
-  tagline: Play games made for M.U.G.E.N 1.1 on desktop, in the browser and in RetroArch, Android included. Fight the computer, or another player online on desktop and in the browser.
+  tagline: Play games made for M.U.G.E.N 1.1 on desktop, in the browser and in RetroArch, against the computer or online.
   actions:
     - text: Try the demo
       link: /retro-mugen/play/
@@ -22,28 +22,27 @@ import Features from '../../components/Features.astro';
 
 <Features />
 
-## Start here
+## New here?
 
 <CardGrid>
-	<LinkCard title="Try the demo" href="play/" description="Fight Kung Fu Man in your browser, with a gamepad or the keyboard, or online against another player." />
-	<LinkCard title="Run your M.U.G.E.N game" href="guides/run-your-game/" description="Prepare an existing game with the packer, build the engine from its source, and run the game on desktop, in the browser or in RetroArch, on Android too." />
-	<LinkCard title="Play online" href="guides/online-play/" description="How two players find each other and fight, and how to host your own lobby." />
-	<LinkCard title="What it plays" href="what-it-plays/" description="The screens, modes and fights it plays, where it runs, and where it differs from M.U.G.E.N 1.1." />
+	<LinkCard title="Controls" href="controls/" description="The keyboard and gamepad buttons, and how to change them." />
+	<LinkCard title="Play online" href="guides/online-play/" description="Fight someone who is waiting, or send a friend a room code." />
+	<LinkCard title="What it plays" href="what-it-plays/" description="The games, modes and platforms retro-mugen supports." />
 </CardGrid>
 
 ## Look something up
 
-Every page of the reference says where a key, controller or trigger comes from (M.U.G.E.N 1.1,
-Ikemen-GO or retro-mugen's own) and how much of it works. Press <kbd>Ctrl</kbd> <kbd>K</kbd>
-(<kbd>⌘</kbd> <kbd>K</kbd> on a Mac) to search them all.
+Press <kbd>Ctrl</kbd> <kbd>K</kbd> (<kbd>⌘</kbd> <kbd>K</kbd> on a Mac) to search the site. You can
+search for a setting such as `GameWidth`, a file such as `select.def` or a state controller such as
+`HitDef`. To browse instead, start with [Find a file or feature](reference/).
 
 <CardGrid>
-	<LinkCard title="State controllers" href="reference/state-controllers/" description="Every controller a character's states can run, from ChangeState to Projectile." />
-	<LinkCard title="Triggers" href="reference/triggers/" description="Every trigger and function, and the Const and GetHitVar keys." />
-	<LinkCard title="Expressions" href="reference/expressions/" description="The language triggers and parameters are written in: values, operators, redirection." />
-	<LinkCard title="Characters and formats" href="reference/characters/" description="A character's files, and the sprite, sound and palette formats." />
-	<LinkCard title="Screens" href="reference/screens/" description="The screenpack: title, select, versus, options, storyboards and fonts." />
-	<LinkCard title="Fight screen and stages" href="reference/fight-and-stages/" description="Life bars, round display, stages, the camera and backgrounds." />
-	<LinkCard title="Engine" href="reference/engine/" description="mugen.cfg, the command line, the packer, saved settings and play logs." />
-	<LinkCard title="Online services" href="reference/online/" description="The lobby, the relay contract and the online protocol." />
+	<LinkCard title="Game settings and tools" href="reference/engine/" description="mugen.cfg, saved settings, the game packer and the command line." />
+	<LinkCard title="Screenpacks and menus" href="reference/screens/" description="system.def, select.def, menus, storyboards and fonts." />
+	<LinkCard title="Fight screen and stages" href="reference/fight-and-stages/" description="fight.def: life bars, timer and round announcements. Stage .def files." />
+	<LinkCard title="Characters and file formats" href="reference/characters/" description="A character's .def, .cns, .cmd, .air, .sff, .act and .snd files." />
+	<LinkCard title="Expressions" href="reference/expressions/" description="How to write the conditions and calculations in a state file." />
+	<LinkCard title="State controllers" href="reference/state-controllers/" description="The actions a state can perform, from ChangeState to Projectile." />
+	<LinkCard title="Triggers" href="reference/triggers/" description="The information a state can check, from AnimElem to Vel." />
+	<LinkCard title="Online services" href="reference/online/" description="How to host the service that pairs players online." />
 </CardGrid>

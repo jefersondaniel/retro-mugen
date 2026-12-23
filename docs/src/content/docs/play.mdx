@@ -1,6 +1,6 @@
 ---
 title: Play
-description: retro-mugen in your browser, with Kung Fu Man and the stock stages.
+description: Play retro-mugen in your browser, with Kung Fu Man and the stock stages. No installation needed.
 template: splash
 ---
 
@@ -19,25 +19,36 @@ import PlayGame from '../../components/PlayGame.astro';
 | Pause | Pause | Start |
 | Back, in menus | Esc | East |
 
-A second player uses `W` `S` `A` `D` to move, `F` `G` `H` and `R` `T` `Y` for buttons and `U` for
-Start, or a second gamepad. Everything else is on the [Controls](../controls/) page.
+South, East, West and North are the bottom, right, left and top buttons on the right side of a
+gamepad.
+
+A second player can use a second gamepad, or these keys: `W` `S` `A` `D` to move, `F` `G` `H` for A,
+B and C, `R` `T` `Y` for X, Y and Z, and `U` for Start.
+
+See [Controls](../controls/) for the other buttons and how to change them.
 
 ## Playing online
 
-1. Choose **Online** on the title.
-2. Read the notice and accept it: playing online connects you directly to your opponent, who can
-   see your public IP address.
-3. Pick a way to meet:
-   - **Quick match** pairs you with someone waiting, on your continent first.
-   - **Create room** gives you a code to send a friend.
-   - **Join room** takes a friend's code. Up and down change a digit; left and right move between
-     them.
+1. Choose **Online** on the title menu. To confirm a choice, press Enter, or South on a gamepad.
+2. Read the notice and choose **Accept**. An online match connects you directly to your opponent, so
+   your opponent can see your public IP address.
+3. Choose how to find an opponent:
+   - **Quick match** finds someone who is waiting. It looks on your continent first.
+   - **Create room** gives you a code to send to a friend.
+   - **Join room** asks for a friend's code. Press Up or Down to change a digit, and Left or Right
+     to move to another digit.
 
-The demo meets anyone else playing on this page: everyone gets the same game files and the same
-version. Fights need Web Workers: a browser without them shows the menus, says it isn't supported,
-and starts no fight. Online play also needs WebRTC.
+Everyone who opens this demo uses the same game files and the same version of retro-mugen, so you
+can play against other people using this page.
+
+## What your browser needs
+
+- **Web Workers**, to run a fight. Without them you can open the menus, but the game says that your
+  browser isn't supported and doesn't start the fight.
+- **WebRTC**, for online matches.
 
 ## Next
 
-- [Run your M.U.G.E.N game](../guides/run-your-game/): play your own game on retro-mugen.
-- [Online play](../guides/online-play/): how matches online work, in more depth.
+- [Run your M.U.G.E.N game](../guides/run-your-game/): play a game you already have.
+- [Play online](../guides/online-play/): what to do when you can't connect, and how online matches
+  work.

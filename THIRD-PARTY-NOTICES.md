@@ -587,9 +587,9 @@ choice (`OR`), any one of the licences it names applies. Each licence's text fol
 | time | 0.3.55 | Copyright (c) Jacob Pratt et al. |
 | time-core | 0.1.9 | Copyright (c) Jacob Pratt et al. |
 | time-macros | 0.2.32 | Copyright (c) Jacob Pratt et al. |
-| toml_datetime | 1.1.1+spec-1.1.0 | Copyright (c) Individual contributors |
+| toml_datetime | 1.1.3+spec-1.1.0 | Copyright (c) Individual contributors |
 | toml_edit | 0.25.12+spec-1.1.0 | Copyright (c) Individual contributors |
-| toml_parser | 1.1.2+spec-1.1.0 | Copyright (c) Individual contributors |
+| toml_parser | 1.1.7+spec-1.1.0 | Copyright (c) Individual contributors |
 | ttf-parser | 0.25.1 | Copyright (c) 2018 Yevhenii Reizner |
 | tungstenite | 0.30.0 | Copyright (c) 2017 Alexey Galakhov<br>Copyright (c) 2016 Jason Housley |
 | typed-path | 0.13.0 | Authors: Chip Senkbeil |

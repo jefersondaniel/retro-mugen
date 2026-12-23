@@ -187,7 +187,7 @@ impl SubHeaderWalk {
     fn into_index(self, bytes: &[u8]) -> Result<SpriteIndex, SpriteError> {
         let mut entries: Vec<SpriteEntry> = Vec::with_capacity(self.sprites.len());
         let mut palettes = PaletteTable::default();
-        // The headers slot of the palette each sprite holds.
+        // The palette table's slot of the palette each sprite holds.
         let mut slots: Vec<Option<usize>> = vec![None; self.sprites.len()];
         for (index, sprite) in self.sprites.iter().enumerate() {
             let entry = match &sprite.content {

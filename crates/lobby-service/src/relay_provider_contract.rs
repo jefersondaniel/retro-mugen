@@ -1,5 +1,5 @@
 //! What the lobby and a relay provider say to each other (the contract is in this crate's
-//! `README.md`): the bodies the lobby posts, and how it reads the answers. Nothing here makes a
+//! `operator-guide.md`): the bodies the lobby posts, and how it reads the answers. Nothing here makes a
 //! request; [`relay_provider`](crate::relay_provider) does.
 //!
 //! The lobby trusts nothing a provider answers: every entry of an answer is read through the same

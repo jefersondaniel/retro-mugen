@@ -20,6 +20,8 @@
 //! Screen states never play sounds or music themselves. Their `tick`
 //! methods return events that the host carries out.
 
+#![cfg_attr(doctest, doc = include_str!("../README.md"))]
+
 mod arcade;
 mod choose_buttons;
 mod demo;

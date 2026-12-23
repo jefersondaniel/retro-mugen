@@ -12,7 +12,9 @@ use crate::{CollisionBox, Flip};
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum ElementDuration {
     Ticks(u32),
-    /// `-1` (any negative time): the animation stays on this element.
+    /// A negative time. The animation stays on its last element when that one's time is `-1`. Any
+    /// other element with a negative time is passed over, unless no element of the action has a
+    /// time above 0.
     Forever,
 }
 

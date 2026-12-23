@@ -33,6 +33,8 @@
 //! playing one match compare to know they still agree. Each type of the state mixes
 //! itself into a [`StateHasher`] as a [`StateDigest`].
 
+#![cfg_attr(doctest, doc = include_str!("../README.md"))]
+
 mod after_image;
 mod announcements;
 mod attack;

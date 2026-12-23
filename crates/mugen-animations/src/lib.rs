@@ -9,6 +9,8 @@
 //!   [`AnimationState::step`] advances it.
 //! - [`CollisionTable`] lays every element's boxes out flat, scaled, for hit checking.
 
+#![cfg_attr(doctest, doc = include_str!("../README.md"))]
+
 mod action_problem;
 mod action_reader;
 mod animation;

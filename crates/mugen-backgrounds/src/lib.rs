@@ -19,6 +19,8 @@
 //! Positions are in the content's coordinates (`localcoord`), with `x`
 //! measured from the horizontal centre of the screen and `y` from the top.
 
+#![cfg_attr(doctest, doc = include_str!("../README.md"))]
+
 mod background_rules;
 mod clear_color;
 mod controller;

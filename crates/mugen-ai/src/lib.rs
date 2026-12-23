@@ -77,6 +77,8 @@
 //! [`ButtonSource`]: mugen_fight::ButtonSource
 //! [`MoveMeasurements::lost_moves`]: mugen_characters::MoveMeasurements::lost_moves
 
+#![cfg_attr(doctest, doc = include_str!("../README.md"))]
+
 mod action;
 mod approach_plan;
 mod caution;

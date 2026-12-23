@@ -40,11 +40,11 @@ impl Random {
     }
 
     /// The next number, from `minimum` to `maximum`, both included. It uses the
-    /// number's high part. `minimum` when the range has one number or none.
+    /// number's high part. `minimum` when the range has one number or none. The division rounds,
+    /// so in some ranges of tens of thousands of numbers or more the last ones are never drawn.
     ///
     /// Any two `i32`s make a range. One of more numbers than an `i32` holds is worked out in
-    /// 64 bits, where each number the generator gives is added to `minimum`, so the range's
-    /// top is never drawn. 32-bit ARM divides 64 bits by a slow call, so ranges that fit,
+    /// 64 bits, where each number the generator gives is added to `minimum`. 32-bit ARM divides 64 bits by a slow call, so ranges that fit,
     /// which are all but these, stay in 32 bits.
     pub fn new_int(&mut self, minimum: i32, maximum: i32) -> i32 {
         let value = self.random();

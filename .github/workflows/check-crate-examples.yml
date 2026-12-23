@@ -1,0 +1,31 @@
+name: Check crate examples
+
+# Compiles and runs, on every pull request, the Rust examples of the crates' READMEs and of their
+# doc comments (docs/CRATE-READMES.md). The programs and the lobby have no Rust examples.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-crate-examples-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Run the examples
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libasound2-dev libudev-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: crate-examples
+      - run: >-
+          cargo test --locked --doc --workspace --exclude lobby-service --exclude retro-mugen
+          --exclude retro-mugen-bot --exclude retro-mugen-h133 --exclude retro-mugen-packer

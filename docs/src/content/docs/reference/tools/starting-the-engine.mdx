@@ -45,6 +45,7 @@ Only desktop builds have a command line.
 | Flag | What it does | Default |
 |---|---|---|
 | `--content <folder>` | Sets the game folder: the one that contains `data/mugen.cfg`, such as a M.U.G.E.N 1.1 installation. | The folder you start the program in |
+| `--renderer <name>` | Chooses what draws the game: `opengl` for the graphics card, `software` for the processor, which is slower. `auto` uses OpenGL, and the processor if OpenGL can't start. The `RGE_RENDERER` environment variable does the same when the flag is absent. | `auto` |
 | `--play-logs` | Records each match. Write it exactly like this, without a value. It works on Linux, Windows and macOS. See [Play logs](../../../host/play-logs/). | Off |
 
 You can also set the game folder with the `RGE_CONTENT_DIR` environment variable. When you open

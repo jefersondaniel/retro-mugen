@@ -1,6 +1,6 @@
 //! [`InputLatch`]: keeps a frame's input until a tick has seen it.
 //!
-//! The game runs whole 60 Hz ticks, so on a display faster than 60 Hz some
+//! The game runs whole ticks, usually 60 a second, so on a display faster than that some
 //! frames run no tick at all. A key tapped during such a frame would never
 //! reach a tick; the latch carries it to the next tick that runs.
 

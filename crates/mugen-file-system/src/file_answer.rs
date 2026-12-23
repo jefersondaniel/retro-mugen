@@ -6,7 +6,8 @@ use crate::{FileBytes, RangeBytes};
 #[derive(Clone, Debug)]
 pub enum FileAnswer {
     /// The bytes, held by what the host read them into: a file is not copied on its way
-    /// into the cache.
+    /// into the cache. For a request with a range, answer [`FoundRange`](Self::FoundRange), even
+    /// with the whole file: these bytes would be taken to start where the range does.
     Found(FileBytes),
     /// What a ranged read really fetched: at least the range, up to the whole
     /// file when the host had no way to read only a part.

@@ -40,6 +40,14 @@ struct StoredSprite {
     data: Vec<u8>,
 }
 
+/// What a [`SpriteFileWriter`] held at one moment, to go back to: see
+/// [`SpriteFileWriter::checkpoint`].
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct WriterCheckpoint {
+    sprites: usize,
+    palettes: usize,
+}
+
 /// Collects decoded sprites, then writes them as one SFF v2 file:
 ///
 /// ```
@@ -58,14 +66,6 @@ struct StoredSprite {
 /// [`SpriteFileReader`](crate::SpriteFileReader), to a sprite equal to the one added: the same
 /// size, axis and pixels, an indexed one in the same 256 colours. The same sprites added in the
 /// same order always give the same bytes.
-/// What a [`SpriteFileWriter`] held at one moment, to go back to: see
-/// [`SpriteFileWriter::checkpoint`].
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub struct WriterCheckpoint {
-    sprites: usize,
-    palettes: usize,
-}
-
 #[derive(Default)]
 pub struct SpriteFileWriter {
     sprites: Vec<StoredSprite>,

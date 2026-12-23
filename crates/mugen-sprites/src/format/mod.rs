@@ -85,7 +85,7 @@ pub(crate) struct SpriteEntry {
     pub data: Range<usize>,
     pub encoding: SpriteEncoding,
     /// The slot of the sprite's palette in the [`PaletteTable`]. Without
-    /// one, the sprite uses the headers's fallback.
+    /// one, the sprite uses the headers' fallback.
     pub palette: Option<usize>,
 }
 

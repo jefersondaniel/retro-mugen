@@ -3,6 +3,8 @@
 //! Vectors come from glam with its `libm` feature, so float math gives the
 //! same results on every platform.
 
+#![cfg_attr(doctest, doc = include_str!("../README.md"))]
+
 pub use glam::{IVec2, Vec2};
 
 mod coordinate_space;

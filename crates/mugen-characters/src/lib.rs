@@ -16,8 +16,8 @@
 //!   [`MoveCatalog::press_makes`]. Moves no buttons could be read for, a rehearsal finds by
 //!   pressing some, and [`MoveCatalog::add_probed`] makes moves of what it found. The states its
 //!   commands ask the opponent to be in are measured as [`FinishingWindows`].
-//!
-//! What a character does comes later.
+
+#![cfg_attr(doctest, doc = include_str!("../README.md"))]
 
 mod button_columns;
 mod character_data;

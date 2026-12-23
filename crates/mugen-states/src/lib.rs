@@ -8,6 +8,8 @@
 //! - [`StateController`] is a `[State]`, whose [`ControllerKind`] says what it does when its
 //!   triggers pass. Running it is up to the fight, as this crate holds no state.
 
+#![cfg_attr(doctest, doc = include_str!("../README.md"))]
+
 mod assertions;
 mod character_states;
 mod clipboard_controller_reader;

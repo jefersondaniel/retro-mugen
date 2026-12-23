@@ -163,7 +163,7 @@ fn alignment_pixels(alignment: TextAlignment, shift: RightAlignedShift) -> f32 {
 /// then moves right by `shift`. Empty lines are left out,
 /// and still take their room. Within a line, a glyph is followed by its width plus the
 /// font's spacing, and a space, a tab's four cells or an unknown character by
-/// a cell, a space's width plus the spacing: [`bitmap_line_text`] writes a
+/// a cell, a space's width plus the spacing: [`write_bitmap_line_text`] writes a
 /// line so that a renderer advancing that way draws it where these rules place it.
 pub fn place_bitmap_lines<'a>(
     font: &'a FontFile,

@@ -87,7 +87,7 @@ The first five fields are required. The engine skips a line that has fewer.
 |---|---|---|
 | `group`, `image` | **Required.** Choose the sprite from the sprite file of the character, stage or screen. If the file doesn't contain that sprite, the element shows nothing. | None |
 | `x`, `y` | **Required.** Move the sprite from the point where the animation is drawn. For a character, that is its axis, the point where it stands. The values are whole numbers: `1.7` counts as 1. | None |
-| `time` | **Required.** Sets how many ticks the element stays. `-1`, or any negative number, keeps it forever. `0` skips the element. | None |
+| `time` | **Required.** Sets how many ticks the element stays. `-1` on the last element keeps it forever. `0`, any other negative number, or `-1` on an earlier element skips the element. | None |
 | `flip` | `H` flips the sprite left to right, `V` flips it upside down, and `HV` does both. Lowercase letters also work. | No flip |
 | `blend` | Sets how the sprite mixes with what is behind it. See [Blending](#blending). | Normal |
 | `xscale`, `yscale` | Set how much wider and taller the sprite is drawn. | `1`, `1` |

@@ -47,17 +47,17 @@ export default defineConfig({
 					label: 'Guides',
 					items: [
 						{ label: 'Run your M.U.G.E.N game', slug: 'guides/run-your-game' },
-						{ label: 'Online play', slug: 'guides/online-play' },
+						{ label: 'Play online', slug: 'guides/online-play' },
 					],
 				},
 				{
 					label: 'Reference',
 					items: [
-						{ label: 'Overview', slug: 'reference' },
-						{ label: 'Engine', collapsed: true, items: [{ autogenerate: { directory: 'reference/engine' } }] },
-						{ label: 'Screens', collapsed: true, items: [{ autogenerate: { directory: 'reference/screens' } }] },
+						{ label: 'Find a file or feature', slug: 'reference' },
+						{ label: 'Game settings and tools', collapsed: true, items: [{ autogenerate: { directory: 'reference/engine' } }] },
+						{ label: 'Screenpacks and menus', collapsed: true, items: [{ autogenerate: { directory: 'reference/screens' } }] },
 						{ label: 'Fight screen and stages', collapsed: true, items: [{ autogenerate: { directory: 'reference/fight-and-stages' } }] },
-						{ label: 'Characters and formats', collapsed: true, items: [{ autogenerate: { directory: 'reference/characters' } }] },
+						{ label: 'Characters and file formats', collapsed: true, items: [{ autogenerate: { directory: 'reference/characters' } }] },
 						{ label: 'Expressions', collapsed: true, items: [{ autogenerate: { directory: 'reference/expressions' } }] },
 						{ label: 'State controllers', collapsed: true, items: [{ autogenerate: { directory: 'reference/state-controllers' } }] },
 						{ label: 'Triggers', collapsed: true, items: [{ autogenerate: { directory: 'reference/triggers' } }] },

@@ -1,14 +1,39 @@
 ---
-title: The .def file
-description: A character's .def file — [Info], [Files], [Palette Keymap] and [Arcade].
+title: Character .def file
+description: Set a character's name, link its files, assign palettes to buttons and choose its arcade storyboards.
 sidebar:
   order: 1
 ---
 
 import { Badge } from '@astrojs/starlight/components';
 
-A character's `.def` file names the character and lists its other files. It sits in the
-character's folder, and `select.def` points at it. Every other path it writes is relative to it.
+A character's `.def` file tells retro-mugen which files belong to that character. It also sets the
+character's name, the colours players can choose and the scenes that play in Arcade mode.
+
+The file is in the character's folder. For example, the `kfm` entry in
+[`select.def`](../../screens/select-def/) refers to `chars/kfm/kfm.def`.
+
+Write paths in the `.def` file relative to its folder. [Character file paths](../#paths) explains
+where the engine looks when a file is missing from that folder.
+
+## Required files
+
+A character needs four things to load.
+
+| What the character needs | Key in `[Files]` |
+|---|---|
+| Sprites | `sprite` |
+| Animations | `anim` |
+| Constants | `cns` |
+| At least one state file | `st` or a numbered key such as `st0` or `st1` |
+
+The constants and states can share the same file. In the example below, both `cns` and `st` refer to
+`kfm.cns`.
+
+## Example
+
+This definition uses Kung Fu Man's files. It also assigns palettes 1 and 2 to the X and Y buttons
+and specifies an intro and an ending for Arcade mode.
 
 ```ini
 [Info]
@@ -20,14 +45,14 @@ pal.defaults = 1,2,3,4
 localcoord = 320,240
 
 [Files]
-cmd     = kfm.cmd
-cns     = kfm.cns
-st      = kfm.cns
+cmd      = kfm.cmd
+cns      = kfm.cns
+st       = kfm.cns
 stcommon = common1.cns
-sprite  = kfm.sff
-anim    = kfm.air
-sound   = kfm.snd
-pal1    = kfm.act
+sprite   = kfm.sff
+anim     = kfm.air
+sound    = kfm.snd
+pal1     = kfm.act
 
 [Palette Keymap]
 x = 1
@@ -38,71 +63,141 @@ intro.storyboard = intro.def
 ending.storyboard = ending.def
 ```
 
+For example, to change the name players see, edit `displayname` in `[Info]`. Leave `name` unchanged
+if you want existing `Name` triggers to keep recognising the character.
+
+## Sections and keys
+
+All keys in the following four tables come from M.U.G.E.N <Badge text="1.1" variant="note" /> and
+have <Badge text="Full" variant="success" /> support.
+
 ## `[Info]`
 
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `name` | The character's name, which the `Name` trigger compares. The double quotes around it are taken off; backslashes stay as written. | empty | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `displayname` | The name the select screen and the fight screen show. Written empty, it shows nothing. | `name`, when the key is missing | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `author` | The author's name, which the `AuthorName` trigger compares. Read like `name`. | empty | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `mugenversion` | The M.U.G.E.N version the character was made for. `1.0` and `1.1` (or `1`) play by those versions' rules. Anything else, a date included, plays by WinMUGEN's rules: see [Older characters](../older-characters/). | WinMUGEN rules | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `localcoord` | The width and height of the screen the character was drawn for. The engine scales the character from it. A value of 0 or less counts as 1. | `320,240` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `pal.defaults` | The palettes the computer gives the character, in order, numbered from 1. Any number of them is read. Those past the first six also take part when two players pick the same character. See [Palettes](../palettes-act/). | `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+This section identifies the character and describes the version and screen size it was made for.
+
+| Key | What it does | Default |
+|---|---|---|
+| `name` | Sets the character's name for the `Name` trigger. | Empty |
+| `displayname` | Sets the name shown on the character selection screen and the fight screen. | The value of `name` if the key is missing |
+| `author` | Sets the author's name for the `AuthorName` trigger. | Empty |
+| `mugenversion` | Selects the M.U.G.E.N rules the character uses. | WinMUGEN rules |
+| `localcoord` | Sets the width and height of the screen the character was drawn for. The engine uses these dimensions to scale the character. | `320,240` |
+| `pal.defaults` | Lists the palettes the computer can choose, in order of preference. | `1` |
+
+### Names
+
+The engine removes the surrounding double quotes from `name` and `author`. It keeps backslashes
+exactly as written.
+
+There is a difference between leaving out `displayname` and giving it an empty value.
+
+- If you leave out `displayname`, the screens show `name`.
+- If you write `displayname = ""`, the screens show no name.
+
+### Version and screen size
+
+The value of `mugenversion` selects the rules for the character.
+
+| Value | Rules |
+|---|---|
+| `1.1` | M.U.G.E.N 1.1 |
+| `1.0` or `1` | M.U.G.E.N 1.0 |
+| Any other value, including a date, or a missing key | WinMUGEN |
+
+If either dimension in `localcoord` is zero or negative, the engine uses `1` for that dimension.
+
+See [Older characters and localcoord](../older-characters/) for the differences between versions and
+how the engine scales characters.
+
+### Palette order
+
+Palette numbers start at 1. The engine reads the entire `pal.defaults` list, regardless of its
+length.
+
+Entries after the first six also take part in choosing a free palette when two players select the
+same character.
+
+See [Palettes](../palettes-act/) for the complete selection rules.
 
 ## `[Files]`
 
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `sprite` | The sprite file (`.sff`). Required. See [Sprites](../sff/). | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `anim` | The animation file (`.air`). Required. See [Animations](../animations-air/). | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `cns` | The constants file. Required. See [Constants](../constants/). | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `st` | The first state file. See [State files](../state-files/). | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `st0`, `st1`, `st2`… | More state files, read after `st` by their number. There is no limit. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `stcommon` | The common states, usually `common1.cns`. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `cmd` | The command file. Without one the character has no commands. See [Commands](../commands-cmd/). | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `sound` | The sound file (`.snd`). When it is missing, the character plays without sounds. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `pal1` … `pal12` | The palette files (`.act`) the character can be picked with. See [Palettes](../palettes-act/). | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+This section lists the files the character uses. None of these keys has a default filename.
 
-A character needs `sprite`, `anim`, `cns` and at least one state file. Without one of them it
-doesn't load.
+| Key | File or purpose | Default |
+|---|---|---|
+| `sprite` | **Required.** The [sprite file](../sff/) (`.sff`). | None |
+| `anim` | **Required.** The [animation file](../animations-air/) (`.air`). | None |
+| `cns` | **Required.** The [constants file](../constants/). | None |
+| `st` | The first [state file](../state-files/). | None |
+| `st0`, `st1`, `st2`… | Additional state files, read in numerical order after `st`. | None |
+| `stcommon` | The common states, usually `common1.cns`. | None |
+| `cmd` | The [command file](../commands-cmd/). Without a command file, the character has no commands. | None |
+| `sound` | The sound file (`.snd`). A character with a missing sound file fights without sounds. | None |
+| `pal1` … `pal12` | The [palette files](../palettes-act/) (`.act`) that provide the character's selectable colours. | None |
 
-`st1` and `st01` both come at number 1; such a tie keeps the order the file writes them in. A
-`[Files]` key such as `st_extra` is not a state file.
+### State file order
+
+The engine reads `st` first, followed by the numbered state files. You can list any number of state
+files.
+
+Keys with the same numerical value keep their order in the file. For example, `st1` and `st01` both
+have the number 1.
+
+A key such as `st_extra` does not identify a state file.
 
 ## `[Palette Keymap]`
 
-Which palette each button picks the character with on the select screen. A value is a palette
-number from 1 to 12. Keys ending in `2` are the button pressed while holding Start.
+Use this section to choose which palette each button selects on the character selection screen.
 
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `a`, `b`, `c` | Palette picked with A, B, C. | `1`, `2`, `3` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `x`, `y`, `z` | Palette picked with X, Y, Z. | `4`, `5`, `6` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `a2`, `b2`, `c2` | Palette picked with Start and A, B, C. | `7`, `8`, `9` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `x2`, `y2`, `z2` | Palette picked with Start and X, Y, Z. | `10`, `11`, `12` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+Set each key to a palette number from 1 to 12. A key ending in `2` applies when the player holds
+Start and presses that button.
 
-A number outside 1 to 12 picks palette 1.
+| Keys | Buttons | Default palettes |
+|---|---|---|
+| `a`, `b`, `c` | A, B, C | `1`, `2`, `3` |
+| `x`, `y`, `z` | X, Y, Z | `4`, `5`, `6` |
+| `a2`, `b2`, `c2` | Start + A, B, C | `7`, `8`, `9` |
+| `x2`, `y2`, `z2` | Start + X, Y, Z | `10`, `11`, `12` |
+
+A value outside the range 1 to 12 selects palette 1.
+
+For example, the definition above assigns `x = 1`, so pressing X selects palette 1 instead of the
+usual palette 4.
 
 ## `[Arcade]`
 
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `intro.storyboard` | A storyboard played before the character's first arcade match. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `ending.storyboard` | A storyboard played when the character wins arcade mode. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+A [storyboard](../../screens/storyboards/) is a file that describes a cutscene. These two keys
+choose the cutscenes that play for this character in Arcade mode.
 
-A storyboard is looked for in the character's folder first, then where the screenpack's files
-are.
+| Key | When the storyboard plays | Default |
+|---|---|---|
+| `intro.storyboard` | Before the character's first arcade match. | None |
+| `ending.storyboard` | When the character wins Arcade mode. | None |
+
+The engine looks for the storyboard in the character's folder first. It then searches the locations
+used for the screenpack's files.
 
 ## Language sections
 
-`[<language>.Info]`, `[<language>.Files]`, `[<language>.Palette Keymap]` and
-`[<language>.Arcade]`, such as `[ja.Info]`, replace the whole plain section when `mugen.cfg`
-picks that language. Keys they leave out are not taken from the plain section.
+All four sections can have a version for a particular language.
+
+- `[<language>.Info]`
+- `[<language>.Files]`
+- `[<language>.Palette Keymap]`
+- `[<language>.Arcade]`
+
+For example, when `mugen.cfg` selects Japanese (`ja`), the engine uses `[ja.Info]` in place of
+`[Info]` if `[ja.Info]` exists.
+
+A language-specific section replaces the entire original section. The engine does not copy missing
+keys from the original.
 
 ## Not read
 
+retro-mugen does not read these keys.
+
 - `[Info] versiondate`
-- `[Files] ai` (M.U.G.E.N 1.1 doesn't use it either)
+- `[Files] ai`, which M.U.G.E.N 1.1 also leaves unused
 
 **Source:** [`mugen-characters/src/definition.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-characters/src/definition.rs#L80-L232),
 [`mugen-screens/src/select/select_character.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/select/select_character.rs#L10-L173)

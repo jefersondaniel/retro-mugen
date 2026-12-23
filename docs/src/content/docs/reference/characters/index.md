@@ -1,104 +1,160 @@
 ---
-title: Characters and formats
-description: A character's files, how retro-mugen reads them, and the sprite, sound and palette formats.
+title: Characters and file formats
+description: Find the files that control a character's appearance, moves and sounds, and learn what to check when a character fails to load.
 sidebar:
+  label: Character files
   order: 0
 ---
 
-A character is a folder with a `.def` file. The `.def` names the character's other files, and
-`select.def` names the `.def`. This section covers each of those files, and the sprite, sound and
-palette formats a character uses. Stages, screenpacks and the fight screen read sprites and
-animations with the same readers.
+Each character has its own folder and a `.def` file. Start with the `.def` file when you want to
+find or change part of a character.
+
+For example, a `kfm` entry in the game's [`select.def`](../screens/select-def/) refers to
+`chars/kfm/kfm.def`. That file tells retro-mugen where to find Kung Fu Man's sprites, animations,
+commands and other files.
+
+To add a character to the selection screen, edit `select.def`. To change the character itself, open
+its `.def` file and find the file you need below.
 
 ## A character's files
 
-| File | What it holds | Page |
+| What you want to change | File | Reference |
 |---|---|---|
-| `.def` | Its name, its files, its palettes and its arcade storyboards | [The `.def` file](def-file/) |
-| `.cns` | Its constants: life, size, speeds, gravity, win quotes | [Constants](constants/) |
-| `.cns`, `.st` | Its states and their controllers | [State files](state-files/) |
-| `.air` | Its actions: the sprites each one shows, and its collision boxes | [Animations (`.air`)](animations-air/) |
-| `.cmd` | Its commands, and usually its state -1 | [Commands (`.cmd`)](commands-cmd/) |
-| `.sff` | Its sprites | [Sprites (SFF)](sff/) |
-| `.act` | Its selectable palettes | [Palettes (ACT)](palettes-act/) |
-| `.snd` | Its sounds | [Sounds and music](snd-and-music/) |
+| The character's name, files, palettes or arcade storyboards | `.def` | [Character .def file](def-file/) |
+| Life, size, speed, gravity or win quotes | `.cns` | [Constants](constants/) |
+| How the character behaves and which controllers run | `.cns`, `.st` | [State files](state-files/) |
+| Which sprites appear in an animation and where its collision boxes are | `.air` | [Animations](animations-air/) |
+| Button combinations and the moves they activate | `.cmd` | [Commands](commands-cmd/) |
+| The character's sprites | `.sff` | [Sprites](sff/) |
+| The colours players can choose | `.act` | [Palettes](palettes-act/) |
+| The character's sounds | `.snd` | [Sounds and music](snd-and-music/) |
 
-Characters made for WinMUGEN or M.U.G.E.N 1.0, and characters made at other sizes, have a page of
-their own: [Older characters and `localcoord`](older-characters/).
+A single `.cns` file can contain both constants and states. The `.cmd` file usually also contains
+state -1, which turns commands into moves.
 
-The controllers a state file uses are listed under [State controllers](../state-controllers/), and
-the triggers its expressions read under [Triggers](../triggers/). The language of those
-expressions is under [Expressions](../expressions/).
+Stages, screenpacks and the fight screen use the same sprite and animation formats. retro-mugen
+reads those formats in the same way wherever they appear.
+
+For characters made for WinMUGEN or M.U.G.E.N 1.0, or drawn at a different resolution, see [Older
+characters and localcoord](older-characters/).
+
+When editing states, you may also need these references.
+
+- [State controllers](../state-controllers/) describe the actions a state can perform.
+- [Triggers](../triggers/) describe the information a state can check.
+- [Expressions](../expressions/) explain how to write conditions and calculations.
 
 ## What stops a character from loading
 
-A character that can't load leaves its cell on the select screen without a fighter, or stops the
-fight that needs it. These stop it:
+If a character fails to load, its cell on the character selection screen may be empty. The engine
+may also stop a fight that needs that character.
 
-- its `.def` names no `sprite` or no `anim` file;
-- a file it names can't be found, other than its sound file or a palette;
-- its `.def` names no `cns` file, or no state file (`st`, `st0`, `st1`…);
-- its `.air` file has no action, or its sprite file holds none of the sprites its actions show.
+Check the following items in the character's `.def` file.
 
-A missing sound file is not an error: the character plays without sounds. A missing palette file
-is not one either: see [Palettes](palettes-act/).
+1. **Sprites and animations.** The `[Files]` section must include both `sprite` and `anim`.
+2. **Constants.** The section must include `cns`.
+3. **States.** The section must list at least one state file, using `st`, `st0`, `st1` or another
+   numbered `st` key.
+4. **File paths.** Check that the engine can find the files listed in the definition. Sound and
+   palette files are exceptions, as explained below.
 
-## What only warns
+Also check the contents of the animation and sprite files. The `.air` file must contain at least one
+action. The sprite file must contain at least one of the sprites used by those actions.
 
-Most mistakes inside a file cost the character one thing, not the whole character:
+A missing sound file allows the character to load and fight without sounds. A missing palette file
+also allows the character to load. See [Palettes](palettes-act/) for how the engine chooses a
+palette in that case.
 
-- a controller with an unreadable trigger or parameter is left out of its state;
-- an unreadable `[Statedef]` parameter counts as not written;
-- a box list in the `.air` file whose count doesn't match its lines is read as far as it goes.
+<a id="what-only-warns"></a>
 
-The engine writes a warning for each of them. The warning names the `.def`, the section and the
-reason, for example:
+## When a character loads with warnings
+
+Most errors inside a character's files affect only the part the engine cannot read.
+
+| Problem | What happens |
+|---|---|
+| A controller has an unreadable trigger or parameter | The engine skips that controller. The rest of the state still loads. |
+| A `[Statedef]` parameter cannot be read | The engine treats the parameter as missing. |
+| A collision box list in an `.air` file contains a different number of lines from its declared count | The engine reads the boxes it can. |
+
+The engine reports each of these problems in a warning. The warning identifies the character's
+`.def` file, the section and the reason.
+
+For example, this warning reports an unknown trigger called `tme`.
 
 ```text
 chars/kfm/kfm.def: left out of its states: [State 200, 1]: tme = 3: invalid trigger: tme (at byte 3)
 ```
 
-Where a warning shows depends on the host:
+You can find warnings in the following places.
 
-| Host | Where warnings go |
+| Platform | Where to look |
 |---|---|
-| Desktop | The terminal retro-mugen was started from (standard error) |
+| Desktop | The terminal you started retro-mugen from, on standard error |
 | Web | The browser's developer console |
 | Android | `adb logcat`, under the tag `engine` |
 | Libretro | The frontend's log |
 
-A command that can't be read is left out without a warning: its name is never true by it.
-
 :::note[Differs from M.U.G.E.N 1.1]
-M.U.G.E.N 1.1 stops on a syntax error in a state file. retro-mugen loads the character without
-the controller it can't read, and warns.
+M.U.G.E.N 1.1 stops when it encounters a syntax error in a state file. retro-mugen reports a warning
+and loads the character without the controller it cannot read.
 :::
+
+### Commands that fail without a warning
+
+The engine silently skips a command it cannot read. The skipped command cannot make a `Command`
+trigger true.
+
+Several commands can share a name. Another valid command with the same name can still activate the
+trigger.
+
+See [Commands](commands-cmd/) for the rules for writing a command.
 
 ## Paths
 
-Paths written in a character's files use `/` or `\`, and are relative to the `.def`. The engine
-looks for each file in the character's folder first, then at the root of the content folder, then
-in `data/`. The `cns` file, the state files and `stcommon` are also looked for in the
-screenpack's folder, before `data/`.
+Write paths relative to the character's `.def` file. You can use either `/` or `\` to separate
+folder names.
 
-Paths are case-sensitive on every host. A path written `KFM.sff` doesn't find `kfm.sff`. Games
-made on Windows often have such paths: prepare them with the packer's `import`, which repairs the
-case of every path (see [Run your M.U.G.E.N game](../../guides/run-your-game/#1-pack-the-game)).
+The engine searches for files in this order.
+
+1. The character's folder.
+2. The root of the game folder.
+3. The screenpack's folder, for `cns`, state files and `stcommon` only.
+4. The game's `data/` folder.
+
+Paths are case-sensitive on every platform. For example, a path written as `KFM.sff` does not match
+a file named `kfm.sff`.
+
+Games made on Windows often contain paths like these. The packer's `import` command repairs
+differences in capitalisation when preparing the game.
+
+See [Pack the game](../../guides/run-your-game/#1-pack-the-game).
 
 ## Text files
 
-`.def`, `.cns`, `.st`, `.cmd` and `.air` files share one text format:
+The `.def`, `.cns`, `.st`, `.cmd` and `.air` files share a [common text
+format](../engine/file-syntax/).
 
-- `[Section]` names and keys match without regard to case.
-- `;` starts a comment that runs to the end of the line.
-- When a key is written twice in a section, the first one counts.
-- Numbers are read leniently: `10abc` reads as 10. A key written with nothing after `=` keeps its
-  default.
-- Text that isn't UTF-8, such as Shift-JIS names, shows as replacement characters (`�`).
-- A language section such as `[ja.Info]` replaces the whole plain section when
-  `[Config] Language` in `mugen.cfg` names that language. Keys the language section leaves out are
-  not read from the plain one. `[Statedef]`, `[State]` and `[Command]` sections have no language
-  versions.
+- Section names and keys ignore differences between uppercase and lowercase letters.
+- A semicolon (`;`) starts a comment that continues to the end of the line.
+- If a key appears twice in a section, the engine uses the first occurrence.
+- The engine accepts a number followed by other characters. For example, it reads `10abc` as `10`.
+- A key with nothing after `=` keeps its default value.
+- The engine reads text as UTF-8. Other encodings, such as Shift-JIS, can cause letters in names to
+  appear as `�`.
+
+### Language sections
+
+The `Language` key in the `[Config]` section of [`mugen.cfg`](../engine/mugen-cfg/#config) selects
+the game's language.
+
+For example, if the language is `ja`, the engine uses `[ja.Info]` in place of `[Info]` when both are
+present.
+
+The language-specific section replaces the entire original section. If a key is missing from
+`[ja.Info]`, the engine does not look for it in `[Info]`.
+
+`[Statedef]`, `[State]` and `[Command]` sections do not support language-specific versions.
 
 **Source:** [`mugen-text/src/text_file.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-text/src/text_file.rs#L1-L140),
 [`mugen-file-system/src/path.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-file-system/src/path.rs#L38-L111),

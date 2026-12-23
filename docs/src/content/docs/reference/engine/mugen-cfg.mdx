@@ -1,15 +1,52 @@
 ---
 title: mugen.cfg
-description: Every section and key of mugen.cfg the engine reads, with its default, its range and how far it is supported.
+description: Change the game's size, difficulty, round time, sound and controls. Look up every supported mugen.cfg setting, its default and its range.
 sidebar:
+  label: mugen.cfg — Game settings
   order: 1
 ---
 
 import { Badge } from '@astrojs/starlight/components';
 
-`mugen.cfg` holds a game's settings: how the computer plays, how long rounds last, the volumes and
-each player's keys. It is always `data/mugen.cfg` in the content folder, the folder you start
-retro-mugen with. The engine reads it once, when the game starts.
+Edit `mugen.cfg` to change the game's settings. You can adjust the difficulty, round time, game
+size, volume levels and controls for each player.
+
+The file is always `data/mugen.cfg` inside the game folder you give to retro-mugen. The engine reads
+it once, when the game starts. Restart the game after editing the file.
+
+## Find the setting you need
+
+- **Difficulty, life and round time** are in [`[Options]`](#options).
+- **Game width, height and language** are in [`[Config]`](#config).
+- **Volume and stereo sound** are in [`[Sound]`](#sound).
+- **Keyboard and gamepad controls** are in the player input sections. See [Input
+  names](../input-names/) for the available names.
+- **Online play** uses [`[Online]`](#online).
+
+## Change the game's size
+
+To set the width of the game, change `GameWidth` in `[Config]`.
+
+```ini
+[Config]
+GameWidth = 1280
+```
+
+The engine scales the screenpack to this width and uses its proportions to determine the height.
+
+For example, a screenpack with a 4:3 aspect ratio appears at 1280 × 960 pixels when `GameWidth` is
+`1280`.
+
+The engine reads `GameHeight`, but the screenpack's proportions determine the height it actually
+draws.
+
+See [`[Config]`](#config) for the complete settings and [`[Video]`](#video) for how the game fits
+the window.
+
+## Example settings
+
+This excerpt sets the difficulty to 6 and the round timer to 60 counts. It selects a screenpack,
+sets the language to English and assigns player 1's A and B buttons to the Z and X keys.
 
 ```ini
 [Options]
@@ -26,25 +63,54 @@ A = KeyZ
 B = KeyX
 ```
 
+## Saving settings in the game
+
+You can also change many settings from the **Options** menu.
+
+retro-mugen never writes to `mugen.cfg`. The Options menu changes a copy of the settings. Choose
+**Options File → Save** to keep that copy in your device's storage.
+
+Editing `mugen.cfg` changes which saved settings the game uses. After an edit, the game starts with
+the settings in the edited file. The previous saved settings remain in storage.
+
+See [Saved settings](../saved-settings/) for what the game saves, where it saves it and how to start
+again.
+
 ## How the file is read
 
-- **No file**: the game starts with every default below. A missing `mugen.cfg` is no error.
-- **Sections and keys** are read as every M.U.G.E.N text file is: case doesn't matter, the first
-  of two equal keys wins, and `;` starts a comment. See [File syntax](../file-syntax/).
-- **A key left out, written blank (`Life =`) or written with no number (`Life = lots`)** keeps its
-  default. A number followed by other letters reads as that number: `GameSpeed = 70fps` is 70.
-  This follows Ikemen-GO.
-- **Paths** in `motif` and `StartStage` may be written the Windows way: `data\mugen1\system.def`
-  reads as `data/mugen1/system.def`, and `.` and `..` are worked out.
-- **The engine never writes `mugen.cfg`.** The options screen changes a copy, and Options File →
-  Save keeps that copy apart, in the host's storage. See [Saved settings](../saved-settings/).
+If `mugen.cfg` is missing, the game starts with the defaults listed on this page. A missing file
+does not cause an error.
+
+The usual [M.U.G.E.N file syntax](../file-syntax/) applies.
+
+- Section names and keys ignore differences between uppercase and lowercase letters.
+- If a key appears twice in a section, the engine uses the first occurrence.
+- A semicolon (`;`) starts a comment.
+
+### Missing and invalid numbers
+
+A numeric setting keeps its default if you leave it out, leave the value blank (`Life =`) or supply
+a value without a number (`Life = lots`).
+
+If a value starts with a number, the engine reads that number and ignores any following letters. For
+example, it reads `GameSpeed = 70fps` as `70`.
+
+These rules follow Ikemen-GO.
+
+### File paths
+
+The `motif` and `StartStage` settings accept Windows-style paths. The engine reads
+`data\mugen1\system.def` as `data/mugen1/system.def`.
+
+It also resolves `.` and `..` in these paths.
 
 **Source:** [`mugen-config/src/config.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/config.rs#L190-L278),
 [`mugen-config/src/game_settings.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/game_settings.rs#L85-L126)
 
 ## [Options]
 
-The settings the options screen changes. Its row for each is named in brackets.
+These settings control the difficulty, round time and other game options. Where a setting appears in
+the Options menu, the table gives its menu label in parentheses.
 
 | Key | What it does | Default | Origin | Support |
 |---|---|---|---|---|

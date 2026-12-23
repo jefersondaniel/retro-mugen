@@ -2,8 +2,8 @@
 title: Engine
 description: Settings, command line and files the engine itself reads.
 sidebar:
-  order: 0
   label: Overview
+  order: 0
 ---
 
 These pages cover what the engine reads before any character or screen: the game's own settings

@@ -147,14 +147,34 @@ Python 3.
 
 6. Open `http://localhost:3000/` in your browser.
 
-The browser must support Web Workers. Without them, you can open the menus, but no fight starts and
-the browser's console says why.
+### If a fight doesn't start in the browser
 
-**To put the game on a web site**, copy the `crates/retro-mugen/web` folder, including all of `pkg`,
-and put the packed game in its `content` folder. The web server must:
+The browser must support Web Workers. While a fight loads, the workers work out what each
+character's moves can do for the computer players. Without them, the menus open, but the fight
+doesn't start. The browser's console says why.
 
-- answer HTTP `Range` requests, as nginx, Apache and Caddy do;
-- send `.sff` and `.snd` files without compressing them.
+If you publish the game, copy the whole `crates/retro-mugen/web` folder and put the packed game in
+its `content` folder. Include everything in `pkg/`, especially `pkg/snippets/`. The workers load
+files from there too. If your site uses a content security policy, make sure it allows module
+workers.
+
+### Serve the game files
+
+Use a server that answers HTTP `Range` requests. These let the browser ask for part of a file. The
+character select screen reads portraits from the select cache when it can. Otherwise, it requests
+just the parts of the sprite files that contain the portraits. When a fight loads, the browser
+requests each fighter's whole sprite file in one request.
+
+- The included `serve.py` answers `Range` requests and returns `304 Not Modified` when the browser
+  already has an up-to-date copy.
+- `python3 -m http.server` ignores `Range`. Without a select cache, the first portrait of each
+  character then costs a download of the whole sprite file.
+- nginx, Apache, Caddy and many static web hosts support `Range` by default.
+- Turn off compression on the fly for `.sff` and `.snd` files. The browser needs to request byte
+  ranges from the original files.
+
+File paths are case-sensitive. You don't need retro-game-engine's `asset-index.txt`, because
+retro-mugen never asks the server to list a folder.
 
 ## Play in RetroArch
 
@@ -183,19 +203,46 @@ driver is `gl`. Online play isn't available there.
    retroarch -L target/release/libretro_mugen.so ~/games/MyGame-packed/retro-mugen.rge
    ```
 
-RetroArch from Flatpak and RetroArch for Android need a few more settings. The
-[README](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/README.md#libretro)
-lists them.
+### Give RetroArch access to the game in Flatpak
+
+If you installed RetroArch through Flatpak, give it access to both the packed game and the folder
+where you built the core. From the root of retro-mugen's source, run
+
+```sh
+flatpak run --filesystem="$HOME/games/MyGame-packed" --filesystem="$PWD" org.libretro.RetroArch
+```
+
+### Set up RetroArch for Android
+
+These steps were checked in RetroArch 1.22.2. The core can't change either setting for you.
+
+**If you can't see `retro-mugen.rge`**, turn on **Load Content → File Browser → Filter by current
+core**. RetroArch remembers this setting. After you load the game once, you can also open it from
+your history.
+
+**If the fight appears at the top of an upright phone with black space below it**, set the core to
+use landscape orientation.
+
+1. Start the game.
+2. Open **Settings → Video → Output → Screen Orientation** and choose **90 deg**.
+3. Choose **Quick Menu → Overrides → Save Core Overrides**. RetroArch saves the setting in
+   `RetroArch/config/retro-mugen/retro-mugen.cfg`.
+4. Close the game and load it again.
+
+On a TV or tablet whose normal orientation is landscape, leave the setting at **Normal**. This
+advice comes from RetroArch's source and hasn't been tested on those devices.
+
+After you close the game, RetroArch's menu stays in portrait until you restart RetroArch or load the
+game again.
 
 ## Play on Android
 
 There is no Android app to install yet, and no ready-made core to download. If you build the core
 for your device, you can play through RetroArch for Android.
 
-If you are a developer, the
-[README](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/README.md#android)
-explains how to build the program's library for Android. No tool puts that library and a game into
-an app yet.
+To build the native Android library, follow the **Android** section of `README.md` in your copy of
+retro-mugen's source. The build produces a library. You need to package the library and the game
+files yourself to make an Android app.
 
 ## If the packer reports a problem
 

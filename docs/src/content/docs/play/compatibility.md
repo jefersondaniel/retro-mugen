@@ -44,7 +44,9 @@ You can play all the modes available from the title menu.
 
 - **Arcade** includes the continue screen and character endings.
 - **Versus** lets two players fight each other.
-- **Team Arcade**, **Team Versus** and **Team Co-op** support Single, Simul and Turns teams.
+- **Team Arcade** and **Team Versus** let you choose Single, Simul or Turns teams.
+- **Team Co-op** and **Survival Co-op** let two people fight together as a Simul team. Player 1
+  chooses how the computer's team fights.
 - **Survival**, **Training** and **Watch** are also available.
 - **Online** lets you fight another player over the internet on supported platforms.
 

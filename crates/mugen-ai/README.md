@@ -804,8 +804,9 @@ instead. The finishing-move test also reads a game with windows from `RETRO_MUGE
 
 ## How to see what it was thinking
 
-On desktops, when started with `--play-logs`, the game writes a play log of each match, in
-the game's folder of saved data; the root README's [Play logs](../../README.md#play-logs) section says where and how to send them.
+On desktop, start the game with `--play-logs` to record each match.
+[Play logs](https://jefersondaniel.com/retro-mugen/host/play-logs/) explains where to
+find the files and what to check before you share them.
 A log is text, one JSON object a line ([`play_log.rs`](../retro-mugen-game/src/play_log.rs) documents
 every field): what each person held, tick by tick; the players' states and life; each decision
 of a computer player (the situation, what it chose, against which enemy, what it expected,

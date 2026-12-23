@@ -41,8 +41,8 @@ The button layout follows Street Fighter II on the Super NES and leaves the trig
 
 - **In menus**, South confirms and East goes back. On the title screen, East does nothing, so you
   can't quit by accident.
-- **On the character select screen**, every button except East chooses the character, each with its
-  own palette.
+- **On the character select screen**, every button except East and Start chooses the character, each
+  with its own palette.
 - **In a fight**, East is the B button. To leave the fight, press Start to pause, then East. Only
   the gamepad that paused can leave.
 - **In Team Co-op and Survival Co-op**, player 1 leads, whoever chose the mode. Only player 1's

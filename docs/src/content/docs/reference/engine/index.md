@@ -27,22 +27,8 @@ Most settings are in one file, [`mugen.cfg`](mugen-cfg/). It is in the `data` fo
 Characters, screens, stages and the fight screen have their own sections. [Find a file or
 feature](../) lists them all.
 
-## What the badges mean
-
-Badges show where a key comes from and how much of it works. A page says the usual case once, then
-puts a badge beside each exception.
-
-| Badge | Meaning |
-|---|---|
-| **1.1** | The key comes from M.U.G.E.N 1.1. |
-| **Ikemen-GO** | The key comes from Ikemen-GO, an open-source engine that runs M.U.G.E.N games. retro-mugen accepts it too. |
-| **retro-mugen** | The key is retro-mugen's own. |
-| **Full** | The key is fully supported. |
-| **Partial** | The key works in part. The page says what is missing. |
-| **Ignored** | The engine reads the key, but it changes nothing. |
-
-Keys that the engine doesn't read at all are listed under **Not read** on their page. A **Differs
-from M.U.G.E.N 1.1** note explains what retro-mugen does differently.
+The badges on these pages show where a key comes from and how much of it works. See [What the
+support badges mean](../#what-the-support-badges-mean).
 
 ## The library behind retro-mugen
 

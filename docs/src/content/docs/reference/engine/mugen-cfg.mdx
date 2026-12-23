@@ -305,7 +305,7 @@ plays as a game goes on.
 
 | Key | What it does | Default |
 |---|---|---|
-| `AI.RandomColor` | Any value other than `0` gives the computer's characters a random palette. With `0`, they use their first palette. | `0` |
+| `AI.RandomColor` | Any value other than `0` gives the computer's characters a random palette. With `0`, they use the first free palette in their `pal.defaults`. | `0` |
 | `arcade.AIramp.start` | Sets when the computer's level starts to rise in Arcade mode. | `2, 0` |
 | `arcade.AIramp.end` | Sets when it stops rising in Arcade mode. | `4, 2` |
 | `team.AIramp.start` | Sets when the level starts to rise against teams. | `1, 0` |
@@ -317,7 +317,7 @@ The defaults of the `AIramp` keys are the stock file's values.
 
 :::note
 The stock `mugen.cfg` contains `AI.RandomColor = 1`. If you leave the key out, the computer's
-characters use their first palette.
+characters use their `pal.defaults`.
 :::
 
 ### How the computer's level rises

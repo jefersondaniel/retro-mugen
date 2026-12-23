@@ -8,14 +8,18 @@ import { Badge } from '@astrojs/starlight/components';
 Edit `[Round]` in the screenpack's [`fight.def`](../#find-fightdef) to choose how many rounds win a
 match, and when and how the game announces the round number, "Fight!", the knockout and the winner.
 
+- [Rounds to win and pauses](#rounds-to-win-and-pauses)
+- [Announcements and sounds](#announcements-and-sounds)
+- [Exact times in a round](#exact-times-in-a-round)
+
 **To give players more time to fight**, change **Options → Time Limit** in the game, or `Time` in
-the [`[Options]` section of `mugen.cfg`](../../game-files/mugen-cfg/#options). For example, `Time = 120`
-gives 120 counts instead of 99, and `Time = -1` removes the limit. The `round.time` key on this page
-only sets when the round is announced.
+the [`[Options]` section of `mugen.cfg`](../../game-files/mugen-cfg/#options). For example,
+`Time = 120` gives 120 counts instead of 99, and `Time = -1` removes the limit. The `round.time` key
+on this page only sets when the round is announced.
 
-Times are in ticks. At the normal game speed, 60 ticks are one second.
+Times on this page are in ticks. At the normal game speed, 60 ticks are one second.
 
-## Example
+## Change the words "Round 1"
 
 This is the round call in M.U.G.E.N 1.1's stock `fight.def`:
 
@@ -49,20 +53,17 @@ To change the words, edit `round.default.text` and keep `%i`, which becomes the 
 6. The characters take their win poses, and the winner or the draw is announced.
 7. The screen fades to black, and the next round starts.
 
-[When each part happens](#when-each-part-happens) gives the exact times and the key that sets each
-one.
-
-## Match and timing
-
 Unless marked otherwise, the keys on this page come from M.U.G.E.N
 <Badge text="1.1" variant="note" /> and have <Badge text="Full" variant="success" /> support.
+
+## Rounds to win and pauses
 
 | Key | What it does | Default |
 |---|---|---|
 | `match.wins` | Sets how many rounds a side must win to win the match. See [teams that fight in turns](#rounds-to-win-against-a-team-in-turns). | `2` |
 | `match.maxdrawgames` | Sets how many drawn rounds the match allows. Each draw after that counts as a win for both sides. `-1` allows any number. Survival allows none. | `1` |
 | `start.waittime` | Ticks before the intros start. At least 1. | `30` |
-| `callfight.time` <Badge text="Ikemen-GO" variant="caution" /> | Ticks from the round's announcement to the fight's call. | `60` |
+| `callfight.time` <Badge text="Ikemen-GO" variant="caution" /> | Ticks from `round.time`, when the round's element shows, until the fight's call. | `60` |
 | `ctrl.time` | Ticks from the fight's call until players get control and the timer starts. Below 0, the fight starts at once and the round gives nobody control. | `30` |
 | `shutter.time` <Badge text="Ikemen-GO" variant="caution" /> | Ticks the bars take to close when an intro is skipped, and again to open. | `15` |
 | `slow.time` | Ticks that a knockout slows the fight for. | `60` |
@@ -77,11 +78,6 @@ A side that faces a team fighting in turns needs as many wins as that team has m
 `match.wins` says. For example, a single character who faces a Turns team of three must win three
 rounds. The Turns team needs `match.wins` rounds.
 
-**Source:** [`round.rs#L14-L43`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/round.rs#L14-L43),
-[`round.rs#L155-L209`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/round.rs#L155-L209),
-[`round_flow.rs#L130-L248`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/round_flow.rs#L130-L248),
-[`fight_state.rs#L265-L287`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_state.rs#L265-L287)
-
 ## Announcements and sounds
 
 Each announcement is an element and takes the [shared element keys](../../screenpacks/layout/). Its
@@ -94,7 +90,7 @@ below 0 plays nothing.
 |---|---|---|
 | `pos` | Sets the position that all announcements are drawn from, in the screenpack's pixels. | `0,0` |
 
-### Start of the round
+### Round number and "Fight!"
 
 | Key | What it does | Default |
 |---|---|---|
@@ -109,7 +105,7 @@ below 0 plays nothing.
 | `fight.snd` | The sound of the fight's call. | None |
 | `fight.sndtime` | Ticks from the fight's call until `fight.snd` plays. | The value of `fight.time` |
 
-### End of the round
+### KO, time over and the winner
 
 | Key | What it does | Default |
 |---|---|---|
@@ -129,26 +125,20 @@ below 0 plays nothing.
 Set `displaytime` to choose how many ticks an announcement shows. Without it, a text or a sprite
 shows for only 1 tick. An `anim` shows for one play of its action.
 
-### Layers
+### Layers of the announcements
 
 The announcements at the start of a round (`round.default`, `round1`… and `fight`) are drawn on
-[layer 2](../#layerno-on-the-fight-screen). Those at its end (`KO`, `DKO`, `TO`, `win`, `win2` and
+[layer 2](../#layers-and-drawing-order). Those at its end (`KO`, `DKO`, `TO`, `win`, `win2` and
 `draw`) are drawn on layer 1. An element's own `layerno` changes its layer.
 
 :::note[Differs from M.U.G.E.N 1.1]
 - When a round has its own `roundN` element, the engine shows it together with `round.default`, as
   Ikemen-GO does. If `roundN` has a text, `round.default` shows no text in that round.
-- The engine always adds 10 ticks to `KO.time` and `KO.sndtime`, as Ikemen-GO does for screenpacks
-  made for 1.1.
-- `KO.time` and `KO.sndtime` apply to `KO`, `DKO` and `TO` alike. The engine reads no `DKO.time` or
-  `TO.time`.
+- The 10 ticks added to `KO.time` and `KO.sndtime` are those Ikemen-GO adds for screenpacks made for
+  1.1.
 :::
 
-**Source:** [`round.rs#L45-L74`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/round.rs#L45-L74),
-[`round.rs#L224-L282`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/round.rs#L224-L282),
-[`round_flow.rs#L940-L978`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/round_flow.rs#L940-L978)
-
-## When each part happens
+## Exact times in a round
 
 Characters can check which part of the round is playing with the `RoundState` trigger.
 
@@ -170,7 +160,7 @@ key changes this: it is Ikemen-GO's default length.
 The intros last for as long as a character asserts `Intro`. When a player holds an attack button to
 skip them, bars close over the screen for `shutter.time` ticks and then take as long to open.
 
-### Round call and fight's call
+### From the round call to the fight
 
 1. The round call starts when the intros are over.
 2. The round's sound plays after `round.sndtime` ticks. Its element shows after `round.time` ticks.
@@ -181,7 +171,7 @@ skip them, bars close over the screen for `shutter.time` ticks and then take as 
 5. Players get control `ctrl.time` ticks after the call. The timer starts and `RoundState` becomes
    2.
 
-### End of the round
+### After the round is decided
 
 These times count from the tick when a knockout or the timer decides the round.
 
@@ -203,3 +193,11 @@ from its start.
 ## Not read
 
 - `DKO.time`, `TO.time`, `DKO.sndtime` and `TO.sndtime`. `KO.time` and `KO.sndtime` serve all three.
+
+**Source:** [`round.rs#L14-L43`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/round.rs#L14-L43),
+[`round.rs#L45-L74`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/round.rs#L45-L74),
+[`round.rs#L155-L209`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/round.rs#L155-L209),
+[`round.rs#L224-L282`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/round.rs#L224-L282),
+[`round_flow.rs#L130-L248`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/round_flow.rs#L130-L248),
+[`round_flow.rs#L940-L978`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/round_flow.rs#L940-L978),
+[`fight_state.rs#L265-L287`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_state.rs#L265-L287)

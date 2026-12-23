@@ -1,6 +1,6 @@
 ---
 title: Backgrounds
-description: Add, place, scroll, repeat, blend and animate the pictures behind a stage, a screenpack screen or a storyboard, and look up every background key and controller.
+description: Add, place, scroll, repeat and blend the pictures behind a stage, a screenpack screen or a storyboard, and look up every key of a background and its elements.
 ---
 
 import { Badge } from '@astrojs/starlight/components';
@@ -8,31 +8,45 @@ import { Badge } from '@astrojs/starlight/components';
 Edit a background to change the pictures behind a fight, a screenpack screen or a storyboard scene.
 
 A background is a list of *elements*. Each element is a sprite or an animation, and the engine draws
-them one over the other. *Background controllers* move, show, hide and animate the elements while
-the background runs.
+them one over the other. [Background controllers](../background-controllers/) move, show, hide and
+animate the elements while the background runs.
 
-All backgrounds work the same way, whatever their file and whatever its `mugenversion`. Only the
-names of their sections differ.
+- [Element types](#element-types)
+- [Keys for every element](#keys-for-every-element): position, motion, size, copies, blending and
+  windows
+- [Keys for parallax elements](#keys-for-parallax-elements)
+- [The sprite file and the colour behind the background](#sprite-file-and-colour-namedef)
 
 ## Find the background to edit
 
-| Background | File | Name | Sections |
-|---|---|---|---|
-| Stage | The stage's `.def` | `BG` | `[BGdef]`, `[BG …]`, `[BGCtrlDef …]`, `[BGCtrl …]` |
-| Title screen | The screenpack's `system.def` | `TitleBG` | `[TitleBGdef]`, `[TitleBG …]` |
-| Character selection screen | The screenpack's `system.def` | `SelectBG` | `[SelectBGdef]`, `[SelectBG …]` |
-| Versus screen | The screenpack's `system.def` | `VersusBG` | `[VersusBGdef]`, `[VersusBG …]` |
-| Victory screen | The screenpack's `system.def` | `VictoryBG` | `[VictoryBGdef]`, `[VictoryBG …]` |
-| Options screen | The screenpack's `system.def` | `OptionBG` | `[OptionBGdef]`, `[OptionBG …]` |
-| Storyboard scene | The storyboard's `.def` | The scene's `bg.name` | `[<bg.name>def]`, `[<bg.name> …]` |
+| Background | File | Sections |
+|---|---|---|
+| Stage | The stage's `.def` | `[BGdef]`, `[BG …]` |
+| Title screen | The screenpack's `system.def` | `[TitleBGdef]`, `[TitleBG …]` |
+| Character selection screen | The screenpack's `system.def` | `[SelectBGdef]`, `[SelectBG …]` |
+| Versus screen | The screenpack's `system.def` | `[VersusBGdef]`, `[VersusBG …]` |
+| Victory screen | The screenpack's `system.def` | `[VictoryBGdef]`, `[VictoryBG …]` |
+| Options screen | The screenpack's `system.def` | `[OptionBGdef]`, `[OptionBG …]` |
+| Storyboard scene | The storyboard's `.def` | `[<bg.name>def]`, `[<bg.name> …]`, where `bg.name` is the scene's key |
 
-Every background can also have controllers, in `[<Name>CtrlDef]` and `[<Name>Ctrl]` sections. For
-the title screen, they are `[TitleBGCtrlDef]` and `[TitleBGCtrl]`.
+The part before `def` is the background's name: `BG` for a stage, `TitleBG` for the title screen.
+This page writes `<Name>` for it.
 
-## Example: add a picture
+- `[<Name>def]` sets the background's sprite file and the colour behind it.
+- `[<Name> …]` is one element. The text after the name is free: `[BG Floor]` and `[BG 0]` are both
+  elements of `BG`.
+- `[<Name>CtrlDef]` and `[<Name>Ctrl]` are its [controllers](../background-controllers/).
 
-This element adds a sky to a stage. Put it before the stage's other `[BG …]` sections, so that they
-are drawn over it. It shows sprite 1,0 of the file that `spr` names in `[BGdef]`.
+Uppercase and lowercase letters are the same in section names. The animations of `anim` elements are
+`[Begin Action N]` sections of the same file.
+
+You write a background in the same way in every file, whatever its `mugenversion`. The version
+changes only [how a stage's background scrolls](../../stages/#version).
+
+## Add a picture to a stage
+
+This element adds a sky. Put it before the stage's other `[BG …]` sections: the engine draws the
+elements in the order of the file, each over the ones before it on the same layer.
 
 ```ini
 [BG Sky]
@@ -42,102 +56,12 @@ start = 0,0
 delta = .5,.5
 ```
 
-The sky scrolls half as far as the camera moves, so it looks further away than the floor. A floor
-usually has `delta = 1,1` and scrolls as far as the camera moves.
-
-## Example: make a picture walk
-
-This example is from M.U.G.E.N 1.1's background documentation. It is an animated element with two
-controllers.
-
-```ini
-[BG Peregrinator]
-type = anim
-actionno = 10
-id = 10
-start = -300, 0
-delta = 1,1
-
-[BGCtrlDef Peregrinator]
-looptime = 600
-ctrlID = 10
-
-[BGCtrl Walk Right]
-type = VelSet
-time = 0
-x = 2
-
-[BGCtrl Walk Left]
-type = VelSet
-time = 300
-x = -2
-```
-
-Peregrinator walks 2 units to the right each tick, for 300 ticks. It then walks back to the left.
-After 600 ticks, the controllers start again. `ctrlID = 10` makes them act on the element whose `id`
-is 10.
-
-A tick is 1/60 of a second at the normal game speed.
-
-## Sections
-
-A background has these sections, where `<Name>` is its name.
-
-- `[<Name>def]` sets its sprite file and the colour behind it.
-- `[<Name> …]` is one element. The text after the name is free: `[BG Floor]` and `[BG 0]` are both
-  elements of `BG`.
-- `[<Name>CtrlDef]` starts a group of controllers, and each `[<Name>Ctrl]` is one controller.
-
-Uppercase and lowercase letters are the same in section names.
-
-The engine draws the elements in the order of the file, each over the ones before it on the same
-layer. The animations of `anim` elements are `[Begin Action N]` sections of the same file.
-
-### Language sections
-
-The `[<Name>def]` section can have a version for a particular language. For example, when
-`mugen.cfg` selects Japanese (`ja`), the engine uses `[ja.BGdef]` in place of the whole `[BGdef]`
-section. Elements and controllers can't have language versions.
-
-**Source:** [`definition.rs#L31-L57`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/definition.rs#L31-L57)
-
-## `[<Name>def]`
+The element shows sprite 1,0 of the file that `spr` names in `[BGdef]`. The sky scrolls half as far
+as the camera moves, so it looks further away than the floor. A floor usually has `delta = 1,1` and
+scrolls as far as the camera moves.
 
 Unless marked otherwise, the keys on this page come from M.U.G.E.N
 <Badge text="1.1" variant="note" /> and have <Badge text="Full" variant="success" /> support.
-
-| Key | What it does | Default |
-|---|---|---|
-| `spr` | Names the sprite file the elements draw from. | The `spr` of the screenpack or storyboard. A stage has none. |
-| `bgclearcolor` | Sets the colour that fills the screen before the background is drawn, as `r, g, b`. | None (black) |
-| `debugbg` | Any whole number but `0` fills the screen with magenta before the background is drawn, so gaps between elements stand out. It replaces `bgclearcolor`. | `0` |
-
-### Where the sprite file is
-
-- **Stage:** see [the stage's sprite file](../../stages/#bgdef-and-the-background).
-- **Screenpack screen:** the engine looks beside `system.def`, then in the game folder, then in
-  `data/`. If the title screen's file is missing, the title draws from the screenpack's own `spr`.
-  The other screens leave out the sprites they can't find.
-
-### The colour behind the background
-
-Every frame starts with the colour in `bgclearcolor`, or with black if there is none. On a stage, a
-colour other than black fills the stage's area behind everything else.
-
-If the red part is below `0`, the engine uses no colour. A part above `255` starts again from `0`:
-`256` is `0`.
-
-:::note[Differs from M.U.G.E.N 1.1]
-M.U.G.E.N 1.1 doesn't clear the screen when neither `debugbg` nor `bgclearcolor` asks it to, so a
-gap in the background keeps showing what earlier frames drew there. retro-mugen clears every frame,
-so a gap shows black.
-:::
-
-**Source:** [`definition.rs#L113-L125`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/definition.rs#L113-L125),
-[`clear_color.rs#L7-L39`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/clear_color.rs#L7-L39),
-[`screen_clear.rs#L1-L8`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/views/screen_clear.rs#L1-L8),
-[`fight_view.rs#L188-L218`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/views/fight_view.rs#L188-L218),
-[`needs.rs#L63-L112`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/loading/needs.rs#L63-L112)
 
 ## Element types
 
@@ -161,10 +85,6 @@ keys.
 The comments in M.U.G.E.N 1.1's stock `stage0-720.def` say an element without `type` is `normal`. In
 retro-mugen it shows nothing.
 :::
-
-**Source:** [`element_kind.rs#L25-L40`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/element_kind.rs#L25-L40),
-[`element_kind.rs#L74-L102`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/element_kind.rs#L74-L102),
-[`element_kind.rs#L137-L142`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/element_kind.rs#L137-L142)
 
 ## Keys for every element
 
@@ -292,17 +212,6 @@ Both keys need all four numbers, in whole units. The two corners can come in any
 | `maskwindow` | The middle of the screen | The top of the screen | Not drawn |
 | `window` | The left of the screen | The top of the screen | Drawn |
 
-**Source:** [`element.rs#L53-L83`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/element.rs#L53-L83),
-[`element.rs#L148-L194`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/element.rs#L148-L194),
-[`definition.rs#L85-L111`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/definition.rs#L85-L111),
-[`layer.rs#L1-L25`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/layer.rs#L1-L25),
-[`transparency.rs#L22-L91`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/transparency.rs#L22-L91),
-[`tiling.rs#L6-L60`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/tiling.rs#L6-L60),
-[`window.rs#L8-L50`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/window.rs#L8-L50),
-[`sine.rs#L14-L76`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/sine.rs#L14-L76),
-[`look.rs#L46-L104`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/look.rs#L46-L104),
-[`zoom.rs#L14-L53`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/zoom.rs#L14-L53)
-
 ## Keys for parallax elements
 
 A parallax element uses the keys above and these four. It ignores `tilespacing`: its copies go only
@@ -318,122 +227,68 @@ across, one sprite width apart.
 The 1.1 documentation doesn't allow `xscale` on a parallax that plays an action. In retro-mugen, the
 action plays and its rows move as `xscale` sets.
 
-**Source:** [`element_kind.rs#L144-L190`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/element_kind.rs#L144-L190),
-[`element.rs#L116-L138`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/element.rs#L116-L138),
-[`parallax_rows.rs#L60-L64`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/parallax_rows.rs#L60-L64)
-
-## Controllers
-
-`[<Name>CtrlDef]` starts a group of controllers. Each `[<Name>Ctrl]` after it is one controller of
-the group. On a stage, these are `[BGCtrlDef]` and `[BGCtrl]`.
-
-Each controller has its own clock. The clock starts at `0` when the background starts and goes up by
-1 each tick.
-
-### Keys of `[BGCtrlDef]`
+## Sprite file and colour `[<Name>def]`
 
 | Key | What it does | Default |
 |---|---|---|
-| `looptime` | Sets the loop time of the group's controllers that don't have their own. `-1` or less never loops. | `-1` |
-| `ctrlID` | Lists the `id`s of the elements the group acts on. `-1` alone means every element. The list can have any number of `id`s. | Every element |
+| `spr` | Names the sprite file the elements draw from. | The `spr` of the screenpack or storyboard. A stage has none. |
+| `bgclearcolor` | Sets the colour that fills the screen before the background is drawn, as `r, g, b`. | None (black) |
+| `debugbg` | Any whole number but `0` fills the screen with magenta before the background is drawn, so gaps between elements stand out. It replaces `bgclearcolor`. | `0` |
 
-### Keys of `[BGCtrl]`
+### Where the sprite file is
 
-| Key | What it does | Default |
-|---|---|---|
-| `type` | Sets what the controller does. See [controller types](#controller-types). | None (the controller is left out) |
-| `time` | Sets when the controller acts, as `start, end, looptime`. | `0` |
-| `ctrlID` | Lists the `id`s of the elements it acts on, in place of the group's list. `-1` alone means every element. | The group's list |
+- **Stage:** see [the stage's sprite file](../../stages/#background-bgdef).
+- **Screenpack screen:** the engine looks beside `system.def`, then in the game folder, then in
+  `data/`. If the title screen's file is missing, the title draws from the screenpack's own `spr`.
+  The other screens leave out the sprites they can't find.
+- **Storyboard scene:** the engine looks only in the storyboard's folder. If the file is missing,
+  the storyboard doesn't play.
 
-### When a controller acts
+### The colour behind the background
 
-The controller acts on every tick of its clock from `start` to `end`. Without an `end`, it acts for
-one tick. When the clock reaches the loop time, it goes back to `0`.
+Every frame starts with the colour in `bgclearcolor`, or with black if there is none. On a stage, a
+colour other than black fills the stage's area behind everything else.
 
-Controllers act in the order of the file. A controller never acts in these cases:
-
-- its `start` is below `0`;
-- its loop time is `0`;
-- its loop time is the same as its `start` or earlier.
-
-If a controller has no `type` or an unknown one, the engine leaves it out and loads the rest of the
-background.
-
-A controller before the first `[BGCtrlDef]` acts only on the elements in its own `ctrlID`. It
-doesn't loop unless its `time` has a loop time.
+If the red part is below `0`, the engine uses no colour. A part above `255` starts again from `0`:
+`256` is `0`.
 
 :::note[Differs from M.U.G.E.N 1.1]
-The 1.1 documentation says a `[BGCtrlDef]`'s `looptime` also restarts controllers that have their
-own loop time. In retro-mugen a controller's own loop time replaces the group's.
+M.U.G.E.N 1.1 doesn't clear the screen when neither `debugbg` nor `bgclearcolor` asks it to, so a
+gap in the background keeps showing what earlier frames drew there. retro-mugen clears every frame,
+so a gap shows black.
 :::
 
-### A new round
+## Language sections
 
-When `resetBG` is on in a stage's `[StageInfo]`, each new round puts every element back where it
-started, with its own velocity, back-and-forth motion and visibility. Every controller's clock goes
-back to `0`.
-
-An element keeps the action it was playing, even one that an `Anim` controller gave it. The action
-starts again from its first frame.
-
-**Source:** [`definition.rs#L66-L83`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/definition.rs#L66-L83),
-[`controller.rs#L67-L166`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/controller.rs#L67-L166),
-[`controller.rs#L178-L195`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/controller.rs#L178-L195),
-[`state.rs#L171-L193`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/state.rs#L171-L193),
-[`state.rs#L223-L252`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/state.rs#L223-L252)
-
-## Controller types
-
-These are the values of `type` in `[BGCtrl]`. Uppercase and lowercase letters are the same.
-
-| `type` | Its keys | What it does to the elements |
-|---|---|---|
-| `Null` | None | Nothing, though its clock still runs. Change a controller's `type` to `Null` to switch it off. |
-| `Visible` | `value` | `0` hides them, and any other number shows them. A hidden element keeps moving and its animation keeps playing. |
-| `Enable` | `value` | `0` turns them off, and any other number turns them on. See [Enable](#enable). |
-| `VelSet` | `x`, `y` | Sets their velocity, in units per tick: `x` across, `y` down. |
-| `VelAdd` | `x`, `y` | Adds to their velocity. |
-| `PosSet` | `x`, `y` | Puts them `x` and `y` away from their `start`. |
-| `PosAdd` | `x`, `y` | Moves them by `x` and `y`. |
-| `Anim` | `value` | Makes them play the action with that number. See [Anim](#anim). |
-| `SinX`, `SinY` | `value` | Replaces their `sin.x` or `sin.y`. See [SinX and SinY](#sinx-and-siny). |
-
-If `x` or `y` is missing, that axis doesn't change.
-
-### Enable
-
-An element that is off isn't drawn. Its animation and its back-and-forth motion stand still, but its
-velocity still moves it.
-
-:::note[Differs from M.U.G.E.N 1.1]
-The 1.1 documentation spells this type `Enabled`. retro-mugen reads only `Enable`, so a controller
-written `Enabled` is left out.
-:::
-
-### Anim
-
-The elements play the action from its first frame. This happens again on every tick the controller
-acts, so a controller that acts for several ticks holds the first frame.
-
-A `normal` element plays the action in place of its sprite. The element keeps its own `trans`,
-`mask` and `tile`. If the file doesn't have the action, nothing changes.
-
-### SinX and SinY
-
-`value = amplitude, period, offset` sets the new motion: `SinX` across and `SinY` up and down.
-
-- The period is in whole ticks.
-- The offset is a number of ticks, not degrees. It sets where in the period the motion starts, and
-  the motion starts there again on each tick the controller acts.
-- The motion stops if the period is below `1`, or if the whole part of the amplitude is `0`, as in
-  `0.5`.
-
-**Source:** [`controller.rs#L21-L44`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/controller.rs#L21-L44),
-[`controller.rs#L197-L242`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/controller.rs#L197-L242),
-[`state.rs#L282-L317`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/state.rs#L282-L317)
+The `[<Name>def]` section can have a version for a particular language. For example, when
+`mugen.cfg` selects Japanese (`ja`), the engine uses `[ja.BGdef]` in place of the whole `[BGdef]`
+section. Elements and controllers can't have language versions.
 
 ## Not read
 
 - `type = video`, and other element keys that Ikemen-GO adds, such as `angle`, `xshear`, `palfx.*`
   and `rasterx`.
-- The controller types that Ikemen-GO adds, and `Dummy` as a controller type.
+
+**Source:** [`definition.rs#L31-L57`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/definition.rs#L31-L57),
+[`definition.rs#L113-L125`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/definition.rs#L113-L125),
+[`clear_color.rs#L7-L39`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/clear_color.rs#L7-L39),
+[`screen_clear.rs#L1-L8`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/views/screen_clear.rs#L1-L8),
+[`fight_view.rs#L188-L218`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/views/fight_view.rs#L188-L218),
+[`needs.rs#L63-L112`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/loading/needs.rs#L63-L112),
+[`element_kind.rs#L25-L40`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/element_kind.rs#L25-L40),
+[`element_kind.rs#L74-L102`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/element_kind.rs#L74-L102),
+[`element_kind.rs#L137-L142`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/element_kind.rs#L137-L142),
+[`element.rs#L53-L83`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/element.rs#L53-L83),
+[`element.rs#L148-L194`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/element.rs#L148-L194),
+[`definition.rs#L85-L111`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/definition.rs#L85-L111),
+[`layer.rs#L1-L25`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/layer.rs#L1-L25),
+[`transparency.rs#L22-L91`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/transparency.rs#L22-L91),
+[`tiling.rs#L6-L60`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/tiling.rs#L6-L60),
+[`window.rs#L8-L50`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/window.rs#L8-L50),
+[`sine.rs#L14-L76`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/sine.rs#L14-L76),
+[`look.rs#L46-L104`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/look.rs#L46-L104),
+[`zoom.rs#L14-L53`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/zoom.rs#L14-L53),
+[`element_kind.rs#L144-L190`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/element_kind.rs#L144-L190),
+[`element.rs#L116-L138`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/element.rs#L116-L138),
+[`parallax_rows.rs#L60-L64`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/parallax_rows.rs#L60-L64),
+[`definition.rs#L26-L31`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/storyboard/definition.rs#L26-L31)

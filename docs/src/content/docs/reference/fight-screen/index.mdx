@@ -1,6 +1,6 @@
 ---
 title: Fight screen (fight.def)
-description: Find the file and section to edit for life bars, portraits, the timer, round announcements, stages and backgrounds, and learn how fight.def is organised.
+description: Find the part of fight.def that draws the life bars, portraits, timer, combo counter, round announcements or win icons, and change the timer and the combo counter.
 ---
 
 import { Badge } from '@astrojs/starlight/components';
@@ -9,20 +9,16 @@ Edit `fight.def` to change what the game draws over a fight: the life and power 
 names, timer, combo counter, round announcements and win icons. To change the place where the fight
 happens, edit the [stage's `.def` file](../stages/).
 
-## Find the setting you need
-
-| What you want to change | Where it is | Page |
+| What you want to change | Section of `fight.def` | Where it is explained |
 |---|---|---|
-| Life and power bars | `fight.def`: `[Lifebar]`, `[Simul Lifebar]`, `[Turns Lifebar]`, `[Powerbar]` | [Life and power bars](bars-and-portraits/) |
-| Portraits, waiting teammates and names | `fight.def`: `[Face]`, `[Simul Face]`, `[Turns Face]`, `[Name]`, `[Simul Name]`, `[Turns Name]` | [Portraits and names](bars-and-portraits/#portraits-and-names-in-fightdef) |
-| The timer and the combo counter | `fight.def`: `[Time]`, `[Combo]` | [Timer and combo counter](#timer-and-combo-counter-in-fightdef) |
-| Rounds needed to win, the announcements and their sounds, and the pauses around them | `fight.def`: `[Round]` | [Rounds and announcements](rounds/) |
-| The icons of the rounds each side has won | `fight.def`: `[WinIcon]` | [Win icons](bars-and-portraits/#win-icons-in-fightdef) |
-| A stage's players, floor, shadows and music | The stage's `.def` file | [Stage .def files](../stages/) |
-| How the camera follows players, zooms and fits the screen | `[Camera]` in the stage's `.def` file | [Stage camera](../stages/camera/) |
-| The pictures behind a stage, a menu screen or a storyboard | The `.def` file of the stage, screenpack or storyboard | [Backgrounds](../formats/backgrounds/) |
-
-The rest of this page explains what all sections of `fight.def` share.
+| Life and power bars | `[Lifebar]`, `[Simul Lifebar]`, `[Turns Lifebar]`, `[Powerbar]` | [Life bars](bars-and-portraits/#life-bars-lifebar), [power bars](bars-and-portraits/#power-bars-powerbar) |
+| Portraits and waiting teammates | `[Face]`, `[Simul Face]`, `[Turns Face]` | [Portraits](bars-and-portraits/#portraits-face) |
+| Names | `[Name]`, `[Simul Name]`, `[Turns Name]` | [Names](bars-and-portraits/#names-name) |
+| The icons of the rounds each side has won | `[WinIcon]` | [Win icons](bars-and-portraits/#win-icons-winicon) |
+| The timer | `[Time]` | [Timer](#timer-time) |
+| The combo counter | `[Combo]` | [Combo counter](#combo-counter-combo) |
+| Rounds needed to win, the announcements and their sounds, and the pauses around them | `[Round]` | [Rounds and announcements](rounds/) |
+| The sprite, sound, font and effect files | `[Files]`, `[FightFx]` | [Files](#files-of-the-fight-screen-files) |
 
 ## Find `fight.def`
 
@@ -40,12 +36,9 @@ If the `fight` key is missing, the engine looks for `fight.def` in the same plac
 A fight can't load without `fight.def` or without the sprite file that `sff` names in its `[Files]`
 section. It can load without the sound files and the effect files.
 
-Positions in `fight.def` use the screenpack's coordinates, which `localcoord` sets in the `[Info]`
-section of `system.def`. A screenpack that doesn't set `localcoord` is 320 wide.
+## Make a match last longer
 
-## Example
-
-To make a match last longer, change `match.wins` in the existing `[Round]` section of `fight.def`:
+Change `match.wins` in the existing `[Round]` section of `fight.def`:
 
 ```ini
 [Round]
@@ -55,10 +48,31 @@ match.wins = 3
 A player now has to win three rounds, instead of two, to win the match. [Rounds and
 announcements](rounds/) explains the exception for teams that fight in turns.
 
-## `[Files]`
+## How pictures and texts are written
 
-This section names the files the fight screen uses. This is the start of M.U.G.E.N 1.1's stock
-`data/mugen1/fight.def`:
+Each part of the fight screen is an *element*: a group of keys that start with the same name, such
+as `p1.bg0.anim` and `p1.bg0.offset`. An element shows one of these:
+
+- an action, set with `anim`;
+- a sprite, set with `spr`;
+- a text, set with `font` and `text`.
+
+Other keys place and change it, such as `offset`, `facing` and `scale`. These keys work the same in
+every file of the screenpack, and [Screen layout](../screenpacks/layout/) describes them. The tables
+on this page and on the other fight screen pages list the elements of each section.
+
+- **Positions** use the screenpack's coordinates, which `localcoord` sets in the `[Info]` section of
+  `system.def`. A screenpack that doesn't set `localcoord` is 320 wide.
+- **Sprites** come from the file that `sff` names in `[Files]`.
+- **Actions** are in `[Begin Action N]` sections, anywhere in `fight.def`. Write them as in an
+  [`.air` file](../formats/animations/).
+
+All keys on this page come from M.U.G.E.N <Badge text="1.1" variant="note" /> and have
+<Badge text="Full" variant="success" /> support.
+
+## Files of the fight screen `[Files]`
+
+This is the start of M.U.G.E.N 1.1's stock `data/mugen1/fight.def`:
 
 ```ini
 [Files]
@@ -73,9 +87,6 @@ common.snd = common.snd
 [FightFx]
 scale = 4
 ```
-
-All keys in this section and in `[FightFx]` come from M.U.G.E.N <Badge text="1.1" variant="note" />
-and have <Badge text="Full" variant="success" /> support.
 
 | Key | What it does | Default |
 |---|---|---|
@@ -96,11 +107,7 @@ The engine looks for each file in this order.
 
 It loads a font only when an element draws with it.
 
-**Source:** [`definition.rs#L84-L96`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/definition.rs#L84-L96),
-[`fight_loader.rs#L497-L536`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/loading/fight_loader.rs#L497-L536),
-[`font.rs#L45-L58`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fonts/src/font.rs#L45-L58)
-
-## `[FightFx]`
+### Size of the effects `[FightFx]`
 
 | Key | What it does | Default |
 |---|---|---|
@@ -109,28 +116,96 @@ It loads a font only when an element draws with it.
 For example, in a screenpack 1280 wide, `scale = 4` draws the effects at the size they have in a
 game 320 wide.
 
-**Source:** [`explod.rs#L424-L428`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/explod.rs#L424-L428)
+## Timer `[Time]`
 
-## Elements
+Edit `[Time]` to change how the round timer looks and how fast it counts. The number it starts from
+is not in `fight.def`: set it with `Time` in [`mugen.cfg`](../game-files/mugen-cfg/#options).
 
-Each part of the fight screen is an *element*: a group of keys that start with the same name, such
-as `p1.bg0.anim` and `p1.bg0.offset`. An element shows one of these:
+| Key | What it does | Default |
+|---|---|---|
+| `pos` | Sets the position that the timer's elements are drawn from. | `0,0` |
+| `bg` | An element behind the count. | None |
+| `counter` | Shows the count, written with `counter.font`. A round without a time limit shows `o`. | None |
+| `framespercount` | Sets how many ticks each count lasts. A tick is 1/60 of a second at the normal game speed. | `60` |
 
-- an action, set with `anim`;
-- a sprite, set with `spr`;
-- a text, set with `font` and `text`.
+### How long a round lasts
 
-Other keys place and change it, such as `offset`, `facing` and `scale`. These keys work the same in
-every file of the screenpack. [Shared screen elements](../screenpacks/layout/) describes them, and the
-pages in this folder list the elements of each section.
+The timer counts down from `Time`. After the last count, it shows 0 for `framespercount - 1` more
+ticks before the time is over, as in M.U.G.E.N.
 
-### Actions
+For example, with `Time = 99` and `framespercount = 60`, a round lasts 99 × 60 + 59 = 5999 ticks,
+which is about 100 seconds.
 
-The actions that `anim` plays are in `[Begin Action N]` sections, anywhere in `fight.def`. Write
-them as in an [`.air` file](../formats/animations/). Their sprites come from the file that
-`sff` names in `[Files]`.
+Two values of `framespercount` are special. With both, the timer shows `o`.
 
-## Layouts: Single, Simul and Turns
+- `0` ends the round as soon as the fight starts.
+- A value below 0 gives the round no time limit.
+
+## Combo counter `[Combo]`
+
+The counter appears when a side lands two hits or more in a row. This is side 1's counter in
+M.U.G.E.N 1.1's stock `fight.def`:
+
+```ini
+[Combo]
+team1.pos = 30,260
+team1.start.x = -240
+team1.counter.font = 2,3,1
+team1.counter.shake = 1
+team1.text.text = "COMBO"
+team1.text.font = 1,4,1
+team1.text.offset = 12,0
+team1.displaytime = 90
+```
+
+After two hits, the number slides in from the left with `COMBO` after it. It stops at 30,260 and
+slides back out 90 ticks after the last hit.
+
+The keys of side 1 start with `team1.` and those of side 2 with `team2.`. The table writes `teamN`
+for either.
+
+| Key | What it does | Default |
+|---|---|---|
+| `teamN.pos` | Sets where the counter stops after it slides in. | `0,0` |
+| `teamN.start.x` | Sets how far away the counter starts before it slides in. It slides back out to the same place. With `0`, the counter doesn't slide. | `0` |
+| `teamN.counter` | Shows the number of hits. If it has a `counter.text`, the number replaces the first `%i`. | None |
+| `teamN.counter.shake` | `1` makes the counter pulse each time the number of hits changes: it grows to 1.35 times its size and settles over 8 ticks. | `0` |
+| `teamN.text` | A text shown beside the number. The number of hits replaces its first `%i`, as in `"%i Hits!"`. | None |
+| `teamN.displaytime` | Sets how many ticks the counter stays after the last hit. | `90` |
+
+`counter` and `text` are drawn on [layer 2](#layers-and-drawing-order) unless they set their own
+`layerno`.
+
+### Where the number and the text go
+
+- **Side 1** is laid out from the left. The number starts at `pos` and the text follows it.
+- **Side 2** is laid out from the right. The text is at `pos` and the number goes before it.
+
+### How the counter slides
+
+For side 1, set `start.x` to a position left of the screen, such as `-240`. For side 2, set it to a
+position past the right edge, such as `1520` in a screenpack 1280 wide. Both are 240 pixels outside
+the screen.
+
+The counter starts at twice that distance from the place where it stops, as in Ikemen-GO. In this
+example, it starts 480 pixels away from `pos`.
+
+- If `team2.start.x` is inside the screen, the distance is counted from `team2.pos`.
+- If `start.x` is on the wrong side, the counter doesn't slide.
+
+Each tick, the counter covers an eighth of the remaining distance as it slides in. It slides out by
+4 pixels each tick in a screenpack 320 wide, and by proportionally more in a wider one. These speeds
+are fixed. They are Ikemen-GO's defaults.
+
+### Keys without `team1.` and `team2.`
+
+Older screenpacks write the keys without a prefix: `pos`, `start.x`, `counter`, `counter.shake`,
+`text` and `displaytime`. A side uses these keys if `[Combo]` has no `teamN.pos` for it.
+
+Side 2 then stops at the mirror image of `pos` across the screenpack's width. The texts are aligned
+left for side 1 and right for side 2, unless their font sets an alignment.
+
+## Team layouts: Single, Simul and Turns
 
 Life bars, portraits and names have three layouts, one for each way a side can fight. The engine
 chooses the layout of each side separately.
@@ -149,10 +224,7 @@ If `fight.def` has no section for a team layout, that layout uses the Single sec
 `[Powerbar]`, `[Time]`, `[Combo]`, `[Round]` and `[WinIcon]` have one version, which every layout
 uses.
 
-**Source:** [`layout.rs#L14-L48`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/layout.rs#L14-L48),
-[`layout.rs#L93-L123`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/layout.rs#L93-L123)
-
-## `layerno` on the fight screen
+## Layers and drawing order
 
 `layerno` sets how far in front an element of the fight screen is drawn.
 
@@ -166,9 +238,7 @@ uses.
 On each layer, the engine draws the bars, portraits, names, timer and win icons first, then the
 combo counters, then the round announcements.
 
-### Drawing order of a fight
-
-The engine draws a fight in this order, from back to front.
+The engine draws the whole fight in this order, from back to front.
 
 1. The stage's clear colour, then its back layer (background elements with `layerno = 0`).
 2. Reflections, then shadows.
@@ -183,10 +253,6 @@ The engine draws a fight in this order, from back to front.
 The notes in M.U.G.E.N 1.1's `fight.def` say layer 1 is behind the stage's foreground. The engine
 draws layer 1 over the stage's front layer, as Ikemen-GO does.
 :::
-
-**Source:** [`layer.rs#L6-L33`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/layer.rs#L6-L33),
-[`fight_view.rs#L245-L262`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/views/fight_view.rs#L245-L262),
-[`fight_view.rs#L324-L387`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/views/fight_view.rs#L324-L387)
 
 ## Language sections
 
@@ -205,111 +271,15 @@ For a team layout, the engine uses the first of these sections that exists.
 
 - `[FightBGdef]` and `[FightBG …]` sections. `fight.def` can't draw a background.
 
-## Timer and combo counter in fight.def
-
-Edit `[Time]` in the screenpack's [`fight.def`](#find-fightdef) to change the round timer. Edit
-`[Combo]` in the same file to change the counter that shows hits in a row.
-
-The number of counts in a round is not in `fight.def`. Set it with `Time` in
-[`mugen.cfg`](../game-files/mugen-cfg/#options).
-
-The pictures and texts here are elements and take the [shared element
-keys](../screenpacks/layout/).
-
-### Example
-
-This is side 1's combo counter in M.U.G.E.N 1.1's stock `fight.def`:
-
-```ini
-[Combo]
-team1.pos = 30,260
-team1.start.x = -240
-team1.counter.font = 2,3,1
-team1.counter.shake = 1
-team1.text.text = "COMBO"
-team1.text.font = 1,4,1
-team1.text.offset = 12,0
-team1.displaytime = 90
-```
-
-After two hits in a row, the number slides in from the left with `COMBO` after it. It stops at
-30,260 and slides back out 90 ticks after the last hit. A tick is 1/60 of a second at the normal
-game speed.
-
-Unless marked otherwise, all keys on this page come from M.U.G.E.N
-<Badge text="1.1" variant="note" /> and have <Badge text="Full" variant="success" /> support.
-Positions are in the screenpack's pixels.
-
-### `[Time]`
-
-| Key | What it does | Default |
-|---|---|---|
-| `pos` | Sets the position that the timer's elements are drawn from. | `0,0` |
-| `bg` | An element behind the count. | None |
-| `counter` | Shows the count, written with `counter.font`. A round without a time limit shows `o`. | None |
-| `framespercount` | Sets how many ticks each count lasts. | `60` |
-
-#### How long a round lasts
-
-The timer starts at the number [`Time`](../game-files/mugen-cfg/#options) sets in `mugen.cfg` and
-counts down. Each count lasts `framespercount` ticks. After the last one, the timer shows 0 for
-`framespercount - 1` more ticks before the time is over, as in M.U.G.E.N.
-
-For example, with `Time = 99` and `framespercount = 60`, a round lasts 99 × 60 + 59 = 5999 ticks,
-which is about 100 seconds.
-
-Two values of `framespercount` are special. With both, the timer shows `o`.
-
-- `0` ends the round as soon as the fight starts.
-- A value below 0 gives the round no time limit.
-
-**Source:** [`time.rs#L8-L90`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/time.rs#L8-L90)
-
-### `[Combo]`
-
-The counter appears when a side lands two hits or more in a row. The keys of side 1 start with
-`team1.` and those of side 2 with `team2.`. The table writes `teamN` for either.
-
-| Key | What it does | Default |
-|---|---|---|
-| `teamN.pos` | Sets where the counter stops after it slides in. | `0,0` |
-| `teamN.start.x` | Sets how far away the counter starts before it slides in. It slides back out to the same place. With `0`, the counter doesn't slide. | `0` |
-| `teamN.counter` | Shows the number of hits. If it has a `counter.text`, the number replaces the first `%i`. | None |
-| `teamN.counter.shake` | `1` makes the counter pulse each time the number of hits changes: it grows to 1.35 times its size and settles over 8 ticks. | `0` |
-| `teamN.text` | A text shown beside the number. The number of hits replaces its first `%i`, as in `"%i Hits!"`. | None |
-| `teamN.displaytime` | Sets how many ticks the counter stays after the last hit. | `90` |
-
-`counter` and `text` are drawn on [layer 2](#layerno-on-the-fight-screen) unless they set their
-own `layerno`.
-
-#### Where the number and the text go
-
-- **Side 1** is laid out from the left. The number starts at `pos` and the text follows it.
-- **Side 2** is laid out from the right. The text is at `pos` and the number goes before it.
-
-#### How the counter slides
-
-For side 1, set `start.x` to a position left of the screen, such as `-240`. For side 2, set it to a
-position past the right edge, such as `1520` in a screenpack 1280 wide. Both are 240 pixels outside
-the screen.
-
-The counter starts at twice that distance from the place where it stops, as in Ikemen-GO. In this
-example, it starts 480 pixels away from `pos`.
-
-- If `team2.start.x` is inside the screen, the distance is counted from `team2.pos`.
-- If `start.x` is on the wrong side, the counter doesn't slide.
-
-Each tick, the counter covers an eighth of the remaining distance as it slides in. It slides out by
-4 pixels each tick in a screenpack 320 wide, and by proportionally more in a wider one. These speeds
-are fixed. They are Ikemen-GO's defaults.
-
-#### Keys without `team1.` and `team2.`
-
-Older screenpacks write the keys without a prefix: `pos`, `start.x`, `counter`, `counter.shake`,
-`text` and `displaytime`. A side uses these keys if `[Combo]` has no `teamN.pos` for it.
-
-Side 2 then stops at the mirror image of `pos` across the screenpack's width. The texts are aligned
-left for side 1 and right for side 2, unless their font sets an alignment.
-
-**Source:** [`combo.rs#L13-L57`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/combo.rs#L13-L57),
-[`combo.rs#L102-L188`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/combo.rs#L102-L188)
+**Source:** [`definition.rs#L84-L96`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/definition.rs#L84-L96),
+[`fight_loader.rs#L497-L536`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/loading/fight_loader.rs#L497-L536),
+[`font.rs#L45-L58`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fonts/src/font.rs#L45-L58),
+[`explod.rs#L424-L428`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/explod.rs#L424-L428),
+[`time.rs#L8-L90`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/time.rs#L8-L90),
+[`combo.rs#L13-L57`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/combo.rs#L13-L57),
+[`combo.rs#L102-L188`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/combo.rs#L102-L188),
+[`layout.rs#L14-L48`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/layout.rs#L14-L48),
+[`layout.rs#L93-L123`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/layout.rs#L93-L123),
+[`layer.rs#L6-L33`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/layer.rs#L6-L33),
+[`fight_view.rs#L245-L262`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/views/fight_view.rs#L245-L262),
+[`fight_view.rs#L324-L387`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/views/fight_view.rs#L324-L387)

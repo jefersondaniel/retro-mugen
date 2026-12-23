@@ -246,3 +246,10 @@ header.header {
 .sl-badge {
 	white-space: nowrap;
 }
+
+/* The home page's three lessons share one row. */
+@media (min-width: 60rem) {
+	[data-has-hero] .card-grid {
+		grid-template-columns: repeat(3, 1fr);
+	}
+}

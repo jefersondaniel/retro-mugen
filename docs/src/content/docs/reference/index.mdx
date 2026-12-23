@@ -5,29 +5,67 @@ description: Find the file that changes something in your M.U.G.E.N game, or loo
 
 import { Badge } from '@astrojs/starlight/components';
 
-Use this page to find the file that controls the part of the game you want to change. To play a game
-first, see [Run your M.U.G.E.N game](../play/).
+Choose what you want to change. If you already know the name of a file, a key or a controller, press
+<kbd>Ctrl</kbd> <kbd>K</kbd> (<kbd>⌘</kbd> <kbd>K</kbd> on a Mac) and search for it.
 
-| What do you want to do? | Open |
-|---|---|
-| Change the game's size, difficulty, volume or controls | [`mugen.cfg`](game-files/mugen-cfg/) |
-| Add or remove characters and stages | [`select.def`](game-files/select-def/) |
-| Change the screenpack's fonts, sounds or music | [`system.def`](screenpacks/system-def/) |
-| Change the title menu | [Title screen](screenpacks/title-screen/) |
-| Change how the character selection screen looks | [Character select screen](screenpacks/character-select/) |
-| Make rounds longer, or remove the time limit | [`Time` in `mugen.cfg`](game-files/mugen-cfg/#options) |
-| Change the life bars, the timer's look or the round announcements | [`fight.def`](fight-screen/) |
-| Edit a stage or its camera | [Stage `.def` files](stages/) |
-| Edit a character's moves, appearance or sounds | [Character files](characters/) |
-| Look up what a state can do | [State controllers](state-controllers/) |
-| Look up what a state can check | [Triggers](triggers/) |
-| Write a condition or a calculation | [Expressions](expressions/) |
-| Prepare a game, keep its settings or start it with options | [Game settings and tools](./) |
-| Change any other menu or screen | [Screenpacks and menus](screenpacks/) |
-| Host the service that pairs players online | [Online services](../host/) |
+If you have never edited a game, read [How a M.U.G.E.N game fits together](../edit/) first.
 
-If you know the name of a key, a file or a controller, press <kbd>Ctrl</kbd> <kbd>K</kbd>
-(<kbd>⌘</kbd> <kbd>K</kbd> on a Mac) and search for it.
+## Game settings
+
+- [Change the game's size](game-files/mugen-cfg/#change-the-games-size)
+- [Make rounds longer, or remove the time limit](game-files/mugen-cfg/#options)
+- [Change the difficulty, the volume or the controls](../play/options/)
+
+## Characters and stages
+
+- [Add or remove a character or a stage](game-files/select-def/)
+- [Find out why a character is missing](characters/#what-stops-a-character-from-loading)
+- [Change a character's life, speed or jump](characters/constants/)
+- [Give a character more colours](characters/palettes/)
+- [Edit a stage's floor, limits or music](stages/)
+
+## Menus and screens
+
+- [Change the main menu](screenpacks/title-screen/) or [its music](screenpacks/system-def/#music)
+- [Change the grid of characters](screenpacks/character-select/#grid)
+- [Move or resize a picture or a text](screenpacks/layout/)
+- [Edit the life bars](fight-screen/bars-and-portraits/), [the timer](fight-screen/#timer-time) or
+  [the round announcements](fight-screen/rounds/)
+
+## Moves and behaviour
+
+- [Read or write a move](characters/states/), and [the buttons that start it](characters/commands/)
+- [Look up what a state can do](state-controllers/): the state controllers, such as `HitDef`
+- [Look up what a state can check](triggers/): the triggers, such as `AnimElem`
+- [Write a condition or a calculation](expressions/)
+
+## Find a file by its name
+
+| File | What it controls | Page |
+|---|---|---|
+| `mugen.cfg` | The game's settings | [Game settings](game-files/mugen-cfg/) |
+| `select.def` | The list of characters and stages | [Roster](game-files/select-def/) |
+| `system.def` | The menus and screens | [How screenpacks work](screenpacks/) |
+| `fight.def` | The life bars, the timer and the announcements | [Fight screen](fight-screen/) |
+| A stage's `.def` | The floor, the camera and the background | [Stage definition](stages/) |
+| A character's `.def` | The character's name and its other files | [Character definition](characters/def-file/) |
+| `.cns`, `.st` | A character's constants and states | [Constants](characters/constants/), [states](characters/states/) |
+| `.cmd` | A character's commands | [Commands](characters/commands/) |
+| `.act` | A character's colours | [Palettes](characters/palettes/) |
+| `.air` | Animations | [Animations](formats/animations/) |
+| `.sff` | Sprites | [Sprites](formats/sprites/) |
+| `.snd`, `.mp3`, `.ogg`, `.wav` | Sounds and music | [Game audio](formats/audio/) |
+| `.fnt`, a font's `.def` | Fonts | [Fonts](formats/fonts/) |
+| A storyboard's `.def` | A logo, an intro, an ending or credits | [Storyboards](formats/storyboards/) |
+
+All the text files are written in the same way. See [M.U.G.E.N file
+syntax](game-files/file-syntax/).
+
+## Tools and online services
+
+- [Prepare a game, or update it after a change](tools/packer/)
+- [Start the engine with options](tools/starting-the-engine/)
+- [Host the service that pairs players online](../host/lobby/)
 
 ## What the support badges mean
 

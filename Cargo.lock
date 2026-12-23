@@ -1443,7 +1443,7 @@ dependencies = [
 
 [[package]]
 name = "generate-reference-docs"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "mugen-commands",
  "mugen-expressions",
@@ -2070,7 +2070,7 @@ checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
 
 [[package]]
 name = "lobby-service"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "futures-util",
  "getrandom 0.4.3",
@@ -2213,7 +2213,7 @@ dependencies = [
 
 [[package]]
 name = "mugen-ai"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "mugen-animations",
  "mugen-characters",
@@ -2231,7 +2231,7 @@ dependencies = [
 
 [[package]]
 name = "mugen-animations"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "mugen-geometry",
  "mugen-sprites",
@@ -2241,7 +2241,7 @@ dependencies = [
 
 [[package]]
 name = "mugen-backgrounds"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "libm",
  "mugen-animations",
@@ -2252,7 +2252,7 @@ dependencies = [
 
 [[package]]
 name = "mugen-characters"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "mugen-animations",
  "mugen-commands",
@@ -2269,7 +2269,7 @@ dependencies = [
 
 [[package]]
 name = "mugen-commands"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "mugen-input",
  "mugen-text",
@@ -2278,7 +2278,7 @@ dependencies = [
 
 [[package]]
 name = "mugen-config"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "mugen-file-system",
  "mugen-geometry",
@@ -2288,7 +2288,7 @@ dependencies = [
 
 [[package]]
 name = "mugen-elements"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "mugen-animations",
  "mugen-fonts",
@@ -2299,7 +2299,7 @@ dependencies = [
 
 [[package]]
 name = "mugen-expressions"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "libm",
  "mugen-text",
@@ -2308,7 +2308,7 @@ dependencies = [
 
 [[package]]
 name = "mugen-fight"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "libm",
  "mugen-animations",
@@ -2330,11 +2330,11 @@ dependencies = [
 
 [[package]]
 name = "mugen-file-system"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "mugen-fonts"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "mugen-file-system",
  "mugen-geometry",
@@ -2344,7 +2344,7 @@ dependencies = [
 
 [[package]]
 name = "mugen-geometry"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "glam",
  "serde",
@@ -2352,7 +2352,7 @@ dependencies = [
 
 [[package]]
 name = "mugen-input"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "mugen-text",
  "serde",
@@ -2360,11 +2360,11 @@ dependencies = [
 
 [[package]]
 name = "mugen-random"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "mugen-screens"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "mugen-animations",
  "mugen-backgrounds",
@@ -2383,7 +2383,7 @@ dependencies = [
 
 [[package]]
 name = "mugen-sounds"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "hound",
  "mugen-file-system",
@@ -2392,7 +2392,7 @@ dependencies = [
 
 [[package]]
 name = "mugen-sprites"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "mugen-file-system",
  "mugen-geometry",
@@ -2403,7 +2403,7 @@ dependencies = [
 
 [[package]]
 name = "mugen-stages"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "libm",
  "mugen-animations",
@@ -2417,7 +2417,7 @@ dependencies = [
 
 [[package]]
 name = "mugen-states"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "mugen-commands",
  "mugen-expressions",
@@ -2427,7 +2427,7 @@ dependencies = [
 
 [[package]]
 name = "mugen-text"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "mugen-geometry",
 ]
@@ -2484,7 +2484,7 @@ dependencies = [
 
 [[package]]
 name = "netplay"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "mugen-input",
  "mugen-random",
@@ -2495,7 +2495,7 @@ dependencies = [
 
 [[package]]
 name = "netplay-protocol"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -2503,7 +2503,7 @@ dependencies = [
 
 [[package]]
 name = "netplay-transport"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "async-tungstenite",
  "futures",
@@ -3388,7 +3388,7 @@ dependencies = [
 
 [[package]]
 name = "retro-mugen"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "libc",
@@ -3408,7 +3408,7 @@ dependencies = [
 
 [[package]]
 name = "retro-mugen-bot"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "log",
  "mugen-ai",
@@ -3425,7 +3425,7 @@ dependencies = [
 
 [[package]]
 name = "retro-mugen-engine-host"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "hound",
@@ -3458,7 +3458,7 @@ dependencies = [
 
 [[package]]
 name = "retro-mugen-game"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "mugen-ai",
  "mugen-animations",
@@ -3488,7 +3488,7 @@ dependencies = [
 
 [[package]]
 name = "retro-mugen-h133"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "retro-mugen",
@@ -3497,7 +3497,7 @@ dependencies = [
 
 [[package]]
 name = "retro-mugen-packer"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "clap",
  "mugen-characters",

@@ -10,8 +10,7 @@ First, you make a **packed copy** of your game. Then you build retro-mugen and s
 original game stays unchanged.
 
 The steps below are for desktop. You can also play [in a browser](#play-in-a-browser) or [in
-RetroArch](#play-in-retroarch). To try a fight without installing anything, [open the
-demo](../demo/).
+RetroArch](retroarch/). To try a fight without installing anything, [open the demo](../demo/).
 
 ## What you need
 
@@ -178,67 +177,15 @@ retro-mugen never asks the server to list a folder.
 
 ## Play in RetroArch
 
-RetroArch and other libretro frontends load retro-mugen as a **core**, which is a library that runs
-inside the frontend. The frontend must use an OpenGL or OpenGL ES video driver. In RetroArch, that
-driver is `gl`. Online play isn't available there.
-
-[Pack the game](#1-pack-the-game) first. These commands are for Linux.
-
-1. Build the core:
-
-   ```sh
-   cargo build -p retro-mugen --release --features libretro --lib
-   ```
-
-2. Create an empty file named `retro-mugen.rge` in the packed game's folder. The frontend opens this
-   file, and the core reads the game from the folder that contains it.
-
-   ```sh
-   touch ~/games/MyGame-packed/retro-mugen.rge
-   ```
-
-3. Start the game:
-
-   ```sh
-   retroarch -L target/release/libretro_mugen.so ~/games/MyGame-packed/retro-mugen.rge
-   ```
-
-### Give RetroArch access to the game in Flatpak
-
-If you installed RetroArch through Flatpak, give it access to both the packed game and the folder
-where you built the core. From the root of retro-mugen's source, run
-
-```sh
-flatpak run --filesystem="$HOME/games/MyGame-packed" --filesystem="$PWD" org.libretro.RetroArch
-```
-
-### Set up RetroArch for Android
-
-These steps were checked in RetroArch 1.22.2. The core can't change either setting for you.
-
-**If you can't see `retro-mugen.rge`**, turn on **Load Content → File Browser → Filter by current
-core**. RetroArch remembers this setting. After you load the game once, you can also open it from
-your history.
-
-**If the fight appears at the top of an upright phone with black space below it**, set the core to
-use landscape orientation.
-
-1. Start the game.
-2. Open **Settings → Video → Output → Screen Orientation** and choose **90 deg**.
-3. Choose **Quick Menu → Overrides → Save Core Overrides**. RetroArch saves the setting in
-   `RetroArch/config/retro-mugen/retro-mugen.cfg`.
-4. Close the game and load it again.
-
-On a TV or tablet whose normal orientation is landscape, leave the setting at **Normal**. This
-advice comes from RetroArch's source and hasn't been tested on those devices.
-
-After you close the game, RetroArch's menu stays in portrait until you restart RetroArch or load the
-game again.
+RetroArch is a program that runs games and emulators from one menu. You can add retro-mugen to it as
+a **core** and play your packed game there, without online play. [Play in RetroArch](retroarch/)
+explains what RetroArch is, how to add the core and how to open your game.
 
 ## Play on Android
 
 There is no Android app to install yet, and no ready-made core to download. If you build the core
-for your device, you can play through RetroArch for Android.
+for your device, you can [play through RetroArch for
+Android](retroarch/#set-up-retroarch-for-android).
 
 To build the native Android library, open **Build for the web, libretro or Android** in the
 `README.md` of your copy of retro-mugen's source. The build produces a library. You need to package

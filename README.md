@@ -113,7 +113,7 @@ cargo build -p retro-mugen \
   --lib
 ```
 
-[Load the core in RetroArch](https://jefersondaniel.com/retro-mugen/play/#play-in-retroarch)
+[Load the core in RetroArch](https://jefersondaniel.com/retro-mugen/play/retroarch/)
 or another libretro frontend.
 
 ### Android

@@ -39,6 +39,7 @@ export default defineConfig({
 					label: 'Play',
 					items: [
 						'play',
+						'play/retroarch',
 						'demo',
 						'play/online',
 						'play/controls',

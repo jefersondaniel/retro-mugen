@@ -33,7 +33,7 @@ yet. You can play on Android through RetroArch, using the libretro version.
 [Play logs](../../host/play-logs/) are records of your matches that help tune the computer players.
 
 See how to run the game [on desktop](../#2-run-it), [in a browser](../#play-in-a-browser), [in
-RetroArch](../#play-in-retroarch) and [on Android](../#play-on-android).
+RetroArch](../retroarch/) and [on Android](../#play-on-android).
 
 ## Screens, modes and fights
 

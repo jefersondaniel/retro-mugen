@@ -100,8 +100,8 @@ The value of `mugenversion` selects the rules for the character.
 
 | Value | Rules |
 |---|---|
-| `1.1` | M.U.G.E.N 1.1 |
-| `1.0` or `1` | M.U.G.E.N 1.0 |
+| `1.1`, or a longer number such as `1.1.5` | M.U.G.E.N 1.1 |
+| `1.0`, `1`, or a longer number such as `1.0.1` | M.U.G.E.N 1.0 |
 | Any other value, including a date, or a missing key | WinMUGEN |
 
 If either dimension in `localcoord` is zero or negative, the engine uses `1` for that dimension.
@@ -114,8 +114,8 @@ how the engine scales characters.
 Palette numbers start at 1. The engine reads the entire `pal.defaults` list, regardless of its
 length.
 
-Entries after the first six also take part in choosing a free palette when two players select the
-same character.
+Palettes with a number above 6 also take part when two players select the same character and the
+engine looks for a free palette.
 
 See [Palettes](../palettes-act/) for the complete selection rules.
 

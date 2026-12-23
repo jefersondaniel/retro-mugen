@@ -1,17 +1,24 @@
 ---
 title: Game packer
-description: Prepare a M.U.G.E.N game for retro-mugen, look up the packer's commands and options, and find out what to do about each problem in its report.
+description: Prepare a M.U.G.E.N game for retro-mugen, update it after a change, and find out what to do about each problem in the packer's report.
 ---
 
 import { Badge } from '@astrojs/starlight/components';
 
-Use `retro-mugen-packer` to prepare a M.U.G.E.N game for retro-mugen. Give it a game as a folder or
-as a `.zip`, `.7z` or `.rar` archive. It writes a new folder that retro-mugen can play.
+Use `retro-mugen-packer` to prepare a M.U.G.E.N game for retro-mugen, and to update the prepared
+game after you change it. Give it a game as a folder or as a `.zip`, `.7z` or `.rar` archive. It
+writes a new folder that retro-mugen can play.
 
 The packer never changes the original game, and it never runs any program that comes with the game.
+It is <Badge text="retro-mugen" variant="tip" />'s own tool.
 
-If this is your first time, follow [Run your M.U.G.E.N game](../../../play/). This
-page has the details. The packer is <Badge text="retro-mugen" variant="tip" />'s own tool.
+- [Pack a game](#pack-a-game)
+- [Update a packed game](#update-a-packed-game)
+- [Understand the report](#the-report)
+- [Commands and options](#commands)
+
+If this is your first time, follow [Run your M.U.G.E.N game](../../../play/). It explains what to
+install first.
 
 ## Why some games need packing
 
@@ -23,69 +30,85 @@ A Windows game might refer to `chars/Hero/Hero.def` although the file is stored 
 missing from the game. The packer checks every file the game refers to and corrects these
 differences where it can.
 
-## Example
+## Pack a game
 
-The first command packs a game from an archive into the folder `mugen-game`. The second one plays
-it. Run both from the folder of retro-mugen's source.
+Install the packer once, from the folder of retro-mugen's source.
 
 ```sh
-cargo run -p retro-mugen-packer --release -- import "MUGEN 1.1.zip" mugen-game
-cargo run -p retro-mugen --release --features native -- --content mugen-game
+cargo install --path crates/retro-mugen-packer --locked
 ```
 
-**Source:** [`crates/retro-mugen-packer`](https://github.com/jefersondaniel/retro-mugen/tree/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-packer),
-[its README](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-packer/README.md)
+This command packs a game from an archive into the folder `mugen-game`. The folder must be new or
+empty, and it can't be inside the game's folder.
 
-## Commands
+```sh
+retro-mugen-packer import "MUGEN 1.1.zip" mugen-game
+```
 
-| Command | What it does |
-|---|---|
-| `import <game> <output>` | Packs the game into the folder `<output>`. |
-| `check <game>` | Does the same work as `import` without writing anything, and prints the full report. |
-| `select-cache <folder>` | Updates a packed game after you change it. |
+To run the packer without installing it, write `cargo run -p retro-mugen-packer --release --` in
+place of `retro-mugen-packer`, in the source folder.
 
-`--help` shows this information in the terminal. You can also use it after a command.
+### What the summary shows
 
-### import
+The summary the packer prints looks like this, with your game's numbers:
 
-The output folder must be new or empty, and it can't be inside the game's folder.
+```text
+game folder: .
+references: 80 — 71 exact, 3 repaired, 0 conflicts, 2 missing, 0 naming no file, 4 optional and absent, 0 absent in one language
+changes: 2 renamed, 3 lines rewritten
+files: 54 copied (4 MB), 174 not copied, 0 entries skipped, 0 outside the game folder
+select cache: data/mugen1/select.cache written, 2 characters; `select.cache` added to data/mugen1/system.def's [Files]
+online manifest: data/online.manifest written, 7 entries, 0 of them for missing files
+report: /home/you/games/MyGame-packed/retro-mugen-packer-report.txt
+```
 
-`import` prints a summary. It writes the full report to `<output>/retro-mugen-packer-report.txt`.
+- **`references`** counts the places where the game refers to a file, by [result](#the-report).
+  Conflicts and missing files are the ones to look at.
+- **`changes`** counts the files and folders the packer renamed, and the lines it corrected.
+- **`files`** counts what it copied. A large number of files not copied is normal: the packer leaves
+  out everything [the game doesn't refer to](#what-is-never-copied).
 
-### select-cache
+### What the packed folder contains
 
-Run this command on a packed game after you do any of the following.
+- **The game's files.** The packer copies only the files the game uses.
+- **`select.cache`**, beside the screenpack's `system.def`. This file contains what the character
+  selection and versus screens show of every character, so those screens open without reading each
+  character's files. This helps most on the web. A game works without it.
+- **`data/online.manifest`**, which describes the game's files. [Online play](../../../play/online/)
+  uses it to check quickly that two players have the same game.
+- **`retro-mugen-packer-report.txt`**, the full [report](#the-report).
 
-- Edit `select.def`.
-- Add a character by hand.
-- Change which sprites the screenpack uses for portraits.
+## Update a packed game
+
+After you change files in a packed game, run this command on its folder:
+
+```sh
+retro-mugen-packer select-cache ~/games/MyGame-packed
+```
 
 It writes the select cache and `data/online.manifest` again. If the screenpack has no `select.cache`
-key, it adds one. This is the only command that writes into an existing folder.
+key, it adds one. The packer prints one line for each file:
 
-[What import does](#what-import-does) explains these two files.
+```text
+select cache: data/mugen1/select.cache written, 3 characters
+online manifest: data/online.manifest written, 8 entries, 0 of them for missing files
+```
 
-**Source:** [`command_line.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-packer/src/command_line.rs#L28-L80)
+Run it after any of these changes.
 
-## Exit status
-
-The exit status is the number the packer returns to the terminal when it ends.
-
-| Status | `import` and `check` | What to do |
-|---|---|---|
-| `0` | The game is ready. | Play it. |
-| `1` | `import` wrote the folder, but the report lists problems. For `check`, the report lists the problems `import` would have. | Read [the report](#the-report). |
-| `2` | The packer can't use the input or can't write the output. | Read the message, which gives the reason. |
-
-`select-cache` uses the same numbers.
-
-| Status | `select-cache` |
+| What you changed | Without the update |
 |---|---|
-| `0` | It wrote the cache and the manifest. |
-| `1` | It didn't write one of them. The message gives the reason. |
-| `2` | The path isn't a folder. |
+| `select.def`, the game's `Language`, or which sprites the screenpack uses for portraits | The game ignores the select cache, so the character selection screen takes longer to open. |
+| A character's name, palettes, portrait, intro or ending | The game keeps using the old ones from the select cache. |
+| `select.def`, or any [file that must match online](../../../host/#which-players-can-meet), such as a character's states | The manifest still describes the old files. Online play can pair you with a player whose files differ, and the match then stops before the fight. It can also refuse a player who has the same files. |
 
-**Source:** [`import_pipeline.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-packer/src/import_pipeline.rs#L31-L127)
+Other changes, such as a stage's sprites or the title menu, don't need the update.
+
+:::caution
+`select-cache` doesn't correct capitalisation, unpack zip files or copy anything into the game.
+Write each path exactly as its file is named. If a character you added still doesn't appear, add it
+to the **original** game instead, and use `import` to pack that game into a new folder.
+:::
 
 ## The report
 
@@ -105,6 +128,7 @@ full report lists every reference that wasn't already exact, with its file and l
 
 The report also lists:
 
+- the files it couldn't read;
 - the files the packer left out;
 - the entries of the input it skipped, and why;
 - file names with letters outside plain ASCII.
@@ -120,7 +144,40 @@ The packer reports a conflict in these cases.
 - Changing the names to lowercase would give two files the same name.
 - The packer can't change the line that contains the path.
 
-**Source:** [`import_report.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-packer/src/import_report.rs)
+## Commands
+
+| Command | What it does |
+|---|---|
+| `import <game> <output>` | Packs the game into the folder `<output>`, which must be new or empty. Prints a summary and writes the full report to `<output>/retro-mugen-packer-report.txt`. |
+| `check <game>` | Does the same work as `import` without writing anything, and prints the full report. |
+| `select-cache <folder>` | [Updates a packed game](#update-a-packed-game) after you change it. This is the only command that writes into an existing folder. |
+
+`--help` shows this information in the terminal. You can also use it after a command.
+
+### Options
+
+`import` and `check` accept these options. You need them only for unusual games.
+
+| Option | What it does | Default |
+|---|---|---|
+| `--root <path>` | Chooses the game to use when the input contains several. The packer's message lists the path of each one. | None |
+| `--size-limit <megabytes>` | Sets the largest size an archive may unpack to. | `32768` (32 GB) |
+| `--entry-limit <count>` | Sets the largest number of entries the input may contain. | `1000000` |
+| `--ratio-limit <ratio>` | Sets how many times its own size an archive may unpack to. | `100` |
+
+The limits protect you from archives made to fill a disk. Real games unpack to a few gigabytes,
+contain some tens of thousands of files and unpack to about two or three times the archive's size.
+
+### Exit status
+
+The exit status is the number the packer returns to the terminal when it ends. To see it on Linux
+and macOS, enter `echo $?` right after the command. In PowerShell, enter `$LASTEXITCODE`.
+
+| Status | `import` and `check` | `select-cache` |
+|---|---|---|
+| `0` | The game is ready. | It wrote the cache and the manifest. |
+| `1` | `import` wrote the folder, but the report lists problems. For `check`, the report lists the problems `import` would have. | It didn't write one of them. The message gives the reason. |
+| `2` | The packer can't use the input or can't write the output. The message gives the reason. | The path isn't a folder. |
 
 ## What import does
 
@@ -139,13 +196,10 @@ The packer reports a conflict in these cases.
    corrected](#how-capitalisation-is-corrected).
 6. **Corrects music paths.** See [Music paths](#music-paths).
 7. **Copies the files the game refers to**, and nothing else.
-8. **Writes the select cache.** This file contains what the character selection and versus screens
-   show of every character, so those screens load without opening each character's files. The packer
-   adds `select.cache = select.cache` to each `[Files]` section of the screenpack. A game works
-   without this file.
-9. **Writes `data/online.manifest`.** Online play compares this file to check that two players have
-   the same game. The packer always writes it again, after all other changes, so that it describes
-   the current files.
+8. **Writes the select cache**, and adds `select.cache = select.cache` to each `[Files]` section of
+   the screenpack.
+9. **Writes `data/online.manifest`**, always, after all other changes, so that it describes the
+   current files.
 10. **Writes the report.**
 
 If you run `import` on a folder it already packed, it changes nothing.
@@ -178,22 +232,6 @@ If the packer finds the music in another folder, it writes the full path from th
 retro-mugen looks. For example, `bgmusic = song.mp3` in a stage file becomes
 `bgmusic = stages/bridge/song.mp3` if the song is beside the stage.
 
-## Options
-
-`import` and `check` accept these options. You need them only for unusual games.
-
-| Option | What it does | Default |
-|---|---|---|
-| `--root <path>` | Chooses the game to use when the input contains several. The packer's message lists the path of each one. | None |
-| `--size-limit <megabytes>` | Sets the largest size an archive may unpack to. | `32768` (32 GB) |
-| `--entry-limit <count>` | Sets the largest number of entries the input may contain. | `1000000` |
-| `--ratio-limit <ratio>` | Sets how many times its own size an archive may unpack to. | `100` |
-
-The limits protect you from archives made to fill a disk. Real games unpack to a few gigabytes,
-contain some tens of thousands of files and unpack to about two or three times the archive's size.
-
-**Source:** [`archive_limits.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-packer/src/archive_limits.rs#L10-L34)
-
 ## What is never copied
 
 - **Programs, scripts, shortcuts and web pages**, even if the game refers to them: `exe`, `dll`,
@@ -208,8 +246,6 @@ contain some tens of thousands of files and unpack to about two or three times t
 
 The packer doesn't make any file executable and doesn't overwrite any file.
 
-**Source:** [`file_policy.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-packer/src/file_policy.rs#L1-L25)
-
 ## Limits
 
 - **Test the packed game.** The packer follows only the keys retro-mugen reads. If only another key
@@ -221,3 +257,13 @@ The packer doesn't make any file executable and doesn't overwrite any file.
 - **Memory.** It accepts a 7z dictionary of up to 1536 MB and a RAR dictionary of up to 1 GB. It
   unpacks character archives in memory, up to 1024 MB in total. Any others stay packed, and the
   report lists them.
+
+**Source:** [`crates/retro-mugen-packer`](https://github.com/jefersondaniel/retro-mugen/tree/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-packer),
+[its README](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-packer/README.md),
+[`command_line.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-packer/src/command_line.rs#L28-L80),
+[`import_pipeline.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-packer/src/import_pipeline.rs#L31-L127),
+[`import_report.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-packer/src/import_report.rs),
+[`select_cache_step.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-packer/src/select_cache_step.rs),
+[`archive_limits.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-packer/src/archive_limits.rs#L10-L34),
+[`file_policy.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-packer/src/file_policy.rs#L1-L25),
+[`select_cache_file.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/select_cache/select_cache_file.rs#L108-L130)

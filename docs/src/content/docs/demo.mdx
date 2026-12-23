@@ -8,48 +8,46 @@ import PlayGame from '../../components/PlayGame.astro';
 
 <PlayGame />
 
-## Controls at a glance
+In the menus, press **Enter** to confirm and **Esc** to go back. On a gamepad, use the bottom button
+to confirm and the right button to go back.
 
-| | Keyboard | Gamepad |
+| In a fight | Keyboard | Gamepad |
 |---|---|---|
 | Move | Arrow keys | D-pad or left stick |
-| A / B / C | `,` `.` `/` | South / East / right shoulder |
-| X / Y / Z | `l` `;` `'` | West / North / left shoulder |
+| A / B / C | `,` `.` `/` | Bottom / right / right shoulder |
+| X / Y / Z | `l` `;` `'` | Left / top / left shoulder |
 | Start | Enter | Select (Back, View, Share) |
 | Pause | Pause | Start |
-| Confirm, in menus | Enter | South |
-| Back, in menus | Esc | East |
 
-South, East, West and North are the bottom, right, left and top buttons on the right side of a
-gamepad.
+See [Controls](../play/controls/) for player 2's keys, the other buttons and how to change them.
 
-A second player can use a second gamepad, or these keys: `W` `S` `A` `D` to move, `F` `G` `H` for A,
-B and C, `R` `T` `Y` for X, Y and Z, and `U` for Start.
+## Play against someone online
 
-See [Controls](../play/controls/) for the other buttons and how to change them.
+Choose **Online** on the title menu. You can meet anyone who has this page open: choose **Quick
+match** to find someone who is waiting, or **Create room** to get a code for a friend. **Your
+opponent can see your public IP address**, and you can see theirs.
 
-## Playing online
+[Play online](../play/online/#play-a-match) explains each step, and what to do when you can't
+connect.
 
-1. Choose **Online** on the title menu. To confirm a choice, press Enter, or South on a gamepad.
-2. Read the notice and choose **Accept**. **Your opponent can see your public IP address**, and you
-   can see theirs.
-3. Choose how to find an opponent:
-   - **Quick match** finds someone who is waiting. It looks on your continent first.
-   - **Create room** gives you a code to send to a friend.
-   - **Join room** asks for a friend's code. Press Up or Down to change a digit, and Left or Right
-     to move to another digit.
+<a id="device-prompts"></a>
 
-Everyone who opens this demo uses the same game files and the same version of retro-mugen, so you
-can play against other people using this page.
+## On a phone or a tablet
 
-## What your browser needs
+You need a gamepad or a keyboard. The game may first show one of these messages over the screen:
 
-- **Web Workers**, to run a fight. Without them you can open the menus, but the game says that your
-  browser isn't supported and doesn't start the fight.
-- **WebRTC**, for online matches.
+- **Tap to start.** Tap the screen once, or press a key on a keyboard. The browser doesn't play
+  sound before that, and pressing a gamepad's button doesn't count. Where the browser allows it, the
+  tap also makes the game fullscreen.
+- **Controller required.** Connect a gamepad by USB or Bluetooth, then press any of its buttons. If
+  you have a keyboard, press any key instead: the message then doesn't come back until the game
+  restarts. Otherwise it comes back if the gamepad disconnects.
+
+## If a fight doesn't start
+
+The browser must support **Web Workers**. Without them you can open the menus, but the game says
+that your browser isn't supported. Online matches also need **WebRTC**.
 
 ## Next
 
-- [Run your M.U.G.E.N game](../play/): play a game you already have.
-- [Play online](../play/online/): what to do when you can't connect, and how online matches
-  work.
+[Run your M.U.G.E.N game](../play/): play a game you already have.

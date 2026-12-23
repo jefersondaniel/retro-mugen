@@ -3,15 +3,15 @@ title: Credits and licences
 description: Who made the engine, the demo's game and this site, and under which licences.
 ---
 
-Who made what this site and its demo use, and the licence of each part. The licence texts
-of the engine's and the site's parts are in
-[`THIRD-PARTY-NOTICES.md`](https://github.com/jefersondaniel/retro-mugen/blob/main/THIRD-PARTY-NOTICES.md);
-what is known of the demo's game is [below](#the-demos-game).
+This page says who made each part of retro-mugen, of the demo and of this site, and under which
+licence. The licence texts of the engine's and the site's parts are in
+[`THIRD-PARTY-NOTICES.md`](https://github.com/jefersondaniel/retro-mugen/blob/main/THIRD-PARTY-NOTICES.md).
+What is known of the demo's game is [below](#the-demos-game).
 
 ## The engine
 
-retro-mugen is written by the retro-mugen contributors and is under the
-[MIT licence](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/LICENSE).
+retro-mugen is written by the retro-mugen contributors and is under the [MIT
+licence](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/LICENSE).
 
 | Part | Made by | Licence |
 |---|---|---|
@@ -37,14 +37,14 @@ own. Both are under the SIL Open Font License 1.1, with their licences in
 
 ## The demo's game
 
-The [Play](../demo/) page runs the engine on
+The [demo](../demo/) runs the engine on
 [godot-mugen-data](https://github.com/jefersondaniel/godot-mugen-data), at commit `0cc44f3`. It is
 the base game of M.U.G.E.N 1.0 with the Kung Fu Man character, made by
 [Elecbyte](https://www.elecbyte.com/) (© 2009 Elecbyte).
 
 Only Kung Fu Man states a licence. Its `readme.txt` says it is under "the Creative Commons
-Noncommercial License", without naming a version: you may use it and build on it for
-non-commercial purposes, and attribution is optional. The other files state no licence.
+Noncommercial License", without naming a version: you may use it and build on it for non-commercial
+purposes, and attribution is optional. The other files state no licence.
 
 | Content | Folder | Made by | Licence |
 |---|---|---|---|
@@ -70,8 +70,8 @@ non-commercial purposes, and attribution is optional. The other files state no l
 | Chakra Petch, from the [Fontsource](https://fontsource.org/fonts/chakra-petch) package | Headings and buttons | The Chakra Petch Project Authors | SIL Open Font License 1.1 |
 | Inter, from the [Fontsource](https://fontsource.org/fonts/inter) package | All other text | The Inter Project Authors | SIL Open Font License 1.1 |
 
-The map behind the home page's title is drawn from [Natural Earth](https://www.naturalearthdata.com/), which is in
-the public domain.
+The map behind the home page's title is drawn from [Natural
+Earth](https://www.naturalearthdata.com/), which is in the public domain.
 
 ## Trademark
 

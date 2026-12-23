@@ -3,38 +3,37 @@ title: Supported games and platforms
 description: Which M.U.G.E.N games retro-mugen can run, where you can play them and which features are available.
 ---
 
-retro-mugen runs games made for M.U.G.E.N 1.1. You can play against the computer or another player.
+retro-mugen runs games made for M.U.G.E.N 1.1. You can play against the computer or another player,
+on desktop, in a browser, or in RetroArch.
 
-You can [try the demo](../../demo/) in your browser, or [run a game you already
-have](../).
+retro-mugen comes without M.U.G.E.N game files. You can [try the demo](../../demo/) in your browser,
+or [run a game you already have](../).
 
 ## Your own game
 
-retro-mugen comes without M.U.G.E.N game files. To play your own game, you need its game folder.
-Look for the folder that contains `data/mugen.cfg`.
+You need the game's folder, the one that contains `data/mugen.cfg`.
 
 Games made on Windows usually need some preparation. retro-mugen treats uppercase and lowercase
 letters in file paths as different. For example, `Hero.def` and `hero.def` are different filenames.
-
-The **packer** prepares a copy of your game and fixes differences in capitalisation where it can.
-Your original game stays unchanged.
-
-[Run your M.U.G.E.N game](../) explains how to prepare the game, build
-retro-mugen and start playing.
+The **packer** prepares a copy of your game and fixes these differences where it can. [Run your
+M.U.G.E.N game](../#1-pack-the-game) shows how to use it.
 
 ## Where it runs
 
 | Platform | Online play | Play logs |
 |---|---|---|
-| Desktop | Yes | Yes, with `--play-logs` |
+| Desktop (Linux, Windows, macOS) | Yes | Yes, with `--play-logs` |
 | Web browser | Yes | No |
 | Android | Android 7.0 and later | No |
 | Libretro, including RetroArch | No | No |
 
-The Android entry refers to the native Android build. There is no standalone Android app to install
+The Android row refers to the native Android build. There is no standalone Android app to install
 yet. You can play on Android through RetroArch, using the libretro version.
 
-See [how to run the game on each platform](../#2-run-it).
+[Play logs](../../host/play-logs/) are records of your matches that help tune the computer players.
+
+See how to run the game [on desktop](../#2-run-it), [in a browser](../#play-in-a-browser), [in
+RetroArch](../#play-in-retroarch) and [on Android](../#play-on-android).
 
 ## Screens, modes and fights
 
@@ -57,29 +56,26 @@ platforms that support it.
 
 ## Online play
 
-Both players need the same game files and the same version of retro-mugen.
+Both players need the same game files and the same version of retro-mugen. Online matches currently
+support two players, with one fighter on each side. Spectators are not supported.
 
-Each player's device runs the entire fight. The two devices exchange only the players' button
-inputs.
-
-Online matches currently support two players, with one fighter on each side. Spectators are not
-supported.
-
-The [online play guide](../online/) explains how to play a match and how to enable
-online play for your own game.
+[Play online](../online/) explains how to play a match and how to enable online play for your own
+game.
 
 ## How close it is to M.U.G.E.N 1.1
 
 Some parts of M.U.G.E.N 1.1 work differently in retro-mugen.
 
-Use the [reference](../../reference/) to check a particular setting, state controller or trigger. Each
-entry explains what the engine supports fully, what it supports in part and what has no effect.
+Use the [reference](../../reference/) to check a particular setting, state controller or trigger.
+Each entry explains what the engine supports fully, what it supports in part and what has no effect.
+It also identifies differences from M.U.G.E.N 1.1.
 
-The reference also identifies differences from M.U.G.E.N 1.1.
+## The library behind retro-mugen
 
-## Building the engine
+retro-mugen runs on a library called
+[retro-game-engine](https://jefersondaniel.com/retro-game-engine/). The library decides where each
+platform looks for the game folder and where it keeps [saved
+data](../options/#where-settings-are-kept).
 
-retro-mugen runs on [retro-game-engine](https://jefersondaniel.com/retro-game-engine/). The build
-downloads it from crates.io as [`rge-engine`](https://crates.io/crates/rge-engine).
-
-You can build retro-mugen from a regular `git clone` of the repository.
+You can build retro-mugen from a regular `git clone` of the repository. The build downloads the
+library from crates.io as [`rge-engine`](https://crates.io/crates/rge-engine).

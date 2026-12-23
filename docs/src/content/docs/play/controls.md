@@ -3,8 +3,8 @@ title: Controls
 description: The keyboard, gamepad and RetroPad buttons for playing and for the menus, and how to change them.
 ---
 
-These are the controls a new game starts with. The keyboard column is for player 1. You can [change
-them](#changing-controls) in the game.
+These are the buttons to play and to use the menus when you start a game for the first time. The
+keyboard column is for player 1. You can [change them](#changing-controls) in the game.
 
 | | Keyboard (player 1's stock keys) | Gamepad (default layout) | Libretro RetroPad |
 |---|---|---|---|
@@ -53,14 +53,24 @@ The button layout follows Street Fighter II on the Super NES and leaves the trig
 ## Changing controls
 
 1. Open **Options → Input Config**.
-2. Choose **Key Config** for a keyboard or **Joystick Config** for a gamepad.
-3. Choose a button to change it alone. To change every button for one player, choose **Config all**
-   in that player's column.
+2. Choose **Key Config** for a keyboard or **Joystick Config** for a gamepad. Each player has a
+   column.
+3. Choose a button, then press the key or gamepad button you want for it. To change every button for
+   one player in turn, choose **Config all** in that player's column.
 4. Go back to **Options** and select **Options File**.
 5. Press Right until **Save** appears, then confirm.
 
-The game saves your controls with your other settings on this device. Your `mugen.cfg` file stays
-unchanged.
+While the game asks for a button:
+
+- Press Space to leave the button unused.
+- Press Esc to stop. If you chose **Config all**, this also puts back the buttons you had before.
+- If you press a key that another of your buttons uses, that other button becomes unused.
+
+On a keyboard, F1 starts **Config all** for player 1 and F2 starts it for player 2. **Default**
+restores a player's original buttons, and **Exit** goes back.
+
+The game saves your controls with your other [options](../options/) on this device. Your `mugen.cfg`
+file stays unchanged.
 
 The title and options screens always accept the original keys and gamepad layout, so you can always
 reach the options to correct a mistake.
@@ -96,3 +106,5 @@ names](../../reference/game-files/input-names/) for every name.
 - Two gamepads control players 1 and 2.
 - A TV remote controls player 1 until a gamepad connects. Its center button is South, Back goes back
   and Menu pauses.
+
+**Source:** [`key_config.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/options/key_config.rs#L1-L15)

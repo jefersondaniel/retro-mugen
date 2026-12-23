@@ -4,8 +4,8 @@ description: retro-mugen-bot, a peer without a window that plays online matches,
 ---
 
 `retro-mugen-bot` is a retro-mugen peer without a window. It reads a game from disk, meets an
-opponent through a lobby, and plays online matches as a person would: a computer player watches
-the fight and holds the buttons. It is in
+opponent through a lobby, and plays online matches as a person would: a computer player watches the
+fight and holds the buttons. It is in
 [`crates/retro-mugen-bot`](https://github.com/jefersondaniel/retro-mugen/tree/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-bot).
 
 Use it to:
@@ -14,18 +14,18 @@ Use it to:
 - have an opponent when you test online play alone;
 - try a match over a slower network than the one you are on.
 
-It takes the same steps as the game's own online play, without the screens: the lobby, the
-greeting, the rules, the picks, loading, the fight under rollback, the result, and what comes
-after. Its opponent's game shows it as a bot.
+It takes the same steps as the game's own online play, without the screens: the lobby, the greeting,
+the rules, the picks, loading, the fight under rollback, the result, and what comes after. Its
+opponent's game shows it as a bot.
 
 ## What it needs
 
 - **The same game files as its opponent.** The bot is matched only with a peer whose game data
-  digest is the same, as any player is.
+  digest is the same, as any player is. See [Which players can meet](../#which-players-can-meet).
 - **The same build as its opponent.** Build it from the same commit as the opponent's game. The
   build must know its commit: build it from a git checkout of the repository, or from an archive
   `git archive` made. Otherwise it can't play online and says so.
-- **A lobby.** Your own, or one on your machine, as [Hosting a lobby](../lobby/) says.
+- **A lobby.** Your own, or one on your machine, as [Host a lobby](../lobby/) says.
 
 ## Running it
 
@@ -57,13 +57,10 @@ Give exactly one of `--create`, `--join` and `--queue`.
 **Who sets the rules.** Seat 0 sets the rules: the bot that made the room, or the one that waited
 longer in the queue. It sends the game's own rules from `mugen.cfg`, with `--round-time` and
 `--life` over them in a room it created. Seat 1 plays the rules it is sent, so with `--join` those
-two options have no effect. A queue match is always played with the game's own rules, which is
-what the queue promises whoever it pairs the bot with, so the two options are refused with
-`--queue`. In a room, seat 0 also picks the stage, drawn among those offered; in the queue the
-stage is drawn from the match's seed.
-
-Source: [`bot_options.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-bot/src/bot_options.rs#L9-L165),
-[`delayed_datagrams.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-bot/src/delayed_datagrams.rs#L1-L10).
+two options have no effect. A queue match is always played with the game's own rules, which is what
+the queue promises whoever it pairs the bot with, so the two options are refused with `--queue`. In
+a room, seat 0 also picks the stage, drawn among those offered; in the queue the stage is drawn from
+the match's seed.
 
 ## An example
 
@@ -105,14 +102,11 @@ each side's result and why the match ended.
 The transport's connection log is printed among them, its lines starting `online play:` and its
 warnings marked `warning:`. During a fight, a line every 5 seconds says what the connection and
 rollback cost, and a summary follows the fight. How to read both is in the `netplay` README:
-[Reading the numbers](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay/README.md#reading-the-numbers)
-and
-[Reading the connection log](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay/README.md#reading-the-connection-log).
+[Reading the
+numbers](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay/README.md#reading-the-numbers)
+and [Reading the connection
+log](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay/README.md#reading-the-connection-log).
 A match that goes out of sync prints the report the game would save.
-
-Source: [`bot_log.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-bot/src/bot_log.rs#L1-L32),
-[`online_bot.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-bot/src/online_bot.rs#L278-L316),
-[`fight_report.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-bot/src/fight_report.rs#L1-L10).
 
 ## Exit codes
 
@@ -122,5 +116,10 @@ Source: [`bot_log.rs`](https://github.com/jefersondaniel/retro-mugen/blob/168178
 | 1 | Something ended it before that: the game couldn't be read, the lobby refused, the connection failed, the opponent left, or a match went out of sync. |
 | 2 | The command line can't be read. The bot prints what is wrong and its usage. |
 
-Source: [`main.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-bot/src/main.rs#L36-L47),
-[`online_bot.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-bot/src/online_bot.rs#L903-L926).
+**Source:** [`bot_options.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-bot/src/bot_options.rs#L9-L165),
+[`delayed_datagrams.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-bot/src/delayed_datagrams.rs#L1-L10),
+[`bot_log.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-bot/src/bot_log.rs#L1-L32),
+[`online_bot.rs`, lines 278–316](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-bot/src/online_bot.rs#L278-L316),
+[`fight_report.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-bot/src/fight_report.rs#L1-L10),
+[`main.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-bot/src/main.rs#L36-L47),
+[`online_bot.rs`, lines 903–926](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-bot/src/online_bot.rs#L903-L926)

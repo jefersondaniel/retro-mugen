@@ -32,7 +32,8 @@ The Android row refers to the Android app. The one you can download contains the
 your own game on Android, use RetroArch. There is no version for iPhone or iPad.
 
 Every platform except the browser has a [ready-made
-download](https://github.com/jefersondaniel/retro-mugen/releases/latest).
+download](https://github.com/jefersondaniel/retro-mugen/releases/latest). The RetroArch downloads are
+for Android and ARM Linux handhelds.
 
 [Play logs](../../host/play-logs/) are records of your matches that help tune the computer players.
 

@@ -119,8 +119,8 @@ without your game.
 
 ### From a terminal
 
-You can also start the game with one command, without installing the core. Run it in the folder with
-the extracted core.
+On a computer, with a [core you built](#build-a-core-for-a-computer), you can also start the game with
+one command, without installing the core. Run it in the folder with the core.
 
 On Linux:
 
@@ -144,7 +144,7 @@ On Windows, in PowerShell, with the folder where you installed RetroArch:
 ### With RetroArch from Flatpak
 
 RetroArch from Flatpak can't see all your folders. Give it access to the packed game and to the
-folder with the extracted core:
+folder with the core:
 
 ```sh
 flatpak run --filesystem="$HOME/games/MyGame-packed" --filesystem="$PWD" \
@@ -160,7 +160,8 @@ you can go straight to **Load Content** without choosing the core first.
 
 1. Check that RetroArch's cores folder contains the core with its original name, such as
    `retro_mugen_libretro.so`. **Settings → Directory** shows where the folder is.
-2. Copy `retro_mugen_libretro.info` from the download to RetroArch's core information folder.
+2. Copy `retro_mugen_libretro.info` from the download to RetroArch's core information folder. If you
+   built the core, the file is in `crates/retro-mugen/libretro` in the source.
 3. Restart RetroArch.
 
 The two files must have the same name before the dot. You can open the `.info` file in a text editor

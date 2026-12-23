@@ -133,8 +133,8 @@ jobs:
           printf '[Options]\nMotif = data/beside-the-app.def\n' >"$game/data/mugen.cfg"
           cp -R compiled/retro-mugen.app "$game/"
           touch started.txt
-          open -n --stdout "$PWD/started.txt" --stderr "$PWD/started.txt" "$game/retro-mugen.app"
-          for _ in {1..30}; do grep -qF beside-the-app.def started.txt && break; sleep 1; done
+          open -n --stderr "$PWD/started.txt" "$game/retro-mugen.app"
+          for _ in {1..60}; do grep -qF beside-the-app.def started.txt && break; sleep 1; done
           cat started.txt
           grep -qF beside-the-app.def started.txt
       # The largest picture of the icon is in the program as it is in the file.
@@ -162,6 +162,12 @@ jobs:
           python=python3; command -v python3 >/dev/null || python=python
           case "$RUNNER_OS" in Windows) ending=zip ;; *) ending=tar.gz ;; esac
           "$python" scripts/package-download.py "dist/retro-mugen-v$version-$PLATFORM.$ending" compiled/*
+      - name: Check the packed app is still whole
+        if: runner.os == 'macOS'
+        run: |
+          mkdir unpacked && tar -xzf dist/*.tar.gz -C unpacked
+          codesign --verify --strict unpacked/*/retro-mugen.app
+          test -x unpacked/*/retro-mugen
       - uses: actions/upload-artifact@v7
         with:
           name: download-${{ matrix.platform }}

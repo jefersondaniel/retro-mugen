@@ -13,6 +13,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 app="$2/retro-mugen.app"
 version="$(sed -n 's/^version = "\(.*\)"$/\1/p' "$root/Cargo.toml" | head -n 1)"
 
+[ -f "$1" ] && [ ! -L "$1" ] || { echo "package-macos-app: no program at $1" >&2; exit 1; }
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 # Apple takes numbers only, so a pre-release's ending is left out.

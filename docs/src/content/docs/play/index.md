@@ -109,9 +109,11 @@ See [Starting the engine](../reference/tools/starting-the-engine/) for the other
 
 On Windows and macOS, you can also start the game without a terminal:
 
-1. Copy `retro-mugen.exe`, or `retro-mugen.app` on macOS, into the packed game's folder, beside `data`
-   and `chars`.
-2. Double-click it.
+1. On macOS, first allow the programs to run, as in [Download retro-mugen](#download-retro-mugen).
+   Otherwise the app may not find the game.
+2. Copy the program with the fighter's icon into the packed game's folder, beside `data` and `chars`.
+   It is `retro-mugen.exe` on Windows and `retro-mugen.app` on macOS.
+3. Double-click it.
 
 The program plays the game in the folder it is in. If its window closes at once, start it from a
 terminal instead, which shows the reason.

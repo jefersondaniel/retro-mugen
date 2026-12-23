@@ -1,12 +1,12 @@
 ---
 title: How expressions work
-description: The expression language that triggers and controller parameters are written in, as retro-mugen reads it.
+description: Write the conditions and calculations of a character's states. Numbers, text, value types, units and bottom, the value of a question without an answer.
 ---
 
 import { Badge } from '@astrojs/starlight/components';
 
-An expression is a condition or a calculation in a state file. You write expressions after
-`trigger1 =` and in most controller parameters. Each one gives a number:
+Write an expression in a character's state files to decide **when** a controller runs, or to
+calculate **a value** it uses. This controller has one of each:
 
 ```ini
 [State 200, Hit]
@@ -15,47 +15,37 @@ trigger1 = AnimElem = 3 && P2BodyDist X < 30
 damage = 30 + (var(10) * 2)
 ```
 
-In this example, the first expression is true when the third element of the animation starts and
-less than 30 units separate the two fighters' bodies. The units are those of the character's own
-[coordinates](#units). The second one calculates the damage: 30, plus twice the value of variable
-10.
+- **The condition**, after `trigger1 =`, is true when the third element of the animation starts and
+  less than 30 units separate the two fighters' bodies. The attack starts only then.
+- **The calculation**, after `damage =`, gives 30 plus twice the value of variable 10.
 
-Names such as `AnimElem` and `P2BodyDist X` are **triggers**. Each one has a page under
-[Triggers](../triggers/).
+`AnimElem`, `P2BodyDist X` and `var(10)` are **triggers**: each one asks the engine for a piece of
+information. Every trigger has a page under [Triggers](../triggers/).
 
-retro-mugen reads the expressions of M.U.G.E.N 1.1, with a few additions from Ikemen-GO.
+If the engine can't read an expression, the expression doesn't **load**. The engine then leaves its
+controller out of the state and logs a warning. See [When an expression can't be
+read](in-controllers/#when-an-expression-cant-be-read).
 
-## Find the page you need
+These pages explain the language, in reading order:
 
-| Page | What it covers |
-|---|---|
-| [Literals](#literals) | Numbers and text written in an expression |
-| [Types](#types) | Ints, floats, and how one becomes the other |
-| [Operators](calculations/) | Every operator, and which binds tighter |
-| [Bottom](#bottom) | The value an expression gives when it can't give a number |
-| [Assignment](calculations/#assignment) | `:=`, which writes a variable from inside an expression |
-| [Functions](calculations/#functions) | `IfElse`, `Cond` and the maths functions |
-| [Redirection](trigger-syntax/) | Asking about another player: `parent, Life` |
-| [Trigger lines](in-controllers/) | How `triggerall` and `triggerN` lines are read, and what happens when the engine can't read one |
-| [Parameters](in-controllers/#parameters) | Expressions in controller parameters |
-| [Units](#units) | The coordinates used for distances and speeds |
-| [Old-style triggers](trigger-syntax/#old-style-triggers) | `AnimElem`, `TimeMod`, `StateType` and the other triggers with their own syntax |
+1. This page: [numbers and text](#numbers-and-text), [names](#names), [value types](#value-types),
+   [units](#units) and [bottom](#bottom), the value of a question without an answer.
+2. [Calculations in expressions](calculations/): operators, functions, and `:=`, which writes a
+   variable.
+3. [Expressions in state controllers](in-controllers/): how `triggerall` and `triggerN` lines
+   combine, and which parameters are expressions.
+4. [Trigger syntax](trigger-syntax/): questions about another player, such as `parent, Life`, and
+   triggers with a syntax of their own, such as `AnimElem` and `TimeMod`.
 
-## Names
+Unless marked otherwise, everything on this page comes from M.U.G.E.N
+<Badge text="1.1" variant="note" /> and has <Badge text="Full" variant="success" /> support. A few
+rules come from Ikemen-GO <Badge text="Ikemen-GO" variant="caution" />.
 
-- Trigger, function and redirection names ignore case: `animtime`, `AnimTime` and `ANIMTIME` are the
-  same.
-- Spaces between the parts of an expression don't matter: `Vel X` and `Vel   X` are the same.
-- A name the engine doesn't know stops the expression from loading, with the warning
-  `invalid trigger: name`. The controller it is in is left out of its state; see [Trigger
-  lines](in-controllers/).
-- An expression nested more than 256 levels deep doesn't load.
+<a id="literals"></a>
 
-**Source:** [`mugen-expressions/src/tree_builder.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/tree_builder.rs#L20-L370)
+## Numbers and text
 
-## Literals
-
-A literal is a value written as it is, such as `3`, `-0.5` or `"QCF_x"`.
+A value written as it is, such as `3`, `-0.5` or `"QCF_x"`, is called a literal.
 
 ```ini
 trigger1 = Vel X > 2.5 && Command = "QCF_x"
@@ -63,134 +53,82 @@ trigger1 = Vel X > 2.5 && Command = "QCF_x"
 
 ### Numbers
 
-| Written | What it is | Origin | Support |
-|---|---|---|---|
-| `12`, `-3` | An int. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `1.5`, `.5`, `5.` | A float: a point makes it one, even with no digits on one side. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| Written | What it is |
+|---|---|
+| `12`, `-3` | A whole number, called an **int**. |
+| `1.5`, `.5`, `5.` | A number with a decimal point, called a **float**. One side of the point can have no digits. |
 
-- A float may end with an exponent, as in `1.5e3` or `2.0E-2`, but only after a point.
-- A `-` right before a digit or a point is part of the number: `-2` is the int −2, not minus 2.
-  This matters for `**`: see [Operators](calculations/).
-- An int too large for 32 bits gives the largest one, 2147483647, or the smallest, −2147483648.
-- Letters or a second point stuck to a number stop the expression from loading: `5abc`,
-  `1.5.5`, `1e3` and `0x10` are refused.
+- A float can end with an exponent, as in `1.5e3` or `2.0E-2`, but only if it has a point.
+- At the start of a value, a `-` right before a digit or a point is part of the number. This changes
+  the result of `**`: see [Order of operations](calculations/#precedence).
+- An int too large for 32 bits becomes the largest one, 2147483647, or the smallest, −2147483648.
+- A number with letters or a second point attached doesn't load: `5abc`, `1.5.5`, `1e3`, `0x10`.
 
 ### Text
 
-Text in double quotes is only read after the triggers that compare text: `Command`, `Name`,
-`P2Name`, `P3Name`, `P4Name`, `AuthorName` and `StageVar`. Anywhere else, a `"` stops the
-expression from loading.
+Write text in double quotes, and only after a trigger that compares text: `Command`, `Name`,
+`P1Name`, `P2Name`, `P3Name`, `P4Name`, `AuthorName` or `StageVar`. An expression with a `"`
+anywhere else doesn't load.
 
-- There are no escapes: the text runs to the next `"`.
-- `Command = "x"` names a command of the character's `.cmd` file. A name no command has stops
-  the expression from loading, with `undefined command: x`.
+- The text ends at the next `"`. There are no escape codes.
+- `Command = "x"` names a command of the character's `.cmd` file. If no command has that name, the
+  expression doesn't load, and the warning says `undefined command: x`.
 
-**Source:** [`mugen-expressions/src/tokenizer.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/tokenizer.rs#L100-L300)
+## Names
 
-## Types
+- Uppercase and lowercase letters are the same in the names of triggers, functions and redirections:
+  `animtime`, `AnimTime` and `ANIMTIME`.
+- Extra spaces between the parts of an expression have no effect: `Vel   X` is `Vel X`.
+- An expression with a name the engine doesn't know doesn't load. The warning says
+  `invalid trigger: name`.
+- An expression nested more than 256 levels deep doesn't load. Parentheses, arguments and operators
+  all add levels.
 
-Every expression gives one of three kinds of value.
+<a id="types"></a>
 
-| Type | What it holds | Origin | Support |
-|---|---|---|---|
-| int | A whole number from −2147483648 to 2147483647 (32 bits). | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| float | A number with a fraction, at 32-bit precision. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| bottom | No value: what a question with no answer gives. See [Bottom](#bottom). | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+## Value types
 
-Each trigger answers as an int or as a float; its page under [Triggers](../triggers/) says
-which. `Time` is an int, `Vel X` a float.
+Every expression gives one of three types of value.
+
+| Type | What it holds |
+|---|---|
+| int | A whole number from −2147483648 to 2147483647 (32 bits). |
+| float | A number with a fraction, at 32-bit precision. |
+| bottom | No value, because the question has no answer. See [Bottom](#bottom). |
+
+Each trigger gives an int or a float, and its page says which. `Time` is an int and `Vel X` is a
+float.
+
+### Mixing ints and floats
 
 ```ini
 trigger1 = Vel X * 2 > 3      ; float * int is a float
 trigger2 = Time / 2 = 3       ; 7 / 2 is 3: int division
 ```
 
-### Mixing ints and floats
-
-- An operator on two ints gives an int. With a float on either side, it gives a float.
-- `/` on two ints drops the fraction: `7 / 2` is 3, `-7 / 2` is −3. Write `7.0 / 2` for 3.5.
-- `+`, `-` and `*` on ints wrap round past the 32-bit range.
-- A comparison of an int and a float compares them as floats.
+- An operator with two ints gives an int. If either side is a float, it gives a float.
+- `/` with two ints drops the fraction: `7 / 2` is 3 and `-7 / 2` is −3. Write `7.0 / 2` for 3.5.
+- `+`, `-` and `*` with ints wrap round when the result doesn't fit in 32 bits.
+- To compare an int with a float, the engine compares both as floats.
 
 ### Turning a float into an int
 
-Where an int is needed, as in a `var`, an int parameter, or a trigger argument, a float is cut
-toward zero: 2.9 becomes 2, −2.9 becomes −2. A float past the int range gives the largest or
-smallest int.
+A `var`, an int parameter and the argument of a trigger need an int. If they get a float, the engine
+cuts it toward zero: 2.9 becomes 2 and −2.9 becomes −2. A float outside the int range becomes the
+largest or the smallest int.
 
-### What is true
+### True and false
 
-A trigger line, `&&`, `||`, `!` and `IfElse` read a value as true or false:
-
-- an int is true unless it is 0;
-- a float is true unless it is 0;
-- bottom is false.
+Trigger lines, `&&`, `||`, `!` and `IfElse` read a value as true or false. An int or a float is true
+unless it is 0. Bottom is false.
 
 Comparisons and `!` give 1 for true and 0 for false.
 
-**Source:** [`mugen-expressions/src/value.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/value.rs#L1-L300),
-[`mugen-expressions/src/trigger.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/trigger.rs#L278-L330)
-
-## Bottom
-
-Bottom is the value an expression gives when a question has no answer: a division by 0, or a
-question about a helper that doesn't exist. A trigger line that comes to bottom is false, so a
-controller never runs on a question with no answer.
-
-```ini
-[State -2, Helper falling]
-type = ChangeState
-trigger1 = helper(1000), StateType = A    ; bottom, so false, while helper 1000 doesn't exist
-value = 0
-```
-
-### What gives bottom
-
-| Source | Example |
-|---|---|
-| Dividing by 0, or `%` by 0 | `1 / 0`, `Time % 0` |
-| `%` on a float | `5.5 % 2` |
-| `&`, `\|`, `^`, `~` on a float | `Vel X & 1` |
-| A result that isn't a number | `-1 ** .5`, `acos(2)` |
-| A redirection to a player who isn't there | `partner, Life` with no partner |
-| `:=` with a negative index | `var(-1) := 5` |
-| A trigger with no answer at that moment | see each trigger's page under [Triggers](../triggers/) |
-
-### What bottom does
-
-| Where | What happens | Origin | Support |
-|---|---|---|---|
-| A trigger line | Bottom is false. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| An operator: arithmetic, comparisons, `&&`, `\|\|` and the others | Bottom counts as the int 0. | <Badge text="Ikemen-GO" variant="caution" /> | <Badge text="Full" variant="success" /> |
-| `!` | `!` of bottom stays bottom, so it is false too. | <Badge text="Ikemen-GO" variant="caution" /> | <Badge text="Full" variant="success" /> |
-| An interval | Bottom in the value or either end gives bottom. | <Badge text="Ikemen-GO" variant="caution" /> | <Badge text="Full" variant="success" /> |
-| A maths function | Bottom in gives bottom out. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `IfElse`, `Cond` | Only the branch picked counts: bottom in the other one is passed over. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| A parameter | Bottom gives 0. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `:=` | Writing bottom writes 0. | <Badge text="Ikemen-GO" variant="caution" /> | <Badge text="Full" variant="success" /> |
-
-Because operators count bottom as 0, a comparison with 0 can be true. With no partner,
-`partner, Life = 0` is true, and `partner, Life > 0` is false. To be safe, test that the player
-exists first: `NumPartner > 0 && partner, Life = 0`.
-
-The engine writes no warning when bottom appears.
-
-:::note[Differs from M.U.G.E.N 1.1]
-The 1.1 documentation says bottom anywhere in an expression makes the whole expression bottom,
-so `5 + bottom` is bottom. retro-mugen, like Ikemen-GO, counts bottom as 0 in operators, so
-`5 + bottom` is 5. A trigger line that is only a redirected question with no answer, such as
-`helper, StateType = A`, is still false.
-:::
-
-**Source:** [`mugen-expressions/src/value.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/value.rs#L1-L300),
-[`mugen-expressions/src/machine.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/machine.rs#L620-L682)
-
 ## Units
 
-Lengths, positions and speeds in expressions are in the coordinates of the character whose state
-is running, the ones its `localcoord` sets. A character made at `320,240` reads and writes them in
-units of that size, and one made at `1280,720` in units four times smaller, whatever size the
-game is drawn at. See [Older characters and `localcoord`](../characters/#older-characters-and-localcoord).
+Lengths, positions and speeds use the coordinates of the character whose state is running, which its
+`localcoord` sets. The size of the game's screen doesn't change them. See [Older characters and
+`localcoord`](../characters/#older-characters-and-localcoord).
 
 ```ini
 [State 200, Close]
@@ -199,25 +137,85 @@ trigger1 = P2BodyDist X < 20    ; 20 of this character's own units
 value = 210
 ```
 
-### What is converted
+If this character's `localcoord` is `320,240`, its units are four times as large as those of a
+character made at `1280,720`.
 
-| Kind of value | Examples | Converted | Origin | Support |
-|---|---|---|---|---|
-| Lengths, positions and speeds | `Pos X`, `Vel Y`, `P2Dist X`, `ScreenPos X`, `Const(size.height)`, `GetHitVar(xvel)` | Yes, into the asker's coordinates | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| Counts, times, numbers and flags | `Time`, `Life`, `var(1)`, `StateNo`, `HitCount` | No | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| Kind of value | Examples | Converted to the asking character's coordinates |
+|---|---|---|
+| Lengths, positions and speeds | `Pos X`, `Vel Y`, `P2Dist X`, `ScreenPos X`, `Const(size.height)`, `GetHitVar(xvel)` | Yes |
+| Counts, times, numbers and flags | `Time`, `Life`, `var(1)`, `StateNo`, `HitCount` | No |
 
-- **Questions about others** come back in the asker's coordinates. When a `320,240` character
-  asks `enemy, Vel X` of a `1280,720` one, the answer is in the `320,240` character's units.
-- **Parameters** that move or place, such as `VelSet x` or `PosAdd y`, are read the same way: in
-  the coordinates of whoever's state is running.
-- **In another player's states**, a thrown character runs the thrower's states, so it reads and
-  writes in the thrower's coordinates while it is there.
-- **Whole-number lengths**: the lengths of `[Size]` read with `Const`, and `FrontEdgeDist`,
-  `BackEdgeDist`, `FrontEdgeBodyDist` and `BackEdgeBodyDist`, come back as whole numbers, cut
-  toward zero. Read by the character itself, a `[Size]` length is what its file wrote.
-- **Characters older than 1.0** read horizontal distances such as `P2Dist X` in whole units of
+- **Questions about others** are answered in the coordinates of the character that asks. When a
+  `320,240` character asks for `enemy, Vel X` and the enemy is `1280,720`, the answer is in
+  `320,240` units.
+- **Parameters** that move or place something, such as `VelSet x` or `PosAdd y`, use the coordinates
+  of the character whose state is running.
+- **A thrown character** runs the states of the character that threw it. Until it leaves them, it
+  reads and writes in the thrower's coordinates.
+- **Some lengths are whole numbers**, cut toward zero: the `[Size]` lengths that `Const` reads,
+  `FrontEdgeDist`, `BackEdgeDist`, `FrontEdgeBodyDist` and `BackEdgeBodyDist`. When a character
+  reads its own `[Size]` length, it gets the number written in its file.
+- **Characters older than 1.0** read horizontal distances, such as `P2Dist X`, in whole units of
   their own, cut toward zero. See [Older characters](../characters/#what-winmugen-rules-change).
 
-**Source:** [`mugen-expressions/src/trigger.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/trigger.rs#L370-L405),
-[`mugen-expressions/src/trigger.rs` (convert)](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/trigger.rs#L278-L310),
+## Bottom
+
+Bottom is the value of a question that has no answer, such as a division by 0 or a question about a
+helper that doesn't exist. A trigger line that gives bottom is false.
+
+```ini
+[State -2, Helper falling]
+type = ChangeState
+trigger1 = helper(1000), StateType = A
+value = 0
+```
+
+While helper 1000 doesn't exist, this line gives bottom and the controller doesn't run.
+
+### What gives bottom
+
+| Cause | Example |
+|---|---|
+| `/` or `%` by 0 | `1 / 0`, `Time % 0` |
+| `%` with a float | `5.5 % 2` |
+| `&`, `\|`, `^` or `~` with a float | `Vel X & 1` |
+| A result that isn't a number | `-1 ** .5`, `acos(2)` |
+| A question to a player who isn't there | `partner, Life` with no partner |
+| `:=` with a negative index | `var(-1) := 5` |
+| A trigger that has no answer at that moment | See the trigger's page under [Triggers](../triggers/) |
+
+### What happens to bottom
+
+| Where it appears | What happens |
+|---|---|
+| A trigger line | It is false. |
+| Arithmetic, comparisons, `&&`, `\|\|` and the other operators <Badge text="Ikemen-GO" variant="caution" /> | It counts as the int 0. |
+| `!` <Badge text="Ikemen-GO" variant="caution" /> | It stays bottom, so `!` of bottom is also false. |
+| An interval <Badge text="Ikemen-GO" variant="caution" /> | If the value or either end is bottom, the result is bottom. |
+| A maths function | The result is bottom. |
+| `IfElse`, `Cond` | Only the chosen branch counts. Bottom in the other one has no effect. |
+| A parameter | It gives 0. |
+| `:=` <Badge text="Ikemen-GO" variant="caution" /> | It writes 0. |
+
+The engine logs no warning when bottom appears.
+
+### Comparisons with 0
+
+Operators count bottom as 0, so a comparison with 0 can be true when nobody is there. With no
+partner, `partner, Life = 0` is true and `partner, Life > 0` is false. To be safe, first check that
+the player exists: `NumPartner > 0 && partner, Life = 0`.
+
+:::note[Differs from M.U.G.E.N 1.1]
+The 1.1 documentation says that bottom anywhere in an expression makes the whole expression bottom,
+so `5 + bottom` is bottom. retro-mugen, like Ikemen-GO, counts bottom as 0 in operators, so
+`5 + bottom` is 5. A trigger line that only asks a question with no answer, such as
+`helper, StateType = A`, is still false.
+:::
+
+**Source:** [`mugen-expressions/src/tree_builder.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/tree_builder.rs#L20-L370),
+[`mugen-expressions/src/tokenizer.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/tokenizer.rs#L100-L300),
+[`mugen-expressions/src/value.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/value.rs#L1-L300),
+[`mugen-expressions/src/machine.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/machine.rs#L620-L682),
+[`mugen-expressions/src/trigger.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/trigger.rs#L370-L405),
+[`mugen-expressions/src/trigger.rs` (conversion)](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/trigger.rs#L278-L330),
 [`mugen-fight/src/fight_tick.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_tick.rs#L150-L160)

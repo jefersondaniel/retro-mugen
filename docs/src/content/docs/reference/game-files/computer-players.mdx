@@ -16,11 +16,10 @@ to what happens. During a match, it learns the habits of its opponent.
 :::note[Differs from M.U.G.E.N 1.1]
 A character's own computer code (the AI in its `.cmd` and state files) never runs. The engine's
 computer player controls the character instead. Most of that code starts only when `AILevel` is
-above
-0. When the code checks it, `AILevel` is 0.
+above `0`. When the code checks it, `AILevel` is `0`.
 :::
 
-## Example
+## Make the computer harder to beat
 
 These settings in `mugen.cfg` raise the difficulty to 5 and make Arcade mode harder after the player
 wins two matches. They also let a computer partner fight on alone and give the computer's characters
@@ -37,7 +36,7 @@ arcade.AIramp.start = 2, 0
 arcade.AIramp.end   = 4, 2
 ```
 
-## Settings
+## Computer settings in `mugen.cfg`
 
 All these settings come from M.U.G.E.N <Badge text="1.1" variant="note" /> and have
 <Badge text="Full" variant="success" /> support.
@@ -59,10 +58,7 @@ The engine doesn't read `[Arcade] AI.Cheat`. In M.U.G.E.N 1.1, it lets the compu
 without pressing buttons. In retro-mugen, the computer always presses buttons, and it can make
 mistakes in a motion.
 
-**Source:** [`difficulty.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-ai/src/difficulty.rs#L1-L20),
-[`ai_ramp.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/ai_ramp.rs#L54-L86)
-
-## What a level changes
+## What a difficulty level changes
 
 A higher level makes the computer react sooner, attack and guard more often, and make fewer
 mistakes. It never changes life, damage, power or physics, and it never lets the computer see more.
@@ -84,7 +80,7 @@ A beginner should be able to beat level 1. Level 8 nearly always chooses its bes
 The `mugen-ai` README has [every number of every
 level](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-ai/README.md#the-eight-levels).
 
-## Before the first fight
+## Why the first fight takes longer to load
 
 A character's first fight takes a little longer to load each time you run the game. While the fight
 loads, the computer tries the character's moves once in a hidden fight. It measures what the
@@ -93,7 +89,7 @@ character's files say about reach, speed and damage.
 In a browser, this needs Web Workers. A browser without them shows the menus but can't start a
 fight.
 
-## What it learns
+## What the computer learns about you
 
 During a fight, the computer watches what its opponent does and how often. It also watches what its
 own moves really do. At higher levels, what it learns has more effect on its decisions. It learns
@@ -109,13 +105,13 @@ close the game.
 The README also explains [what the computer doesn't do
 yet](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-ai/README.md#what-it-doesnt-do-yet).
 
-## How it makes decisions
+## How the computer makes decisions
 
 The [`mugen-ai`
 README](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-ai/README.md)
 explains how the computer thinks, for players and character authors.
 
-## Helping tune it
+## Help improve the computer players
 
 You can help improve the computer players by sending records of your matches.
 
@@ -124,3 +120,6 @@ You can help improve the computer players by sending records of your matches.
 3. Send the files, and say how the matches felt.
 
 [Play logs](../../../host/play-logs/) says where the files are and what they contain.
+
+**Source:** [`difficulty.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-ai/src/difficulty.rs#L1-L20),
+[`ai_ramp.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/ai_ramp.rs#L54-L86)

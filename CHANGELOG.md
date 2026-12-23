@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.1](https://github.com/jefersondaniel/retro-mugen/compare/v0.1.0...v0.1.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* start on Windows audio devices that refuse 44.1 kHz ([#24](https://github.com/jefersondaniel/retro-mugen/issues/24)) ([c0654ff](https://github.com/jefersondaniel/retro-mugen/commit/c0654ff0736b0bc1064a61adc4b8c21995f78983))
+
+
+### Documentation
+
+* give every crate a README with a tested example ([#20](https://github.com/jefersondaniel/retro-mugen/issues/20)) ([0d7e4e5](https://github.com/jefersondaniel/retro-mugen/commit/0d7e4e55bd1f32af2b4de74bba60990803cb8f55))
+
 ## 0.1.0 (2026-12-23)
 
 

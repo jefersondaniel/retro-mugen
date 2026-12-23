@@ -1,0 +1,3 @@
+display_name = "M.U.G.E.N (retro-mugen)"
+corename = "retro-mugen"
+supported_extensions = "rge"

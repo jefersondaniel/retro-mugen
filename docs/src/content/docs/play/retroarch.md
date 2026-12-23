@@ -3,9 +3,9 @@ title: Play in RetroArch
 description: What RetroArch is, how to add retro-mugen to it as a core, and how to open a M.U.G.E.N game with an .rge file.
 ---
 
-You can play your M.U.G.E.N game inside RetroArch, on a computer or an Android phone. You build
-retro-mugen as a RetroArch **core**, add an empty `.rge` file to your game, and open that file in
-RetroArch.
+You can play your M.U.G.E.N game inside RetroArch, on an Android phone or a small Linux handheld. On a
+computer, use the [desktop program](../) instead. You download retro-mugen as a RetroArch **core**, add an empty `.rge` file to your game, and
+open that file in RetroArch.
 
 ## What RetroArch is
 
@@ -32,29 +32,40 @@ Some things work differently from the desktop version:
 - **RetroArch**, installed on the device where you will play.
 - **Your packed game.** [Pack the game](../#1-pack-the-game) explains how to make it. This guide
   uses `~/games/MyGame-packed`.
-- **retro-mugen's source code and Rust**, to build the core. See [What you need](../#what-you-need).
-  RetroArch's own list of downloads doesn't include retro-mugen.
+- **The retro-mugen core** for that device, from the [latest
+  release](https://github.com/jefersondaniel/retro-mugen/releases/latest). RetroArch's own list of
+  downloads doesn't include retro-mugen.
 
-## 1. Build the core
+## 1. Download the core
 
-In the folder of retro-mugen's source, run:
+Open the [latest release](https://github.com/jefersondaniel/retro-mugen/releases/latest), download the
+file for the device that runs RetroArch, and extract it. `X.Y.Z` stands for the version.
+
+| Device | File |
+|---|---|
+| Android, 64-bit | `retro-mugen-vX.Y.Z-retroarch-android-arm64.zip` |
+| Android, 32-bit | `retro-mugen-vX.Y.Z-retroarch-android-armv7.zip` |
+| Linux handheld, 64-bit ARM | `retro-mugen-vX.Y.Z-retroarch-linux-arm64.zip` |
+| Linux handheld, 32-bit ARM | `retro-mugen-vX.Y.Z-retroarch-linux-armv7.zip` |
+
+The core is the file `retro_mugen_libretro.so`, or `retro_mugen_libretro_android.so` on Android.
+
+A core works only on the kind of device it was built for. For example, the core for a Linux handheld
+doesn't load on a phone. On Android, choose the 32-bit or 64-bit file to match **RetroArch**, not the
+phone.
+
+### Build a core for a computer
+
+Releases have no core for Linux, Windows or macOS computers, where the [desktop program](../) does
+more: it also has online play. If you want to use RetroArch there, build the core. Follow [Build it yourself](../#build-it-yourself) up to the
+fourth step. Then run:
 
 ```sh
 cargo build -p retro-mugen --release --features libretro --lib
 ```
 
-The core is in the `target/release` folder. Its name depends on your system.
-
-| System | Core |
-|---|---|
-| Linux | `libretro_mugen.so` |
-| macOS | `libretro_mugen.dylib` |
-| Windows | `retro_mugen.dll` |
-
-A core works only on the kind of device it was built for. For example, a core built on a Linux PC
-doesn't load on a phone. For small Linux consoles, see [Building for ARM
-handhelds](https://jefersondaniel.com/retro-game-engine/advanced/libretro/#building-for-arm-handhelds)
-in the documentation of retro-game-engine, the library retro-mugen runs on.
+The core is in the `target/release` folder: `libretro_mugen.so` on Linux, `libretro_mugen.dylib` on
+macOS and `retro_mugen.dll` on Windows. Rename it to `retro_mugen_libretro`, and keep its ending.
 
 ## 2. Add the .rge file to your game
 
@@ -98,7 +109,7 @@ You install the core only once.
    keeps its folders.
 2. Choose **Load Core → Install or Restore a Core**, then the core's file.
 3. Choose **Load Core** again, then the core. It appears with its file name, such as
-   `libretro_mugen.so`.
+   `retro_mugen_libretro.so`.
 4. Choose **Load Content**, open your packed game's folder, and choose the `.rge` file.
 
 If you don't see the `.rge` file, turn on **Load Content → File Browser → Filter by Current Core**.
@@ -108,60 +119,54 @@ without your game.
 
 ### From a terminal
 
-You can also start the game with one command, without installing the core. Run it in the folder of
-retro-mugen's source.
+On a computer, with a [core you built](#build-a-core-for-a-computer), you can also start the game with
+one command, without installing the core. Run it in the folder with the core.
 
 On Linux:
 
 ```sh
-retroarch -L target/release/libretro_mugen.so ~/games/MyGame-packed/MyGame.rge
+retroarch -L ./retro_mugen_libretro.so ~/games/MyGame-packed/MyGame.rge
 ```
 
 On macOS, with RetroArch in the Applications folder:
 
 ```sh
 /Applications/RetroArch.app/Contents/MacOS/RetroArch \
-  -L target/release/libretro_mugen.dylib ~/games/MyGame-packed/MyGame.rge
+  -L ./retro_mugen_libretro.dylib ~/games/MyGame-packed/MyGame.rge
 ```
 
 On Windows, in PowerShell, with the folder where you installed RetroArch:
 
 ```powershell
-& "C:\RetroArch-Win64\retroarch.exe" -L target\release\retro_mugen.dll "C:\Games\MyGame-packed\MyGame.rge"
+& "C:\RetroArch-Win64\retroarch.exe" -L .\retro_mugen_libretro.dll "C:\Games\MyGame-packed\MyGame.rge"
 ```
 
 ### With RetroArch from Flatpak
 
 RetroArch from Flatpak can't see all your folders. Give it access to the packed game and to the
-folder of retro-mugen's source:
+folder with the core:
 
 ```sh
 flatpak run --filesystem="$HOME/games/MyGame-packed" --filesystem="$PWD" \
   org.libretro.RetroArch \
-  -L "$PWD/target/release/libretro_mugen.so" "$HOME/games/MyGame-packed/MyGame.rge"
+  -L "$PWD/retro_mugen_libretro.so" "$HOME/games/MyGame-packed/MyGame.rge"
 ```
 
 ## Show the core's name in RetroArch
 
 This step is optional. A small text file, the **core information file**, tells RetroArch the core's
-name and the files it opens. RetroArch then shows the name instead of `libretro_mugen.so`, and you
-can go straight to **Load Content** without choosing the core first.
+name and the files it opens. RetroArch then shows the name instead of `retro_mugen_libretro.so`, and
+you can go straight to **Load Content** without choosing the core first.
 
-1. In RetroArch's cores folder, rename the core to `retro_mugen_libretro.so`. Use `.dylib` on macOS
-   and `.dll` on Windows.
-2. In RetroArch's core information folder, create a text file called `retro_mugen_libretro.info`
-   with these lines:
-
-   ```ini
-   display_name = "M.U.G.E.N (retro-mugen)"
-   corename = "retro-mugen"
-   supported_extensions = "rge"
-   ```
-
+1. Check that RetroArch's cores folder contains the core with its original name, such as
+   `retro_mugen_libretro.so`. **Settings → Directory** shows where the folder is.
+2. Copy `retro_mugen_libretro.info` from the download to RetroArch's core information folder. If you
+   built the core, the file is in `crates/retro-mugen/libretro` in the source.
 3. Restart RetroArch.
 
-The two files must have the same name before the dot. You can change `display_name`, but keep the
-other two lines. On Android, you can't add this file, because RetroArch keeps the folder private.
+The two files must have the same name before the dot. You can open the `.info` file in a text editor
+and change `display_name`, but keep its other two lines. On Android, you can't add this file, because
+RetroArch keeps the folder private, so the download doesn't include it.
 
 ## Change how the core draws
 
@@ -180,8 +185,7 @@ The core can't use Vulkan or Direct3D.
 
 ## Set up RetroArch for Android
 
-The core must be built for Android and for your phone's processor. There is no ready-made one to
-download.
+Install the core from RetroArch's menu, as in [Open the game](#from-retroarchs-menu).
 
 These steps were checked in RetroArch 1.22.2. The core can't change either setting for you.
 
@@ -203,13 +207,33 @@ advice comes from RetroArch's source and hasn't been tested on those devices.
 After you close the game, RetroArch's menu stays in portrait until you restart RetroArch or load the
 game again.
 
+## Play on a Linux handheld
+
+Many small handhelds run Linux and start their games with RetroArch. The two ARM cores were tested on
+one handheld each:
+
+| Core | Tested on | Needs |
+|---|---|---|
+| `linux-arm64` | An R36S clone with a Rockchip RK3326 and ArkOS, RetroArch 1.19.1 | glibc 2.30 or newer |
+| `linux-armv7` | A handheld with a Rockchip RK3126 and its maker's RetroArch 1.7.4 | glibc 2.29 or newer, and a processor with NEON |
+
+Other handhelds may work too. Copy the core to the cores folder of the handheld's RetroArch, and your
+packed game, with its `.rge` file, to the memory card. ArkOS keeps its 64-bit cores in
+`/home/ark/.config/retroarch/cores`.
+
+If the handheld starts games from its own menu instead of RetroArch's, add the core to that menu. How
+to do it depends on the handheld's system.
+
+Devices with an Allwinner H133 chip have no RetroArch. They have [their own
+program](../#play-on-a-device-with-an-allwinner-h133).
+
 ## If the game doesn't start
 
 To see the core's messages, turn on **Settings → Logging → Logging Verbosity**.
 
 | What you see | What to check |
 |---|---|
-| RetroArch can't load the core | The core was built for another system or processor. Build it for the device that runs RetroArch. |
+| RetroArch can't load the core | The core was built for another system or processor. Download the core for the device that runs RetroArch. |
 | `content must be a .rge marker` | You opened a file with another extension. Open the `.rge` file. |
 | The core starts, but the game's files are missing | The `.rge` file must be in the packed game's folder, beside `data`. With Flatpak, RetroArch must have access to that folder. |
 | `drawing on the CPU`, and the game is slow | Set the video driver to `gl`. |

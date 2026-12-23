@@ -26,14 +26,20 @@ M.U.G.E.N game](../#1-pack-the-game) shows how to use it.
 | Web browser | Yes | No |
 | Android | Android 7.0 and later | No |
 | Libretro, including RetroArch | No | No |
+| Devices with an Allwinner H133 | No | No |
 
-The Android row refers to the native Android build. There is no standalone Android app to install
-yet. You can play on Android through RetroArch, using the libretro version.
+The Android row refers to the Android app. The one you can download contains the demo's game. To play
+your own game on Android, use RetroArch. There is no version for iPhone or iPad.
+
+Every platform except the browser has a [ready-made
+download](https://github.com/jefersondaniel/retro-mugen/releases/latest). The RetroArch downloads are
+for Android and ARM Linux handhelds.
 
 [Play logs](../../host/play-logs/) are records of your matches that help tune the computer players.
 
 See how to run the game [on desktop](../#2-run-it), [in a browser](../#play-in-a-browser), [in
-RetroArch](../retroarch/) and [on Android](../#play-on-android).
+RetroArch](../retroarch/), [on Android](../#play-on-android) and [on H133
+devices](../#play-on-a-device-with-an-allwinner-h133).
 
 ## Screens, modes and fights
 

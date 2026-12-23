@@ -1,0 +1,13 @@
+[package]
+name = "retro-mugen-h133"
+description = "The retro-mugen program for Allwinner H133 devices, which have no graphics processor and no window system"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+# The host only exists on Linux; elsewhere the program says so and stops.
+[target.'cfg(target_os = "linux")'.dependencies]
+anyhow = "1"
+engine-sunxi.workspace = true
+retro-mugen = { path = "../retro-mugen" }

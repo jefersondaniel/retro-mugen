@@ -6,8 +6,8 @@ description: Choose the game to run, name an online service, record matches, and
 import { Badge } from '@astrojs/starlight/components';
 
 Use the command line to tell a desktop build which game to run. An environment variable, or the web
-page's address, can also name an online service. If you haven't built retro-mugen yet, start with
-[Run your M.U.G.E.N game](../../../play/).
+page's address, can also name an online service. If you don't have retro-mugen yet, start with [Run
+your M.U.G.E.N game](../../../play/).
 
 - [Command-line flags](#command-line-flags)
 - [Online service](#online-service)
@@ -21,17 +21,21 @@ settings only in `mugen.cfg`.
 
 ## Examples
 
+These examples use the [downloaded program](../../../play/#download-retro-mugen), in a terminal in its
+folder. On Windows, write `.\retro-mugen.exe` in place of `./retro-mugen`. If you work in the source
+code, write `cargo run -p retro-mugen --release --features native --` in its place.
+
 Run a game from its folder. Replace `/path/to/mugen` with the folder that contains `data/mugen.cfg`.
 
 ```sh
-cargo run -p retro-mugen --release --features native -- --content /path/to/mugen
+./retro-mugen --content /path/to/mugen
 ```
 
 Run the same game with an online service, and record each match.
 
 ```sh
 RETRO_MUGEN_ONLINE_SERVICE=wss://example.org \
-  cargo run -p retro-mugen --release --features native -- --content /path/to/mugen --play-logs
+  ./retro-mugen --content /path/to/mugen --play-logs
 ```
 
 ## Command-line flags
@@ -43,7 +47,8 @@ Only desktop builds have a command line.
 | `--content <folder>` | Sets the game folder: the one that contains `data/mugen.cfg`, such as a M.U.G.E.N 1.1 installation. | The folder you start the program in |
 | `--play-logs` | Records each match. Write it exactly like this, without a value. It works on Linux, Windows and macOS. See [Play logs](../../../host/play-logs/). | Off |
 
-You can also set the game folder with the `RGE_CONTENT_DIR` environment variable.
+You can also set the game folder with the `RGE_CONTENT_DIR` environment variable. When you open
+`retro-mugen.app` from the Finder on macOS, the game folder is the one that contains the app.
 
 ### The game folder on other platforms
 
@@ -114,7 +119,7 @@ The build sets this value itself. You don't need to set it.
 
 It contains the release and the first 8 hexadecimal digits of the commit, such as `0.1.0+3cd1ecb2`.
 Online play connects two people only if their builds have the same version, so that both run the
-same code.
+same code. All the downloads of one release have the same version.
 
 The build finds the commit in one of two places.
 

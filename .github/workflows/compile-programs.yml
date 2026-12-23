@@ -1,0 +1,340 @@
+name: Compile programs
+
+# Compiles everything a release offers and keeps each archive as an artifact of the run:
+#
+# - the desktop programs, with the packer, for Linux, Windows and macOS;
+# - the Android app, with the free demo game inside;
+# - the libretro cores for the devices people play RetroArch on: Android and ARM Linux handhelds.
+#   Computers have the desktop programs instead;
+# - the program for Allwinner H133 devices, which have no RetroArch.
+#
+# publish-release.yml calls it with the release's tag. It also runs on pull requests that change
+# how the programs are compiled or packed, and by hand for any branch.
+#
+# It uses no secret: the crates' own build programs run here. The Android app leaves it signed with
+# a key made for the run, and publish-release.yml signs it again with the releases' key.
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: The tag to compile
+        required: true
+        type: string
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/compile-programs.yml
+      - scripts/check-glibc-version.sh
+      - scripts/link-armv7-handheld.sh
+      - scripts/package-*
+      - crates/retro-mugen-h133/**
+      - crates/retro-mugen/Cargo.toml
+      - crates/retro-mugen/icons/**
+      - crates/retro-mugen/macos/**
+      - crates/retro-mugen/src/main.rs
+      - crates/retro-mugen/src/macos_app.rs
+      - '**/build.rs'
+      - crates/retro-mugen/libretro/**
+      - Cargo.toml
+      - Cargo.lock
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compile-programs-${{ inputs.ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Smaller programs: the names of the functions only serve debuggers.
+  CARGO_PROFILE_RELEASE_STRIP: symbols
+  # The demo's content, as in publish-docs.yml.
+  DEMO_CONTENT_REPOSITORY: jefersondaniel/godot-mugen-data
+  DEMO_CONTENT_COMMIT: 0cc44f3e96443c967d8ae733326f741d9cfdccc6
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  desktop:
+    name: Desktop (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest Linux image: a program runs where glibc is as new as here, or newer.
+          - platform: linux-x86_64
+            os: ubuntu-22.04
+            targets: x86_64-unknown-linux-gnu
+          - platform: windows-x86_64
+            os: windows-latest
+            targets: x86_64-pc-windows-msvc
+            # Players need no Visual C++ runtime installed.
+            rustflags: -C target-feature=+crt-static
+          # One program for Apple silicon and Intel.
+          - platform: macos-universal
+            os: macos-latest
+            targets: aarch64-apple-darwin,x86_64-apple-darwin
+    runs-on: ${{ matrix.os }}
+    env:
+      TARGETS: ${{ matrix.targets }}
+      PLATFORM: ${{ matrix.platform }}
+      RUSTFLAGS: ${{ matrix.rustflags }}
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - name: Install the Linux development packages
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libasound2-dev libudev-dev
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.targets }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: programs-${{ matrix.platform }}
+      - name: Compile the program and the packer
+        run: |
+          for target in ${TARGETS//,/ }; do
+            cargo build --locked --release --target "$target" -p retro-mugen --features native --bin retro-mugen
+            cargo build --locked --release --target "$target" -p retro-mugen-packer
+          done
+      - name: Gather what was compiled
+        run: |
+          mkdir compiled
+          gather() { # <program>
+            local built=()
+            for target in ${TARGETS//,/ }; do built+=("target/$target/release/$1"); done
+            if [ "$RUNNER_OS" = macOS ]; then
+              lipo -create -output "compiled/$1" "${built[@]}"
+              # Not a developer's signature: Apple silicon runs no program without one of some kind.
+              codesign --force --sign - "compiled/$1"
+            else
+              cp "${built[0]}" compiled/
+            fi
+          }
+          case "$RUNNER_OS" in Windows) ending=.exe ;; *) ending= ;; esac
+          gather "retro-mugen$ending"
+          gather "retro-mugen-packer$ending"
+      - name: Make the macOS app
+        if: runner.os == 'macOS'
+        run: scripts/package-macos-app.sh compiled/retro-mugen compiled
+      # `open` starts it as the Finder does, from /. The game beside it names a motif that isn't
+      # there, so the program must stop and ask for that file.
+      - name: Check the app plays the game beside it
+        if: runner.os == 'macOS'
+        run: |
+          game="$RUNNER_TEMP/a game"
+          mkdir -p "$game/data"
+          printf '[Options]\nMotif = data/beside-the-app.def\n' >"$game/data/mugen.cfg"
+          cp -R compiled/retro-mugen.app "$game/"
+          touch started.txt
+          open -n --stderr "$PWD/started.txt" "$game/retro-mugen.app"
+          for _ in {1..60}; do grep -qF beside-the-app.def started.txt && break; sleep 1; done
+          cat started.txt
+          grep -qF beside-the-app.def started.txt
+      # The largest picture of the icon is in the program as it is in the file.
+      - name: Check the Windows programs have their icon
+        if: runner.os == 'Windows'
+        run: |
+          python - <<'EOF'
+          from pathlib import Path
+          icon = Path("crates/retro-mugen/icons/retro-mugen.ico").read_bytes()
+          largest = icon[icon.index(b"\x89PNG"):]
+          for program in ("retro-mugen.exe", "retro-mugen-packer.exe"):
+              if largest not in Path("compiled", program).read_bytes():
+                  raise SystemExit(f"::error::{program} has no icon.")
+          EOF
+      - name: Check the Linux programs run on older systems
+        if: runner.os == 'Linux'
+        run: scripts/check-glibc-version.sh 2.35 compiled/*
+      # Online play connects only programs that know the commit they were compiled from.
+      - name: Check the program knows its commit
+        run: grep -aqF "+$(git rev-parse HEAD | cut -c 1-8)" compiled/retro-mugen*(.exe)
+        shell: bash -O extglob -e {0}
+      - name: Pack
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)"
+          python=python3; command -v python3 >/dev/null || python=python
+          case "$RUNNER_OS" in Windows) ending=zip ;; *) ending=tar.gz ;; esac
+          "$python" scripts/package-download.py "dist/retro-mugen-v$version-$PLATFORM.$ending" compiled/*
+      - name: Check the packed app is still whole
+        if: runner.os == 'macOS'
+        run: |
+          mkdir unpacked && tar -xzf dist/*.tar.gz -C unpacked
+          codesign --verify --strict unpacked/*/retro-mugen.app
+          test -x unpacked/*/retro-mugen
+      - uses: actions/upload-artifact@v7
+        with:
+          name: download-${{ matrix.platform }}
+          path: dist/*
+          if-no-files-found: error
+
+  handheld-cores:
+    name: Cores for ARM Linux handhelds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-unknown-linux-gnu,thumbv7neon-unknown-linux-gnueabihf
+      # zig links against the C library of an older system than this one.
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.15.2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-zigbuild
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: programs-handheld-cores
+      # glibc 2.30 is what ArkOS has on an RK3326 handheld.
+      - name: Compile the 64-bit core
+        run: cargo zigbuild --locked --release --target aarch64-unknown-linux-gnu.2.30 -p retro-mugen --features libretro --lib
+      - name: Compile the 32-bit core
+        env:
+          CARGO_TARGET_THUMBV7NEON_UNKNOWN_LINUX_GNUEABIHF_LINKER: ${{ github.workspace }}/scripts/link-armv7-handheld.sh
+          CC_thumbv7neon_unknown_linux_gnueabihf: ${{ github.workspace }}/scripts/link-armv7-handheld.sh
+        run: cargo build --locked --release --target thumbv7neon-unknown-linux-gnueabihf -p retro-mugen --features libretro --lib
+      - name: Check the cores load on the handhelds' systems
+        run: |
+          scripts/check-glibc-version.sh 2.30 target/aarch64-unknown-linux-gnu/release/libretro_mugen.so
+          scripts/check-glibc-version.sh 2.29 target/thumbv7neon-unknown-linux-gnueabihf/release/libretro_mugen.so
+      - name: Pack
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)"
+          pack() { # <Rust target> <platform>
+            python3 scripts/package-download.py "dist/retro-mugen-v$version-retroarch-$2.zip" \
+              "target/$1/release/libretro_mugen.so=retro_mugen_libretro.so" \
+              crates/retro-mugen/libretro/retro_mugen_libretro.info
+          }
+          pack aarch64-unknown-linux-gnu linux-arm64
+          pack thumbv7neon-unknown-linux-gnueabihf linux-armv7
+      - uses: actions/upload-artifact@v7
+        with:
+          name: download-handheld-cores
+          path: dist/*
+          if-no-files-found: error
+
+  h133:
+    name: Allwinner H133 devices
+    runs-on: ubuntu-latest
+    env:
+      TARGET: thumbv7neon-unknown-linux-gnueabihf
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: thumbv7neon-unknown-linux-gnueabihf
+      - name: Install the ARM linker and an ARM emulator
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends gcc-arm-linux-gnueabihf libc6-dev-armhf-cross qemu-user
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: programs-h133
+      # The device's C library is too old to link with, so the program carries its own (crt-static).
+      # The processor draws the game there, so the whole program is optimised as one unit.
+      - name: Compile the program
+        env:
+          CARGO_TARGET_THUMBV7NEON_UNKNOWN_LINUX_GNUEABIHF_LINKER: arm-linux-gnueabihf-gcc
+          CARGO_TARGET_THUMBV7NEON_UNKNOWN_LINUX_GNUEABIHF_RUSTFLAGS: -C target-cpu=cortex-a7 -C target-feature=+crt-static
+          CARGO_PROFILE_RELEASE_LTO: fat
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 1
+        run: cargo build --locked --release --target "$TARGET" -p retro-mugen-h133
+      # This computer has no such display, so the program must start and stop at asking for it.
+      - name: Check the program starts
+        run: |
+          program="target/$TARGET/release/retro-mugen-h133"
+          if readelf --program-headers "$program" | grep -q INTERP; then
+            echo "::error::The program needs libraries of the system."
+            exit 1
+          fi
+          qemu-arm "$program" . 2>&1 | tee started.txt || true
+          grep -q /dev/disp started.txt
+      - name: Pack
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)"
+          python3 scripts/package-download.py "dist/retro-mugen-v$version-h133.tar.gz" "target/$TARGET/release/retro-mugen-h133"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: download-h133
+          path: dist/*
+          if-no-files-found: error
+
+  android:
+    name: Android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - name: Check out the demo's content
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ env.DEMO_CONTENT_REPOSITORY }}
+          ref: ${{ env.DEMO_CONTENT_COMMIT }}
+          path: demo-content
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: thumbv7neon-linux-androideabi,aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: programs-android
+      - name: Install the engine's packaging tool
+        run: |
+          version="$(awk '/^name = "rge-engine"$/ { getline; gsub(/version = |"/, ""); print; exit }' Cargo.lock)"
+          test -n "$version"
+          cargo install rge-cli --version "$version" --locked
+      - name: Compile the cores
+        env:
+          # Newer phones have memory pages of 16 KiB, which `cargo rge apk` links for by itself.
+          CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS: -C link-arg=-Wl,-z,max-page-size=16384
+        run: |
+          for target in thumbv7neon-linux-androideabi aarch64-linux-android; do
+            cargo rge android-cargo build --locked --release --target "$target" -p retro-mugen --features libretro --lib
+            mkdir -p "compiled/$target"
+            cp "target/$target/release/libretro_mugen.so" "compiled/$target/"
+          done
+      - name: Read the version
+        id: version
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)"
+          IFS=. read -r major minor patch <<<"${version%%-*}"
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+          echo "code=$((major * 1000000 + minor * 1000 + patch))" >>"$GITHUB_OUTPUT"
+      - name: Package the app
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+        # rust-cache brings back a part of the last run's work folder, which `cargo rge apk` refuses
+        # as not its own.
+        run: |
+          rm -rf target/rge-android
+          scripts/package-android-app.sh demo-content "dist/retro-mugen-v$VERSION-android-demo.apk" \
+            --version-code "$VERSION_CODE"
+      - name: Pack the cores
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          pack() { # <Rust target> <platform>
+            python3 scripts/package-download.py "dist/retro-mugen-v$VERSION-retroarch-$2.zip" \
+              "compiled/$1/libretro_mugen.so=retro_mugen_libretro_android.so"
+          }
+          pack aarch64-linux-android android-arm64
+          pack thumbv7neon-linux-androideabi android-armv7
+      - uses: actions/upload-artifact@v7
+        with:
+          name: download-android
+          path: dist/*
+          if-no-files-found: error

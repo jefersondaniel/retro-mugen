@@ -225,8 +225,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ## Rust crates
 
-The crates from crates.io that the repository's programs use: the game (desktop, web, Android and
-libretro builds), the packer, the online service and the test bot, on every platform. Crates used
+The crates from crates.io that the repository's programs use: the game (desktop, web, Android,
+libretro and H133 builds), the packer, the online service and the test bot, on every platform. Crates used
 only by build scripts or tests are left out.
 
 This section is written by [`scripts/list-third-party-licences.sh`](scripts/list-third-party-licences.sh)
@@ -238,7 +238,7 @@ list.
 
 <!-- BEGIN rust-crates: written by scripts/list-third-party-licences.sh; do not edit -->
 
-481 crates from crates.io, grouped by the licence each declares. Where a crate offers a
+482 crates from crates.io, grouped by the licence each declares. Where a crate offers a
 choice (`OR`), any one of the licences it names applies. Each licence's text follows once.
 
 ### (MIT OR Apache-2.0) AND Unicode-3.0
@@ -523,16 +523,17 @@ choice (`OR`), any one of the licences it names applies. Each licence's text fol
 | rcgen | 0.14.10 | Copyright (c) 2019-2026 est31 <MTest31@outlook.com> and contributors |
 | read-fonts | 0.37.0 | Copyright 2019 Colin Rothfels<br>Copyright (c) 2019 Colin Rothfels |
 | regex-lite | 0.1.9 | Copyright (c) 2014 The Rust Project Developers |
-| rge-audio | 0.11.1 | Copyright (c) 2026 The retro-game-engine contributors |
-| rge-core | 0.11.1 | Copyright (c) 2026 The retro-game-engine contributors |
-| rge-engine | 0.11.1 | Copyright (c) 2026 The retro-game-engine contributors |
-| rge-files | 0.11.1 | Copyright (c) 2026 The retro-game-engine contributors |
-| rge-gl | 0.11.1 | Copyright (c) 2026 The retro-game-engine contributors |
-| rge-glow | 0.11.1 | Copyright (c) 2026 The retro-game-engine contributors |
-| rge-libretro | 0.11.1 | Copyright (c) 2026 The retro-game-engine contributors |
-| rge-native | 0.11.1 | Copyright (c) 2026 The retro-game-engine contributors |
-| rge-soft | 0.11.1 | Copyright (c) 2026 The retro-game-engine contributors |
-| rge-wasm | 0.11.1 | Copyright (c) 2026 The retro-game-engine contributors |
+| rge-audio | 0.12.0 | Copyright (c) 2026 The retro-game-engine contributors |
+| rge-core | 0.12.0 | Copyright (c) 2026 The retro-game-engine contributors |
+| rge-engine | 0.12.0 | Copyright (c) 2026 The retro-game-engine contributors |
+| rge-files | 0.12.0 | Copyright (c) 2026 The retro-game-engine contributors |
+| rge-gl | 0.12.0 | Copyright (c) 2026 The retro-game-engine contributors |
+| rge-glow | 0.12.0 | Copyright (c) 2026 The retro-game-engine contributors |
+| rge-libretro | 0.12.0 | Copyright (c) 2026 The retro-game-engine contributors |
+| rge-native | 0.12.0 | Copyright (c) 2026 The retro-game-engine contributors |
+| rge-soft | 0.12.0 | Copyright (c) 2026 The retro-game-engine contributors |
+| rge-sunxi | 0.12.0 | Copyright (c) 2026 The retro-game-engine contributors |
+| rge-wasm | 0.12.0 | Copyright (c) 2026 The retro-game-engine contributors |
 | ringbuf | 0.5.0 | Copyright (c) 2019 Alexey Gerasev |
 | rtc | 0.21.1 | Copyright (c) 2021 WebRTC.rs |
 | rtc-crypto | 0.21.1 | Authors: Rain Liu |
@@ -586,9 +587,9 @@ choice (`OR`), any one of the licences it names applies. Each licence's text fol
 | time | 0.3.55 | Copyright (c) Jacob Pratt et al. |
 | time-core | 0.1.9 | Copyright (c) Jacob Pratt et al. |
 | time-macros | 0.2.32 | Copyright (c) Jacob Pratt et al. |
-| toml_datetime | 1.1.1+spec-1.1.0 | Copyright (c) Individual contributors |
+| toml_datetime | 1.1.3+spec-1.1.0 | Copyright (c) Individual contributors |
 | toml_edit | 0.25.12+spec-1.1.0 | Copyright (c) Individual contributors |
-| toml_parser | 1.1.2+spec-1.1.0 | Copyright (c) Individual contributors |
+| toml_parser | 1.1.7+spec-1.1.0 | Copyright (c) Individual contributors |
 | ttf-parser | 0.25.1 | Copyright (c) 2018 Yevhenii Reizner |
 | tungstenite | 0.30.0 | Copyright (c) 2017 Alexey Galakhov<br>Copyright (c) 2016 Jason Housley |
 | typed-path | 0.13.0 | Authors: Chip Senkbeil |

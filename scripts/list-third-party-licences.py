@@ -16,8 +16,9 @@ import sys
 import urllib.request
 
 # The programs the repository builds, and the features their builds use: the desktop, Android
-# and libretro game, the web game (`netplay`), the packer, the online service and the test bot.
-PROGRAMS = ["retro-mugen", "retro-mugen-packer", "lobby-service", "retro-mugen-bot"]
+# and libretro game, the web game (`netplay`), the game for H133 devices, the packer, the online
+# service and the test bot.
+PROGRAMS = ["retro-mugen", "retro-mugen-h133", "retro-mugen-packer", "lobby-service", "retro-mugen-bot"]
 FEATURES = ["retro-mugen/native", "retro-mugen/libretro", "retro-mugen/netplay"]
 
 # SPDX's licence list, pinned so that a refresh changes only what the crates changed.

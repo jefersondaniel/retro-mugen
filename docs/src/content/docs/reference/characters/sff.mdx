@@ -1,6 +1,6 @@
 ---
-title: Sprites (SFF)
-description: Which SFF sprite files retro-mugen reads — versions 1 and 2, and each pixel encoding.
+title: Sprites (.sff)
+description: Check which SFF versions and image formats retro-mugen can read, and why a sprite or a whole file doesn't show.
 sidebar:
   label: Sprites (.sff)
   order: 7
@@ -8,58 +8,78 @@ sidebar:
 
 import { Badge } from '@astrojs/starlight/components';
 
-An SFF file holds a character's sprites, each numbered by a group and an image, such as
-`200,1`. The character's `.def` names it under `sprite`. Stages, screenpacks, fonts and the fight
-screen use SFF files too, and the engine reads them all the same way.
+An SFF file contains a character's sprites. Use this page to check that retro-mugen can read a
+sprite file, or to find out why a sprite doesn't show.
+
+The character's [`.def` file](../def-file/) names its sprite file under `sprite`. Stages,
+screenpacks, fonts and the fight screen also use SFF files, and the engine reads them all in the
+same way.
+
+Each sprite has a group number and an image number, such as `200,1`.
+[Animations](../animations-air/) use these two numbers to choose a sprite.
+
+All the versions and formats below come from M.U.G.E.N <Badge text="1.1" variant="note" /> and have
+<Badge text="Full" variant="success" /> support.
 
 ## Versions
 
-| Version | Made by | Origin | Support |
-|---|---|---|---|
-| SFF v1 | WinMUGEN and M.U.G.E.N 1.0 tools | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| SFF v2 | M.U.G.E.N 1.0 and 1.1 tools | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| Version | Made by |
+|---|---|
+| SFF v1 | WinMUGEN and M.U.G.E.N 1.0 tools |
+| SFF v2 | M.U.G.E.N 1.0 and 1.1 tools |
 
-The file must start with `ElecbyteSpr` and give version 1 or 2. Any other file is refused, and
-whatever needs it doesn't load.
+## If sprites don't show
+
+**The whole file fails** if it doesn't start with `ElecbyteSpr`, or if its version is not 1 or 2.
+Whatever needs the file, such as the character, doesn't load.
+
+**Only one sprite fails** in the cases below. That sprite shows nothing, and the rest of the file
+still loads.
+
+- The sprite uses a format the engine doesn't know, or its pixels can't be decoded.
+- It is a true-colour PNG with fewer than 8 bits.
+- It has more pixels than 8192 × 8192 (67,108,864), whatever its shape.
+- It is linked to itself or to a later sprite.
 
 ## Pixel encodings
 
-| Encoding | Version | What it holds | Origin | Support |
-|---|---|---|---|---|
-| PCX | v1 | 8-bit indexed pictures, packed or plain | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| Raw (format 0) | v2 | 8-bit indexed pixels, unpacked | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| RLE8 (format 2) | v2 | 8-bit indexed pixels, run-length packed | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| RLE5 (format 3) | v2 | 5-bit indexed pixels, run-length packed | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| LZ5 (format 4) | v2 | 8-bit indexed pixels, LZ packed | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| PNG (formats 10, 11, 12) | v2 | PNG pictures, indexed or true colour | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| Encoding | Version | What it contains |
+|---|---|---|
+| PCX | v1 | 8-bit indexed pictures, compressed or not |
+| Raw (format 0) | v2 | 8-bit indexed pixels, not compressed |
+| RLE8 (format 2) | v2 | 8-bit indexed pixels, run-length compressed |
+| RLE5 (format 3) | v2 | 5-bit indexed pixels, run-length compressed |
+| LZ5 (format 4) | v2 | 8-bit indexed pixels, LZ compressed |
+| PNG (formats 10, 11, 12) | v2 | PNG pictures, indexed or true colour |
 
-An indexed PNG, of 1, 2, 4 or 8 bits, is drawn with the sprite's SFF palette, as the other
-indexed encodings are. A true-colour PNG (grey, RGB or RGBA, 8 or 16 bits) is drawn with its own
-colours, and palettes don't change it. A true-colour PNG of fewer than 8 bits is refused.
+*Indexed* pixels are numbers that refer to colours in a palette. *True-colour* pixels contain the
+colours themselves.
 
-A sprite in a format the engine doesn't know, or one whose pixels can't be decoded, shows
-nothing. The rest of the file still loads.
+- **Indexed PNG** (1, 2, 4 or 8 bits): the engine uses the sprite's palette in the SFF file, as it
+  does for the other indexed encodings.
+- **True-colour PNG** (grey, RGB or RGBA, with 8 or 16 bits): the engine uses the picture's own
+  colours. Palettes don't change them.
 
-## How sprites are read
+## Duplicate and linked sprites
 
-- The first sprite of a number wins. A later sprite with the same group and image is passed
-  over.
-- A linked sprite shows the picture of an earlier sprite, at its own axis. A link to itself or
-  to a later sprite shows nothing.
-- A sprite with more pixels than 8192 × 8192 (67,108,864) is refused, whatever its shape.
-- A sprite without a palette is drawn in shades of grey.
-- In SFF v1, a sprite marked as sharing the previous palette uses the palette of the last sprite
-  before it that carries one. The palette type in the v1 header is not read.
+- If two sprites have the same group and image, the engine uses the first one.
+- A linked sprite shows the picture of an earlier sprite, at its own axis.
 
-The engine keeps the whole file and decodes each sprite the first time it is shown.
+The engine keeps the whole file in memory and decodes each sprite the first time it is shown.
 
 ## Palettes in the file
 
-An SFF v1 sprite carries its palette at the end of its picture. An SFF v2 file lists its palettes
-apart, each numbered by a group and an item, and each sprite names one.
+An SFF v1 sprite has its palette at the end of its picture. A v1 sprite can also be marked as
+sharing the previous palette. It then uses the palette of the last sprite before it that has one.
+The engine doesn't read the palette type in the v1 header.
 
-In SFF v2, palettes `1,1` to `1,12` are the character's selectable palettes: palette `1,N` is the
-one picked as palette N. See [Palettes (ACT)](../palettes-act/).
+An SFF v2 file has a separate list of palettes. Each palette has a group number and an item number,
+and each sprite names the palette it uses.
+
+In SFF v2, palettes `1,1` to `1,12` are the ones players can choose for the character. For example,
+palette `1,3` is palette 3. See [Palettes](../palettes-act/).
+
+A sprite without a palette is drawn in shades of grey.
 
 **Source:** [`mugen-sprites/src/format/mod.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-sprites/src/format/mod.rs#L1-L120),
 [`mugen-sprites/src/encoding/mod.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-sprites/src/encoding/mod.rs#L1-L120),

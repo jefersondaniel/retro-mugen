@@ -1,6 +1,6 @@
 ---
-title: Online and host screens
-description: The engine's own screens for online play and device prompts, and what a motif changes in them.
+title: Online screens and device prompts
+description: Find which parts of the online play screens a screenpack can change, and what the engine's own prompts on phones and tablets mean.
 sidebar:
   label: Online screens and device prompts
   order: 13
@@ -8,43 +8,59 @@ sidebar:
 
 import { Badge } from '@astrojs/starlight/components';
 
-<Badge text="retro-mugen" variant="tip" /> retro-mugen adds screens M.U.G.E.N 1.1 doesn't have: the online play screens, and prompts about the
-device the game runs on. They have no section in `system.def`. Their words are the engine's, in
-English, and no language section changes them. A motif still changes how some of them look,
-through keys it already has for the title screen.
+<Badge text="retro-mugen" variant="tip" /> retro-mugen adds screens that M.U.G.E.N 1.1 doesn't have:
+the online play screens, and prompts about the device the game runs on.
 
-How online play works for players is in the [online play guide](../../../guides/online-play/).
+These screens have no section in `system.def`. A screenpack changes how the online screens look
+through the keys it already has for the [title screen](../title/). The words are the engine's own,
+in English, and no language section changes them.
+
+To learn how to play online, read the [online play guide](../../../guides/online-play/).
 
 ## Online screens
 
-The Online item of the title menu (`menu.itemname.online`, see [title](../title/)) leads to them. It
-shows only where the game offers online play; the Options screen's Online Statistics row too.
+Players open these screens with the Online item of the title menu (`menu.itemname.online`). That
+item, and the Online Statistics row of the [options screen](../options/), appear only where the game
+offers online play.
 
-| What | Comes from |
+| Part of the screen | What sets it |
 |---|---|
-| Background | The title's background, `[TitleBGdef]` and `[TitleBG …]`, shown still. |
-| Heading, items and the room code's digits | `[Title Info] menu.item.active.font` for the heading and the selected item or digit, `menu.item.font` for the rest. A motif with only one of the two uses it for both; with neither, a font the engine ships. |
-| Item spacing | `[Title Info] menu.item.spacing`. |
-| Box around the selected item or digit | A still box like the title's box cursor. |
-| Body text | `[Infobox] text.font` and its colour, as the title's F1 box writes; else `font/f-6x9.def`, else a font the engine ships. |
-| Panel behind the text | The engine's own. |
+| Background | The title's background, `[TitleBGdef]` and `[TitleBG …]`. It doesn't move. |
+| Heading, and the selected item or digit | `[Title Info] menu.item.active.font`. |
+| Other items, and the other digits of the room code | `[Title Info] menu.item.font`. |
+| Space between items | `[Title Info] menu.item.spacing`. |
+| Box around the selected item or digit | The engine draws a box like the title's box cursor. It doesn't pulse. |
+| Body text | `[Infobox] text.font` and its colour, as in the title's F1 box. |
+| Panel behind the text | The engine's own. No key changes it. |
 
-The screens don't fade.
+If the screenpack sets only one of the two menu fonts, the engine uses it for both. If it sets
+neither, the engine uses a font of its own.
 
-During an online fight, two more things may show, both the engine's own:
+If the screenpack has no `[Infobox] text.font`, the body text uses `font/f-6x9.def`. If that file is
+missing too, it uses a font of the engine's own.
 
-- **A band across the screen** with the choice to leave the match, or a notice that nothing has
-  come from the opponent for a moment. It uses the same fonts as the online screens.
-- **A statistics line** along the bottom, when the Options screen's Online Statistics is On: the
-  connection's numbers, in a small font the engine ships.
+The online screens don't fade.
 
-## Host prompts
+### During an online fight
 
-Some devices need the player to do something first. In a browser, sound can only start after a
-click, a tap or a key press, so a prompt asks for one. Where the game is played with a controller,
-a prompt asks for one. These prompts show over every screen, in a box that looks like the title's
-F1 box, with a large icon. They are written in a font the engine ships, and no motif key changes
-them.
+Two more things can appear. Both are the engine's own.
+
+- **A band across the screen** offers the choice to leave the match, or says that nothing has come
+  from the opponent for a moment. It uses the same fonts as the online screens.
+- **A statistics line** along the bottom shows the connection's numbers, in a small font of the
+  engine's own. It appears when Online Statistics is On in the options screen.
+
+## Device prompts
+
+In the browser of a phone or tablet, the engine may ask the player to do one of these things first.
+
+- **Tap the screen.** The browser doesn't start the sound until the player taps the screen or
+  presses a key.
+- **Connect a controller.** This prompt appears when no controller is connected. Once the player
+  presses a key on a keyboard, it doesn't appear again until the game restarts.
+
+A prompt appears over every screen, in a box that looks like the title's F1 box, with a large icon.
+It uses a font of the engine's own, and no screenpack key changes it.
 
 **Source:** [`retro-mugen-engine-host/src/views/online_screen_view.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/views/online_screen_view.rs#L1-L30),
 [`retro-mugen-engine-host/src/views/online_texts_view.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/views/online_texts_view.rs#L1-L20),

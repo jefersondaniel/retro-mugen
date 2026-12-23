@@ -123,17 +123,20 @@ jobs:
       - name: Make the macOS app
         if: runner.os == 'macOS'
         run: scripts/package-macos-app.sh compiled/retro-mugen compiled
-      # The Finder starts an app from /. This folder holds no game, so the program must stop and say
-      # that it looked here.
-      - name: Check the app looks for the game beside it
+      # `open` starts it as the Finder does, from /. The game beside it names a motif that isn't
+      # there, so the program must stop and ask for that file.
+      - name: Check the app plays the game beside it
         if: runner.os == 'macOS'
         run: |
-          folder="$PWD/compiled"
-          (cd / && exec "$folder/retro-mugen.app/Contents/MacOS/retro-mugen") >started.txt 2>&1 &
-          for _ in {1..20}; do grep -qF "$folder" started.txt && break; sleep 1; done
-          kill %1 2>/dev/null || true
+          game="$RUNNER_TEMP/a game"
+          mkdir -p "$game/data"
+          printf '[Options]\nMotif = data/beside-the-app.def\n' >"$game/data/mugen.cfg"
+          cp -R compiled/retro-mugen.app "$game/"
+          touch started.txt
+          open -n --stdout "$PWD/started.txt" --stderr "$PWD/started.txt" "$game/retro-mugen.app"
+          for _ in {1..30}; do grep -qF beside-the-app.def started.txt && break; sleep 1; done
           cat started.txt
-          grep -qF "$folder" started.txt
+          grep -qF beside-the-app.def started.txt
       # The largest picture of the icon is in the program as it is in the file.
       - name: Check the Windows programs have their icon
         if: runner.os == 'Windows'

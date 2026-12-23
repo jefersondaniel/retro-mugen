@@ -20,6 +20,8 @@
 //!    directions here; turning them into forward and back depends on the
 //!    way a character faces, which is the command parser's job.
 
+#![cfg_attr(doctest, doc = include_str!("../README.md"))]
+
 mod button_bindings;
 mod button_set;
 mod frame_input;

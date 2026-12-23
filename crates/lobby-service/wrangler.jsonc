@@ -1,5 +1,5 @@
 {
-  // The retro-mugen online service. Deploying it to your own account is described in README.md.
+  // The retro-mugen online service. Deploying it to your own account is described in operator-guide.md.
   // Renaming the Worker deploys a new, empty one (rooms and the queue live in its Durable
   // Objects, which last two hours at most) and leaves the old one deployed until it is removed.
   "name": "retro-mugen-lobby",
@@ -12,7 +12,7 @@
   "vars": {
     // STUN servers, comma separated. A relay provider is optional and set up outside this file of
     // the repository: RELAY_PROVIDER (a service binding) or RELAY_PROVIDER_ADDRESS (a variable),
-    // and the secret RELAY_PROVIDER_KEY. See README.md.
+    // and the secret RELAY_PROVIDER_KEY. See operator-guide.md.
     "ICE_SERVERS": "stun:stun.cloudflare.com:3478"
   },
   "durable_objects": {
@@ -26,7 +26,7 @@
   // is about three times what one eager player asks for, so a few players behind one shared
   // address still fit. One address then costs the relay provider about 40 registrations a minute
   // at most: its queue entries, its invites, and the joins of its own rooms. A namespace_id is the limit's counters, and must be used by nothing else in the
-  // account. See README.md, "Request limits".
+  // account. See operator-guide.md, "Request limits".
   "ratelimits": [
     // Entering the queue: a player who is refused as busy, or cancels, queues again; about six
     // times a minute at most.

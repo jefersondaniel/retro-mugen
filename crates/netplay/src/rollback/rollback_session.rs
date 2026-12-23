@@ -103,7 +103,7 @@ pub enum SessionSetupError {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum DatagramReceipt {
     Accepted,
-    /// It was malformed, of another wire version, or from seats the other peer does not hold.
+    /// It was malformed, of another wire version or match, or from seats the other peer does not hold.
     Dropped,
 }
 

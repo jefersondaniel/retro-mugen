@@ -29,8 +29,8 @@ impl TextSection {
         self.location
     }
 
-    /// Whether the section name is `name`, ignoring case and surrounding
-    /// spaces.
+    /// Whether the section name is `name`, ignoring case and the spaces around `name`. Spaces
+    /// inside the file's brackets count: `[ Title Info ]` isn't `Title Info`.
     pub fn is_named(&self, name: &str) -> bool {
         self.name.eq_ignore_ascii_case(name.trim())
     }

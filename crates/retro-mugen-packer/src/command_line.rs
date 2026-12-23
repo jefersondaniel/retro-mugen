@@ -41,9 +41,10 @@ pub enum PackerCommand {
         #[command(flatten)]
         options: GameOptions,
     },
-    /// Does everything import would, writes nothing, and prints the full report.
+    /// Plans the import without writing anything, and prints the full report.
     ///
-    /// Exit status as for import.
+    /// It doesn't try the select cache or data/online.manifest, which import works out from the
+    /// folder it writes. Exit status as for import.
     Check {
         /// The game: a folder, or a .zip, .7z or .rar archive.
         game: PathBuf,

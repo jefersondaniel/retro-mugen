@@ -126,8 +126,8 @@ enum Layout {
     /// The file's first bytes haven't been read.
     NotRead,
     Version1(SubHeaderWalk),
-    /// The sprite headers is read when it is first needed, and looked through for
-    /// the sprites of interest; it isn't kept. The palette headers read so far are.
+    /// The sprite headers are read when first needed, and looked through for
+    /// the sprites of interest; they aren't kept. The palette headers read so far are.
     Version2 {
         header: SpriteFileHeader,
         looked_through: bool,
@@ -783,7 +783,7 @@ fn walked_sprite_data(walk: &SubHeaderWalk, index: usize) -> SpriteFileData {
     }
 }
 
-/// Where the headers's sprite `index` is, following links to earlier sprites.
+/// Where the headers' sprite `index` is, following links to earlier sprites.
 fn header_sprite_data(
     headers: &[u8],
     header: &SpriteFileHeader,

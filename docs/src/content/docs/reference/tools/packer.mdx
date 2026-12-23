@@ -155,7 +155,7 @@ The packer reports a conflict in these cases.
 | Command | What it does |
 |---|---|
 | `import <game> <output>` | Packs the game into the folder `<output>`, which must be new or empty. Prints a summary and writes the full report to `<output>/retro-mugen-packer-report.txt`. |
-| `check <game>` | Does the same work as `import` without writing anything, and prints the full report. |
+| `check <game>` | Plans the same import without writing anything, and prints the full report. It doesn't try the select cache or `data/online.manifest`, which `import` makes from the folder it writes. |
 | `select-cache <folder>` | [Updates a packed game](#update-a-packed-game) after you change it. This is the only command that writes into an existing folder. |
 
 `--help` shows this information in the terminal. You can also use it after a command.

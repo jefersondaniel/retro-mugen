@@ -1,5 +1,5 @@
 //! [`RelayProvider`]: the service the lobby asks for a seat's TURN relay, over the contract in this
-//! crate's `README.md`. The lobby holds no relay of its own and no relay secret.
+//! crate's `operator-guide.md`. The lobby holds no relay of its own and no relay secret.
 //!
 //! It is configured by three optional settings:
 //!
@@ -10,7 +10,7 @@
 //! The binding is used when it is bound, the address otherwise; a request never falls back from
 //! one to the other. A `RELAY_PROVIDER` that is bound but is not a usable service binding turns
 //! the provider off rather than letting the address be used. Without either, or without the key,
-//! nothing is asked and nothing about the player is read: seats carry STUN only.
+//! nothing is asked and nothing about the player is read for a relay: seats carry STUN only.
 //!
 //! Each request is made afresh: it holds nothing of the player's request, follows no redirect, and
 //! is abandoned at its allowance, counted to the last byte of the answer.

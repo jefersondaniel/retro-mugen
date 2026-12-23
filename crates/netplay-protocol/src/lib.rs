@@ -1,5 +1,5 @@
 //! What a retro-mugen game and its online service share. How online play works as a
-//! whole, for a newcomer, is in `crates/netplay/README.md`.
+//! whole, for a newcomer, is in `crates/netplay/online-play.md`.
 //!
 //! - [`MatchKey`]: what two players must have in common to be matched, and its query string form.
 //! - [`RoomCode`]: the six digits of an invite.
@@ -10,6 +10,8 @@
 //! - [`ServiceInformation`]: what `GET /v1/info` answers.
 //!
 //! The crate reads no clock, file or socket, and builds for `wasm32-unknown-unknown`.
+
+#![cfg_attr(doctest, doc = include_str!("../README.md"))]
 
 mod game_data_digest;
 mod ice_server;

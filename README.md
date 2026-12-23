@@ -20,7 +20,8 @@
   <a href="https://jefersondaniel.com/retro-mugen/play/">Run your game</a> ·
   <a href="https://jefersondaniel.com/retro-mugen/edit/">Edit</a> ·
   <a href="https://jefersondaniel.com/retro-mugen/reference/">Reference</a> ·
-  <a href="#build-from-source">Build</a>
+  <a href="#build-from-source">Build</a> ·
+  <a href="#explore-the-code">Use the crates</a>
 </p>
 
 ---
@@ -210,19 +211,48 @@ release lacks, choose **Re-run failed jobs** in its run.
 ## Explore the code
 
 Read [AGENTS.md](AGENTS.md) before making a change. [Cargo.toml](Cargo.toml) defines
-the workspace. Its crates live in [crates/](crates/).
+the workspace. Its crates live in [crates/](crates/), and each has a README with an example.
+[Writing crate READMEs](docs/CRATE-READMES.md) says how to write one.
 
-- **M.U.G.E.N data.** The `mugen-*` crates read and run game data without depending
-  on the host engine. [mugen-ai](crates/mugen-ai/README.md) implements the computer players.
-- **The game.** [retro-mugen-game](crates/retro-mugen-game/) runs the game.
-  [retro-mugen-engine-host](crates/retro-mugen-engine-host/) connects it to the host engine.
-  [retro-mugen](crates/retro-mugen/) starts the program on each platform.
-- **Online play.** The [netplay crates](crates/netplay/README.md) connect the players.
-  The [lobby service](crates/lobby-service/README.md) helps them find each other.
-  The [test bot](crates/retro-mugen-bot/README.md) plays online without a window.
-- **Documentation.** The [site](docs/README.md) lives in `docs/`. The
-  [reference generator](crates/generate-reference-docs/) builds the state controller
-  and trigger pages from comments in the code.
+You can use a part of retro-mugen in your own project. The `mugen-*` crates read and run game
+data without the host engine. Your program reads the files, draws the pictures and plays the sounds.
+
+| To do this | Start with |
+|---|---|
+| Read the pictures of a character or a screen (`.sff`) | [mugen-sprites](crates/mugen-sprites/) |
+| Read and play animations (`.air`) | [mugen-animations](crates/mugen-animations/) |
+| Read sounds (`.snd`) | [mugen-sounds](crates/mugen-sounds/) |
+| Read fonts and lay out text | [mugen-fonts](crates/mugen-fonts/) |
+| Read any other M.U.G.E.N text file | [mugen-text](crates/mugen-text/) |
+| Load a character | [mugen-characters](crates/mugen-characters/) |
+| Recognise a character's button motions (`.cmd`) | [mugen-commands](crates/mugen-commands/) |
+| Read a character's states, or evaluate a trigger | [mugen-states](crates/mugen-states/), [mugen-expressions](crates/mugen-expressions/) |
+| Load a stage and move its camera and background | [mugen-stages](crates/mugen-stages/), [mugen-backgrounds](crates/mugen-backgrounds/) |
+| Run a fight, tick by tick | [mugen-fight](crates/mugen-fight/) |
+| Add computer players | [mugen-ai](crates/mugen-ai/) |
+| Read a screenpack and run its menus | [mugen-screens](crates/mugen-screens/), [mugen-elements](crates/mugen-elements/) |
+| Read the game's settings (`mugen.cfg`) | [mugen-config](crates/mugen-config/) |
+| Request files, carry input, convert coordinates or draw random numbers as the other crates do | [mugen-file-system](crates/mugen-file-system/), [mugen-input](crates/mugen-input/), [mugen-geometry](crates/mugen-geometry/), [mugen-random](crates/mugen-random/) |
+| Run the whole game inside another engine | [retro-mugen-game](crates/retro-mugen-game/) |
+| See how a host engine runs it | [retro-mugen-engine-host](crates/retro-mugen-engine-host/) |
+| Start the program on each platform | [retro-mugen](crates/retro-mugen/), [retro-mugen-h133](crates/retro-mugen-h133/) |
+| Prepare a game for retro-mugen | [retro-mugen-packer](crates/retro-mugen-packer/) |
+| Play a match online with rollback | [netplay](crates/netplay/), [netplay-transport](crates/netplay-transport/), [netplay-protocol](crates/netplay-protocol/) |
+| Host the online service, or test it with a bot | [lobby-service](crates/lobby-service/), [retro-mugen-bot](crates/retro-mugen-bot/) |
+| Generate the state controller and trigger pages of the [site](docs/README.md) | [generate-reference-docs](crates/generate-reference-docs/) |
+
+For example, to import a character's artwork into another engine, such as Godot, start with
+`mugen-sprites`: it gives each picture as RGBA pixels, and your code makes a texture from them. To run
+the whole game there, start with `retro-mugen-game`.
+
+The crates aren't on crates.io, so depend on them by Git. Add a `tag` with the
+[release](https://github.com/jefersondaniel/retro-mugen/releases) you tested, and commit your
+`Cargo.lock`. The Rust API can change between releases.
+
+```toml
+[dependencies]
+mugen-sprites = { git = "https://github.com/jefersondaniel/retro-mugen.git" }
+```
 
 ## Licence
 

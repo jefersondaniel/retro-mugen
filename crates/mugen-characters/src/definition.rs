@@ -219,7 +219,8 @@ impl CharacterDefinition {
         })
     }
 
-    /// Where a file it names may be, in the order to try.
+    /// Where a file it names may be, in the order to try. The game looks for constants and state
+    /// files beside the motif too: see [`ContentPath::CommonStates`].
     pub fn candidates(&self, written: &str) -> Vec<String> {
         ContentPath::Motif {
             motif_folder: parent_folder(&self.path),

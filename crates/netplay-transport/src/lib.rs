@@ -1,6 +1,6 @@
 //! The network under retro-mugen's online play: carries a game's
 //! [`TransportDesk`](netplay::TransportDesk) to the online service and to the other player. How
-//! online play works as a whole, for a newcomer, is in `crates/netplay/README.md`.
+//! online play works as a whole, for a newcomer, is in `crates/netplay/online-play.md`.
 //!
 //! - [`NetplayTransport`] is all a host holds. Once a frame it takes the requests the game left on
 //!   the desk and brings back events, and after the game's update it sends what the update wrote,
@@ -30,7 +30,7 @@
 //!   handshake's steps as their frames pass (`handshake_timeline`, the candidates only counted by
 //!   `candidate_summary`, never an address), the peer connection its outcome, and in a browser
 //!   `browser_peer_watch` follows the browser's own peer connections. How to read it is in
-//!   `crates/netplay/README.md`, "Reading the connection log".
+//!   `crates/netplay/online-play.md`, "Reading the connection log".
 //!
 //! What two transports say to each other is part of the online protocol: two builds whose
 //! transports differ must carry different match key protocol versions
@@ -42,6 +42,8 @@
 //! On Android before 7.0 (API 24) the system cannot list its network interfaces, which a peer
 //! connection needs: [`can_discover_network_interfaces`] says so, and a host there offers no online
 //! play. The crate defines `getifaddrs` itself on Android, so that it still loads there.
+
+#![cfg_attr(doctest, doc = include_str!("../README.md"))]
 
 #[cfg(target_arch = "wasm32")]
 mod browser_peer_watch;

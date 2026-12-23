@@ -1,35 +1,84 @@
 # retro-mugen-packer
 
-Turns a M.U.G.E.N game (a folder, or a `.zip`, `.7z` or `.rar` archive) into a new folder
-retro-mugen can play, with the case of its paths repaired and an optional select cache. One command
-does it all:
+`retro-mugen-packer` turns a M.U.G.E.N game into a new folder that retro-mugen can play.
+Use it to repair a game made on Windows, where a path may spell `Hero.def` for a file stored as `HERO.DEF`.
+
+You supply the game as a folder or as a `.zip`, `.7z` or `.rar` archive. You get a copy of the files the game uses, with its paths corrected to match their files, and a report of anything left to fix. The game you supply is never changed. This is a command-line program with no Rust API. The copied files keep their M.U.G.E.N formats, so another program that reads those formats can load them too.
+
+Details: [Commands](#commands) · [The report](#the-report) · [What import does](#what-import-does) · [What is never copied](#what-is-never-copied) · [Limits](#limits)
+
+## Run from the checkout
+
+You need [Rust](https://rustup.rs/) and a clone of this repository. Run this from the repository's root, with your game's path and a new or empty folder for the result:
 
 ```sh
-cargo run -p retro-mugen-packer --release -- import <game> <output>
+cargo run --locked --release -p retro-mugen-packer -- import ~/games/MyGame ~/games/MyGame-packed
 ```
 
-That is the whole job, with no option needed: `import` unpacks the game, repairs the case of its
-paths, writes the select cache and names it in the motif, and writes the output folder with a
-report. Run retro-mugen on the output (`--content <output>`). The game you gave it is never
-changed.
+No option is needed. `import` prints a summary and writes the full report to `retro-mugen-packer-report.txt` in the new folder. Then give that folder to retro-mugen with `--content ~/games/MyGame-packed`.
 
-## Why
+## First example
 
-retro-mugen reads paths with their case exact on every host, as Linux, Android and web servers do.
-Games made for M.U.G.E.N on Windows, where case never mattered, often write
-`chars/Hero/Hero.def` for a file stored as `Chars/hero/HERO.DEF`. Such a game runs in M.U.G.E.N
-and loses characters, stages, sounds or music in retro-mugen. The packer finds every reference
-the game makes and makes each one name its file exactly.
+retro-mugen treats uppercase and lowercase letters in paths as different on every platform, as Linux, Android and web servers do. M.U.G.E.N on Windows doesn't. A game that relies on this runs there, and loses characters, stages, sounds or music in retro-mugen.
+
+This example makes a tiny game with that problem, beside your checkout. Its select list, the file that names the playable characters, asks for `Hero/Hero.def`. The file is stored as `Chars/hero/HERO.DEF`. The commands are for a Linux or macOS terminal, in the repository's root:
+
+```sh
+mkdir -p ../tiny-game/data ../tiny-game/Chars/hero
+printf '[Options]\nmotif = data/system.def\n' > ../tiny-game/data/mugen.cfg
+printf '[Files]\nselect = select.def\n' > ../tiny-game/data/system.def
+printf '[Characters]\nHero/Hero.def\n' > ../tiny-game/data/select.def
+printf '[Files]\n' > ../tiny-game/Chars/hero/HERO.DEF
+
+cargo run --locked -p retro-mugen-packer -- check ../tiny-game
+```
+
+`check` plans the import and prints its report without writing anything:
+
+```text
+retro-mugen-packer report
+input: ../tiny-game
+
+game folder: .
+references: 8 — 3 exact, 1 repaired, 0 conflicts, 0 missing, 0 naming no file, 4 optional and absent, 0 absent in one language
+changes: 2 renamed, 1 lines rewritten
+files: 4 copied (0 MB), 0 not copied, 0 entries skipped, 0 outside the game folder
+
+== Renamed to lowercase (2)
+  Chars -> chars
+  Chars/hero/HERO.DEF -> chars/hero/hero.def
+
+== Rewritten lines (1)
+  data/select.def:2: Hero/Hero.def -> hero/hero.def
+
+== Optional files absent (the engine does without them: its own fonts, the debug start stage, TrueType fonts expected from Windows) (4)
+  (the engine): font `font/options.def`
+  (the engine): font `font/f-6x9.def`
+  (the engine): font `font/f-4x6.def`
+  (the engine): stage `stages/stage0-720.def`
+```
+
+The `repaired` reference is the character. With 0 conflicts and 0 missing files, the exit status is 0: enter `echo $?` right after the command to see it. This game has no artwork, so it shows the repair but can't be played.
+
+Now write the repaired copy:
+
+```sh
+cargo run --locked -p retro-mugen-packer -- import ../tiny-game ../tiny-game-packed
+```
+
+`../tiny-game-packed/data/select.def` now says `hero/hero.def`, and the file is at `chars/hero/hero.def`. The summary has three more lines, for the select cache, the online manifest and the report file. [What import does](#what-import-does) explains the first two.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `import <game> <output>` | Writes `<output>`, a new or empty folder, ready for retro-mugen. Prints a summary and writes the full report to `<output>/retro-mugen-packer-report.txt`. |
-| `check <game>` | Does everything `import` would, writes nothing, and prints the full report. |
-| `select-cache <folder>` | Writes the select cache of a folder already prepared again, after someone edits its `select.def`, changes which sprites the motif's portraits show, or adds characters by hand, or when a newer version of the game doesn't read the one there. The only command that writes into an existing folder: the cache, the motif's `select.cache` key when it lacks it, and `data/online.manifest`, worked out again. `import` already writes both; this is only for later changes. Exit status 1 when either isn't written. |
+| `import <game> <output>` | Writes `<output>`, a new or empty folder outside the game's own, ready for retro-mugen. Prints a summary and writes the full report to `<output>/retro-mugen-packer-report.txt`. |
+| `check <game>` | Plans the same import, writes nothing, and prints the full report. It doesn't try the select cache or the online manifest, which `import` makes from the files it wrote. |
+| `select-cache <folder>` | Updates a folder `import` already prepared. See below. |
 
-Options, for unusual inputs only:
+Use `select-cache` after you edit the folder's `select.def`, change which sprites the motif's portraits show or add characters by hand, or when a newer version of the game doesn't read the cache there. It is the only command that writes into an existing folder: the cache, the motif's `select.cache` key when it lacks it, and `data/online.manifest`, worked out again. `import` already writes all of these.
+
+`import` and `check` take these options, for unusual inputs only:
 
 | Option | Meaning |
 |---|---|
@@ -38,13 +87,40 @@ Options, for unusual inputs only:
 | `--entry-limit <count>` | The most entries the input may hold: 1,000,000 when not given. |
 | `--ratio-limit <ratio>` | The most an archive may unpack to for each of its own bytes: 100 when not given. |
 
-`--help` on the program or a command says the same.
+| Exit status | `import` and `check` | `select-cache` |
+|---|---|---|
+| **0** | The game is ready. | Both the cache and the manifest were written. |
+| **1** | The output was written (or would be, for `check`) but problems remain, listed in the report. | One of them wasn't written. The message says why. |
+| **2** | The input can't be used or the output can't be written. The message says why. | The path isn't a folder. |
 
-Exit status: **0** the game is ready; **1** the output was written (or would be, for `check`) but
-problems remain, listed in the report; **2** the input can't be used or the output can't be
-written, and the message says why. For `select-cache`: 0 written, 1 not written, 2 not a folder.
+For status 1, problems are conflicts, missing files, files that couldn't be read and an online manifest that couldn't be written. Games often name files they don't have, so 1 is common and the game may still play. A select cache that couldn't be made is only a warning for `import`.
 
-## What it does
+`--help` on the program or a command describes the same commands and options.
+
+## The report
+
+The summary counts each reference by its outcome. The report file lists every one that isn't
+exact, with the file and line it is written on.
+
+| Outcome | Meaning | What to do |
+|---|---|---|
+| exact | It named its file exactly. | Nothing. |
+| repaired | It names its file now: renamed, rewritten, or both. The report lists each rename (`before -> after`) and each rewritten line (`file:line: before -> after`). | Nothing. |
+| conflict | It can't be made to name its file. The report says why: two entries of one folder differ only in case and the reference spells neither (`A.sff` and `a.sff`); renaming to lowercase would give two entries one name; the path can't be rewritten (a line that isn't UTF-8 text, or a folder the search adds, such as `data/`); spelled again, it would reach another file first; or renaming its file would make another reference read that file instead of its own. | Rename or edit by hand in the game, then import again. |
+| missing | No file of that name is where the game looks, in any case. When a file of that name is elsewhere, the report says where; it is never moved. | Usually nothing: games often name files they don't have. If the game shipped a `mugen.log`, the misses it lists are the game's own. Otherwise add the file. |
+| names no file | Written on purpose to name none: a select list row written as a folder (`stages/`), or music without an extension. | Nothing. |
+| placeholder | A select list row of one word that no character of the game is called (`blank`, `empty`, any other: no `.def` of that name is anywhere in the game), or music written `blank`. The game leaves such a cell empty, and games fill their grids with them. Counted in one line, not listed, and never a problem. A row whose character is in another folder is a missing file. (`randomselect` rows name no file and aren't counted.) | Nothing. |
+| optional and absent | A file the engine does without: its own screens' fonts, the stage of a debug start, or a TrueType font the documentation says is looked for among Windows' own, which retro-mugen draws with a bundled face. | Nothing. |
+| absent in one language | Named only in the section of a language other than the one `mugen.cfg` runs the game in, such as `[ja.Files]`, and not there. The game reads it only when the player picks that language. | Nothing, unless the game is to be played in that language: then add the file. |
+
+It also lists files followed but not read, entries skipped while reading the input and why,
+files not copied and why, and names that aren't ASCII: a zip archive without its UTF-8 flag gives
+names in a code page it doesn't record, decoded as code page 437, so check those read as their
+maker meant.
+
+## What import does
+
+A few names first. The *motif*, or screenpack, is the `system.def` that describes the game's menus and select screen. A *storyboard* is a scene such as an intro or an ending. The *fight screen* is the file with the life bars. The *select cache* and `data/online.manifest` are files the packer adds, explained in steps 6 and 7.
 
 1. **Reads the input.** A folder is read as it is. Archives are read entry by entry, by
    pure-Rust libraries (`zip`, `sevenz-rust2`, `rars`, every RAR version from 1.3 to 7); no
@@ -90,10 +166,10 @@ written, and the message says why. For `select-cache`: 0 written, 1 not written,
 
    A rewrite changes only that path's bytes on its line: the file's encoding, comments, other
    bytes and Windows line endings stay. Running `import` on its own output changes nothing.
-5. **Copies what the game needs**, the files its references reach, under their final names
-   (see below).
-6. **Writes the select cache**: what the select and versus screens show of every character, in one file, so
-   they needn't open each character's files. It goes where the motif's `[Files] select.cache`
+5. **Copies what the game needs**, the files its references reach, under their final names.
+   See [what is never copied](#what-is-never-copied).
+6. **Writes the select cache**: what the select and versus screens show of every character, in
+   one file, so they needn't open each character's files. It goes where the motif's `[Files] select.cache`
    points, found as the game looks for it: beside the motif when the motif names none, and then
    each of the motif's `[Files]` sections (`[ja.Files]` too) gains the line
    `select.cache = select.cache`, with the file's own line endings. A key already there is left
@@ -105,29 +181,10 @@ written, and the message says why. For `select-cache`: 0 written, 1 not written,
    written only inside the game folder, links followed. A cache that can't be made at all is a
    warning, not a failure: the game works without one.
 7. **Works out `data/online.manifest` again**, last, always: the import changed the game's
-   files, and the game takes a shipped manifest as it is, without reading its files again.
+   files. The manifest describes those files, so online play can check quickly that two players
+   have the same game. The game takes a shipped manifest as it is, without reading its files
+   again.
 8. **Writes the report.**
-
-## The report
-
-The summary counts each reference by its outcome. The report file lists every one that isn't
-exact, with the file and line it is written on.
-
-| Outcome | Meaning | What to do |
-|---|---|---|
-| exact | It named its file exactly. | Nothing. |
-| repaired | It names its file now: renamed, rewritten, or both. The report lists each rename (`before -> after`) and each rewritten line (`file:line: before -> after`). | Nothing. |
-| conflict | It can't be made to name its file. The report says why: two entries of one folder differ only in case and the reference spells neither (`A.sff` and `a.sff`); renaming to lowercase would give two entries one name; the path can't be rewritten (a line that isn't UTF-8 text, or a folder the search adds, such as `data/`); or, spelled again, it would reach another file first. | Rename or edit by hand in the game, then import again. |
-| missing | No file of that name is where the game looks, in any case. When a file of that name is elsewhere, the report says where; it is never moved. | Usually nothing: games often name files they don't have. If the game shipped a `mugen.log`, the misses it lists are the game's own. Otherwise add the file. |
-| names no file | Written on purpose to name none: a select list row written as a folder (`stages/`), or music without an extension. | Nothing. |
-| placeholder | A select list row of one word that no character of the game is called (`blank`, `empty`, any other: no `.def` of that name is anywhere in the game), or music written `blank`. The game leaves such a cell empty, and games fill their grids with them. Counted in one line, not listed, and never a problem. A row whose character is in another folder is a missing file. (`randomselect` rows name no file and aren't counted.) | Nothing. |
-| optional and absent | A file the engine does without: its own screens' fonts, the stage of a debug start, or a TrueType font the documentation says is looked for among Windows' own, which retro-mugen draws with a bundled face. | Nothing. |
-| absent in one language | Named only in the section of a language other than the one `mugen.cfg` runs the game in, such as `[ja.Files]`, and not there. The game reads it only when the player picks that language. | Nothing, unless the game is to be played in that language: then add the file. |
-
-It also lists files followed but not read, entries skipped while reading the input and why,
-files not copied and why, and names that aren't ASCII: a zip archive without its UTF-8 flag gives
-names in a code page it doesn't record, decoded as code page 437, so check those read as their
-maker meant.
 
 ## What is never copied
 
@@ -162,9 +219,18 @@ No file is made executable, and no file is overwritten.
 - A RAR archive split into volumes isn't read: join it first. An encrypted archive isn't read,
   nor a zip naming one file twice, since which copy is meant can't be told.
 - An archive is refused when it would unpack to more than the limits above, counting every
-  entry it stores, and in a solid archive what it unpacks of the entries left out. Its decoders are held to the memory a real game's archive needs: 1536 MB for
-  a 7z dictionary, 1 GB for a RAR one. The definitions read to plan the import are held to
+  entry it stores, and in a solid archive what it unpacks of the entries left out. Its
+  decoders are held to the memory a real game's archive needs: 1536 MB for a 7z dictionary, 1 GB
+  for a RAR one. The definitions read to plan the import are held to
   512 MB together.
 - Character archives are held in memory while they are unpacked: 1024 MB of them together. Those
   beyond stay packed, and the report lists them. Each is held to the limits above, as an input
   is.
+
+## Further reading
+
+- See the commands from the checkout with `cargo run --locked -p retro-mugen-packer -- --help`. [Command definitions](src/command_line.rs) · [Map of the source](src/main.rs)
+- Pack a game step by step, or update one you packed. [Game packer guide](https://jefersondaniel.com/retro-mugen/reference/tools/packer/)
+- Write the select list the packer follows. [`select.def` reference](https://jefersondaniel.com/retro-mugen/reference/game-files/select-def/)
+- Load a game's files in your own program, or find another part of the engine. [mugen-file-system](../mugen-file-system/) · [Workspace crate map](../../README.md#explore-the-code)
+- Check the terms for reuse. [MIT licence](../../LICENSE) · [Third-party notices](../../THIRD-PARTY-NOTICES.md)

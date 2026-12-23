@@ -6,6 +6,10 @@ use crate::input_buffer::InputBuffer;
 use crate::list_progress::{buffers_held, ListProgress};
 use crate::{CommandList, CommandRoom};
 
+/// The name of the command `recovery` asks for: what state code reads of it comes from the
+/// player's own list, whoever's states it runs (see [`PlayerCommands::show`]).
+const RECOVERY: &str = "recovery";
+
 /// What a fight's player has gone through of the commands of each command list it may read, all
 /// read from one buffer of how long each key has been held. A rollback saves it with the rest of
 /// the player.
@@ -17,10 +21,6 @@ use crate::{CommandList, CommandRoom};
 /// before the switch is finished after it, and a command done just before it is still true. A
 /// name true in a list stays true while another list is read.
 ///
-/// The name of the command `recovery` asks for: what state code reads of it comes from the
-/// player's own list, whoever's states it runs (see [`PlayerCommands::show`]).
-const RECOVERY: &str = "recovery";
-
 /// It holds room for its lists, sized when a fight is loaded and when a character comes in that
 /// wasn't loaded with it ([`make_room`](Self::make_room)), so that no tick allocates.
 #[derive(PartialEq, Eq, Debug, Default)]

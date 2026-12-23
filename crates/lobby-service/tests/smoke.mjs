@@ -8,7 +8,7 @@
 //
 // Without `--provider`, every seat must be exactly the plain STUN server. With it, the test starts
 // the stub relay provider of `stub_provider.mjs` on that port, and the service is expected to run
-// with `RELAY_PROVIDER_ADDRESS` pointing at it and the stub's key (the README's "Testing the relay
+// with `RELAY_PROVIDER_ADDRESS` pointing at it and the stub's key (the operator guide's "Testing the relay
 // provider"): every seat must carry the stub's relay, and the provider's failures are tried one by
 // one. A request the stub finds outside the contract fails the test. `--control` names a service run without a provider, whose seats time how long a seat takes
 // with no provider at all; without it, a seat whose provider answers at once with no relay is the

@@ -3,6 +3,8 @@
 //! draw and how. A text element's text can have values written into it with
 //! [`TextFormat`].
 
+#![cfg_attr(doctest, doc = include_str!("../README.md"))]
+
 mod element;
 mod element_animations;
 mod element_state;

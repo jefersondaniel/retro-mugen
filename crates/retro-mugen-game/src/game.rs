@@ -414,15 +414,15 @@ impl RetroMugenGame {
         }
     }
 
-    /// Says whether the host carries [`RetroMugenGame::online`] to a network: online play is offered
-    /// only when it does, a service is named and the build knows its engine version. A fact of the
-    /// host, said before the first frame; off until then.
     /// Plans the game's memory from `budget`, as the program's views do: a fight's characters
     /// are checked against its sprites' share.
     pub fn set_memory_budget(&mut self, budget: MemoryBudget) {
         self.memory_budget = budget;
     }
 
+    /// Says whether the host carries [`RetroMugenGame::online`] to a network: online play is offered
+    /// only when it does, a service is named and the build knows its engine version. A fact of the
+    /// host, said before the first frame; off until then.
     pub fn set_online_transport_available(&mut self, available: bool) {
         self.online_transport_available = available;
         self.refresh_online_item();

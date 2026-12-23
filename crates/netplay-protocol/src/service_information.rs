@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-/// `{"lobby_protocol":2,"ice_servers":["stun:…"]}`.
+/// `{"lobby_protocol":3,"ice_servers":["stun:…"]}`.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub struct ServiceInformation {
     /// The service's [`LOBBY_PROTOCOL_VERSION`](crate::LOBBY_PROTOCOL_VERSION).

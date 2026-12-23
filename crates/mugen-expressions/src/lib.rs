@@ -4,6 +4,8 @@
 //! [`parse_expression`] turns text into a [`Node`], a [`ProgramBuilder`] turns a character's
 //! nodes into a [`TriggerProgram`], and a [`Machine`] runs that over a [`TriggerSource`].
 
+#![cfg_attr(doctest, doc = include_str!("../README.md"))]
+
 mod assembler;
 pub mod cell;
 mod const_key;

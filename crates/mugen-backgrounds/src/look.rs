@@ -9,7 +9,8 @@ use crate::state::NO_ACTION;
 use crate::{BackgroundElement, BackgroundElementState, BackgroundKind, BackgroundLayer};
 
 /// What an element shows this tick. It leaves out counters that change
-/// without changing the picture, so two equal looks draw the same.
+/// without changing the picture, so two equal looks draw the same, except for what follows the
+/// camera alone: a window moved by `windowdelta` and a parallax's `yscaledelta`.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct ElementLook {
     /// Whether the element is enabled and visible.

@@ -33,6 +33,8 @@
 //! They use `/`, are relative to the content folder (the one
 //! holding `data/`), and never start with `/`.
 
+#![cfg_attr(doctest, doc = include_str!("../README.md"))]
+
 mod file_answer;
 mod file_bytes;
 mod file_cache;

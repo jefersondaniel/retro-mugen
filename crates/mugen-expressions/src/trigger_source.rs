@@ -38,7 +38,8 @@ pub trait TriggerSource {
 
     /// Whether `trigger`, one that compares with a text, holds for `target`: `Name = "..."`,
     /// `P2Name`, `AuthorName`, `StageVar(info.name)` and the others. `text` is what the
-    /// expression was written with, in lower case, from the program it belongs to.
+    /// expression was written with, in lower case, from the program it belongs to. A trigger written with `!=` says so in its
+    /// `negated`, which the answer must apply.
     fn text_matches(&self, target: PlayerIndex, trigger: &Trigger, text: &str) -> bool;
 
     /// Who `player`'s `P2` triggers read, `P2Life` and the others: its opponent, as the fight

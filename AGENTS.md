@@ -63,6 +63,10 @@ players or content authors see changes its page in the same pull request.
   `host/` for online services. [`docs/WRITING.md`](docs/WRITING.md) says what goes
   where and how to write it.
 
+Every crate has a README. A change to how a crate is used changes it in the same pull request, and a
+new crate needs one. [`docs/CRATE-READMES.md`](docs/CRATE-READMES.md) says how to write it.
+`cargo test --doc -p <crate>` compiles and runs its Rust examples.
+
 `cargo test -p generate-reference-docs`, which also runs on every pull request,
 fails when a name has no section, a section is out of format or a state example
 doesn't load. It can't tell that a section no longer matches the code: check

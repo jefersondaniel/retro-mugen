@@ -98,8 +98,7 @@ const DOING_NAMES: [&str; DOINGS] = [
 
 /// A throw on a rise is pressed to be first active this many ticks after the getting-up
 /// state's end is forecast: the stock common getting-up state keeps throws off its player for 12 ticks from its
-/// animation's end (NotHitBy NT, ST, HT, time 12, at AnimTime 0), and the fight clears that slot on the 12th tick after
-/// (README section 1).
+/// animation's end (NotHitBy NT, ST, HT, time 12, at AnimTime 0), and the fight clears that slot on the 12th tick after.
 const THROW_AT: i8 = 12;
 /// The clock switch's default tick of a round (a parameter; set per run).
 const CUE_SWITCH_AT: u16 = 1600;

@@ -1,5 +1,5 @@
 //! Online play for retro-mugen: two peers that each run the whole fight and send each
-//! other only the buttons of each tick and digests of the state. The crate's `README.md` explains
+//! other only the buttons of each tick and digests of the state. The crate's `online-play.md` explains
 //! online play as a whole, and rollback, for a newcomer.
 //!
 //! - [`rollback`] is the session: it runs a [`Simulation`] ahead on predicted buttons, corrects
@@ -20,6 +20,8 @@
 //! The crate does no I/O and reads no clock: time is given to it, in milliseconds since the
 //! match began. It builds for `wasm32-unknown-unknown`, and a session allocates nothing per tick
 //! once it is made.
+
+#![cfg_attr(doctest, doc = include_str!("../README.md"))]
 
 pub mod match_flow;
 mod protocol_version;

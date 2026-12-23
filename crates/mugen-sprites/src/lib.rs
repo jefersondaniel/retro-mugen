@@ -15,6 +15,8 @@
 //! holds one pixel decoder per way of storing pixels (PCX, raw, RLE8,
 //! RLE5, LZ5, PNG).
 
+#![cfg_attr(doctest, doc = include_str!("../README.md"))]
+
 mod blending;
 mod bytes;
 mod color;

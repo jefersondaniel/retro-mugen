@@ -10,6 +10,8 @@
 //! - [`Stereo`]: how `[Sound]` pans sounds between the speakers.
 //! - [`WindowScaleMode`]: how the game's image is scaled to the window.
 
+#![cfg_attr(doctest, doc = include_str!("../README.md"))]
+
 mod ai_ramp;
 mod config;
 mod game_settings;

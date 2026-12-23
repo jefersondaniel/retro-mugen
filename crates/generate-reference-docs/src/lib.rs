@@ -6,6 +6,8 @@
 //! gives the format. Names the engine accepts without a section yet are listed in this crate's
 //! `not-documented/` files; the tests keep those lists and the code in step.
 
+#![cfg_attr(doctest, doc = include_str!("../README.md"))]
+
 mod accepted_names;
 mod badge;
 mod catalog;

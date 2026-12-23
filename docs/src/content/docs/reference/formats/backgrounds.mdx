@@ -220,7 +220,7 @@ across, one sprite width apart.
 | Key | What it does | Default |
 |---|---|---|
 | `width` | Sets the width of the top and bottom rows, as `top, bottom`, in whole units. The rows in between change evenly, and all are centred on the sprite's middle. `0,0` keeps the sprite's own width. | None |
-| `xscale` | Sets how fast the top and bottom rows move with the camera, as `top, bottom`, each a share of `delta`. The rows keep their width. A missing part is `1`. It works only without `width`. | `1,1` |
+| `xscale` | Sets how fast the bottom row moves compared with the top one, as `top, bottom`. The top row moves as `delta` sets, and the bottom row `bottom / top` times as fast, so `.5,1` and `1,2` do the same. With a top of `0`, all rows move together. The rows keep their width. A missing part is `1`. It works only without `width`. | `1,1` |
 | `yscalestart` | Sets the height of the rows, as a percentage that divides it: `50` doubles the height. With `0`, the element draws nothing. | `100` |
 | `yscaledelta` | Sets how many percent `yscalestart` changes for each unit the camera moves up or down. | `0` |
 

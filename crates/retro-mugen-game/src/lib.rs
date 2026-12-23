@@ -8,6 +8,8 @@
 //! 3. carries out the [`GameEvent`]s it returns;
 //! 4. draws what [`RetroMugenGame::shown_screen`] shows.
 
+#![cfg_attr(doctest, doc = include_str!("../README.md"))]
+
 mod clock;
 mod combat_screen;
 mod events;

@@ -17,6 +17,8 @@
 //! sections and [`KeyGroup`]s implement. Types read themselves from a value
 //! by implementing [`FromValue`] next to their definition.
 
+#![cfg_attr(doctest, doc = include_str!("../README.md"))]
+
 mod escapes;
 mod key_group;
 mod text_file;

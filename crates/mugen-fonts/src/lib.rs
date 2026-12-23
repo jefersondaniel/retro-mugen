@@ -13,6 +13,8 @@
 //! are a [`Font`]. [`place_bitmap_lines`] and [`place_truetype_line`] place
 //! the lines of a text.
 
+#![cfg_attr(doctest, doc = include_str!("../README.md"))]
+
 mod error;
 mod font;
 mod font_file;

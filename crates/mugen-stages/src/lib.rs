@@ -12,6 +12,8 @@
 //!   stands on it, which is in game units. The output's size is not part of any state, so peers whose
 //!   screens differ still run the same match.
 
+#![cfg_attr(doctest, doc = include_str!("../README.md"))]
+
 mod camera;
 mod default_scale;
 mod definition;

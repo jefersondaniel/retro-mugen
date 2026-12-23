@@ -22,6 +22,8 @@
 //! read. While the buffers are held, by a hit pause or a pause's end, nothing counts down, and
 //! what is done then stays true one tick longer.
 
+#![cfg_attr(doctest, doc = include_str!("../README.md"))]
+
 mod command_list;
 mod command_progress;
 mod command_room;

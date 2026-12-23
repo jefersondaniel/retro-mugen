@@ -1,5 +1,5 @@
 // A relay provider stub for the smoke test: a Node HTTP server that speaks version 1 of the
-// contract in this crate's README, reached by the service through `RELAY_PROVIDER_ADDRESS`. It
+// contract in this crate's operator-guide.md, reached by the service through `RELAY_PROVIDER_ADDRESS`. It
 // hands out tokens and fake, opaque credentials for a relay at an example host nothing connects to.
 //
 // The test sets how each path answers (`setMode`), opens and closes a gate that held answers wait

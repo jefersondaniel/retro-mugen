@@ -193,7 +193,8 @@ impl Config {
     /// default when its key is missing, written blank (`GameSpeed =`) or written with no number
     /// in it (`GameSpeed = fast`), before any lowest or highest value applies to it: Ikemen-GO's
     /// configuration keeps its value for an empty or unreadable one. A number followed by other
-    /// letters reads as that number (`70fps` is 70).
+    /// letters reads as that number (`70fps` is 70). Two keys differ: `Pn.UseKeyboard` and a part
+    /// of an `AIramp` key written with no number in them read as 0.
     pub fn from_text(file: &TextFile) -> Self {
         let options = file.section_or_empty("Options");
         let config = file.section_or_empty("Config");

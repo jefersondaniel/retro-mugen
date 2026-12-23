@@ -56,7 +56,8 @@ impl Display for SavedSettingsError {
 impl std::error::Error for SavedSettingsError {}
 
 impl GameSettings {
-    /// These settings as text, every one of them written:
+    /// These settings as text, every one of them written but `[Sound] Sound`, which the options
+    /// screen doesn't change:
     /// - `[Settings] Version`, then `[Options]`, `[Sound]` and `[Input]` with `mugen.cfg`'s keys
     ///   and numbers;
     /// - `[P1 Keys]`, `[P2 Keys]`, `[P1 Joystick]` and `[P2 Joystick]`, each button under its

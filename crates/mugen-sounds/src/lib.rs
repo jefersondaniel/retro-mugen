@@ -8,6 +8,8 @@
 //!
 //! [`MusicDefinition`] is background music named in a file and how it loops.
 
+#![cfg_attr(doctest, doc = include_str!("../README.md"))]
+
 mod bytes;
 mod error;
 mod music;

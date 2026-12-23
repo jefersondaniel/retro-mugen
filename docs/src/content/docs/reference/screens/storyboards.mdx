@@ -24,8 +24,13 @@ the game goes on. If a sound file or a font is missing, the storyboard plays wit
 
 ## Example
 
-This is a whole storyboard with one scene. It shows a picture for five seconds and writes a sentence
-below it.
+This storyboard is a character's ending with one scene. It shows a picture for five seconds and
+writes a sentence below it.
+
+1. Put `ending.sff`, a sprite file with the picture as sprite `0,0`, in the character's folder.
+2. Check that the game has the font `f-6x9.def` in its `font/` folder. Without it, the sentence
+   doesn't appear.
+3. Save this text as `ending.def`, beside `ending.sff`:
 
 ```ini
 [Info]
@@ -56,8 +61,8 @@ The screen fades in from black over 30 ticks (half a second). Sprite `0,0` of `e
 with its axis at the centre of the screen. One second later, the sentence starts to appear below it,
 one letter every 4 ticks. The scene fades out during its last 30 ticks.
 
-To use it as a character's ending, save it as `ending.def` in the character's folder. Then name it
-in the character's [`.def` file](../../characters/def-file/#arcade):
+To play it when the character wins Arcade mode, name it in the character's [`.def`
+file](../../characters/def-file/#arcade):
 
 ```ini
 [Arcade]
@@ -89,8 +94,8 @@ For a character's storyboard, it looks in the character's folder first, then in 
 
 ### Skipping a storyboard
 
-Esc, or a choosing button (A, B, C, X, Y, Z or Start) of either player, ends the whole storyboard at
-once.
+Either player can skip the whole storyboard with Esc, Start or any attack button (A, B, C, X, Y or
+Z).
 
 The music stops when a storyboard starts and when it ends.
 

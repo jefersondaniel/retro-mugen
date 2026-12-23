@@ -11,8 +11,16 @@ Edit `[Select Info]` in the screenpack's [`system.def`](../files-and-music/) to 
 character selection screen looks. To change which characters and stages appear, edit
 [`select.def`](../select-def/).
 
-The screen shows a grid of characters, a cursor for each player and a large portrait of the
-character under each cursor. It also shows the stage choice and, in team modes, the team menu.
+The screen shows a grid of characters, a cursor and a large portrait for each player, the stage
+choice and, in team modes, the team menu.
+
+If a character is missing, check what you see:
+
+- **An empty cell.** The engine couldn't load the character. See [If the change doesn't
+  work](../select-def/#if-the-change-doesnt-work).
+- **No cell.** The [grid](#grid) may have too few rows or columns.
+- **A cell that works but shows no picture.** Check the character's
+  [portrait](#portraits-and-names).
 
 ## Example
 
@@ -68,7 +76,7 @@ Times are in ticks. There are 60 ticks in a second.
 | `pos` | Sets the top-left corner of the first cell. | `90, 170` |
 | `cell.size` | Sets the width and height of a cell. | `27, 27` |
 | `cell.spacing` | Sets the space between cells. | `2` |
-| `cell.bg.*` | Appears behind every cell. | Nothing |
+| `cell.bg.*` | Appears behind every cell that has a character. To draw it behind empty cells too, set `showemptyboxes = 1`. | Nothing |
 | `showemptyboxes` | `1` also draws `cell.bg` on cells without a character. | `0` |
 | `moveoveremptyboxes` | `1` lets a cursor stop on cells without a character. | `0` |
 | `wrapping` | `1` lets a cursor leave one edge of the grid and come in at the other. | `0` |

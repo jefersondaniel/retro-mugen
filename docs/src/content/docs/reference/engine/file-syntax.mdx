@@ -52,7 +52,7 @@ font5 = msgothic-tt36.def
 
 [Title Info]
 menu.pos = 640,380
-menu.item.font = 4,0,0
+menu.item.font = 5,0,0
 cursor.move.snd = 100,0
 ```
 
@@ -96,7 +96,9 @@ up to the first `]`, is the section's name. For example, the name of `[Begin Act
 
 - **Uppercase and lowercase letters are the same.** `[title info]` means `[Title Info]`.
 - **Spaces inside the brackets count.** Write `[Title Info]`, not `[ Title Info ]`.
-- **If a section appears twice**, the engine uses the first one and ignores the second.
+- **If a section appears twice**, the engine uses the first one and ignores the second. Some
+  sections are meant to repeat, such as [`[Command]`](../../characters/commands-cmd/#command) in a
+  `.cmd` file, which has one for each command.
 - **Lines before the first section** have no effect.
 - **A broken section line**, such as `[Info] extra` or `[Info`, doesn't start a section. It ends the
   section before it, so the engine ignores the lines that follow until the next correct section
@@ -136,9 +138,11 @@ Write one key on each line: the key, `=` and the value. The first `=` separates 
 ignores the spaces around both.
 
 - **Uppercase and lowercase letters are the same in keys.** `MENU.POS` means `menu.pos`.
-- **They are different in values.** The name of a file must match the real file exactly. The
-  [packer](../packer/) can correct the names in a game.
-- **If a key appears twice in a section**, the engine uses the first one.
+- **In values, it depends on the key.** The name of a file must match the real file exactly. The
+  [packer](../packer/) can correct the names in a game. Other values can accept both, such as the
+  [names of gamepad inputs](../input-names/).
+- **If a key appears twice in a section**, the engine uses the first one. Some keys are meant to
+  repeat: several `trigger1` lines in a state controller are all conditions of the same group.
 - **A key is one word.** The engine reads `two words = 5` as the key `two`. If `(` follows the word,
   the rest stays, so `var (19) = 0` means `var(19) = 0`. This follows Ikemen-GO.
 - **A line with nothing before `=`** has no effect.

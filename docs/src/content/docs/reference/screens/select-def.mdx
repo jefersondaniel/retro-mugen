@@ -16,29 +16,43 @@ To change how the character selection screen looks, edit `[Select Info]` in `sys
 
 ## Find the file
 
-Open your screenpack's [`system.def`](../files-and-music/#files) and look for `select` in `[Files]`.
-If the key is missing, the file is called `select.def`. The engine looks for it beside `system.def`,
+Open your screenpack's [`system.def`](../files-and-music/) and look for `select` in `[Files]`. If
+the key is missing, the file is called `select.def`. The engine looks for it beside `system.def`,
 then at the root of the game folder, then in `data/`.
 
 ## Add a character
 
-Suppose your game contains `chars/kfm/kfm.def` and `stages/kfm.def`. Add this line to the
-`[Characters]` section.
+1. Open the game folder you use to start retro-mugen. If you packed the game, open the packed
+   folder.
+2. Copy the character's whole folder into `chars/`. For Kung Fu Man, check that you now have
+   `chars/kfm/kfm.def` and his other files.
+3. Open `select.def` and add this line to the existing `[Characters]` section:
 
-```ini
-kfm, stages/kfm.def
-```
+   ```ini
+   kfm
+   ```
 
-Kung Fu Man takes the next cell of the grid. In Arcade mode, you fight him on the stage
-`stages/kfm.def`. Players can also choose that stage in the modes that offer a choice of stage.
+   Kung Fu Man takes the next cell of the grid. In Arcade mode, you fight him on a random stage.
 
-If the packer prepared your game, run this command after you edit `select.def`. It writes the
-[select cache](#the-select-cache) again, and `data/online.manifest`, which online play uses to
-compare two players' games.
+   To give him a stage, write this line instead. It needs the file `stages/kfm.def`.
 
-```sh
-retro-mugen-packer select-cache <folder>
-```
+   ```ini
+   kfm, stages/kfm.def
+   ```
+
+   Players can also choose that stage in the modes that offer a choice of stage.
+4. If you packed the game, update it. Write your packed game's folder in place of
+   `~/games/MyGame-packed`.
+
+   ```sh
+   retro-mugen-packer select-cache ~/games/MyGame-packed
+   ```
+
+   This updates the [select cache](#the-select-cache) and the list of files that online play
+   compares.
+
+Start the game and check that Kung Fu Man is on the character select screen. If he isn't, see [If
+the change doesn't work](#if-the-change-doesnt-work).
 
 ## Sections and keys
 
@@ -71,7 +85,7 @@ In this example:
 |---|---|---|
 | Name | **Required.** Names the character. See [Character names](#character-names). | — |
 | `randomselect` | On a line of its own, creates a cell that picks a character at random. Uppercase and lowercase letters both work. | — |
-| Stage | Sets the stage where you fight this character in Arcade mode. It is the first item that ends in `.def`. | A random stage |
+| Stage | Sets the stage where you fight this character in Arcade mode. It is the first item after the name that ends in `.def`. | A random stage |
 | `includestage` | `1` offers the line's stage in the stage choice and in random picks. Any other value leaves it out, but Arcade mode still uses it for this character. | `1` |
 | `music` | Sets the music that replaces the stage's music when you fight this character in Arcade mode. Write its path from the root of the game folder. | The stage's music |
 | `order` | Sets the character's group in Arcade mode, from 1 to 30. You fight group 1 first, then group 2, and so on. | `1` |
@@ -79,8 +93,9 @@ In this example:
 A line without a stage, or with a word such as `random` in its place, gets a random stage in Arcade
 mode.
 
-A character never appears as an arcade opponent if its `order` is 0 or less, is above 30 or contains
-no number.
+An `order` below 1, above 30 or without a number keeps the character out of the arcade groups.
+Arcade mode can still choose that character if [no group provides an
+opponent](#how-arcade-opponents-are-chosen).
 
 Parameter names can use uppercase or lowercase letters, so `Order=3` works. The engine ignores other
 parameters, such as those Ikemen-GO adds. A parameter with a blank value keeps its default.
@@ -92,7 +107,7 @@ parameters, such as those Ikemen-GO adds. A parameter with a blank value keeps i
 | `kfm` | `chars/kfm/kfm.def` |
 | `kfm/alt-kfm.def` | `chars/kfm/alt-kfm.def` |
 | `kfm/alt-kfm` | `chars/kfm/alt-kfm.def`. The engine adds `.def`. |
-| `kfm/` | None. A folder names no `.def` file, so the cell is empty. |
+| `kfm/` | None, so the cell is empty. Write `kfm` or `kfm/kfm.def` instead. |
 
 ### More characters than cells
 
@@ -151,8 +166,8 @@ order 3. An entry without a number counts as 0.
 The engine draws the opponents of each order at random. The player's own character can be one of
 them.
 
-Against single characters, no opponent appears twice in one run. When an order has no characters
-left, it gives no more matches.
+Against single characters, no opponent appears twice in one run. When you have fought every
+character of a group, that group gives no more matches.
 
 If no order gives an opponent, for example because every `maxmatches` entry is 0, Arcade mode draws
 one at random from every character, whatever its order. The run then still has a match.
@@ -168,8 +183,8 @@ the characters' files.
 `[Files] select.cache` in `system.def` names the file. The `import` command of
 [`retro-mugen-packer`](../../engine/packer/) writes it and adds that key.
 
-After you edit `select.def`, run `retro-mugen-packer select-cache <folder>` to write the cache
-again.
+After you edit `select.def`, [update the packed
+game](../../../guides/run-your-game/#after-editing-a-packed-game).
 
 The game works the same without the cache. The engine uses it only while all of these match the
 game.

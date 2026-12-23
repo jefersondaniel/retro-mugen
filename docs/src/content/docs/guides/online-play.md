@@ -3,24 +3,27 @@ title: Play online
 description: Play a one-on-one match over the internet, enable online play for your own game, and find out what to do when a match doesn't connect or stops.
 ---
 
-You can play a one-on-one match over the internet. Both players need the same game files and the
-same version of retro-mugen.
+You can play a one-on-one match over the internet, with a friend or with someone who is waiting.
 
-If the title menu already shows **Online**, go straight to [Play a match](#play-a-match). The
-[demo](../../play/) shows it. If your own game doesn't, see [If Online is
+Open [the demo](../../play/), or start your own game. If the title menu shows **Online**, go
+straight to [Play a match](#play-a-match). If it doesn't, see [If Online is
 missing](#if-online-is-missing).
 
 ## What both players need
 
-- **Desktop, or a web browser** that supports WebRTC and Web Workers.
-- **The same game files.** The easiest way is for one person to [pack the
+In the demo, everyone already has the same game, version and online service. To play your own game,
+both players need:
+
+- **The same game data.** The easiest way is for one person to [pack the
   game](../run-your-game/#1-pack-the-game) and share the packed folder.
 - **The same version of retro-mugen**, built from the same commit.
+- **The same online service**, also called a lobby.
+- **A platform with online play:**
 
 | Platform | Online play |
 |---|---|
 | Desktop (Linux, Windows, macOS) | Yes |
-| Web browser | Yes |
+| Web browser | Yes, if it supports WebRTC and Web Workers |
 | Android | Android 7.0 and later. There is no app to install yet, so only developers can use it. |
 | RetroArch and other libretro frontends | No. A frontend can pause, rewind or speed up the game, and an online match can't follow that. |
 
@@ -28,9 +31,9 @@ missing](#if-online-is-missing).
 
 1. Choose **Online** on the title menu. The game prepares its files first and shows "Getting the
    game ready for online play…".
-2. The first time, read the notice and choose **Accept**. An online match connects you directly to
-   your opponent, so **each of you can see the other's public IP address**. The game remembers that
-   you accepted.
+2. The first time, read the notice and choose **Accept**. **Each player can see the other's public
+   IP address**, even when the match goes through a [relay](#direct-connections-and-relays). The
+   game remembers that you accepted.
 3. Choose how to find an opponent: [a quick match](#quick-match) or [a
    room](#create-or-join-a-room).
 4. Choose your character. Each player moves only their own cursor.
@@ -42,7 +45,8 @@ three seconds.
 ### Quick match
 
 **Quick match** pairs you with someone else who is waiting. It looks for a player on your continent
-first. After both of you have waited 20 seconds, it pairs you with a player from anywhere.
+first. After two players have each waited 20 seconds, it can pair them from anywhere. Until someone
+is available, you keep waiting.
 
 The game chooses the stage at random. It uses the life, round time and game speed from `mugen.cfg`,
 and ignores what you changed in Options.
@@ -98,12 +102,15 @@ You can also give the address when you start the game. The game then uses it ins
 
 If the address starts with `https://`, the game uses the `wss://` address of the same server.
 
-If **Online** is still missing, check how you built retro-mugen. The program must know its own
-version. It does when you build it from a git clone or from GitHub's source archive.
+If **Online** is still missing, check these two things:
 
-See [`mugen.cfg`](../../reference/engine/mugen-cfg/#online) and [Command line and
-environment](../../reference/engine/command-line-and-environment/) for the details of these
-settings.
+- **How you built retro-mugen.** The program must know its own version. It does when you build it
+  from a git clone or from GitHub's source archive.
+- **The screenpack.** If `menu.itemname.online` in [`[Title Info]`](../../reference/screens/title/)
+  is blank, the menu hides the item.
+
+See [`mugen.cfg`](../../reference/engine/mugen-cfg/#online) and [Command line and environment
+variables](../../reference/engine/command-line-and-environment/) for the details of these settings.
 
 [Source](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/game.rs#L440-L452),
 [the host's
@@ -117,7 +124,7 @@ Find the message the game shows:
 |---|---|---|
 | The online service can't be reached. | The address is wrong, or the service or your network is down. | Check your connection and the address. |
 | The online service is busy. Try again later. | The service refused the request for now. | Wait, then try again. |
-| No room has that code. | The code is wrong, or the room has closed. | Check the code, or ask for a new room. |
+| No room has that code. | The code is wrong, or the room has closed. | Check all six digits, including a zero at the start. Check that both games use the same online service. If the room has closed, create another one. |
 | That room already has two players. | Someone else joined first. | Create another room. |
 | The other player has another version of retro-mugen. | You use different builds. The message shows both versions. | Build retro-mugen from the same commit. |
 | The other player's game data differs from yours. | Your game files are different. | [Share one packed folder](#matching-game-files-and-versions). |
@@ -170,8 +177,8 @@ Sprites, sounds, music, fonts and the screenpack's other screens can differ. For
 different portrait doesn't matter, but one different character file does.
 
 The packer calculates the digest in advance and writes it to `data/online.manifest`, so a packed
-game prepares for online play faster. If you change the packed files, run
-`retro-mugen-packer select-cache` on the folder to update it.
+game prepares for online play faster. If you change the packed files, [update the packed
+game](../run-your-game/#after-editing-a-packed-game).
 
 Before the first round, both games check again that they loaded the same characters, stage, fight
 screen and rules.
@@ -242,9 +249,9 @@ ping 12 ms (8) · 60 fps · ahead 0 · predicted 0.4 · rollback 3/s, deepest 2 
 | `60 fps` | Frames drawn a second. |
 | `ahead 0` | How many ticks your game runs ahead of the other; behind when negative. |
 | `predicted 0.4` | How many ticks, on average, ran on guessed buttons. |
-| `rollback 3/s, deepest 2` | Rollbacks a second, and the most ticks one played again. |
-| `stalls 0 (2)` | Stalls a second, and in the whole fight. |
-| `skips 0 (9)` | Ticks a game left out to let the other catch up, a second and in the whole fight. A few at the start are normal. |
+| `rollback 3/s, deepest 2` | The game rolled back 3 times a second. The longest rollback played 2 ticks again. |
+| `stalls 0 (2)` | No stalls in the last second, and 2 since the fight started. |
+| `skips 0 (9)` | No skipped ticks in the last second, and 9 since the fight started. The game skips a tick to let the other game catch up. A few at the start are normal. |
 
 A good connection has a low, steady ping, about one or two predicted ticks, short rollbacks, and few
 or no stalls.

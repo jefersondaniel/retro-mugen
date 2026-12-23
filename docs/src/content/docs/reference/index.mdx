@@ -5,7 +5,7 @@ sidebar:
   order: 0
 ---
 
-import { Badge, CardGrid, LinkCard } from '@astrojs/starlight/components';
+import { Badge } from '@astrojs/starlight/components';
 
 Use this page to find the file that controls the part of the game you want to change. To play a game
 first, see [Run your M.U.G.E.N game](../guides/run-your-game/).
@@ -17,28 +17,19 @@ first, see [Run your M.U.G.E.N game](../guides/run-your-game/).
 | Change the screenpack's fonts, sounds or music | [`system.def`](screens/files-and-music/) |
 | Change the title menu | [Title screen](screens/title/) |
 | Change how the character selection screen looks | [Character select screen](screens/select-screen/) |
-| Change the life bars, the timer or the round announcements | [`fight.def`](fight-and-stages/) |
+| Make rounds longer, or remove the time limit | [`Time` in `mugen.cfg`](engine/mugen-cfg/#options) |
+| Change the life bars, the timer's look or the round announcements | [`fight.def`](fight-and-stages/) |
 | Edit a stage or its camera | [Stage `.def` files](fight-and-stages/stages/) |
 | Edit a character's moves, appearance or sounds | [Character files](characters/) |
 | Look up what a state can do | [State controllers](state-controllers/) |
 | Look up what a state can check | [Triggers](triggers/) |
 | Write a condition or a calculation | [Expressions](expressions/) |
+| Prepare a game, keep its settings or start it with options | [Game settings and tools](engine/) |
+| Change any other menu or screen | [Screenpacks and menus](screens/) |
+| Host the service that pairs players online | [Online services](online/) |
 
 If you know the name of a key, a file or a controller, press <kbd>Ctrl</kbd> <kbd>K</kbd>
 (<kbd>⌘</kbd> <kbd>K</kbd> on a Mac) and search for it.
-
-## All subjects
-
-<CardGrid>
-	<LinkCard title="Game settings and tools" href="engine/" description="mugen.cfg, saved settings, the game packer and the command line." />
-	<LinkCard title="Screenpacks and menus" href="screens/" description="system.def, select.def, menus, storyboards and fonts." />
-	<LinkCard title="Fight screen and stages" href="fight-and-stages/" description="fight.def: life bars, timer and round announcements. Stage .def files." />
-	<LinkCard title="Characters and file formats" href="characters/" description="A character's .def, .cns, .cmd, .air, .sff, .act and .snd files." />
-	<LinkCard title="Expressions" href="expressions/" description="How to write the conditions and calculations in a state file." />
-	<LinkCard title="State controllers" href="state-controllers/" description="The actions a state can perform, from ChangeState to Projectile." />
-	<LinkCard title="Triggers" href="triggers/" description="The information a state can check, from AnimElem to Vel." />
-	<LinkCard title="Online services" href="online/" description="How to host the service that pairs players online." />
-</CardGrid>
 
 ## What the support badges mean
 

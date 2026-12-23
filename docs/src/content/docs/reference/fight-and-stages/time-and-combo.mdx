@@ -52,9 +52,9 @@ Positions are in the screenpack's pixels.
 
 ### How long a round lasts
 
-The timer starts at the number `Time` sets in `mugen.cfg` and counts down. A round lasts its counts
-plus `framespercount - 1` ticks. The first count then shows for its full time, and 0 shows before
-the time is over, as in M.U.G.E.N.
+The timer starts at the number [`Time`](../../engine/mugen-cfg/#options) sets in `mugen.cfg` and
+counts down. Each count lasts `framespercount` ticks. After the last one, the timer shows 0 for
+`framespercount - 1` more ticks before the time is over, as in M.U.G.E.N.
 
 For example, with `Time = 99` and `framespercount = 60`, a round lasts 99 × 60 + 59 = 5999 ticks,
 which is about 100 seconds.

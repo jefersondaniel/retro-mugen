@@ -11,8 +11,12 @@ import { Badge } from '@astrojs/starlight/components';
 Edit `mugen.cfg` to change the game's settings. You can adjust the difficulty, round time, game
 size, volume levels and controls for each player.
 
-The file is always `data/mugen.cfg` inside the game folder you give to retro-mugen. The engine reads
-it once, when the game starts. Restart the game after editing the file.
+The file is always `data/mugen.cfg` in the game folder you use to start retro-mugen. If you packed
+the game, edit the packed copy. The engine reads the file when the game starts, so restart the game
+after you edit it.
+
+After an edit, the game starts with the settings in the file. If you had saved other settings from
+the Options menu, it stops using them. See [Saved settings](../saved-settings/).
 
 ## Find the setting you need
 
@@ -26,20 +30,17 @@ it once, when the game starts. Restart the game after editing the file.
 
 ## Change the game's size
 
-To set the width of the game, change `GameWidth` in `[Config]`.
+Change `GameWidth` in `[Config]`. For example, to make the game 960 pixels wide instead of 1280:
 
 ```ini
 [Config]
-GameWidth = 1280
+GameWidth = 960
 ```
 
-The engine scales the screenpack to this width and uses its proportions to determine the height.
+The engine scales the screenpack to this width and uses its proportions to work out the height. A
+4:3 screenpack now appears at 960 × 720 pixels, and a 16:9 one at 960 × 540.
 
-For example, a screenpack with a 4:3 aspect ratio appears at 1280 × 960 pixels when `GameWidth` is
-`1280`.
-
-The engine reads `GameHeight`, but the screenpack's proportions determine the height it actually
-draws.
+The engine reads `GameHeight`, but the screenpack's proportions determine the height it draws.
 
 See [`[Config]`](#config) for the complete settings and [`[Video]`](#video) for how the game fits
 the window.
@@ -56,7 +57,6 @@ Time = 60
 motif = data/mugen1/system.def
 
 [Config]
-GameWidth = 1280
 Language = "en"
 
 [P1 Keys]
@@ -70,9 +70,6 @@ You can also change many settings from the **Options** menu.
 
 retro-mugen never writes to `mugen.cfg`. The Options menu changes a copy of the settings. Choose
 **Options File → Save** to keep that copy in your device's storage.
-
-Editing `mugen.cfg` changes which saved settings the game uses. After an edit, the game starts with
-the settings in the edited file. The previous saved settings remain in storage.
 
 See [Saved settings](../saved-settings/) for what the game saves, where it saves it and how to start
 again.
@@ -148,8 +145,8 @@ second. These rules follow Ikemen-GO.
 
 ### A lone player against a team
 
-`Team.1VS2Life` applies when one player faces a Simul or Turns team. With `150`, the lone player has
-half as much life again. The team's members keep their own life.
+`Team.1VS2Life` applies when one player faces a Simul or Turns team. With `150`, the lone player
+starts with 50% more life: 1000 becomes 1500. The team's members keep their own life.
 
 ### Teams with a computer partner
 

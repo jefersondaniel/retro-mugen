@@ -22,7 +22,7 @@ To find the `system.def` your game uses, look for `motif` in the `[Options]` sec
 
 | What you want to change | File | Reference |
 |---|---|---|
-| The screenpack's sprites, sounds, fonts, music and coordinates | `system.def` | [`[Info]`, `[Files]` and `[Music]`](./files-and-music/) |
+| The screenpack's sprites, sounds, fonts, music and coordinates | `system.def` | [system.def: files, coordinates and music](./files-and-music/) |
 | The characters and stages players can choose, and the arcade opponents | `select.def` | [select.def](./select-def/) |
 | The logo, intro, endings and other cutscenes | A `.def` file for each one | [Storyboards](./storyboards/) |
 | The letters used for text | Font files | [Fonts](./fonts/): FNT v1, FNT v2 bitmap and TrueType |
@@ -39,7 +39,7 @@ Unless marked otherwise, these screens come from M.U.G.E.N <Badge text="1.1" var
 | Screen | Section | Background |
 |---|---|---|
 | [Title](./title/) | `[Title Info]`, `[Infobox]`, `[Infobox Text]` | `[TitleBGdef]`, `[TitleBG …]` |
-| [Character selection](./select-screen/) | `[Select Info]` | `[SelectBGdef]`, `[SelectBG …]` |
+| [Character select screen](./select-screen/) | `[Select Info]` | `[SelectBGdef]`, `[SelectBG …]` |
 | [Versus](./versus/) | `[VS Screen]` | `[VersusBGdef]`, `[VersusBG …]` |
 | [Demo mode](./demo-mode/) | `[Demo Mode]` | None. A demo is a fight on a stage. |
 | [Continue](./continue-and-game-over/) | `[Continue Screen]` | None. The stage stays behind it. |
@@ -66,7 +66,8 @@ that key, the background uses the screenpack's `[Files] spr`.
 3. The character selection screen comes next, then the versus screen, then the fight.
 4. After a fight comes the victory screen, the continue screen or the next match.
 5. At the end of arcade mode comes the character's ending or the win screen, the default ending, the
-   credits, or the game over storyboard. See [Victory, win, ending and credits](./victory-and-win/).
+   credits, or the game over storyboard. See [Victory screen, endings and
+   credits](./victory-and-win/).
 
 ## Rules for the whole screenpack
 
@@ -81,7 +82,8 @@ width and height, 320×240 by default. The engine scales them to the screen. See
 
 ### Where the engine looks for files
 
-The engine searches for a file named in the screenpack in this order.
+The engine searches for the files that `[Files]` names in this order. [Music
+paths](./files-and-music/#music) start at the root of the game folder.
 
 1. The screenpack's folder.
 2. The root of the game folder.

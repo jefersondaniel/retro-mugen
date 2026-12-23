@@ -67,7 +67,8 @@ in this order, and leave out what a short page doesn't need:
 2. **Opening**: when to open the file, where it is, and which file points to it.
 3. **What is required**, if anything is.
 4. **A small example**: one ordinary change with real names, and what the reader will see.
-   Say whether it is a whole file or a part of one.
+   Say whether it is a whole file or a part of one, which files the reader must supply, and
+   whether to **change or add** a key in a section that exists, **add a line** or **add a section**.
 5. **Sections and keys**: complete tables in file order, with the columns
    Key | What it does | Default.
 6. **Rules and exceptions**: search order, duplicates, limits, unusual values. An exception that

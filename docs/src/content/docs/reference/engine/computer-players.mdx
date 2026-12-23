@@ -12,8 +12,8 @@ or **Difficulty Level** in the Options menu. Level 1 is the easiest and level 8 
 
 retro-mugen has its own computer player <Badge text="retro-mugen" variant="tip" />, and it can play
 every character. It learns what a character can do from the character's files, so nobody has to
-write a script for it. It presses the same buttons as a person and sees the fight a little late, as
-a person does. During a match, it learns the habits of its opponent.
+write a script for it. It uses the same buttons as a human player, and it also needs time to react
+to what happens. During a match, it learns the habits of its opponent.
 
 :::note[Differs from M.U.G.E.N 1.1]
 A character's own computer code (the AI in its `.cmd` and state files) never runs. The engine's
@@ -48,8 +48,8 @@ All these settings come from M.U.G.E.N <Badge text="1.1" variant="note" /> and h
 |---|---|---|
 | [`[Options] Difficulty`](../mugen-cfg/#options) | Sets the level the computer plays at, from 1 to 8. | `4` |
 | [`[Arcade] arcade.AIramp`](../mugen-cfg/#how-the-computers-level-rises), `team.AIramp`, `survival.AIramp` | Set how much the level rises during Arcade, team modes and Survival. | The stock file's values |
-| [`[Arcade] AI.RandomColor`](../mugen-cfg/#arcade) | Any value other than `0` gives the computer's characters a random palette. With `0`, they use their first palette. | `0` |
-| [`[Options] Team.LoseOnKO`](../mugen-cfg/#teams-with-a-computer-partner) | With `0`, a computer partner keeps fighting after the person on its side is knocked out. | The side loses with its person |
+| [`[Arcade] AI.RandomColor`](../mugen-cfg/#arcade) | Any value other than `0` gives the computer's characters a random palette. With `0`, they take the first free palette in their `pal.defaults`. See [Palettes](../../characters/palettes-act/#which-palette-the-computer-gets). | `0` |
+| [`[Options] Team.LoseOnKO`](../mugen-cfg/#teams-with-a-computer-partner) | With `0`, a computer partner keeps fighting after the person on its side is knocked out. | The side loses when its human player is knocked out |
 
 Two of these settings are also in the Options menu: **Options → Difficulty Level** and **Options →
 Team Config → Player KOed Lose**.

@@ -22,8 +22,8 @@ stage can't load. Music is optional.
 
 ## Example
 
-This is a whole small stage, `stages/dojo.def`. It uses one picture for its background: sprite 0,0
-of `stages/dojo.sff`.
+This is a small stage with one picture as its background. Save it as `stages/dojo.def`. You also
+need `stages/dojo.sff`, a sprite file with the picture as sprite `0,0`. The music file is optional.
 
 ```ini
 [Info]
@@ -66,9 +66,10 @@ The stage selection then shows "Dojo". These values decide what players see in a
 
 - **The floor.** Players stand 200 units below the top of the stage. If they seem to float over the
   picture or sink into it, change `zoffset`.
-- **The width.** The screen shows 320 units, and the camera can move 150 units to each side. The
-  picture must be at least 620 units wide, or its edges show.
-- **The picture.** `start = 0,0` puts the sprite's axis at the middle of the screen's top edge.
+- **The width.** The screen shows 320 units, and the camera can move 150 units to each side. Make
+  the picture at least 620 units wide.
+- **The picture.** `start = 0,0` puts the sprite's axis at the middle of the screen's top edge. If
+  the picture appears off-centre, check where its axis is in the sprite file.
 - **The music.** Its path starts at the game folder, not at `stages/`.
 
 ## Sections and keys

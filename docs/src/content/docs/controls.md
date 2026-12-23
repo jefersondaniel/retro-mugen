@@ -13,9 +13,9 @@ them](#changing-controls) in the game.
 | X / Y / Z | `l` `;` `'` | West / North / left shoulder | Y / X / L |
 | Start | Enter | Select (Back, View, Share) | Select |
 | Pause | Pause | Start, or a remote's Menu | Start or R3 |
-| Confirm, in menus | A B C X Y Z or Start | South | B |
+| Confirm, in menus | Enter, or any of the six keys above | South | B |
 | Back, in menus | Esc | East, or Back on Android | A, or L3 |
-| Leave a fight | Esc | Start, then East; or Back on Android | L3, or Start then A |
+| Leave a fight, when not online | Esc | Start, then East; or Back on Android | L3, or Start then A |
 | Exit, on the title | Esc | Back, on Android | L3 |
 
 South, East, West and North are the bottom, right, left and top buttons on the right side of a
@@ -44,7 +44,8 @@ The button layout follows Street Fighter II on the Super NES and leaves the trig
 - **On the character select screen**, every button except East and Start chooses the character, each
   with its own palette.
 - **In a fight**, East is the B button. To leave the fight, press Start to pause, then East. Only
-  the gamepad that paused can leave.
+  the gamepad that paused can leave. An online fight can't pause: press Esc on the keyboard, or Back
+  on Android, and choose **Leave**.
 - **In Team Co-op and Survival Co-op**, player 1 leads, whoever chose the mode. Only player 1's
   gamepad can use East to go back from the select and versus screens or to answer the continue
   screen.
@@ -73,8 +74,8 @@ connected gamepad works whatever `Joystick.type` says in `mugen.cfg`.
 
 ### Set the controls in mugen.cfg
 
-If you make a game, you can choose its original controls in `data/mugen.cfg`. Use names or the old
-M.U.G.E.N numbers.
+If you make a game, you can choose its original controls in `data/mugen.cfg`. For keyboard keys, use
+names or the old M.U.G.E.N numbers. For gamepad inputs, use names.
 
 ```ini
 [P1 Keys]

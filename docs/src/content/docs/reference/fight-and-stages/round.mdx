@@ -8,9 +8,13 @@ sidebar:
 
 import { Badge } from '@astrojs/starlight/components';
 
-Edit `[Round]` in the screenpack's [`fight.def`](../#find-fightdef) to change how many rounds win a
-match, how long each part of a round lasts, and what the round announces: the round number,
-"Fight!", the knockout and the winner.
+Edit `[Round]` in the screenpack's [`fight.def`](../#find-fightdef) to choose how many rounds win a
+match, and when and how the game announces the round number, "Fight!", the knockout and the winner.
+
+**To give players more time to fight**, change **Options → Time Limit** in the game, or `Time` in
+the [`[Options]` section of `mugen.cfg`](../../engine/mugen-cfg/#options). For example, `Time = 120`
+gives 120 counts instead of 99, and `Time = -1` removes the limit. The `round.time` key on this page
+only sets when the round is announced.
 
 Times are in ticks. At the normal game speed, 60 ticks are one second.
 

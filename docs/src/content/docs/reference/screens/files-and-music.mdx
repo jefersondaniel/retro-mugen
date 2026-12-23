@@ -42,15 +42,13 @@ vs.bgm.loop = 0
 ```
 
 The title screen plays `sound/title.ogg` at 80% of the music volume and repeats it. The versus
-screen plays `sound/versus.ogg` once. Any screen can write text with fonts 1 and 5. Font 5 opens at
-a height of 36.
-
-To change the title music, put your music file in the game's `sound/` folder and write its path in
-`title.bgm`.
+screen plays `sound/versus.ogg` once. The screens can write text with fonts 1 and 5, and font 5
+opens at a height of 36. The [continue screen](../continue-and-game-over/) is an exception: it uses
+the fonts of `fight.def`.
 
 ## Sections and keys
 
-Unless marked otherwise, the keys in the following three tables come from M.U.G.E.N
+Unless marked otherwise, the keys in `[Info]`, `[Files]` and `[Music]` come from M.U.G.E.N
 <Badge text="1.1" variant="note" />. All of them have <Badge text="Full" variant="success" />
 support.
 
@@ -60,8 +58,9 @@ support.
 |---|---|---|
 | `localcoord` | Sets the width and height the screenpack was made for. Every position in `system.def` uses these coordinates, and the engine scales the result to fit the screen. A width or height below 1 counts as 1. | `320, 240` |
 
-`localcoord` doesn't change the size of the game. To do that, set `GameWidth` in
-[`mugen.cfg`](../../engine/mugen-cfg/#config).
+`localcoord` describes the screen the screenpack was drawn for. To change the size of the game, set
+[`GameWidth` in `mugen.cfg`](../../engine/mugen-cfg/#change-the-games-size). The engine then uses
+the proportions of `localcoord` to work out the height.
 
 ## `[Files]`
 
@@ -86,8 +85,18 @@ file keys too.
 
 ## `[Music]`
 
+To change the title music, put your track in the game's `sound/` folder. Then change the `title.bgm`
+line in `system.def`, or add it if it is missing:
+
+```ini
+[Music]
+title.bgm = sound/title.mp3
+```
+
+Write the path from the root of the game folder. You can use Ogg Vorbis, MP3 and short WAV files.
+See [Music formats](../../characters/snd-and-music/#music-formats).
+
 Four screens have music of their own. Each has a key for the file and four keys for its options.
-Write the file's path from the root of the game folder, as in `title.bgm = sound/title.mp3`.
 
 | Key | What it does | Default |
 |---|---|---|

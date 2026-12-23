@@ -53,13 +53,17 @@ result until you choose **Options File → Save**.
 
 <a id="starting-over"></a>
 
-**To return to the settings in `mugen.cfg`**, delete your saved settings. The game has no menu
-option for this.
+**To return to the settings in `mugen.cfg`**, remove the saved copy. The game has no menu option for
+this. Close the game first.
 
-1. Close the game.
-2. On a desktop, delete the game's `settings-….bin` file from the folder in [Where settings are
-   kept](#where-settings-are-kept). In a browser, clear the site's data.
-3. Start the game.
+- **Desktop.** Open the [settings folder](#where-settings-are-kept). If it has only one
+  `settings-….bin` file, move that file to another folder as a backup. If it has several, they
+  belong to other games or to earlier versions of `mugen.cfg`, and their names don't say which.
+  Don't guess.
+- **Browser.** Clear the site's data. This also removes everything else the site stored, including
+  the settings of its other games.
+
+Then start the game. It uses the settings in `mugen.cfg`.
 
 **Source:** [`options/settings.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/options/settings.rs#L180-L218),
 [`options/state.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/options/state.rs#L79-L89),
@@ -69,8 +73,8 @@ option for this.
 
 Saved settings belong to the exact contents of one `mugen.cfg`. This has two effects.
 
-- **Any edit to `mugen.cfg` starts the settings again.** The game uses the values in the edited
-  file. Your earlier saved settings stay in storage, unused.
+- **After you edit `mugen.cfg`, the game uses the values in the edited file.** Your earlier saved
+  settings stay in storage, unused.
 - **Two games with different `mugen.cfg` files keep separate settings.**
 
 ## What is saved

@@ -53,6 +53,7 @@ sprite   = kfm.sff
 anim     = kfm.air
 sound    = kfm.snd
 pal1     = kfm.act
+pal2     = kfm2.act
 
 [Palette Keymap]
 x = 1
@@ -68,8 +69,8 @@ if you want existing `Name` triggers to keep recognising the character.
 
 ## Sections and keys
 
-All keys in the following four tables come from M.U.G.E.N <Badge text="1.1" variant="note" /> and
-have <Badge text="Full" variant="success" /> support.
+The keys in `[Info]`, `[Files]`, `[Palette Keymap]` and `[Arcade]` come from M.U.G.E.N
+<Badge text="1.1" variant="note" /> and have <Badge text="Full" variant="success" /> support.
 
 ## `[Info]`
 
@@ -114,26 +115,25 @@ how the engine scales characters.
 Palette numbers start at 1. The engine reads the entire `pal.defaults` list, regardless of its
 length.
 
-Palettes with a number above 6 also take part when two players select the same character and the
-engine looks for a free palette.
-
-See [Palettes](../palettes-act/) for the complete selection rules.
+If `pal.defaults` lists palettes above 6 that the character has, the engine also looks through them
+when two players choose the same character and one needs another palette. See [When two players
+choose the same character](../palettes-act/#when-two-players-choose-the-same-character).
 
 ## `[Files]`
 
 This section lists the files the character uses. None of these keys has a default filename.
 
-| Key | File or purpose | Default |
-|---|---|---|
-| `sprite` | **Required.** The [sprite file](../sff/) (`.sff`). | None |
-| `anim` | **Required.** The [animation file](../animations-air/) (`.air`). | None |
-| `cns` | **Required.** The [constants file](../constants/). | None |
-| `st` | The first [state file](../state-files/). | None |
-| `st0`, `st1`, `st2`… | Additional state files, read in numerical order after `st`. | None |
-| `stcommon` | The common states, usually `common1.cns`. | None |
-| `cmd` | The [command file](../commands-cmd/). Without a command file, the character has no commands. | None |
-| `sound` | The sound file (`.snd`). A character with a missing sound file fights without sounds. | None |
-| `pal1` … `pal12` | The [palette files](../palettes-act/) (`.act`) that provide the character's selectable colours. | None |
+| Key | File or purpose |
+|---|---|
+| `sprite` | **Required.** The [sprite file](../sff/) (`.sff`). |
+| `anim` | **Required.** The [animation file](../animations-air/) (`.air`). |
+| `cns` | **Required.** The [constants file](../constants/). |
+| `st` | The first [state file](../state-files/). |
+| `st0`, `st1`, `st2`… | Additional state files, read in numerical order after `st`. |
+| `stcommon` | The common states, usually `common1.cns`. |
+| `cmd` | The [command file](../commands-cmd/). Without a command file, the character has no commands. |
+| `sound` | The sound file (`.snd`). A character with a missing sound file fights without sounds. |
+| `pal1` … `pal12` | The [palette files](../palettes-act/) (`.act`) that provide the character's selectable colours. |
 
 ### State file order
 

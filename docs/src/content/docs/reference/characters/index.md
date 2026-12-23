@@ -6,15 +6,11 @@ sidebar:
   order: 0
 ---
 
-Each character has its own folder and a `.def` file. Start with the `.def` file when you want to
-find or change part of a character.
+To add a character to the selection screen, edit [`select.def`](../screens/select-def/). To change
+the character itself, open its `.def` file.
 
-For example, a `kfm` entry in the game's [`select.def`](../screens/select-def/) refers to
-`chars/kfm/kfm.def`. That file tells retro-mugen where to find Kung Fu Man's sprites, animations,
-commands and other files.
-
-To add a character to the selection screen, edit `select.def`. To change the character itself, open
-its `.def` file and find the file you need below.
+For example, `kfm` in `select.def` refers to `chars/kfm/kfm.def`. That file lists Kung Fu Man's
+sprites, animations, commands and other files. Find the one you need below.
 
 ## A character's files
 
@@ -26,7 +22,7 @@ its `.def` file and find the file you need below.
 | Which sprites appear in an animation and where its collision boxes are | `.air` | [Animations](animations-air/) |
 | Button combinations and the moves they activate | `.cmd` | [Commands](commands-cmd/) |
 | The character's sprites | `.sff` | [Sprites](sff/) |
-| The colours players can choose | `.act` | [Palettes](palettes-act/) |
+| The colours players can choose | `.def`, `.act` or an SFF v2 `.sff` | [Palettes](palettes-act/) |
 | The character's sounds | `.snd` | [Sounds and music](snd-and-music/) |
 
 A single `.cns` file can contain both constants and states. The `.cmd` file usually also contains
@@ -55,8 +51,9 @@ Check the following items in the character's `.def` file.
 2. **Constants.** The section must include `cns`.
 3. **States.** The section must list at least one state file, using `st`, `st0`, `st1` or another
    numbered `st` key.
-4. **File paths.** Check that the engine can find the files listed in the definition. Sound and
-   palette files are exceptions, as explained below.
+4. **File paths.** Check that the engine can find the files that `[Files]` names. Sound and palette
+   files are exceptions, as explained below. A missing arcade storyboard doesn't stop the character
+   from loading.
 
 Also check the contents of the animation and sprite files. The `.air` file must contain at least one
 action. The sprite file must contain at least one of the sprites used by those actions.
@@ -137,9 +134,11 @@ format](../engine/file-syntax/).
 
 - Section names and keys ignore differences between uppercase and lowercase letters.
 - A semicolon (`;`) starts a comment that continues to the end of the line.
-- If a key appears twice in a section, the engine uses the first occurrence.
+- If an ordinary key appears twice in a section, the engine uses the first one. A state controller
+  can have several trigger lines with the same number.
 - The engine accepts a number followed by other characters. For example, it reads `10abc` as `10`.
-- A key with nothing after `=` keeps its default value.
+- A key with nothing after `=` usually keeps its default. A blank file name means no file. See
+  [Blank values](../engine/file-syntax/#blank-values).
 - The engine reads text as UTF-8. Other encodings, such as Shift-JIS, can cause letters in names to
   appear as `�`.
 

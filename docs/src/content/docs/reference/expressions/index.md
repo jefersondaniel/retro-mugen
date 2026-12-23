@@ -15,9 +15,10 @@ trigger1 = AnimElem = 3 && P2BodyDist X < 30
 damage = 30 + (var(10) * 2)
 ```
 
-In this example, the first expression is true when the third element of the animation starts and the
-opponent is less than 30 pixels away. The second one calculates the damage: 30, plus twice the value
-of variable 10.
+In this example, the first expression is true when the third element of the animation starts and
+less than 30 units separate the two fighters' bodies. The units are those of the character's own
+[coordinates](units/). The second one calculates the damage: 30, plus twice the value of variable
+10.
 
 Names such as `AnimElem` and `P2BodyDist X` are **triggers**. Each one has a page under
 [Triggers](../triggers/).
@@ -35,9 +36,9 @@ retro-mugen reads the expressions of M.U.G.E.N 1.1, with a few additions from Ik
 | [Assignment](assignment/) | `:=`, which writes a variable from inside an expression |
 | [Functions](functions/) | `IfElse`, `Cond` and the maths functions |
 | [Redirection](redirection/) | Asking about another player: `parent, Life` |
-| [Trigger lines](trigger-lines/) | How `triggerall` and `triggerN` lines are read, and what a broken one costs |
+| [Trigger lines](trigger-lines/) | How `triggerall` and `triggerN` lines are read, and what happens when the engine can't read one |
 | [Parameters](parameters/) | Expressions in controller parameters |
-| [Units](units/) | The coordinates lengths and speeds are read in |
+| [Units](units/) | The coordinates used for distances and speeds |
 | [Old-style triggers](old-style-triggers/) | `AnimElem`, `TimeMod`, `StateType` and the other triggers with their own syntax |
 
 ## Names

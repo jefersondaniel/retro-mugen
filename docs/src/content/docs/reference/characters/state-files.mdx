@@ -1,6 +1,6 @@
 ---
-title: State files
-description: How a character's states are read — file order, overriding, [Statedef] parameters, the negative states, and controllers.
+title: Character state files (.cns and .st)
+description: Write a character's states and controllers, replace a common state, and learn the order in which the engine reads and runs them.
 sidebar:
   label: State files (.cns and .st)
   order: 3
@@ -8,9 +8,20 @@ sidebar:
 
 import { Badge } from '@astrojs/starlight/components';
 
-A character's states say what it does on each tick. Each state is a `[Statedef N]` section,
-followed by the `[State N, ...]` sections of its controllers. They are written in the files
-the `.def` names under `st`, `st0`, `st1`… and `stcommon`, and in its `.cmd`.
+Edit a character's state files to change what it does: how an attack moves, when it hits, and what
+happens next.
+
+A *state* is one thing the character does, such as standing, jumping or punching. Each state starts
+with a `[Statedef N]` section. The `[State N, ...]` sections after it are its *controllers*, the
+actions the state can perform.
+
+The character's [`.def` file](../def-file/) lists its state files under `st`, `st0`, `st1` and so
+on. A character needs at least one. It can also have states in its `.cmd` file and in the common
+states file, `stcommon`.
+
+## Example
+
+This is a complete state: a light punch.
 
 ```ini
 [Statedef 200]
@@ -36,113 +47,168 @@ value = 0
 ctrl = 1
 ```
 
-The controllers have a page each under [State controllers](../../state-controllers/). The
-expressions in their triggers and parameters are described under [Expressions](../../expressions/).
+When the character enters state 200, it stops, plays action 200 and gains 20 power. The player can't
+control it during the punch. The `HitDef` starts the attack on the third element of the animation.
+When the animation ends, the `ChangeState` returns the character to state 0, standing, and gives
+control back.
 
-## Which files, in what order
+To make the punch stronger, raise `damage`.
 
-The engine reads the files in this order:
+Each controller has its own page under [State controllers](../../state-controllers/).
+[Expressions](../../expressions/) explains how to write triggers and parameters.
 
-1. The state files: `st`, then `st0`, `st1`, `st2`… by their number. When `st` names the same
-   file as `cns`, that file is read once.
+## Which state the engine uses
+
+The engine reads the files in this order.
+
+1. The state files: `st` first, then `st0`, `st1`, `st2` and so on, by number. If `st` names the
+   same file as `cns`, the engine reads that file once.
 2. The `.cmd` file.
 3. The `stcommon` file.
 
-**The first `[Statedef]` of a number wins whole.** A later `[Statedef]` with the same number,
-and every controller under it, is passed over unread. That is how a character's own state 0
-replaces the one in `common1.cns`: its state files are read first. It holds for the negative
-states too: a state -1 in a state file hides the one in the `.cmd`.
+**If two `[Statedef]` sections have the same number, the engine uses the first one.** It skips the
+later one completely, with all its controllers.
 
-A state that no file defines is an empty state: a character sent there stays in it, doing nothing,
-until something else changes its state.
+This is how a character replaces a common state. For example, a state 0 in the character's own state
+file replaces the state 0 in `common1.cns`, because the engine reads the character's file first.
 
-:::note[Differs from M.U.G.E.N 1.1]
-Ikemen-GO joins the negative states of every file into one. retro-mugen, like M.U.G.E.N, keeps
-only the first.
-:::
+The same rule applies to negative states. If a state file contains a state -1, the engine skips the
+state -1 in the `.cmd` file, and the character loses the moves defined there.
 
-## The negative states
+M.U.G.E.N also uses only the first negative state. Ikemen-GO combines the negative states of all the
+files into one instead.
 
-States -3, -2 and -1 run on every tick, before the state the character is in, in that order.
-
-| State | What it is for | Origin | Support |
-|---|---|---|---|
-| `-1` | Usually in the `.cmd`: turns commands into attacks with `ChangeState`. Not run while the character is in another player's states. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `-2` | Runs on every tick, even while the character is in another player's states. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `-3` | Runs on every tick, but not while the character is in another player's states. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-
-- A negative `[Statedef]` reads none of its parameters, whatever it writes.
-- Its controllers run every tick they are true: `persistent` has no effect in them.
-- A helper runs -1 only with `keyctrl = 1`, and -3 and -2 only with `helpertype = player`.
-- A `ChangeState` or `SelfState` to a negative number goes to state 0.
+If the character enters a state that no file defines, the state is empty. The character stays in it
+and does nothing until something else changes its state.
 
 ## `[Statedef]`
 
-`[Statedef 200]` starts state 200. A name may follow a comma: `[Statedef 200, Light punch]`.
-`[Statedef abc]` is state 0. The parameters take effect once, when the character enters the
-state.
+`[Statedef 200]` starts state 200. You can add a name after a comma: `[Statedef 200, Light punch]`.
+If the number can't be read, as in `[Statedef abc]`, the section defines state 0.
 
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `type` | `S` standing, `C` crouching, `A` in the air, `L` lying down, `U` unchanged. | `S` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `movetype` | `I` idle, `A` attacking, `H` being hit, `U` unchanged. | `I` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `physics` | `S` stand friction, `C` crouch friction, `A` gravity and landing, `N` none, `U` unchanged. | `N` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `anim` | The action to play. `-1` and `-2` keep the current one; another negative number plays action 0. | unchanged | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `velset` | The speed to set, `x, y`. A part not written keeps its speed. | unchanged | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `ctrl` | `1` gives the character control; `0` takes it. Any number but 0 gives it. | unchanged | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `poweradd` | Power added on entering. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `juggle` | The juggle points the state's attacks cost. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `facep2` | `1` turns the character to face its opponent. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `hitdefpersist` | `1` keeps the active `HitDef` from the previous state. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `movehitpersist` | `1` keeps what `MoveHit`, `MoveContact`, `MoveGuarded` and `MoveReversed` answer. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `hitcountpersist` | `1` keeps `HitCount` and `UniqHitCount`. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `sprpriority` | Drawing order: a higher number is drawn in front. | unchanged | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+The parameters take effect once, when the character enters the state. They all come from M.U.G.E.N
+<Badge text="1.1" variant="note" /> and have <Badge text="Full" variant="success" /> support.
 
-Only the first letter of `type`, `movetype` and `physics` counts, in either case: `stand` reads as
-`S`. The other keys are [expressions](../../expressions/parameters/), worked out on entering.
+| Key | What it does | Default |
+|---|---|---|
+| `type` | Sets the character's position: `S` standing, `C` crouching, `A` in the air, `L` lying down, `U` unchanged. | `S` |
+| `movetype` | Sets what the character is doing: `I` idle, `A` attacking, `H` being hit, `U` unchanged. | `I` |
+| `physics` | Sets how the character slows down or falls: `S` standing friction, `C` crouching friction, `A` gravity and landing, `N` none, `U` unchanged. | `N` |
+| `anim` | Sets the action to play. `-1` and `-2` keep the current one. Any other negative number plays action 0. | Unchanged |
+| `velset` | Sets the speed, as `x, y`. If you leave out a part, that part keeps its speed. | Unchanged |
+| `ctrl` | `0` takes control away from the player. Any other number, usually `1`, gives control. | Unchanged |
+| `poweradd` | Adds this much power. | `0` |
+| `juggle` | Sets how many juggle points the state's attacks cost. | `0` |
+| `facep2` | `1` turns the character to face its opponent. | `0` |
+| `hitdefpersist` | `1` keeps the active `HitDef` from the previous state. | `0` |
+| `movehitpersist` | `1` keeps the values of `MoveHit`, `MoveContact`, `MoveGuarded` and `MoveReversed`. | `0` |
+| `hitcountpersist` | `1` keeps the values of `HitCount` and `UniqHitCount`. | `0` |
+| `sprpriority` | Sets the drawing order. A character with a higher number is drawn in front. | Unchanged |
 
-A value the engine can't read counts as not written, and the engine warns. A letter it doesn't
-know gives the default.
+### How the values are read
 
-With `physics = A`, a character falling (`Vel Y` above 0) that reaches the ground (`Pos Y` 0 or
-more) goes to state 52, landing. State 105, the hop back, is left to land by itself.
+The engine reads only the first letter of `type`, `movetype` and `physics`, in either case. For
+example, `stand` means `S`. The other keys are [expressions](../../expressions/parameters/), which
+the engine calculates when the character enters the state.
+
+If the engine can't read a value, it treats the key as missing and logs a warning. An unknown letter
+also gives the default and a warning.
+
+### Landing
+
+In a state with `physics = A`, a falling character lands when it reaches the ground: `Vel Y` is
+above 0 and `Pos Y` is 0 or more. The engine then sends it to state 52. State 105, the hop back, is
+an exception. It must handle its own landing.
+
+### Order of the parameters
+
+The engine applies the parameters in this order when the character enters a state.
+
+1. `type`, `movetype` and `physics`
+2. `hitcountpersist`, `movehitpersist` and `hitdefpersist`
+3. `sprpriority`, `facep2`, `juggle`, `velset`, `anim`, `ctrl` and `poweradd`
+
+Entering a state also restarts the `persistent` waits of its controllers.
 
 ## Controllers
 
-A `[State N, label]` section is a controller of the `[Statedef]` above it. The number in its name
-is not checked against the state's, and the label is only for warnings.
+A `[State N, label]` section is a controller of the `[Statedef]` above it. The engine doesn't check
+that its number matches the state's number. It uses the label only in warnings.
 
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `type` | Which controller it is. Required. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `triggerall` | Must be true, along with one `triggerN` group, for the controller to run. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `trigger1`, `trigger2`… | Trigger groups. All the lines of one group must be true. At least `trigger1` is required. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `persistent` | `1` runs it every tick it is true. `0` runs it once per visit to the state. `n` runs it, then waits `n` ticks before it can run again. A plain number. | `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `ignorehitpause` | `1` runs it during hit pause too. A plain number. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+These keys work in every controller. They come from M.U.G.E.N <Badge text="1.1" variant="note" />
+and have <Badge text="Full" variant="success" /> support.
 
-How trigger lines are read, and what happens to one that can't be, is on
-[Trigger lines](../../expressions/trigger-lines/).
+| Key | What it does | Default |
+|---|---|---|
+| `type` | **Required.** Sets which controller it is. | None |
+| `trigger1`, `trigger2`… | **At least `trigger1` is required.** Set the conditions for the controller to run. Lines with the same number form a group, and every line of one group must be true. | None |
+| `triggerall` | Sets a condition that must be true in addition to one trigger group. | None |
+| `persistent` | Sets how often the controller can run while its triggers are true. The value is a plain number. | `1` |
+| `ignorehitpause` | `1` also runs the controller during hit pause. The value is a plain number. | `0` |
 
-A controller that can't be read is left out of its state, and the engine warns: an unknown `type`,
-a missing `trigger1`, a trigger or parameter that isn't a valid expression. The rest of the state
-still loads.
+[Trigger lines](../../expressions/trigger-lines/) explains how the engine reads triggers and what
+happens when it can't read one.
+
+### How often a controller runs
+
+| `persistent` | When the controller runs |
+|---|---|
+| `1` | On every tick its triggers are true. |
+| `0` or less | Once each time the character enters the state. |
+| `n`, from 2 to 128 | When its triggers are true. It then waits `n` ticks before it can run again. |
+| Above 128 | On every tick its triggers are true. |
+
+### Controllers the engine can't read
+
+The engine leaves a controller out of its state and logs a warning in these cases.
+
+- Its `type` is unknown.
+- It has no `trigger1`.
+- A trigger or parameter is not a valid expression.
+
+The rest of the state still loads.
+
+## The negative states
+
+States -3, -2 and -1 run in addition to the character's current state. On each tick, the engine runs
+the states in this order.
+
+1. State -3
+2. State -2
+3. State -1
+4. The state the character is in
+
+While the character is in another player's states, for example when an opponent throws it, only its
+state -2 keeps running.
+
+| State | What it is for | Runs in another player's states |
+|---|---|---|
+| `-3` | Actions to repeat on every tick, except while another player controls the character. | No |
+| `-2` | Actions to repeat on every tick. | Yes |
+| `-1` | Turning commands into moves with `ChangeState`. This state is usually in the [`.cmd` file](../commands-cmd/). | No |
+
+All three come from M.U.G.E.N <Badge text="1.1" variant="note" /> and have
+<Badge text="Full" variant="success" /> support.
+
+Negative states also follow these rules.
+
+- The engine ignores every parameter of a negative `[Statedef]`.
+- `persistent` has no effect. A controller runs on every tick its triggers are true.
+- A helper runs state -1 only if it has `keyctrl = 1`. It runs states -3 and -2 only if it has
+  `helpertype = player`.
+- A character can't enter a negative state. A `ChangeState` or `SelfState` to a negative number goes
+  to state 0.
+
+## Limit on state changes
+
+A character can change state up to 2500 times in one tick. After that, it stays in its current state
+until the next tick.
 
 :::note[Differs from M.U.G.E.N 1.1]
-- The 1.1 documentation says every state needs a controller. retro-mugen accepts a state with
-  none.
+- The 1.1 documentation says every state needs a controller. retro-mugen accepts a state with none.
 - The 1.1 documentation says `persistent = n` runs a controller every nth time its triggers are
-  true. retro-mugen waits `n` ticks after it runs, whether the triggers are true or not. A
-  `persistent` above 128 runs every tick.
+  true. retro-mugen waits `n` ticks after the controller runs, whether the triggers are true or not.
 :::
-
-## On entering a state
-
-The engine applies the `[Statedef]` in this order: `type`, `movetype` and `physics`; then
-`hitcountpersist`, `movehitpersist` and `hitdefpersist`; then `sprpriority`, `facep2`, `juggle`,
-`velset`, `anim`, `ctrl` and `poweradd`. Each `persistent` wait of the state starts over.
-
-A character can change state up to 2500 times in one tick. Past that, it stays where it is until
-the next tick.
 
 **Source:** [`mugen-states/src/character_states.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-states/src/character_states.rs#L237-L560),
 [`mugen-states/src/persistence.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-states/src/persistence.rs#L1-L60),

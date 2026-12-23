@@ -1,6 +1,6 @@
 ---
-title: Palettes (ACT)
-description: How a character's palettes are found, picked and shown — .act files, SFF v2 palettes, pal.defaults and the palette keymap.
+title: Palettes (.act)
+description: Add colours to a character, choose the palettes the computer uses, and find out why a chosen palette doesn't show.
 sidebar:
   label: Palettes (.act)
   order: 8
@@ -8,9 +8,18 @@ sidebar:
 
 import { Badge } from '@astrojs/starlight/components';
 
-A character can be picked in up to 12 palettes, numbered 1 to 12. Each palette comes from an
-`.act` file its `.def` names, or from its SFF v2 sprite file. Two players who pick the same
-character get different palettes.
+A *palette* is a set of colours for a character's sprites. A character can have up to 12 palettes
+that players can choose, numbered 1 to 12.
+
+Each palette comes from one of two places.
+
+- An `.act` file that the character's [`.def` file](../def-file/) names under `pal1` to `pal12`.
+- The character's [sprite file](../sff/), if it is an SFF v2 file that contains palettes `1,1` to
+  `1,12`.
+
+## Example
+
+This part of a `.def` file gives the character three palettes from `.act` files.
 
 ```ini
 [Info]
@@ -22,48 +31,88 @@ pal2 = kfm2.act
 pal3 = kfm3.act
 ```
 
-## The `.act` file
+By default, a player who presses A gets the colours of `kfm.act`, B gets `kfm2.act` and C gets
+`kfm3.act`. The computer takes the first palette in `pal.defaults` that is free.
 
-| Format | What it holds | Origin | Support |
-|---|---|---|---|
-| `.act` | 256 colours of 3 bytes each (red, green, blue), 768 bytes. Colours are stored last first. Anything after the first 768 bytes is passed over. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+To add a fourth palette, put its `.act` file in the character's folder and name it with `pal4`.
+Players can then choose it with X.
 
-A file shorter than 768 bytes is not a palette, and is passed over like a missing one. Colour 0 is
-transparent in every palette.
+Everything on this page comes from M.U.G.E.N <Badge text="1.1" variant="note" /> and has
+<Badge text="Full" variant="success" /> support.
+
+## Which palette a player gets
+
+The button that confirms the character selects the palette.
+
+| Buttons | Default palettes |
+|---|---|
+| A, B, C, X, Y, Z | 1 to 6 |
+| Start + A, B, C, X, Y, Z | 7 to 12 |
+
+The character can change these numbers in [`[Palette Keymap]`](../def-file/#palette-keymap).
+
+### Which palette the computer gets
+
+The computer takes the first palette in `pal.defaults` that the character has and nobody else is
+using.
+
+It takes a random palette instead in two cases: when `AI.RandomColor` is on in
+[`mugen.cfg`](../../engine/mugen-cfg/#arcade), or when every palette in `pal.defaults` is in use. It
+chooses among the free palettes of the character. If none is free, it chooses among all of them.
+
+### When two players choose the same character
+
+If the second player asks for a palette that is already in use, the engine gives the next free
+palette that the character has. It looks through these palettes, and goes back to the start of the
+group after the last one.
+
+| `pal.defaults` | Palette the player asked for | Palettes the engine looks through |
+|---|---|---|
+| Contains no palette above 6 | 1 to 6 | 1 to 6 |
+| Contains no palette above 6 | 7 to 12 | 1 to 12 |
+| Contains palettes above 6 that the character has | Any | 1 to 6, and those palettes above 6 |
+
+If none of them is free, both players get the same palette.
 
 ## Which palettes a character has
 
-A character has palette N when its `.def` writes `palN`, or when its SFF v2 sprite file lists a
-palette `1,N`. In an SFF v2 file, an `.act` file replaces the listed palette `1,N` it stands for.
+A character has palette N if its `.def` file contains `palN`, or if its SFF v2 sprite file contains
+palette `1,N`. If it has both, the `.act` file replaces palette `1,N` of the sprite file.
 
-A `palN` whose file is missing, or too short, is passed over without a warning: an SFF v2
-character keeps its listed palette `1,N`. Picking a palette that was never read gives the first
-palette that was.
+The engine can't use a palette if its `.act` file is missing or shorter than 768 bytes.
 
-## Picking a palette
+- If the sprite file is SFF v2 and contains palette `1,N`, the character uses that palette. There is
+  no warning.
+- Otherwise, a player who chooses that palette gets the first palette the engine could read. The
+  engine logs a warning for a missing file, but not for a file that is too short.
 
-| Who picks | Which palette | Origin | Support |
-|---|---|---|---|
-| A player | The palette the button names in `[Palette Keymap]`; by default A, B, C, X, Y, Z give 1 to 6, and with Start held 7 to 12. See [The `.def` file](../def-file/#palette-keymap). | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| The computer | The first of `pal.defaults` the character has that nobody else has taken. With `AI.RandomColor` in `mugen.cfg`, or when every one is taken, one drawn at random among those it has. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+## How the chosen palette reaches the sprites
 
-When a second player picks a character already taken with the same palette, the engine gives the
-next free palette the character has instead. It goes round the first six palettes, or round all
-twelve when the palette asked for is past the first six. Palettes of `pal.defaults` past the first
-six join that round too.
+In a fight, this depends on the version of the sprite file.
 
-## How the palette reaches the sprites
+**SFF v1.** The engine applies the chosen palette when each round starts. The palette changes every
+sprite that shares its palette with the standing sprite `0,0` or the small portrait `9000,0`. This
+works only if the engine could read at least one of the character's `.act` files.
 
-| Sprite file | How the picked palette is shown | Origin | Support |
-|---|---|---|---|
-| SFF v1 | As each round starts, the picked palette replaces the palette of every sprite that shares its palette with the standing sprite `0,0` or the small portrait `9000,0`. This needs at least one `.act` file read. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| SFF v2 | Through `RemapPal`: the stock state 5900 in `common1.cns` draws palette `1,1` in the picked one as a round starts. A character whose own state 5900 doesn't do that shows palette `1,1`. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+**SFF v2.** The character's states must apply the palette with `RemapPal`. State 5900 in the stock
+`common1.cns` does this when each round starts: it draws palette `1,1` with the colours of the
+chosen palette. If the character has its own state 5900 that doesn't do this, the character always
+shows palette `1,1`.
 
-Portraits on the select screen and the fight screen always show the picked palette. For an SFF v2
-file, that holds when the picked palette has as many colours as `1,1`.
+Portraits on the character selection screen and the fight screen show the chosen palette without any
+help from the states. For an SFF v2 file, the chosen palette must have as many colours as palette
+`1,1`.
 
-The controllers that change palettes in a fight are [`RemapPal`](../../state-controllers/remappal/)
-and [`PalFX`](../../state-controllers/palfx/).
+Two controllers change colours during a fight: [`RemapPal`](../../state-controllers/remappal/) and
+[`PalFX`](../../state-controllers/palfx/).
+
+## The `.act` format
+
+An `.act` file contains 256 colours of 3 bytes each (red, green and blue), 768 bytes in total. The
+colours are stored in reverse order, with the last one first. The engine ignores anything after the
+first 768 bytes.
+
+Colour 0 is transparent in every palette.
 
 **Source:** [`mugen-sprites/src/palette.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-sprites/src/palette.rs#L36-L45),
 [`mugen-characters/src/palettes.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-characters/src/palettes.rs#L1-L40),

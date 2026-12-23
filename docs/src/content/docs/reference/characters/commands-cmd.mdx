@@ -1,16 +1,25 @@
 ---
 title: Commands (.cmd)
-description: How retro-mugen reads a .cmd file — [Defaults], [Remap], [Command] and the command syntax.
+description: Define the button combinations a character reacts to, set their timing and buffering, and swap its buttons.
 sidebar:
   order: 5
 ---
 
 import { Badge } from '@astrojs/starlight/components';
 
-A `.cmd` file names the button motions a character reacts to. The character's `.def` names it
-under `cmd`. Each `[Command]` gives a name to a motion, and the character's states ask for it
-with the `Command` trigger: `Command = "QCF_x"`. The `.cmd` file usually also holds state -1,
-which turns commands into moves; see [State files](../state-files/).
+Edit a `.cmd` file to change the directions and buttons a player presses to perform a character's
+moves.
+
+The character's [`.def` file](../def-file/) names its `.cmd` file under `cmd`. For example, Kung Fu
+Man uses `chars/kfm/kfm.cmd`. A character without a `.cmd` file has no commands.
+
+A command only gives a name to a button combination, called a *motion*. To turn it into a move, a
+state must check the name with the `Command` trigger. State -1 usually does this, and it is usually
+in the same `.cmd` file. See [State files](../state-files/#the-negative-states).
+
+## Example
+
+This part of a `.cmd` file defines two commands.
 
 ```ini
 [Defaults]
@@ -27,72 +36,122 @@ command = /$F
 time = 1
 ```
 
+- `QCF_x` is a quarter circle forward. The player lets go of down, then presses down-forward,
+  forward and X. The whole motion must take no more than 15 ticks. A *tick* is one step of the game,
+  and fights normally run at 60 ticks per second.
+- `holdfwd` is true while the player holds forward, or a diagonal that includes it.
+
+A state can then check the first command with `Command = "QCF_x"`.
+
+To give the player more time for the first motion, add `time = 20` to its section.
+
+All the keys and symbols on this page come from M.U.G.E.N <Badge text="1.1" variant="note" /> and
+have <Badge text="Full" variant="success" /> support.
+
 ## `[Defaults]`
 
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `command.time` | The `time` of a command that doesn't write one. At least 1. | `15` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `command.buffer.time` | The `buffer.time` of a command that doesn't write one. From 1 to 30. | `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+This section sets the timing of every command that doesn't set its own.
+
+| Key | What it does | Default |
+|---|---|---|
+| `command.time` | Sets the default for `time`. The minimum is 1. | `15` |
+| `command.buffer.time` | Sets the default for `buffer.time`. The value goes from 1 to 30. | `1` |
 
 ## `[Remap]`
 
-Swaps buttons for the whole file: `x = y` makes every `x` in its commands mean the Y button.
+This section swaps buttons for the whole file. For example, `x = y` makes every `x` in the file's
+commands mean the Y button.
 
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `a`, `b`, `c`, `x`, `y`, `z`, `s` | The button that letter means. The value is one button letter, in either case. Anything else leaves the letter as it is. | itself | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| Key | What it does | Default |
+|---|---|---|
+| `a`, `b`, `c`, `x`, `y`, `z`, `s` | Sets the button that this letter means. The value is one button letter, uppercase or lowercase. | The same button |
+
+If the value is anything else, the letter keeps its own button.
 
 ## `[Command]`
 
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `name` | The name the `Command` trigger asks for. Several commands can share a name: any of them makes it true. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `command` | The motion: its steps, separated by `,`. See below. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `time` | How many ticks the whole motion may take. | `command.time` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `buffer.time` | How many ticks the name stays true once the motion is done. At least 1, with no most. | `command.buffer.time` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+Write one `[Command]` section for each command.
 
-A `[Command]` with no `name`, or whose `command` can't be read, is left out without a warning. Its
-name still exists, so `Command = "name"` reads false rather than breaking the state that asks.
+| Key | What it does | Default |
+|---|---|---|
+| `name` | **Required.** Sets the name that the `Command` trigger checks. Uppercase and lowercase letters are different. | None |
+| `command` | **Required.** Sets the motion. See [Writing a motion](#writing-a-motion). | None |
+| `time` | Sets how many ticks the player has to complete the whole motion. | The value of `command.time` |
+| `buffer.time` | Sets how many ticks the `Command` trigger stays true after the player completes the motion. The minimum is 1. There is no maximum. | The value of `command.buffer.time` |
+
+Several commands can share a name. The `Command` trigger is then true when the player completes any
+of them. Use this to accept more than one motion for the same move.
 
 ## Writing a motion
 
-A motion is steps separated by `,`. A step is one key, or keys joined by `+` that must be pressed
-together: `D, DF, F, x+y`.
+A motion is a list of steps separated by `,`. Each step is one key, or several keys joined by `+`
+that the player must press together. For example, `D, DF, F, x+y` ends with X and Y pressed
+together.
+
+Directions use capital letters, and buttons use small letters.
 
 | Key | What it means |
 |---|---|
-| `U`, `D`, `F`, `B` | Up, down, forward, back. Forward and back follow the way the character faces. |
-| `UF`, `UB`, `DF`, `DB` | The diagonals. The up or down letter comes first: `FD` reads as `F`. |
-| `N` | No direction held. |
+| `U`, `D`, `F`, `B` | Up, down, forward and back. Forward and back depend on the way the character faces. |
+| `UF`, `UB`, `DF`, `DB` | The diagonals. Write the up or down letter first: the engine reads `FD` as `F`. |
+| `N` | No direction. |
 | `a`, `b`, `c`, `x`, `y`, `z`, `s` | The buttons. `s` is Start. |
 
-Directions are capital letters and buttons small ones. Each key can have prefixes, in any order:
+### Prefixes
+
+A prefix before a key changes how the player must use it. A key can have several prefixes, in any
+order.
 
 | Prefix | What it means | Example |
 |---|---|---|
-| `~` | Let go of the key. A number after it is how long it must have been held first: a charge. | `~30$B, F, x` |
-| `/` | Hold the key, rather than press it. A number after it is how long it must have been held. A `/` on one key of a step holds every key of the step. | `/F, x` |
-| `$` | Any direction that includes this one: `$D` is down, down-back or down-forward. | `$D, $F` |
-| `>` | Nothing else may be pressed between the step before and this one. | `x, >y` |
+| `~` | The player lets go of the key. | `~D, DF, F, x` |
+| `~` and a number | The player lets go of the key after holding it for at least that many ticks. This makes a charge move. | `~30$B, F, x` |
+| `/` | The player holds the key. | `/F, x` |
+| `/` and a number | The player has held the key for at least that many ticks. | `/30F, x` |
+| `$` | Any direction that includes this one counts. For example, `$D` accepts down, down-back and down-forward. | `$D, $F` |
+| `>` | The player presses nothing else between the previous step and this one. | `x, >y` |
 
-A few things to know:
+If one key of a step has `/`, the player must hold every key of that step.
 
-- A command made only of held keys, as `/F` or `/$D`, is true only on the ticks they are held:
-  `buffer.time` and `command.buffer.time` do nothing for it.
-- A blank step, as in `x,` or `x,,y`, is met on any tick. `x,` is true on the tick after `x`.
-- The same direction twice, `F, F`, means pressing it twice: holding it doesn't count.
-- A key the engine doesn't know, or a prefix with no key after it, leaves the whole command out.
-  So does a command with no key at all. `UL` and `UR` are not keys.
-- Text after a key in the same step is passed over: `xy` reads as `x`.
+### Special cases
+
+- **Held keys only.** A command made only of held keys, such as `/F` or `/$D`, is true only on the
+  ticks the player holds them. `buffer.time` and `command.buffer.time` have no effect on it.
+- **The same direction twice.** `F, F` means the player presses forward twice. Holding it doesn't
+  count.
+- **Blank steps.** A step with no key, as in `x,` or `x,,y`, is met on any tick. For example, `x,`
+  is true on the tick after the player presses X.
+- **Extra text.** The engine ignores text after a key in the same step. For example, it reads `xy`
+  as `x`.
+
+## If a command doesn't work
+
+The engine leaves out a command it can't read and gives no warning. Check for these mistakes.
+
+- The `[Command]` section has no `name` or no `command`.
+- The motion contains a key the engine doesn't know, such as `UL` or `UR`.
+- A prefix has no key after it.
+- The motion contains no key at all.
+
+The name of an unreadable command still exists. `Command = "name"` is false, unless another command
+with the same name is valid. The controller that checks it still loads.
+
+If no `[Command]` section has the name that a `Command` trigger checks, the engine leaves out the
+controller and logs a warning.
+
+If the command is correct but the move doesn't start, check state -1. A state -1 in one of the
+character's state files [replaces the one in the `.cmd`
+file](../state-files/#which-state-the-engine-uses).
 
 ## Language sections
 
-`[<language>.Defaults]` and `[<language>.Remap]` replace the plain section when `mugen.cfg` picks
-that language. `[Command]` sections have no language versions.
+`[<language>.Defaults]` and `[<language>.Remap]` replace the entire original section when
+`mugen.cfg` selects that language. `[Command]` sections have no language versions.
 
 ## Not read
 
-- Ikemen-GO's extra `[Defaults]` keys, such as `command.buffer.hitpause`.
+retro-mugen does not read the keys that Ikemen-GO adds to `[Defaults]`, such as
+`command.buffer.hitpause`.
 
 **Source:** [`mugen-commands/src/command_list.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-commands/src/command_list.rs#L1-L130),
 [`mugen-commands/src/written_command.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-commands/src/written_command.rs#L1-L250)

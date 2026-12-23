@@ -1,6 +1,6 @@
 ---
-title: Constants
-description: The [Data], [Size], [Velocity], [Movement] and [Quotes] sections of a character's constants file.
+title: Character constants (.cns)
+description: Change a character's life, power, size, speed, jumps, gravity and win quotes in its constants file.
 sidebar:
   label: Constants (.cns)
   order: 2
@@ -8,11 +8,18 @@ sidebar:
 
 import { Badge } from '@astrojs/starlight/components';
 
-A character's constants are the `[Data]`, `[Size]`, `[Velocity]`, `[Movement]` and `[Quotes]`
-sections of the file its `.def` names under `cns`. That file usually holds the character's states
-too. Every constant can be read in an expression with `Const`, for example
-`Const(velocity.walk.fwd.x)`. A constant the file leaves out takes its default, so no constant is
-required.
+Edit a character's constants to change its life, attack strength, size, speed or win quotes.
+
+The constants are in the file that `cns` names in the character's [`.def` file](../def-file/). For
+Kung Fu Man, that file is `chars/kfm/kfm.cns`. The same file usually also contains
+[states](../state-files/).
+
+A character must have a constants file, but no key in it is required. If a constant is missing, the
+engine uses its default.
+
+## Example
+
+This part of a constants file sets the character's body size, walking speed, jump speed and gravity.
 
 ```ini
 [Size]
@@ -28,120 +35,166 @@ jump.neu = 0,-8.4
 yaccel = .44
 ```
 
-Lengths and speeds are in the character's own coordinates, the ones its `localcoord` sets. A
-default marked **scaled** is for a `localcoord` 320 wide and grows with the width: at 1280 wide,
-a default of 16 is 64.
+To make the character walk forward faster, raise `walk.fwd`. To make it jump higher, change the
+second number of `jump.neu` to a lower one, such as `-10`. Negative vertical speeds move the
+character up.
+
+## Units and defaults
+
+Lengths and speeds use the character's own coordinates, which `localcoord` sets in the `.def` file.
+
+Some defaults are marked **scaled**. The tables show their value for a `localcoord` that is 320
+wide, and they grow with that width. For example, a default of 16 becomes 64 when the width is 1280.
+
+States can read any constant in an [expression](../../expressions/) with `Const`, for example
+`Const(velocity.walk.fwd.x)`.
+
+Unless marked otherwise, the keys on this page come from M.U.G.E.N
+<Badge text="1.1" variant="note" /> and have <Badge text="Full" variant="success" /> support.
 
 ## `[Data]`
 
-These are whole numbers: `life = 1000.7` reads as 1000.
+This section sets the character's life, power and strength. Its values are whole numbers: the engine
+reads `life = 1000.7` as 1000.
 
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `life` | The life the character starts each round with. | `1000` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `power` | The most power it can hold. | `3000` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `attack` | How hard its hits are, in percent. | `100` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `defence` | How well it takes hits, in percent. More takes less damage. | `100` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `fall.defence_up` | How much its defence rises while it falls, in percent. `Const(data.fall.defence_mul)` answers it as `100 / (fall.defence_up + 100)`. | `50` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `liedown.time` | How many ticks it lies down after a fall. | `60` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `airjuggle` | The juggle points it has to spend on an opponent it juggles in the air. | `15` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `sparkno` | The hit spark its hits show when a `HitDef` doesn't name one. | `2` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `guard.sparkno` | The spark its guarded hits show when a `HitDef` doesn't name one. | `40` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `ko.echo` | Whether its KO sound echoes. `Const(data.ko.echo)` answers it; the KO sound plays without an echo. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Partial" variant="caution" /> |
-| `volumescale` | How loud its sounds play, in percent. | `100` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `IntPersistIndex` | The first `var` a new round keeps: `var` from this number up keep their value between rounds. Written with no number, every `var` is kept. | none kept | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `FloatPersistIndex` | The same for `fvar`. | none kept | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| Key | What it does | Default |
+|---|---|---|
+| `life` | Sets the life the character starts each round with. | `1000` |
+| `power` | Sets the most power the character can hold. | `3000` |
+| `attack` | Sets how strong the character's hits are, in percent. | `100` |
+| `defence` | Sets how well the character resists hits, in percent. A higher value means less damage. | `100` |
+| `fall.defence_up` | Sets how much the character's defence rises while it falls, in percent. | `50` |
+| `liedown.time` | Sets how many ticks the character lies down after a fall. | `60` |
+| `airjuggle` | Sets how many juggle points the character can spend on an opponent it hits in the air. | `15` |
+| `sparkno` | Sets the hit spark to show when a `HitDef` doesn't name one. | `2` |
+| `guard.sparkno` | Sets the spark to show for a guarded hit when a `HitDef` doesn't name one. | `40` |
+| `ko.echo` <Badge text="Partial" variant="caution" /> | Is meant to make the KO sound echo. `Const(data.ko.echo)` gives the value, but the KO sound always plays without an echo. | `0` |
+| `volumescale` | Sets how loud the character's sounds play, in percent. | `100` |
+| `IntPersistIndex` | Sets the first `var` that keeps its value between rounds. All higher-numbered `var` keep theirs too. | None are kept |
+| `FloatPersistIndex` | Does the same for `fvar`. | None are kept |
+
+A *tick* is one step of the game. Fights normally run at 60 ticks per second.
+
+If you write `IntPersistIndex` without a number, the character keeps every `var` between rounds.
+`FloatPersistIndex` without a number keeps every `fvar`.
+
+`Const(data.fall.defence_mul)` reads `fall.defence_up` as a multiplier:
+`100 / (fall.defence_up + 100)`.
 
 ## `[Size]`
 
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `xscale`, `yscale` | How much wider and taller the character is drawn. | `1`, `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `ground.back`, `ground.front` | How far the character's body reaches behind and in front of it on the ground. Two players can't stand closer than that. | `16`, `16`, scaled | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `air.back`, `air.front` | The same in the air. | `12`, `12`, scaled | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `height` | How tall the character is, for an opponent to jump over. | `60`, scaled | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `attack.dist` | How close an opponent has to be to start guarding its attacks, when a `HitDef` doesn't say. | `160`, scaled | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `proj.attack.dist` | The same for its projectiles. | `90`, scaled | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `proj.doscale` | `1` draws its projectiles at its `xscale` and `yscale`. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `head.pos` | Where its head is, from its feet, facing right. `BindToTarget` can bind to it. | `-5,-90`, scaled | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `mid.pos` | Where its middle is, the same way. | `-5,-60`, scaled | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `shadowoffset` | Moves its shadow up or down. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `draw.offset` | Moves where the character is drawn, without moving the character. | `0,0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+This section sets the size of the character's body and how the character is drawn.
 
-`Const` answers the lengths of `[Size]` as whole numbers.
+| Key | What it does | Default |
+|---|---|---|
+| `xscale`, `yscale` | Set how much wider and taller the character is drawn. | `1`, `1` |
+| `ground.back`, `ground.front` | Set how far the body reaches behind and in front of the character on the ground. Two players can't stand closer than their bodies allow. | `16`, `16`, scaled |
+| `air.back`, `air.front` | Set how far the body reaches behind and in front of the character in the air. | `12`, `12`, scaled |
+| `height` | Sets how tall the character is for an opponent who jumps over it. | `60`, scaled |
+| `attack.dist` | Sets how close an opponent must be to start guarding the character's attacks, when a `HitDef` doesn't set a distance. | `160`, scaled |
+| `proj.attack.dist` | Sets how close an opponent must be to start guarding the character's projectiles, when they don't set a distance. | `90`, scaled |
+| `proj.doscale` | `1` draws the character's projectiles at its `xscale` and `yscale`. | `0` |
+| `head.pos` | Sets the position of the head, measured from the feet of a character that faces right. `BindToTarget` can use this position. | `-5,-90`, scaled |
+| `mid.pos` | Sets the position of the middle of the body, measured the same way as `head.pos`. | `-5,-60`, scaled |
+| `shadowoffset` | Moves the character's shadow up or down. | `0` |
+| `draw.offset` | Moves the picture of the character without moving the character itself. | `0,0` |
+
+`Const` gives the lengths of `[Size]` as whole numbers.
 
 ## `[Velocity]`
 
-The engine doesn't move a character with these itself. The common states (`common1.cns`) read
-them with `Const` when they walk, run and jump the character. A key with an x and a y part is
-written `x, y`.
+This section sets the character's walking, running, jumping and recovery speeds.
 
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `walk.fwd`, `walk.back` | Walking speed forward and back. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `run.fwd`, `run.back` | Running speed forward, and the hop back. | `0,0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `jump.neu` | Jump speed straight up. Its y part is the jump speed of every jump: `Const(velocity.jump.y)`. | `0,0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `jump.fwd`, `jump.back` | Forward speed of a jump forward or back. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `runjump.fwd`, `runjump.back` | The same for a jump while running. `runjump.fwd`'s y part is `Const(velocity.runjump.y)`. | the `jump` values | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `airjump.neu`, `airjump.fwd`, `airjump.back` | The same for a jump in the air. | the `jump` values | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `air.gethit.groundrecover` | Speed when it recovers from a fall near the ground. | `-0.15,-3.5`, scaled | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `air.gethit.airrecover.mul` | What its speed is multiplied by when it recovers in the air. | `0.5,0.2` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `air.gethit.airrecover.add` | What is added to its speed then. | `0,-4.5`, scaled y | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `air.gethit.airrecover.back`, `.fwd`, `.up`, `.down` | Extra speed for holding back, forward, up or down while it recovers in the air. | `-1`, `0`, `-2`, `1.5`, scaled | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `walk.up`, `walk.down`, `run.up`, `run.down`, `jump.up`, `jump.down`, `runjump.up`, `runjump.down`, `airjump.up`, `airjump.down` | Speeds for moving into and out of the screen. `Const` answers them, with their z parts; nothing in a 1.1 game moves that way. | `0,0,0` | <Badge text="Ikemen-GO" variant="caution" /> | <Badge text="Partial" variant="caution" /> |
+The engine doesn't move the character with these values itself. The common states (`common1.cns`)
+read them with `Const` when the character walks, runs or jumps. If the character has its own version
+of one of those states, check that the version reads the constant you want to change.
+
+Keys with a horizontal and a vertical part use the form `x, y`.
+
+| Key | What it does | Default |
+|---|---|---|
+| `walk.fwd`, `walk.back` | Set the walking speed forward and back. | `0` |
+| `run.fwd`, `run.back` | Set the speed of the run forward and of the hop back. | `0,0` |
+| `jump.neu` | Sets the speed of a jump straight up. Its y part is the upward speed of every jump, `Const(velocity.jump.y)`. | `0,0` |
+| `jump.fwd`, `jump.back` | Set the horizontal speed of a jump forward or back. | `0` |
+| `runjump.fwd`, `runjump.back` | Set the horizontal speed of a jump made while running. The y part of `runjump.fwd` is `Const(velocity.runjump.y)`. | The `jump` values |
+| `airjump.neu`, `airjump.fwd`, `airjump.back` | Set the speed of a jump made in the air. | The `jump` values |
+| `air.gethit.groundrecover` | Sets the speed when the character recovers from a fall near the ground. | `-0.15,-3.5`, scaled |
+| `air.gethit.airrecover.mul` | Multiplies the character's speed when it recovers in the air. | `0.5,0.2` |
+| `air.gethit.airrecover.add` | Adds to the character's speed when it recovers in the air. | `0,-4.5`, scaled y |
+| `air.gethit.airrecover.back`, `.fwd`, `.up`, `.down` | Add speed when the player holds back, forward, up or down during a recovery in the air. | `-1`, `0`, `-2`, `1.5`, scaled |
+| `walk.up`, `walk.down`, `run.up`, `run.down`, `jump.up`, `jump.down`, `runjump.up`, `runjump.down`, `airjump.up`, `airjump.down` <Badge text="Ikemen-GO" variant="caution" /> <Badge text="Partial" variant="caution" /> | Set speeds for moving into and out of the screen. `Const` gives their x, y and z parts, but nothing in a 1.1 game moves that way. | `0,0,0` |
 
 ## `[Movement]`
 
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `airjump.num` | How many times it can jump in the air. A whole number. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `airjump.height` | How high it has to be before it can jump in the air. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `yaccel` | Gravity: how much faster it falls each tick in a state with `physics = A`. | `0.44`, scaled | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `stand.friction` | What its speed is multiplied by each tick in a state with `physics = S`. | `0.85` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `crouch.friction` | The same with `physics = C`. | `0.82` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `stand.friction.threshold` | Below this speed, the common states stop a standing character. | `2`, scaled | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `crouch.friction.threshold` | The same for a crouching one. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `jump.changeanim.threshold` | The speed at which the common states change a jump's animation. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `air.gethit.groundlevel` | The height at which a falling character counts as hitting the ground. | `25`, scaled | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `air.gethit.groundrecover.ground.threshold` | The height below which a falling character can recover near the ground. | `-20`, scaled | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `air.gethit.groundrecover.groundlevel` | The height at which a character recovering near the ground lands. | `10`, scaled | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `air.gethit.airrecover.threshold` | The falling speed above which it can recover in the air. | `-1`, scaled | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `air.gethit.airrecover.yaccel` | Gravity while it recovers in the air. | `0.35`, scaled | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `air.gethit.trip.groundlevel` | The height at which a tripped character lands. | `15`, scaled | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `down.bounce.offset` | How far a character bouncing off the ground is moved. | `0,20`, scaled y | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `down.bounce.yaccel` | Gravity while it bounces. | `0.4`, scaled | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `down.bounce.groundlevel` | The height at which it lands from the bounce. | `12`, scaled | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `down.friction.threshold` | Below this speed, the common states stop a character lying down. | `0.05`, scaled | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+This section sets the number of air jumps, gravity, friction, and the heights and speeds at which
+the character lands, stops or recovers.
 
-Most of these thresholds and levels are read only by the common states, with `Const`.
-`airjump.num`, `airjump.height`, `yaccel`, `stand.friction` and `crouch.friction` the engine uses
-itself.
+The engine itself uses `airjump.num`, `airjump.height`, `yaccel`, `stand.friction` and
+`crouch.friction`. Only the common states read most of the other keys, with `Const`.
 
-A standing character (`physics = S`) whose speed drops below 1 unit per tick, at 320 wide,
-stops. A crouching one slows down without such a stop.
+| Key | What it does | Default |
+|---|---|---|
+| `airjump.num` | Sets how many times the character can jump in the air. The value is a whole number. | `0` |
+| `airjump.height` | Sets how high the character must be before it can jump in the air. | `0` |
+| `yaccel` | Sets gravity: how much the falling speed grows on each tick in a state with `physics = A`. | `0.44`, scaled |
+| `stand.friction` | Multiplies the character's speed on each tick in a state with `physics = S`. | `0.85` |
+| `crouch.friction` | Multiplies the character's speed on each tick in a state with `physics = C`. | `0.82` |
+| `stand.friction.threshold` | Sets the speed below which the common states stop a standing character. | `2`, scaled |
+| `crouch.friction.threshold` | Sets the speed below which the common states stop a crouching character. | `0` |
+| `jump.changeanim.threshold` | Sets the speed at which the common states change the animation of a jump. | `0` |
+| `air.gethit.groundlevel` | Sets the height at which a falling character hits the ground. | `25`, scaled |
+| `air.gethit.groundrecover.ground.threshold` | Sets the height below which a falling character can recover near the ground. | `-20`, scaled |
+| `air.gethit.groundrecover.groundlevel` | Sets the height at which a character that recovers near the ground lands. | `10`, scaled |
+| `air.gethit.airrecover.threshold` | Sets the falling speed above which the character can recover in the air. | `-1`, scaled |
+| `air.gethit.airrecover.yaccel` | Sets gravity while the character recovers in the air. | `0.35`, scaled |
+| `air.gethit.trip.groundlevel` | Sets the height at which a tripped character lands. | `15`, scaled |
+| `down.bounce.offset` | Sets how far a character that bounces off the ground is moved. | `0,20`, scaled y |
+| `down.bounce.yaccel` | Sets gravity during the bounce. | `0.4`, scaled |
+| `down.bounce.groundlevel` | Sets the height at which the character lands after the bounce. | `12`, scaled |
+| `down.friction.threshold` | Sets the speed below which the common states stop a character that is lying down. | `0.05`, scaled |
+
+The engine also stops a standing character (`physics = S`) when its speed drops below 1 unit per
+tick, for a `localcoord` 320 wide. It never stops a crouching character this way: friction only
+slows it down.
 
 ## `[Quotes]`
 
-What the character says on the victory screen after it wins. Without a quote, the screenpack's
-`winquote.text` shows.
+This section contains what the character says on the victory screen after it wins.
 
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `victory0` … `victory99` | One quote each. The double quotes around it are taken off. A written `\n` breaks the line. Written empty, it is no quote. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| Key | What it does | Default |
+|---|---|---|
+| `victory0` … `victory99` | Each key contains one quote. | None |
 
-The `VictoryQuote` controller picks a quote by number. A number with no quote shows none. Without
-`VictoryQuote`, or with a number outside 0 to 99, one of the quotes is drawn at random.
+The engine removes the double quotes around the text. Write `\n` where you want a line break. A key
+with an empty value adds no quote.
+
+### Which quote the engine shows
+
+The `VictoryQuote` controller chooses a quote by its number.
+
+| Situation | What the victory screen shows |
+|---|---|
+| `VictoryQuote` chooses a number that has a quote | That quote |
+| `VictoryQuote` chooses a number from 0 to 99 that has no quote | No quote |
+| `VictoryQuote` gives a number outside 0 to 99, or the character doesn't use it | One of the character's quotes, at random |
+| The character has no quotes | The screenpack's `winquote.text` |
 
 ## Language sections
 
-`[<language>.Data]`, `[<language>.Size]`, `[<language>.Quotes]` and the others replace the whole
-plain section when `mugen.cfg` picks that language. Keys they leave out take their defaults, not
-the plain section's values.
+All five sections can have a version for a particular language, such as `[<language>.Data]`,
+`[<language>.Size]` or `[<language>.Quotes]`. The engine uses it when `mugen.cfg` selects that
+language.
+
+A language-specific section replaces the entire original section. Keys it leaves out get their
+defaults, not the values of the original section.
 
 ## Not read
 
+retro-mugen does not read these keys.
+
 - `[Data] volume`
-- `[Data] hitsound.channel`, `guardsound.channel`
+- `[Data] hitsound.channel` and `[Data] guardsound.channel`
 
 **Source:** [`mugen-characters/src/player_constants.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-characters/src/player_constants.rs#L105-L330),
 [`mugen-characters/src/size.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-characters/src/size.rs#L1-L50),

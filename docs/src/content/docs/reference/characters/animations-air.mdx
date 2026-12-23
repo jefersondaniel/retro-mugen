@@ -1,15 +1,40 @@
 ---
 title: Animations (.air)
-description: How retro-mugen reads an .air file — actions, elements, loops, collision boxes, blending and interpolation.
+description: Change the sprites, timing, loops, collision boxes and blending of a character's animations in its .air file.
 sidebar:
   order: 4
 ---
 
 import { Badge } from '@astrojs/starlight/components';
 
-An `.air` file holds a character's actions: the sprites each one shows, for how long, and the
-collision boxes that go with them. The character's `.def` names it under `anim`. Stages, the fight
-screen and screenpacks write their animations the same way, in their own files.
+Edit an `.air` file to change which sprites an animation shows, how long each one stays, and where
+the character can hit or be hit.
+
+The character's [`.def` file](../def-file/) names its `.air` file under `anim`. For example, Kung Fu
+Man uses `chars/kfm/kfm.air`. The file must contain at least one animation. Stages, the fight screen
+and screenpacks use the same format for animations in their own files.
+
+## Example
+
+M.U.G.E.N calls an animation an *action*, and each line that shows a sprite an *element*. This
+action has three elements.
+
+```ini
+[Begin Action 200]
+200,0, 0,0, 3
+200,1, 0,0, 4
+200,2, 0,0, 6
+```
+
+The first element shows sprite `200,0` from the [sprite file](../sff/) at the character's position
+(`0,0`) for 3 *ticks*. A tick is one step of the game, and fights normally run at 60 ticks per
+second.
+
+To hold the last sprite longer, change its `6` to a higher number.
+
+### Example with boxes and a loop
+
+This version adds collision boxes, a loop and blending.
 
 ```ini
 [Begin Action 200]
@@ -25,89 +50,120 @@ Loopstart
 200,3, 0,0, 8, , A
 ```
 
+- The two `Clsn2Default` boxes apply to every element. They are where the character can be hit.
+- The `Clsn1` box applies only to sprite `200,2`. It is where the attack hits.
+- After the last element, the action repeats from the line after `Loopstart`.
+- The `A` on the last line adds the sprite's colours to what is behind it. The blank field before it
+  keeps the default flip.
+
+Everything on this page comes from M.U.G.E.N <Badge text="1.1" variant="note" /> and has
+<Badge text="Full" variant="success" /> support.
+
 ## Actions
 
-`[Begin Action N]` starts action `N`. Each line after it is an element, a box list, `Loopstart` or
-`Interpolate`. Anything else is passed over.
+`[Begin Action N]` starts action `N`. Each line after it is an element, a list of boxes, `Loopstart`
+or `Interpolate`. The engine skips any other line.
 
-- The first action of a number wins. A later one with the same number is left out.
-- An action with no element takes the elements of the next action in the file. An empty action
-  with nothing after it is left out.
-- `[Begin Action abc]` is action 0.
+- If two actions have the same number, the engine uses the first one.
+- An action with no elements uses the elements of the next action in the file. If no action follows
+  it, the engine leaves it out.
+- If the number can't be read, as in `[Begin Action abc]`, the section defines action 0.
 
 ## Elements
 
-An element is a line that starts with a number or `-`:
-`group, image, x, y, time, flip, blend, xscale, yscale, angle`. The first five fields are
-required; a line with fewer is passed over.
+An element line starts with a digit or `-` and contains these fields:
 
-| Field | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `group`, `image` | The sprite to show, from the character's sprite file. A sprite it doesn't have shows nothing. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `x`, `y` | How far to move the sprite from the character's axis. Whole numbers: `1.7` reads as 1. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `time` | How many ticks it shows. `-1`, or any negative number, shows it for ever. `0` passes over it. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `flip` | `H` flips the sprite left to right, `V` upside down, `HV` both. Either case. | no flip | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `blend` | How the sprite mixes with what is behind it: see [Blending](#blending). | normal | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `xscale`, `yscale` | How much wider and taller the sprite is drawn. | `1`, `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `angle` | Turns the sprite, in degrees. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+```text
+group, image, x, y, time, flip, blend, xscale, yscale, angle
+```
 
-A field left blank keeps its default, as in `200,3, 0,0, 8, , A`.
+The first five fields are required. The engine skips a line that has fewer.
 
-`Loopstart` marks the next element as where the action starts again when it ends. Without it, the
-action starts again from its first element. A `Loopstart` with no element after it counts as
-not written.
+| Field | What it does | Default |
+|---|---|---|
+| `group`, `image` | **Required.** Choose the sprite from the character's sprite file. If the file doesn't contain that sprite, the element shows nothing. | None |
+| `x`, `y` | **Required.** Move the sprite from the character's axis, the point where the character stands. The values are whole numbers: `1.7` counts as 1. | None |
+| `time` | **Required.** Sets how many ticks the element stays. `-1`, or any negative number, keeps it forever. `0` skips the element. | None |
+| `flip` | `H` flips the sprite left to right, `V` flips it upside down, and `HV` does both. Lowercase letters also work. | No flip |
+| `blend` | Sets how the sprite mixes with what is behind it. See [Blending](#blending). | Normal |
+| `xscale`, `yscale` | Set how much wider and taller the sprite is drawn. | `1`, `1` |
+| `angle` | Rotates the sprite by this many degrees. | `0` |
+
+If you leave an optional field blank, it keeps its default.
+
+## `Loopstart`
+
+When an action ends, it normally starts again from its first element. Put `Loopstart` on its own
+line to make it start again from the next element instead.
+
+The engine ignores a `Loopstart` that has no element after it.
 
 ## Blending
 
-| Code | What it does | Origin | Support |
-|---|---|---|---|
-| `A` | Adds the sprite's colours to what is behind it. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `A1` | Adds the sprite to what is behind it at half brightness. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `S` | Subtracts the sprite's colours from what is behind it. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `AS<s>D<d>` | Adds the sprite at `s`/256 to what is behind it at `d`/256, as in `AS128D128`. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+Write one of these codes in the `blend` field.
 
-Case doesn't matter, and text before the first `A` or `S` is passed over. In `AS<s>D<d>`, a weight
-above 256 counts as 256, and a missing `D` part as 0. Any other code starting with `A`, such as
-`A10`, adds fully.
+| Code | What it does |
+|---|---|
+| `A` | Adds the sprite's colours to what is behind it. |
+| `A1` | Adds the sprite's colours to what is behind it, with the background at half brightness. |
+| `S` | Subtracts the sprite's colours from what is behind it. |
+| `AS<s>D<d>` | Adds the sprite at strength `s` to the background at strength `d`. Both strengths go from 0 to 256, where 256 is full. For example, `AS128D128` uses half of each. |
+
+The codes also follow these rules.
+
+- Uppercase and lowercase letters work the same way.
+- The engine skips any text before the first `A` or `S`.
+- In `AS<s>D<d>`, a strength above 256 counts as 256. If the `D` part is missing, its strength is 0.
+- Any other code that starts with `A`, such as `A10`, works like `A`.
 
 ## `Interpolate`
 
-An `Interpolate Offset`, `Interpolate Blend`, `Interpolate Scale` or `Interpolate Angle` line
-before an element makes that property change smoothly from the previous element to this one over
-the previous element's time. Any other property is passed over.
+An `Interpolate` line makes a property change smoothly instead of jumping to its new value. Write it
+before an element. The change goes from the previous element to this one and lasts as long as the
+previous element.
 
-| Line | Origin | Support |
-|---|---|---|
-| `Interpolate Offset` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `Interpolate Blend` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `Interpolate Scale` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `Interpolate Angle` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| Line | What changes smoothly |
+|---|---|
+| `Interpolate Offset` | The position, `x` and `y` |
+| `Interpolate Blend` | The blending |
+| `Interpolate Scale` | The size, `xscale` and `yscale` |
+| `Interpolate Angle` | The angle |
+
+The engine ignores any other property.
 
 ## Collision boxes
 
-A box list starts with a header and is followed by that many box lines.
+*Collision boxes* are invisible rectangles. An attack hits when an attack box of one character
+touches a hurt box of the other.
 
-| Header | What it does | Origin | Support |
-|---|---|---|---|
-| `Clsn1: n` | Attack boxes for the next element only. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `Clsn2: n` | Hurt boxes, where the character can be hit, for the next element only. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `Clsn1Default: n` | Attack boxes for every later element of the action that lists none of its own. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `Clsn2Default: n` | Hurt boxes, the same way. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+A list of boxes starts with a header that gives the number of boxes. Write one line for each box
+after it.
 
-A box line is `Clsn2[0] = x1, y1, x2, y2`: two opposite corners, from the character's axis, as
-if it faced right.
+| Header | What it does |
+|---|---|
+| `Clsn1: n` | Lists the attack boxes of the next element only. |
+| `Clsn2: n` | Lists the hurt boxes, where the character can be hit, of the next element only. |
+| `Clsn1Default: n` | Lists the attack boxes of every later element in the action that has no list of its own. |
+| `Clsn2Default: n` | Lists the hurt boxes of every later element in the action that has no list of its own. |
 
-The engine reads a list leniently, and warns about each of these:
+A box line has the form `Clsn2[0] = x1, y1, x2, y2`. The numbers give two opposite corners, measured
+from the character's axis as if the character faced right.
 
-- A list with fewer box lines than its count keeps the boxes it has.
-- A box line whose numbers can't be read is left out.
-- A header whose count isn't a number takes every box line that follows it.
-- A box line outside a list is left out.
+### Errors in a list of boxes
 
-A box whose index is missing, repeated or past the count takes the first free place, without a
-warning.
+The engine keeps the boxes it can read and logs a warning for each of these problems.
 
-The warning names the `.def`, the `.air` file and the line, for example:
+| Problem | What the engine does |
+|---|---|
+| The list has fewer box lines than its header says. | It uses the boxes that are there. |
+| The numbers of a box can't be read. | It leaves out that box. |
+| The number of boxes in the header can't be read. | It uses every box line that follows. |
+| A box line is outside a list. | It leaves out that box. |
+
+If the index of a box is missing, repeated or too high for the list, the box takes the first free
+place. This doesn't cause a warning.
+
+A warning names the character's `.def` file, the `.air` file and the line, for example:
 
 ```text
 chars/kfm/kfm.def: its actions in kfm.air, action 200, line 12: a box list counts 2 lines and ends after 1

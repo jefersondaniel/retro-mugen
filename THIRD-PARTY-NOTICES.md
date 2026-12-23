@@ -523,17 +523,17 @@ choice (`OR`), any one of the licences it names applies. Each licence's text fol
 | rcgen | 0.14.10 | Copyright (c) 2019-2026 est31 <MTest31@outlook.com> and contributors |
 | read-fonts | 0.37.0 | Copyright 2019 Colin Rothfels<br>Copyright (c) 2019 Colin Rothfels |
 | regex-lite | 0.1.9 | Copyright (c) 2014 The Rust Project Developers |
-| rge-audio | 0.11.1 | Copyright (c) 2026 The retro-game-engine contributors |
-| rge-core | 0.11.1 | Copyright (c) 2026 The retro-game-engine contributors |
-| rge-engine | 0.11.1 | Copyright (c) 2026 The retro-game-engine contributors |
-| rge-files | 0.11.1 | Copyright (c) 2026 The retro-game-engine contributors |
-| rge-gl | 0.11.1 | Copyright (c) 2026 The retro-game-engine contributors |
-| rge-glow | 0.11.1 | Copyright (c) 2026 The retro-game-engine contributors |
-| rge-libretro | 0.11.1 | Copyright (c) 2026 The retro-game-engine contributors |
-| rge-native | 0.11.1 | Copyright (c) 2026 The retro-game-engine contributors |
-| rge-soft | 0.11.1 | Copyright (c) 2026 The retro-game-engine contributors |
-| rge-sunxi | 0.11.1 | Copyright (c) 2026 The retro-game-engine contributors |
-| rge-wasm | 0.11.1 | Copyright (c) 2026 The retro-game-engine contributors |
+| rge-audio | 0.12.0 | Copyright (c) 2026 The retro-game-engine contributors |
+| rge-core | 0.12.0 | Copyright (c) 2026 The retro-game-engine contributors |
+| rge-engine | 0.12.0 | Copyright (c) 2026 The retro-game-engine contributors |
+| rge-files | 0.12.0 | Copyright (c) 2026 The retro-game-engine contributors |
+| rge-gl | 0.12.0 | Copyright (c) 2026 The retro-game-engine contributors |
+| rge-glow | 0.12.0 | Copyright (c) 2026 The retro-game-engine contributors |
+| rge-libretro | 0.12.0 | Copyright (c) 2026 The retro-game-engine contributors |
+| rge-native | 0.12.0 | Copyright (c) 2026 The retro-game-engine contributors |
+| rge-soft | 0.12.0 | Copyright (c) 2026 The retro-game-engine contributors |
+| rge-sunxi | 0.12.0 | Copyright (c) 2026 The retro-game-engine contributors |
+| rge-wasm | 0.12.0 | Copyright (c) 2026 The retro-game-engine contributors |
 | ringbuf | 0.5.0 | Copyright (c) 2019 Alexey Gerasev |
 | rtc | 0.21.1 | Copyright (c) 2021 WebRTC.rs |
 | rtc-crypto | 0.21.1 | Authors: Rain Liu |

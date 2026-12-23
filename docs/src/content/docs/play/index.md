@@ -232,9 +232,10 @@ second would replace the first.
 
 ## Play on a device with an Allwinner H133
 
-Some HDMI game sticks have an Allwinner H133 chip. They run Linux, but they don't have RetroArch. The
-[latest release](https://github.com/jefersondaniel/retro-mugen/releases/latest) has a program for
-them, `retro-mugen-vX.Y.Z-h133.tar.gz`.
+Some HDMI game sticks and handhelds, such as the SJGAM M22 Pro, have an Allwinner H133 chip. They run
+Linux, but they don't have RetroArch. The [latest
+release](https://github.com/jefersondaniel/retro-mugen/releases/latest) has a program for them,
+`retro-mugen-vX.Y.Z-h133.tar.gz`.
 
 Copy the program and your packed game to the device's memory card. Then have the device's menu run
 the program with the game's folder. How to add a program to the menu depends on the device.

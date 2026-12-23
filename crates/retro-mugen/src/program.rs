@@ -89,6 +89,7 @@ impl Game for RetroMugen {
     fn config() -> GameConfig {
         GameConfig {
             title: "retro-mugen",
+            icon: Some(WindowIcon::png(include_bytes!("../icons/window.png"))),
             internal_resolution: STARTUP_SIZE,
             projection: Projection::Letterbox,
             // Always offscreen, with no more pixels than the screen shows.

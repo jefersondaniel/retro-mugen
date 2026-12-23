@@ -1,31 +1,20 @@
 ---
 title: Demo mode
-description: "[Demo Mode]: computer fights that start when nobody touches the title screen."
+description: Turn demo fights on or off, and set when they start, how long they last and what they show.
 sidebar:
   order: 8
 ---
 
 import { Badge } from '@astrojs/starlight/components';
 
-When nobody touches the title screen for a while, the computer plays a fight against itself: a
-**demo**. Any button, or a direction, ends it and brings the title back. `[Demo Mode]` sets when
-demos start and what they show. A motif without the section gets the defaults below, so demos are
-on. A demo fights on a stage, so it has no background of its own.
+When nobody touches the title screen for a while, the computer plays a fight against itself. This is
+a **demo**. Any button or direction ends it and brings the title back.
 
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `enabled` | `0` turns demos off. | `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `select.enabled` | `1` shows the select screen first, its cursors picking the demo's characters. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `vsscreen.enabled` | `1` shows the versus screen before the demo fight. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `title.waittime` | Ticks the title waits untouched before a demo. The count starts again when the cursor moves, and holds while the F1 box is open. A negative value starts the demo at once. | `600` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `fight.endtime` | Ticks a demo fights before it ends. A negative value never ends it: only a touch does. | `1500` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `fight.playbgm` | `1` plays the stage's music during the demo. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `fight.stopbgm` | `1` stops the title's music during the demo, when `fight.playbgm` is `0`. Otherwise the title's music goes on. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `fight.bars.display` | `1` shows the life bars and the rest of the fight screen. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `intro.waitcycles` | How many demos play before the next one brings the `intro.storyboard` back. | `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+Edit `[Demo Mode]` in the screenpack's [`system.def`](../files-and-music/) to set when demos start
+and what they show. A demo takes place on a stage, so it has no background of its own.
 
-A demo fades in and out over 50 ticks; no key changes that. When every title menu item is hidden,
-the title goes straight to a demo.
+If a screenpack doesn't have this section, demos are on and use the defaults below. To turn them
+off, write `enabled = 0`.
 
 ## Example
 
@@ -40,8 +29,34 @@ fight.bars.display = 0
 intro.waitcycles = 1
 ```
 
+A demo starts after the title screen waits for 600 ticks, or 10 seconds. The fight lasts 25 seconds,
+without music or life bars.
+
+## `[Demo Mode]`
+
+These keys come from M.U.G.E.N <Badge text="1.1" variant="note" /> and have
+<Badge text="Full" variant="success" /> support. There are 60 ticks in a second.
+
+| Key | What it does | Default |
+|---|---|---|
+| `enabled` | `0` turns demos off. | `1` |
+| `select.enabled` | `1` shows the character selection screen first. Its cursors pick the demo's characters. | `0` |
+| `vsscreen.enabled` | `1` shows the versus screen before the demo fight. | `0` |
+| `title.waittime` | Sets how many ticks the title waits without a touch before a demo starts. A negative value starts the demo at once. | `600` |
+| `fight.endtime` | Sets how many ticks a demo fight lasts. With a negative value, only a touch ends it. | `1500` |
+| `fight.playbgm` | `1` plays the stage's music during the demo. | `0` |
+| `fight.stopbgm` | `1` stops the title's music during the demo when `fight.playbgm` is `0`. With `0`, the title's music continues. | `0` |
+| `fight.bars.display` | `1` shows the life bars and the rest of the fight screen. | `0` |
+| `intro.waitcycles` | Sets how many demos play before the next one brings back the `intro.storyboard`. | `1` |
+
+- **Waiting time.** The count starts again when the cursor moves. It pauses while the F1 box is
+  open.
+- **Fades.** A demo fades in and out over 50 ticks. No key changes that.
+- **Empty menu.** If the screenpack hides every item of the [title menu](../title/#the-menu-items),
+  the title goes straight to a demo.
+
 ## Not read
 
-- `debuginfo` <Badge text="1.1" variant="note" />: the debug display during demos.
+- `debuginfo` <Badge text="1.1" variant="note" />, the debug display during demos.
 
 **Source:** [`mugen-screens/src/demo.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/demo.rs#L13-L114).

@@ -1,111 +1,22 @@
 ---
 title: Character select screen
-description: "[Select Info]: the character grid, cursors, portraits, names, stage choice and team menu."
+description: Change the character grid, cursors, portraits, names, stage choice and team menu in the [Select Info] section of system.def.
 sidebar:
   order: 6
 ---
 
 import { Badge } from '@astrojs/starlight/components';
 
-The character select screen shows a grid of the characters `select.def` offers, each player's
-cursor, a large portrait of the character under it, the stage choice and, in team modes, the team
-menu. `[Select Info]` lays it out. The background is `[SelectBGdef]` and its `[SelectBG …]`
-elements (see [backgrounds](../../fight-and-stages/backgrounds/)). Which characters fill the grid is
-set by [`select.def`](../select-def/).
+Edit `[Select Info]` in the screenpack's [`system.def`](../files-and-music/) to change how the
+character selection screen looks. To change which characters and stages appear, edit
+[`select.def`](../select-def/).
 
-Rows named `….*` take every [element key](../elements/).
-
-## Grid
-
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `fadein.time`, `fadeout.time` | Ticks of the fade as the screen opens and closes. `0` or less is no fade. | `10` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `rows`, `columns` | The grid's size. `select.def` fills it row by row. | `2`, `5` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `wrapping` | `1` lets a cursor leave one edge of the grid and come in at the other. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `pos` | Top-left corner of the first cell. | `90, 170` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `showemptyboxes` | `1` draws `cell.bg` on cells with no character. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `moveoveremptyboxes` | `1` lets a cursor stop on cells with no character. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `cell.size` | Width and height of a cell. | `27, 27` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `cell.spacing` | Room between cells. | `2` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `cell.bg.*` | Drawn behind every cell. | nothing | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `cell.random.*` | Drawn on a `randomselect` cell. | nothing | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `cell.random.switchtime` | Ticks between one random portrait and the next while a cursor is on a `randomselect` cell. Less than 1 counts as 1. | `4` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `random.move.snd.cancel` | `1` makes each random move sound stop the one before; `0` lets them play over each other. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-
-## Cursors
-
-`pN` is `p1` or `p2`.
-
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `p1.cursor.startcell`, `p2.cursor.startcell` | The cell `row, column` each cursor starts on. | `0, 0` and `0, 4` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `pN.cursor.active.*` | The cursor while the player chooses. | nothing | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `pN.cursor.done.*` | The cursor once the player has chosen. | nothing | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `p2.cursor.blink` | `1` makes player 2's cursor blink while it shares a cell with player 1's. | `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `pN.cursor.move.snd` | Sound of the cursor moving. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `pN.cursor.done.snd` | Sound of choosing a character. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `pN.random.move.snd` | Sound of the random portrait changing. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `cancel.snd` | Sound of going back to the title (Esc, or a pad's East button). | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-
-## Portraits and names
-
-Portraits are sprites of each character's own sprite file.
-
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `portrait.*` | The small portrait in each cell: its `offset`, `scale`, `facing` and so on. | sprite `9000, 0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `portrait.spr` naming another sprite | Shows that sprite of each character instead of `9000, 0`. A negative group shows no portrait. | `9000, 0` | <Badge text="Ikemen-GO" variant="caution" /> | <Badge text="Full" variant="success" /> |
-| `pN.face.*` | The large portrait of the character under the player's cursor, then of the one chosen. `pN.face.spr` may name another sprite, as `portrait.spr` does. | sprite `9000, 1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `p2.face.facing` | Which way player 2's large portrait faces. Without the key, it is mirrored, as if `-1` were written. | `-1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `portrait.loading.*`, `pN.face.loading.*` | Shown in place of a portrait until it has loaded. | nothing | <Badge text="retro-mugen" variant="tip" /> | <Badge text="Full" variant="success" /> |
-| `pN.name.offset` | Where the chosen character's name is written. | `0, 0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `pN.name.font` | The name's [font](../elements/#the-font-value). Without it, no name shows. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `pN.name.spacing` | Step from one team member's name to the next. | `0, 14` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-
-A portrait given as an `anim` or a text still shows the character's default sprite: a character's
-actions aren't read before the select screen.
-
-## Title and stage choice
-
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `title.offset` | Where the mode's name is written (`Arcade`, `Versus Mode`, `Team Arcade`…). | `159, 19` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `title.font` | The mode name's font. `-1` writes none. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `stage.pos` | Where the stage choice is written, in modes that let players choose the stage. | `0, 0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `stage.active.font`, `stage.active2.font` | The stage text while it is being chosen; it blinks between the two. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `stage.done.font` | The stage text once chosen. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `stage.move.snd` | Sound of changing the stage. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `stage.done.snd` | Sound of choosing the stage. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-
-The mode names and the stage text (`Stage 3: Training Room`, `Stage: Random`) are written by the
-engine in English; no key changes their words. Left and right step through the stages and Random;
-up and down jump ten at a time. Both go round past either end.
-
-## Team menu
-
-In team modes each side first chooses Single, Simul (two characters) or Turns (two to four). The
-three items are always offered, in that order; their names are the engine's.
-
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `teammenu.move.wrapping` | `1` lets the cursor go from the first item up to the last, and back. | `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `pN.teammenu.pos` | Where the menu is drawn; the other keys are placed from it. | `0, 0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `pN.teammenu.bg.*` | Drawn behind the menu. | nothing | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `pN.teammenu.selftitle.*` | The menu's title when the side chooses its own team. Takes `.text`. | nothing | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `pN.teammenu.enemytitle.*` | The menu's title when someone else chooses the side's team, such as player 1 choosing the computer's team. Takes `.text`. | nothing | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `pN.teammenu.move.snd` | Sound of moving between items. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `pN.teammenu.value.snd` | Sound of changing the team size. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `pN.teammenu.done.snd` | Sound of choosing. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `pN.teammenu.item.offset` | Where the first item is, from `pos`. | `0, 0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `pN.teammenu.item.spacing` | Step from one item to the next. | `0, 0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `pN.teammenu.item.font` | Font of the items not selected. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `pN.teammenu.item.active.font`, `pN.teammenu.item.active2.font` | Font of the selected item; it blinks between the two. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `pN.teammenu.item.cursor.*` | Drawn beside the selected item. | nothing | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `pN.teammenu.value.icon.*` | One icon for each character the team picks. | nothing | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `pN.teammenu.value.empty.icon.*` | One icon for each place the team could still fill. | nothing | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `pN.teammenu.value.spacing` | Step from one icon to the next. | `0, 0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+The screen shows a grid of characters, a cursor for each player and a large portrait of the
+character under each cursor. It also shows the stage choice and, in team modes, the team menu.
 
 ## Example
+
+This part of a `system.def` makes a grid with four rows and three columns.
 
 ```ini
 [Select Info]
@@ -126,9 +37,141 @@ p1.name.offset = 50,620
 p1.name.font = 3,3,1
 ```
 
+- **Grid.** The first cell's top-left corner is at `480,128`. Cells measure 100 × 100 with 10
+  between them, so the whole grid is 320 wide and 430 tall.
+- **Cells.** Sprite `150,0` appears behind every cell, even an empty one. Sprite `151,0` marks a
+  random cell.
+- **Cursor.** Player 1's cursor plays action 160 while the player chooses. It becomes sprite `161,0`
+  after the choice.
+- **Portrait and name.** Player 1's large portrait appears at `0,0`, and the character's name at
+  `50,620`.
+
+To make room for more characters, increase `rows` or `columns`. Reduce `cell.size` if the grid no
+longer fits.
+
+## Sections and keys
+
+All the keys on this page belong to `[Select Info]`. In their names, `pN` means `p1` or `p2`. A name
+that ends in `.*` is an [element](../elements/) and takes all the shared element keys, such as
+`anim`, `spr` and `offset`.
+
+Unless marked otherwise, the keys come from M.U.G.E.N <Badge text="1.1" variant="note" />. All of
+them have <Badge text="Full" variant="success" /> support.
+
+Times are in ticks. There are 60 ticks in a second.
+
+## Grid
+
+| Key | What it does | Default |
+|---|---|---|
+| `rows`, `columns` | Set the size of the grid. `select.def` fills it row by row. | `2`, `5` |
+| `pos` | Sets the top-left corner of the first cell. | `90, 170` |
+| `cell.size` | Sets the width and height of a cell. | `27, 27` |
+| `cell.spacing` | Sets the space between cells. | `2` |
+| `cell.bg.*` | Appears behind every cell. | Nothing |
+| `showemptyboxes` | `1` also draws `cell.bg` on cells without a character. | `0` |
+| `moveoveremptyboxes` | `1` lets a cursor stop on cells without a character. | `0` |
+| `wrapping` | `1` lets a cursor leave one edge of the grid and come in at the other. | `0` |
+| `cell.random.*` | Appears on a `randomselect` cell. | Nothing |
+| `cell.random.switchtime` | Sets how many ticks each random portrait shows while a cursor is on a `randomselect` cell. A value below 1 counts as 1. | `4` |
+| `random.move.snd.cancel` | `1` makes each random move sound stop the one before it. `0` lets the sounds overlap. | `0` |
+| `fadein.time`, `fadeout.time` | Set how many ticks the screen takes to fade in when it opens and to fade out when it closes. `0` or less means no fade. | `10` |
+
+## Cursors
+
+| Key | What it does | Default |
+|---|---|---|
+| `p1.cursor.startcell` | Sets the cell, `row, column`, where player 1's cursor starts. Rows and columns count from 0. | `0, 0` |
+| `p2.cursor.startcell` | Does the same for player 2. | `0, 4` |
+| `pN.cursor.active.*` | Shows the cursor while the player chooses. | Nothing |
+| `pN.cursor.done.*` | Shows the cursor after the player has chosen. | Nothing |
+| `p2.cursor.blink` | `1` makes player 2's cursor blink while it shares a cell with player 1's. | `1` |
+| `pN.cursor.move.snd` | Sets the sound of moving the cursor. | None |
+| `pN.cursor.done.snd` | Sets the sound of choosing a character. | None |
+| `pN.random.move.snd` | Sets the sound of the random portrait changing. | None |
+| `cancel.snd` | Sets the sound of going back to the title with Esc or the East button of a gamepad. | None |
+
+## Portraits and names
+
+Portraits are sprites from each character's own sprite file, not from the screenpack's.
+
+| Key | What it does | Default |
+|---|---|---|
+| `portrait.*` | Places the small portrait in each cell, with `offset`, `scale`, `facing` and the other element keys. | Sprite `9000, 0` |
+| `portrait.spr` with another sprite <Badge text="Ikemen-GO" variant="caution" /> | Shows that sprite of each character instead. A negative group shows no portrait. | `9000, 0` |
+| `pN.face.*` | Places the large portrait. It shows the character under the player's cursor, then the chosen one. `pN.face.spr` can name another sprite, in the same way as `portrait.spr`. | Sprite `9000, 1` |
+| `p2.face.facing` | Sets the direction player 2's large portrait faces. Without this key, the portrait is mirrored. | `-1` |
+| `portrait.loading.*`, `pN.face.loading.*` <Badge text="retro-mugen" variant="tip" /> | Appear in place of a portrait until it has loaded. | Nothing |
+| `pN.name.offset` | Sets where the chosen character's name appears. | `0, 0` |
+| `pN.name.font` | Sets the name's [font](../elements/#the-font-value). Without it, no name appears. | None |
+| `pN.name.spacing` | Sets the distance `x, y` from one team member's name to the next. | `0, 14` |
+
+A portrait can't be an animation or a text. If you set `anim` or `font` for one, the screen shows
+the character's default sprite, because the engine doesn't read a character's actions before this
+screen.
+
+## Title and stage choice
+
+The title is the name of the current mode, such as `Arcade`, `Versus Mode` or `Team Arcade`. The
+stage choice appears in modes that let players choose the stage.
+
+| Key | What it does | Default |
+|---|---|---|
+| `title.offset` | Sets where the mode's name appears. | `159, 19` |
+| `title.font` | Sets the font of the mode's name. With `-1`, no name appears. | None |
+| `stage.pos` | Sets where the stage choice appears. | `0, 0` |
+| `stage.active.font`, `stage.active2.font` | Set the two fonts the stage text blinks between while the player chooses. | None |
+| `stage.done.font` | Sets the font of the stage text after the choice. | None |
+| `stage.move.snd` | Sets the sound of changing the stage. | None |
+| `stage.done.snd` | Sets the sound of choosing the stage. | None |
+
+The engine writes the mode names and the stage text in English, as in `Stage 3: Training Room` or
+`Stage: Random`. No key changes these words.
+
+Left and right move through the stages and Random one at a time. Up and down move ten at a time.
+Both continue from the other end of the list.
+
+## Team menu
+
+In team modes, each side first chooses how it fights.
+
+- **Single** uses one character.
+- **Simul** uses two characters.
+- **Turns** uses two to four characters.
+
+The menu always offers these three items, in this order. No key changes their names.
+
+`pN.teammenu.pos` places the menu, and the positions of the other keys are relative to it.
+
+| Key | What it does | Default |
+|---|---|---|
+| `pN.teammenu.pos` | Sets where the menu appears. | `0, 0` |
+| `pN.teammenu.bg.*` | Appears behind the menu. | Nothing |
+| `pN.teammenu.selftitle.*` | Shows the menu's title when the side chooses its own team. Use `.text` to write it. | Nothing |
+| `pN.teammenu.enemytitle.*` | Shows the menu's title when someone else chooses the side's team, such as player 1 choosing the computer's team. Use `.text` to write it. | Nothing |
+| `pN.teammenu.item.offset` | Sets the position of the first item. | `0, 0` |
+| `pN.teammenu.item.spacing` | Sets the distance `x, y` from one item to the next. | `0, 0` |
+| `pN.teammenu.item.font` | Sets the font of the items that aren't selected. | None |
+| `pN.teammenu.item.active.font`, `pN.teammenu.item.active2.font` | Set the two fonts the selected item blinks between. | None |
+| `pN.teammenu.item.cursor.*` | Appears beside the selected item. | Nothing |
+| `pN.teammenu.value.icon.*` | Appears once for each character the team picks. | Nothing |
+| `pN.teammenu.value.empty.icon.*` | Appears once for each place the team could still fill. | Nothing |
+| `pN.teammenu.value.spacing` | Sets the distance `x, y` from one icon to the next. | `0, 0` |
+| `teammenu.move.wrapping` | `1` lets the cursor move from the first item to the last, and back. | `1` |
+| `pN.teammenu.move.snd` | Sets the sound of moving between items. | None |
+| `pN.teammenu.value.snd` | Sets the sound of changing the team's size. | None |
+| `pN.teammenu.done.snd` | Sets the sound of choosing. | None |
+
+## Background
+
+`[SelectBGdef]` and its `[SelectBG …]` elements draw the background. You write them in the same way
+as a stage's [backgrounds](../../fight-and-stages/backgrounds/).
+
+The music is `select.bgm` in [`[Music]`](../files-and-music/#music).
+
 ## Not read
 
-- The Tag team mode and its menu item: only Single, Simul and Turns are offered.
+- The Tag team mode and its menu item. The team menu offers only Single, Simul and Turns.
 
 **Source:** [`mugen-screens/src/select/definition.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/select/definition.rs#L13-L246),
 [`mugen-screens/src/select/team_menu.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/select/team_menu.rs#L15-L151),

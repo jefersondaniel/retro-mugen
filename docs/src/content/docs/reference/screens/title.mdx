@@ -1,69 +1,36 @@
 ---
 title: Title screen
-description: "[Title Info], [Infobox] and [Infobox Text]: the title menu, its cursor, sounds and the F1 box."
+description: Hide, rename and place the items of the main menu, change its cursor and sounds, and write the text of the F1 box.
 sidebar:
   order: 5
 ---
 
 import { Badge } from '@astrojs/starlight/components';
 
-The title screen shows the main menu. `[Title Info]` places the menu and names its items; `[Infobox]`
-and `[Infobox Text]` fill the box F1 opens. The background is `[TitleBGdef]` and its
-`[TitleBG …]` elements (see [backgrounds](../../fight-and-stages/backgrounds/)); a `[TitleBGdef] spr`
-may name a sprite file of its own, and the motif's `[Files] spr` is used when it is found nowhere.
+The title screen shows the game's main menu. To change it, edit these sections of the screenpack's
+[`system.def`](../files-and-music/).
 
-## `[Title Info]`
+- `[Title Info]` places the menu and names its items.
+- `[Infobox]` and `[Infobox Text]` set the font and text of the box that F1 opens.
+- `[TitleBGdef]` and its `[TitleBG …]` elements draw the [background](#background).
 
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `fadein.time`, `fadeout.time` | Ticks of the fade as the screen opens and closes. `0` is no fade. | `10` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `menu.pos` | Where the first item is written: its alignment point and its baseline. | `159, 158` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `menu.item.font` | Font of the items not selected (see [the `font` value](../elements/#the-font-value)). Without it, the items aren't written. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `menu.item.active.font` | Font of the selected item. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `menu.item.spacing` | Step `x, y` from one item to the next. `y` moves each item down; `x` moves it across. | `0, 13` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `menu.window.margins.y` | Room shown above the first visible item and below the last, `top, bottom`. Items outside are hidden. `0, 0` hides nothing. A value with one number sets the top and makes the bottom 0. | `12, 8` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `menu.window.visibleitems` | How many items show at once; the menu scrolls to keep the selected one in view. Less than 1 shows them all. | `5` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `menu.boxcursor.visible` | `0` hides the glowing box behind the selected item. | `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `menu.boxcursor.coords` | The box's corners `left, top, right, bottom`, from the selected item's position. A value with some numbers left out takes 0 for them. | `-40, -10, 39, 2` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `menu.itemname.arcade` | Name of the Arcade item. | `ARCADE` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `menu.itemname.versus` | Name of the Versus item. | `VS MODE` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `menu.itemname.teamarcade` | Name of the Team Arcade item. | `TEAM ARCADE` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `menu.itemname.teamversus` | Name of the Team Versus item. | `TEAM VS` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `menu.itemname.teamcoop` | Name of the Team Co-op item. | `TEAM CO-OP` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `menu.itemname.survival` | Name of the Survival item. | `SURVIVAL` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `menu.itemname.survivalcoop` | Name of the Survival Co-op item. | `SURVIVAL CO-OP` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `menu.itemname.training` | Name of the Training item. | `TRAINING` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `menu.itemname.watch` | Name of the Watch item. | `WATCH` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `menu.itemname.online` | Name of the Online item, between Watch and Options. It shows only where the game offers [online play](../online-and-host-screens/). | `ONLINE` | <Badge text="retro-mugen" variant="tip" /> | <Badge text="Full" variant="success" /> |
-| `menu.itemname.options` | Name of the Options item. | `OPTIONS` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `menu.itemname.exit` | Name of the Exit item. | `EXIT` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `cursor.move.snd` | Sound of moving between items. A negative group is silent. | `100, 0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `cursor.done.snd` | Sound of choosing an item. | `100, 1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `cancel.snd` | Sound of closing the F1 box. | `100, 2` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `loading.wait.*` | An [element](../elements/) shown between the title and the select screen while `select.def` and its characters load. | nothing | <Badge text="retro-mugen" variant="tip" /> | <Badge text="Full" variant="success" /> |
+The title music is `title.bgm` in [`[Music]`](../files-and-music/#music).
 
-### The menu items
+## Hide or rename a menu item
 
-The items always come in the order of the table. Their order can't change, but an item written blank
-(`menu.itemname.watch = ""`) is hidden. When every item is hidden, the title goes straight to
-[demo mode](../demo-mode/). An item name is taken whole, without its quotes, and `\n` in it starts a
-new line.
+Add these lines to `[Title Info]`.
 
-The box cursor glows white, pulsing over 30 ticks. Its colour and pulse can't be changed.
+```ini
+[Title Info]
+menu.itemname.teamcoop = ""        ; hides Team Co-op
+menu.itemname.versus = "VERSUS"
+```
 
-## `[Infobox]` and `[Infobox Text]`
-
-F1 on the title opens a box of text over the screen; Esc (or a pad's East button) closes it.
-
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `[Infobox] text.font` | Font and colour of the box's text. Without it, or when the motif lacks that font, the text is written with `font/f-6x9.def`, else with a font the engine ships. | `font/f-6x9.def` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `[Infobox Text]` | The box's text, line by line, each line as written. A line holding only `_` stays as written. Without the section, the box shows only what powers the game. | engine credits | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-
-A line along the bottom of the title shows the engine's version and how to open the box. It is the
-engine's own, written with `font/f-4x6.def`, and no key changes it.
+The menu no longer shows Team Co-op, and the second item reads "VERSUS" instead of "VS MODE".
 
 ## Example
+
+This larger part of a `system.def` places the menu and fills the F1 box.
 
 ```ini
 [Title Info]
@@ -71,7 +38,6 @@ menu.pos = 640,380
 menu.item.font = 4,0,0
 menu.item.active.font = 4,5,0, 224,240,240
 menu.item.spacing = 0, 54
-menu.itemname.teamcoop = ""        ; hides Team Co-op
 menu.window.margins.y = 40, 34
 menu.window.visibleitems = 5
 menu.boxcursor.coords = -298,-35,298,6
@@ -83,9 +49,105 @@ text.font = 6,0,1
 Welcome to my game!
 ```
 
+The first item is centred at `640,380`, and each item is 54 below the one before. Five items show at
+once. The selected item uses colour bank 5 of font 4, and a glowing box reaches 298 to each side of
+its centre.
+
+## Sections and keys
+
+Unless marked otherwise, the keys on this page come from M.U.G.E.N
+<Badge text="1.1" variant="note" />. All of them have <Badge text="Full" variant="success" />
+support.
+
+## `[Title Info]`
+
+### Menu position and appearance
+
+| Key | What it does | Default |
+|---|---|---|
+| `menu.pos` | Sets the position of the first item. The font's alignment applies at `x`, and `y` is the text's baseline. | `159, 158` |
+| `menu.item.font` | Sets the font of the items that aren't selected. Without it, the menu doesn't show them. See [The `font` value](../elements/#the-font-value). | None |
+| `menu.item.active.font` | Sets the font of the selected item. | None |
+| `menu.item.spacing` | Sets the distance `x, y` from one item to the next. `x` moves each item across, and `y` moves it down. | `0, 13` |
+| `menu.window.visibleitems` | Sets how many items show at once. The menu scrolls to keep the selected item in view. A value below 1 shows all the items. | `5` |
+| `menu.window.margins.y` | Sets the space `top, bottom` shown above the first visible item and below the last. The menu is hidden outside it. | `12, 8` |
+| `menu.boxcursor.visible` | `0` hides the glowing box behind the selected item. | `1` |
+| `menu.boxcursor.coords` | Sets the box's corners, `left, top, right, bottom`, relative to the selected item's position. | `-40, -10, 39, 2` |
+
+- **Margins.** With `0, 0`, nothing is hidden. If you write only one number, it sets the top margin
+  and the bottom margin is 0.
+- **Box corners.** If you write only some of the numbers, the missing ones are 0.
+- **Box colour.** The box glows white and pulses every 30 ticks. You can't change its colour or
+  pulse. There are 60 ticks in a second.
+
+### The menu items
+
+Each key sets the name of one item. The menu always shows the items in this order.
+
+| Key | Item | Default |
+|---|---|---|
+| `menu.itemname.arcade` | Arcade | `ARCADE` |
+| `menu.itemname.versus` | Versus | `VS MODE` |
+| `menu.itemname.teamarcade` | Team Arcade | `TEAM ARCADE` |
+| `menu.itemname.teamversus` | Team Versus | `TEAM VS` |
+| `menu.itemname.teamcoop` | Team Co-op | `TEAM CO-OP` |
+| `menu.itemname.survival` | Survival | `SURVIVAL` |
+| `menu.itemname.survivalcoop` | Survival Co-op | `SURVIVAL CO-OP` |
+| `menu.itemname.training` | Training | `TRAINING` |
+| `menu.itemname.watch` | Watch | `WATCH` |
+| `menu.itemname.online` <Badge text="retro-mugen" variant="tip" /> | Online. It shows only where the game offers [online play](../online-and-host-screens/). | `ONLINE` |
+| `menu.itemname.options` | Options | `OPTIONS` |
+| `menu.itemname.exit` | Exit | `EXIT` |
+
+- If you leave out a key, the item keeps its default name.
+- If you give it a blank name, as in `menu.itemname.watch = ""`, the menu hides the item.
+- If you hide every item, the title goes straight to [demo mode](../demo-mode/).
+
+The engine removes the quotes around a name and keeps the rest as you wrote it. `\n` in a name
+starts a new line.
+
+### Sounds, fades and loading
+
+| Key | What it does | Default |
+|---|---|---|
+| `fadein.time`, `fadeout.time` | Set how many ticks the screen takes to fade in when it opens and to fade out when it closes. `0` means no fade. | `10` |
+| `cursor.move.snd` | Sets the sound of moving between items. | `100, 0` |
+| `cursor.done.snd` | Sets the sound of choosing an item. | `100, 1` |
+| `cancel.snd` | Sets the sound of closing the F1 box. | `100, 2` |
+| `loading.wait.*` <Badge text="retro-mugen" variant="tip" /> | Sets an [element](../elements/) that shows between the title and the character selection screen, while `select.def` and its characters load. | Nothing |
+
+To make one of the sounds silent, give it a negative group.
+
+## `[Infobox]` and `[Infobox Text]`
+
+F1 on the title screen opens a box of text over the screen. Esc, or the East button of a gamepad,
+closes it.
+
+| Key or section | What it does | Default |
+|---|---|---|
+| `[Infobox] text.font` | Sets the font and colour of the box's text. | `font/f-6x9.def` |
+| `[Infobox Text]` | Contains the text. The box shows each line as you wrote it, even a line with only `_`. | The engine's credits |
+
+If `text.font` is missing, or names a font the screenpack doesn't have, the engine uses
+`font/f-6x9.def`. If the game doesn't have that file either, the engine uses a font of its own.
+
+Without `[Infobox Text]`, the box shows only what powers the game.
+
+A line at the bottom of the title screen shows the engine's version and how to open the box. The
+engine writes it with `font/f-4x6.def`, and no key changes it.
+
+## Background
+
+You write `[TitleBGdef]` and `[TitleBG …]` in the same way as a stage's
+[backgrounds](../../fight-and-stages/backgrounds/).
+
+`[TitleBGdef] spr` can name a sprite file for this background alone. If the engine can't find that
+file, it uses the screenpack's `[Files] spr`.
+
 ## Not read
 
-- `menu.boxcursor.col` and `menu.boxcursor.pulse`, Ikemen-GO's box colour and pulse <Badge text="Ikemen-GO" variant="caution" />.
+- `menu.boxcursor.col` and `menu.boxcursor.pulse`, Ikemen-GO's keys for the colour and pulse of the
+  box <Badge text="Ikemen-GO" variant="caution" />.
 
 **Source:** [`mugen-screens/src/title/definition.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/title/definition.rs#L33-L75),
 [`mugen-screens/src/title/menu.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/title/menu.rs#L19-L259),

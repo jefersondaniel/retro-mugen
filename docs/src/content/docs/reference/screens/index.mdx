@@ -1,6 +1,6 @@
 ---
-title: Screens
-description: The screenpack (motif), its screens, select.def, storyboards and fonts.
+title: Screenpacks and menus
+description: Find the section of system.def, or the other file, that controls each menu and screen outside a fight.
 sidebar:
   label: Overview
   order: 1
@@ -8,83 +8,105 @@ sidebar:
 
 import { Badge } from '@astrojs/starlight/components';
 
-A **motif** (also called a screenpack) is the set of files that draws every screen outside a fight:
-the title, the character select, the versus screen, the options and the rest. Its main file is
-`system.def`. The engine reads the one that `mugen.cfg` names in `[Options] motif`. Without that key
-it reads `data/mugen1/system.def`, and when that file is missing, `data/system.def`.
+A **screenpack**, also called a **motif**, is the set of files that draws every screen outside a
+fight. Edit it to change the title menu, the character selection screen, the options and the rest.
 
-`system.def` uses the same text format as every other M.U.G.E.N file: sections in square brackets
-and `key = value` lines. The [file syntax](../engine/file-syntax/) page explains the format.
+Its main file is `system.def`, and most screens have a section of their own there. For example, to
+hide a mode from the main menu, edit `[Title Info]`. The [Title screen](./title/) page shows how.
 
-## How a motif is read
+To find the `system.def` your game uses, look for `motif` in the `[Options]` section of
+[`mugen.cfg`](../engine/mugen-cfg/#options). Without that key, the engine reads
+`data/mugen1/system.def`. If that file is missing, it reads `data/system.def`.
 
-- **Coordinates.** Every position in `system.def` is in the motif's own coordinates, set by
-  `[Info] localcoord` (320×240 by default). The engine scales them to the screen. See
-  [`[Info]`, `[Files]` and `[Music]`](./files-and-music/).
-- **Where files are found.** A file the motif names is looked for in the motif's folder, then at the
-  root of the content folder, then in `data/`. A font is also looked for in `font/`.
-- **Languages.** `mugen.cfg` `[Config] Language` picks a language, such as `ja`. A section written as
-  `[ja.Title Info]` then replaces `[Title Info]` as a whole: keys it leaves out take their defaults,
-  not the plain section's values. Every screen section, `[Files]`, `[Music]`, `[Info]` and each
-  background's `[…BGdef]` can be localized. Background elements (`[TitleBG 1]` and so on) can't.
-- **Elements.** Most screen keys are grouped by a prefix, such as `p1.cursor.active.anim` and
-  `p1.cursor.active.offset`. Every such group reads the same keys:
-  see [element keys](./elements/).
+## Files
+
+| What you want to change | File | Reference |
+|---|---|---|
+| The screenpack's sprites, sounds, fonts, music and coordinates | `system.def` | [`[Info]`, `[Files]` and `[Music]`](./files-and-music/) |
+| The characters and stages players can choose, and the arcade opponents | `select.def` | [select.def](./select-def/) |
+| The logo, intro, endings and other cutscenes | A `.def` file for each one | [Storyboards](./storyboards/) |
+| The letters used for text | Font files | [Fonts](./fonts/): FNT v1, FNT v2 bitmap and TrueType |
+| Life bars, the timer and round announcements | `fight.def`, or the file that `[Files] fight` names | [Fight screen](../fight-and-stages/) |
+
+## Screens
+
+Each screen below has a section of keys in `system.def`, except where the table says otherwise. The
+keys that place and draw each picture or text are the same on every screen: see [Shared screen
+elements](./elements/).
+
+Unless marked otherwise, these screens come from M.U.G.E.N <Badge text="1.1" variant="note" />.
+
+| Screen | Section | Background |
+|---|---|---|
+| [Title](./title/) | `[Title Info]`, `[Infobox]`, `[Infobox Text]` | `[TitleBGdef]`, `[TitleBG …]` |
+| [Character selection](./select-screen/) | `[Select Info]` | `[SelectBGdef]`, `[SelectBG …]` |
+| [Versus](./versus/) | `[VS Screen]` | `[VersusBGdef]`, `[VersusBG …]` |
+| [Demo mode](./demo-mode/) | `[Demo Mode]` | None. A demo is a fight on a stage. |
+| [Continue](./continue-and-game-over/) | `[Continue Screen]` | None. The stage stays behind it. |
+| [Game over](./continue-and-game-over/) | `[Game Over Screen]` | The storyboard's own |
+| [Victory](./victory-and-win/) | `[Victory Screen]` | `[VictoryBGdef]`, `[VictoryBG …]` |
+| [Win, ending and credits](./victory-and-win/) | `[Win Screen]`, `[Default Ending]`, `[End Credits]` | None for the win screen, which is drawn over the stage. Storyboards have their own. |
+| [Survival results](./survival-results/) | `[Survival Results Screen]` | None. The stage stays behind it. |
+| [Options](./options/) | `[Option Info]` | `[OptionBGdef]`, `[OptionBG …]` |
+| [Online screens and device prompts](./online-and-host-screens/) <Badge text="retro-mugen" variant="tip" /> | None | `[TitleBGdef]`, `[TitleBG …]`, without movement |
+| [Storyboards](./storyboards/) | Their own `.def` files | Each scene's `bg.name` |
+
+### Backgrounds
+
+A background is a `[<Name>BGdef]` section followed by its elements, `[<Name>BG …]`. You write them
+in the same way as a stage's [backgrounds](../fight-and-stages/backgrounds/).
+
+To draw a background from a sprite file of its own, name the file in `[<Name>BGdef] spr`. Without
+that key, the background uses the screenpack's `[Files] spr`.
+
+## Order of the screens
+
+1. When the game starts, `logo.storyboard` plays, then `intro.storyboard`.
+2. The title screen opens. If nobody touches it for a while, a [demo](./demo-mode/) fight starts.
+3. The character selection screen comes next, then the versus screen, then the fight.
+4. After a fight comes the victory screen, the continue screen or the next match.
+5. At the end of arcade mode comes the character's ending or the win screen, the default ending, the
+   credits, or the game over storyboard. See [Victory, win, ending and credits](./victory-and-win/).
+
+## Rules for the whole screenpack
+
+`system.def` contains sections in square brackets and `key = value` lines, like other M.U.G.E.N
+files. See [File syntax](../engine/file-syntax/).
+
+### Coordinates
+
+Every position in `system.def` uses the screenpack's own coordinates. `[Info] localcoord` sets their
+width and height, 320×240 by default. The engine scales them to the screen. See
+[`[Info]`](./files-and-music/#info).
+
+### Where the engine looks for files
+
+The engine searches for a file named in the screenpack in this order.
+
+1. The screenpack's folder.
+2. The root of the game folder.
+3. The game's `data/` folder.
+
+It also looks for fonts in `font/`.
 
 :::note[Differs from M.U.G.E.N 1.1]
 The stock `system.def` says files are looked for in the motif's folder, then `data/`, then the
-M.U.G.E.N folder. The engine looks at the root of the content folder (the M.U.G.E.N folder) before
+M.U.G.E.N folder. retro-mugen looks at the root of the game folder (the M.U.G.E.N folder) before
 `data/`.
 :::
 
-## Screens and their backgrounds
+### Language sections
 
-Each screen has a section of keys and, for most, a background. A background is a `[<Name>BGdef]`
-section followed by its elements, `[<Name>BG …]`, written as a stage's backgrounds are: see
-[backgrounds](../fight-and-stages/backgrounds/). `[<Name>BGdef] spr` may name a sprite file of its
-own; without one the background draws from the motif's `[Files] spr`.
+`Language` in the `[Config]` section of [`mugen.cfg`](../engine/mugen-cfg/#config) selects a
+language, such as `ja`. The engine then uses `[ja.Title Info]` in place of `[Title Info]` if it
+exists.
 
-| Screen | Section | Background | Origin |
-|---|---|---|---|
-| [Title](./title/) | `[Title Info]`, `[Infobox]`, `[Infobox Text]` | `[TitleBGdef]`, `[TitleBG …]` | <Badge text="1.1" variant="note" /> |
-| [Character select](./select-screen/) | `[Select Info]` | `[SelectBGdef]`, `[SelectBG …]` | <Badge text="1.1" variant="note" /> |
-| [Versus](./versus/) | `[VS Screen]` | `[VersusBGdef]`, `[VersusBG …]` | <Badge text="1.1" variant="note" /> |
-| [Demo mode](./demo-mode/) | `[Demo Mode]` | none: a fight on a stage | <Badge text="1.1" variant="note" /> |
-| [Continue](./continue-and-game-over/) | `[Continue Screen]` | none: drawn over the stage | <Badge text="1.1" variant="note" /> |
-| [Game over](./continue-and-game-over/) | `[Game Over Screen]` | the storyboard's own | <Badge text="1.1" variant="note" /> |
-| [Victory](./victory-and-win/) | `[Victory Screen]` | `[VictoryBGdef]`, `[VictoryBG …]` | <Badge text="1.1" variant="note" /> |
-| [Win, ending and credits](./victory-and-win/) | `[Win Screen]`, `[Default Ending]`, `[End Credits]` | none: drawn over the stage; storyboards have their own | <Badge text="1.1" variant="note" /> |
-| [Survival results](./survival-results/) | `[Survival Results Screen]` | none: drawn over the stage | <Badge text="1.1" variant="note" /> |
-| [Options](./options/) | `[Option Info]` | `[OptionBGdef]`, `[OptionBG …]` | <Badge text="1.1" variant="note" /> |
-| [Online screens](./online-and-host-screens/) | none | `[TitleBGdef]`, `[TitleBG …]`, still | <Badge text="retro-mugen" variant="tip" /> |
-| [Storyboards](./storyboards/) | their own `.def` files | each scene's `bg.name` | <Badge text="1.1" variant="note" /> |
+A language-specific section replaces the entire original section. Keys missing from it take their
+defaults, not the values in the original section.
 
-The fight screen (life bars, timer, round calls) is not in `system.def` but in the file
-`[Files] fight` names: see [fight screen and stages](../fight-and-stages/).
-
-## The order screens come in
-
-1. At start-up, the `logo.storyboard`, then the `intro.storyboard`.
-2. The title screen. Left alone, it starts a [demo](./demo-mode/) fight after a while.
-3. The character select screen, then the versus screen, then the fight.
-4. After a fight: the victory screen, the continue screen, or the next match. At the end of arcade
-   mode: the character's ending or the win screen, the default ending, the credits, or the game over
-   storyboard. See [victory, win, ending and credits](./victory-and-win/).
-
-## Pages in this section
-
-- [Element keys](./elements/): `.anim`, `.spr`, `.font`, `.offset` and the rest, shared by every
-  screen.
-- [`[Info]`, `[Files]` and `[Music]`](./files-and-music/).
-- One page per screen: [title](./title/), [character select](./select-screen/),
-  [versus](./versus/), [demo mode](./demo-mode/),
-  [continue and game over](./continue-and-game-over/),
-  [victory, win, ending and credits](./victory-and-win/),
-  [survival results](./survival-results/), [options](./options/),
-  [online and host screens](./online-and-host-screens/).
-- [`select.def`](./select-def/): the characters and stages offered, and arcade order.
-- [Storyboards](./storyboards/): logo, intro, endings and other cutscenes.
-- [Fonts](./fonts/): FNT v1, FNT v2 bitmap and TrueType fonts.
+- These can have language versions: every screen's section, `[Files]`, `[Music]`, `[Info]` and each
+  `[…BGdef]`.
+- Background elements, such as `[TitleBG 1]`, can't.
 
 **Source:** [`mugen-screens/src/motif.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/motif.rs#L102-L137),
 [`mugen-file-system/src/path.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-file-system/src/path.rs#L73-L83),

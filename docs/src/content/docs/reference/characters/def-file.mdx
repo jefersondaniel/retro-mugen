@@ -14,6 +14,16 @@ The file is in the character's folder. For example, the `kfm` entry in
 Write paths in the `.def` file relative to its folder. [Character file paths](../#paths) explains
 where the engine looks when a file is missing from that folder.
 
+The file has four sections.
+
+- [`[Info]`](#info): the character's name, version and screen size.
+- [`[Files]`](#files): the character's files.
+- [`[Palette Keymap]`](#palette-keymap): the palette each button chooses.
+- [`[Arcade]`](#arcade): the intro and the ending.
+
+All their keys come from M.U.G.E.N <Badge text="1.1" variant="note" /> and have
+<Badge text="Full" variant="success" /> support.
+
 ## Required files
 
 A character needs four things to load.
@@ -28,7 +38,7 @@ A character needs four things to load.
 The constants and states can share the same file. In the example below, both `cns` and `st` refer to
 `kfm.cns`.
 
-## Example
+## Kung Fu Man's definition
 
 This definition uses Kung Fu Man's files. It also assigns palettes 1 and 2 to the X and Y buttons
 and specifies an intro and an ending for Arcade mode.
@@ -65,12 +75,9 @@ ending.storyboard = ending.def
 For example, to change the name players see, edit `displayname` in `[Info]`. Leave `name` unchanged
 if you want existing `Name` triggers to keep recognising the character.
 
-## Sections and keys
+<a id="info"></a>
 
-The keys in `[Info]`, `[Files]`, `[Palette Keymap]` and `[Arcade]` come from M.U.G.E.N
-<Badge text="1.1" variant="note" /> and have <Badge text="Full" variant="success" /> support.
-
-## `[Info]`
+## Name and version `[Info]`
 
 This section identifies the character and describes the version and screen size it was made for.
 
@@ -95,18 +102,13 @@ There is a difference between leaving out `displayname` and giving it an empty v
 
 ### Version and screen size
 
-The value of `mugenversion` selects the rules for the character.
-
-| Value | Rules |
-|---|---|
-| `1.1`, or a longer number such as `1.1.5` | M.U.G.E.N 1.1 |
-| `1.0`, `1`, or a longer number such as `1.0.1` | M.U.G.E.N 1.0 |
-| Any other value, including a date, or a missing key | WinMUGEN |
+`mugenversion` can select the rules of M.U.G.E.N 1.1 (`1.1`) or 1.0 (`1.0`). Almost any other value,
+including a date, selects the WinMUGEN rules. [Character
+version](../#character-version-mugenversion) gives the accepted values and explains what each
+version changes.
 
 If either dimension in `localcoord` is zero or negative, the engine uses `1` for that dimension.
-
-See [Older characters and localcoord](../#older-characters-and-localcoord) for the differences between versions and
-how the engine scales characters.
+[Character size](../#character-size-localcoord) explains how the engine scales characters.
 
 ### Palette order
 
@@ -117,7 +119,9 @@ If `pal.defaults` lists palettes above 6 that the character has, the engine also
 when two players choose the same character and one needs another palette. See [When two players
 choose the same character](../palettes/#when-two-players-choose-the-same-character).
 
-## `[Files]`
+<a id="files"></a>
+
+## The character's files `[Files]`
 
 This section lists the files the character uses. None of these keys has a default filename.
 
@@ -143,7 +147,9 @@ have the number 1.
 
 A key such as `st_extra` does not identify a state file.
 
-## `[Palette Keymap]`
+<a id="palette-keymap"></a>
+
+## Palette buttons `[Palette Keymap]`
 
 Use this section to choose which palette each button selects on the character selection screen.
 
@@ -162,7 +168,9 @@ A value outside the range 1 to 12 selects palette 1.
 For example, the definition above assigns `x = 1`, so pressing X selects palette 1 instead of the
 usual palette 4.
 
-## `[Arcade]`
+<a id="arcade"></a>
+
+## Intro and ending `[Arcade]`
 
 A [storyboard](../../formats/storyboards/) is a file that describes a cutscene. These two keys
 choose the cutscenes that play for this character in Arcade mode.

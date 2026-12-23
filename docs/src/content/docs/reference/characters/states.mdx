@@ -8,17 +8,30 @@ import { Badge } from '@astrojs/starlight/components';
 Edit a character's state files to change what it does: how an attack moves, when it hits, and what
 happens next.
 
-A *state* is one thing the character does, such as standing, jumping or punching. Each state starts
-with a `[Statedef N]` section. The `[State N, ...]` sections after it are its *controllers*, the
-actions the state can perform.
+A *state* is one thing the character does, such as standing, jumping or punching. While a state
+runs, its *state controllers* perform its actions. This controller is part of a punch:
+
+```ini
+[State 200, Hit]
+type = HitDef
+trigger1 = AnimElem = 3
+attr = S, NA
+damage = 30
+```
+
+[`HitDef`](../../state-controllers/hitdef/) is the controller that defines the hit.
+[`AnimElem`](../../triggers/animelem/) is a *trigger*, a piece of information the controller can
+check. The *expression* `AnimElem = 3` makes the controller run when the third element of the
+animation starts.
 
 The character's [`.def` file](../def-file/) lists its state files under `st`, `st0`, `st1` and so
 on. A character needs at least one. It can also have states in its `.cmd` file and in the common
 states file, `stcommon`.
 
-## Example
+## A complete state: a light punch
 
-This is a complete state: a light punch.
+A state starts with a `[Statedef N]` section. The `[State N, ...]` sections after it are its
+controllers. This is the whole state of the punch above.
 
 ```ini
 [Statedef 200]
@@ -45,14 +58,14 @@ ctrl = 1
 ```
 
 When the character enters state 200, it stops, plays action 200 and gains 20 power. The player can't
-control it during the punch. The `HitDef` starts the attack on the third element of the animation.
-When the animation ends, the `ChangeState` returns the character to state 0, standing, and gives
-control back.
+control it during the punch. When the animation ends, the `ChangeState` returns the character to
+state 0, standing, and gives control back.
 
 To make the punch stronger, raise `damage`.
 
-Each controller has its own page under [State controllers](../../state-controllers/).
-[Expressions](../../expressions/) explains how to write triggers and parameters.
+Each controller has its own page under [State controllers](../../state-controllers/), and each
+trigger under [Triggers](../../triggers/). [Expressions](../../expressions/) explains how to write
+conditions and parameters.
 
 ## Which state the engine uses
 
@@ -78,7 +91,9 @@ files into one instead.
 If the character enters a state that no file defines, the state is empty. The character stays in it
 and does nothing until something else changes its state.
 
-## `[Statedef]`
+<a id="statedef"></a>
+
+## Settings of a state `[Statedef]`
 
 `[Statedef 200]` starts state 200. You can add a name after a comma: `[Statedef 200, Light punch]`.
 If the number can't be read, as in `[Statedef abc]`, the section defines state 0.
@@ -105,8 +120,9 @@ The parameters take effect once, when the character enters the state. They all c
 ### How the values are read
 
 The engine reads only the first letter of `type`, `movetype` and `physics`, in either case. For
-example, `stand` means `S`. The other keys are [expressions](../../expressions/in-controllers/#parameters), which
-the engine calculates when the character enters the state.
+example, `stand` means `S`. The other keys are
+[expressions](../../expressions/in-controllers/#parameters), which the engine calculates when the
+character enters the state.
 
 If the engine can't read a value, it treats the key as missing and logs a warning. An unknown letter
 also gives the default and a warning.
@@ -127,7 +143,9 @@ The engine applies the parameters in this order when the character enters a stat
 
 Entering a state also restarts the `persistent` waits of its controllers.
 
-## Controllers
+<a id="controllers"></a>
+
+## Controllers of a state `[State]`
 
 A `[State N, label]` section is a controller of the `[Statedef]` above it. The engine doesn't check
 that its number matches the state's number. It uses the label only in warnings.
@@ -165,7 +183,9 @@ The engine leaves a controller out of its state and logs a warning in these case
 
 The rest of the state still loads.
 
-## The negative states
+<a id="the-negative-states"></a>
+
+## The negative states: -3, -2 and -1
 
 States -3, -2 and -1 run in addition to the character's current state. On each tick, the engine runs
 the states in this order.
@@ -195,6 +215,10 @@ Negative states also follow these rules.
   `helpertype = player`.
 - A character can't enter a negative state. A `ChangeState` or `SelfState` to a negative number goes
   to state 0.
+
+## Language sections
+
+`[Statedef]` and `[State]` sections have no language versions.
 
 ## Limit on state changes
 

@@ -13,9 +13,9 @@ Man uses `chars/kfm/kfm.cmd`. A character without a `.cmd` file has no commands.
 
 A command only gives a name to a button combination, called a *motion*. To turn it into a move, a
 state must check the name with the `Command` trigger. State -1 usually does this, and it is usually
-in the same `.cmd` file. See [State files](../states/#the-negative-states).
+in the same `.cmd` file. See [The negative states](../states/#the-negative-states).
 
-## Example
+## Two example commands
 
 This part of a `.cmd` file defines two commands.
 
@@ -46,7 +46,9 @@ To give the player more time for the first motion, add `time = 20` to its sectio
 All the keys and symbols on this page come from M.U.G.E.N <Badge text="1.1" variant="note" /> and
 have <Badge text="Full" variant="success" /> support.
 
-## `[Defaults]`
+<a id="defaults"></a>
+
+## Default timing `[Defaults]`
 
 This section sets the timing of every command that doesn't set its own.
 
@@ -55,7 +57,9 @@ This section sets the timing of every command that doesn't set its own.
 | `command.time` | Sets the default for `time`. The minimum is 1. | `15` |
 | `command.buffer.time` | Sets the default for `buffer.time`. The value goes from 1 to 30. | `1` |
 
-## `[Remap]`
+<a id="remap"></a>
+
+## Swap buttons `[Remap]`
 
 This section swaps buttons for the whole file. For example, `x = y` makes every `x` in the file's
 commands mean the Y button.
@@ -66,7 +70,9 @@ commands mean the Y button.
 
 If the value is anything else, the letter keeps its own button.
 
-## `[Command]`
+<a id="command"></a>
+
+## Define a command `[Command]`
 
 Write one `[Command]` section for each command.
 

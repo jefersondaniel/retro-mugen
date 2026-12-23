@@ -6,13 +6,14 @@ description: Add colours to a character, choose the palettes the computer uses, 
 import { Badge } from '@astrojs/starlight/components';
 
 A *palette* is a set of colours for a character's sprites. A character can have up to 12 palettes
-that players can choose, numbered 1 to 12.
+that players can choose, numbered 1 to 12. `[Palette Keymap]` in the character's [`.def`
+file](../def-file/#palette-keymap) sets which button chooses each one.
 
 Each palette comes from one of two places.
 
-- An `.act` file that the character's [`.def` file](../def-file/) names under `pal1` to `pal12`.
-- The character's [sprite file](../../formats/sprites/), if it is an SFF v2 file that contains palettes `1,1` to
-  `1,12`.
+- An `.act` file that the `.def` file names under `pal1` to `pal12`.
+- The character's [sprite file](../../formats/sprites/), if it is an SFF v2 file that contains
+  palettes `1,1` to `1,12`.
 
 ## Make a second palette selectable
 
@@ -61,7 +62,8 @@ The button that confirms the character selects the palette.
 | A, B, C, X, Y, Z | 1 to 6 |
 | Start + A, B, C, X, Y, Z | 7 to 12 |
 
-On a gamepad, B goes back instead of choosing the character. See [Controls](../../../play/controls/).
+On a gamepad, B goes back instead of choosing the character. See
+[Controls](../../../play/controls/).
 
 The character can change these numbers in [`[Palette Keymap]`](../def-file/#palette-keymap).
 
@@ -71,8 +73,9 @@ The computer takes the first palette in `pal.defaults` that the character has an
 using.
 
 It takes a random palette instead in two cases: when `AI.RandomColor` is on in
-[`mugen.cfg`](../../game-files/mugen-cfg/#arcade), or when every palette in `pal.defaults` is in use. It
-chooses among the free palettes of the character. If none is free, it chooses among all of them.
+[`mugen.cfg`](../../game-files/mugen-cfg/#arcade), or when every palette in `pal.defaults` is in
+use. It chooses among the free palettes of the character. If none is free, it chooses among all of
+them.
 
 ### When two players choose the same character
 

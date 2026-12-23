@@ -11,6 +11,12 @@ or game over screen, or for a character's intro and ending.
 A storyboard contains **scenes**, which play one after the other. Each scene shows animations, text,
 sounds, music and fades for a set time. The storyboard ends after its last scene.
 
+- [Make a character's ending](#make-a-characters-ending)
+- [Where each storyboard plays, and which key names it](#where-storyboards-play)
+- [Files the scenes use `[SceneDef]`](#scenedef)
+- [Scenes, layers, sounds and music `[Scene]`](#scene)
+- [What to check if a storyboard doesn't play](#if-the-storyboard-doesnt-play)
+
 ## Required files
 
 A storyboard needs a sprite file, named by `spr` in `[SceneDef]`. If a scene's background names a
@@ -19,12 +25,13 @@ sprite file of its own, the storyboard needs that one too.
 If the engine can't read the `.def` file or one of these sprite files, it skips the storyboard and
 the game goes on. If a sound file or a font is missing, the storyboard plays without it.
 
-## Example
+## Make a character's ending
 
-This storyboard is a character's ending with one scene. It shows a picture for five seconds and
-writes a sentence below it.
+This storyboard is a whole file with one scene. It shows a picture for five seconds and writes a
+sentence near the bottom of the screen.
 
-1. Put `ending.sff`, a sprite file with the picture as sprite `0,0`, in the character's folder.
+1. Put `ending.sff`, a sprite file with the picture as sprite `0,0`, in the character's folder. Set
+   the sprite's axis to the middle of the picture, so that the picture appears centred.
 2. Check that the game has the font `f-6x9.def` in its `font/` folder. Without it, the sentence
    doesn't appear.
 3. Save this text as `ending.def`, beside `ending.sff`:
@@ -55,8 +62,8 @@ layer1.textdelay = 4
 ```
 
 The screen fades in from black over 30 ticks (half a second). Sprite `0,0` of `ending.sff` appears
-with its axis at the centre of the screen. One second later, the sentence starts to appear below it,
-one letter every 4 ticks. The scene fades out during its last 30 ticks.
+with its axis at the centre of the screen. One second after the scene starts, the sentence begins to
+appear, one letter every 4 ticks. The scene fades out during its last 30 ticks.
 
 To play it when the character wins Arcade mode, name it in the character's [`.def`
 file](../../characters/def-file/#arcade):
@@ -79,7 +86,8 @@ ending.storyboard = ending.def
 | Game over | `[Game Over Screen] storyboard` in `system.def` | When an Arcade run is lost or a survival run ends. |
 
 [Victory screen, endings and credits](../../screenpacks/after-a-fight/) and [Continue and game over
-screens](../../screenpacks/after-a-fight/#continue-and-game-over-screens) describe the last three sections.
+screens](../../screenpacks/after-a-fight/#continue-and-game-over-screens) describe the last three
+sections.
 
 The engine looks for a screenpack's storyboard in this order:
 
@@ -96,7 +104,7 @@ Z).
 
 The music stops when a storyboard starts and when it ends.
 
-## Sections and keys
+## How to read the tables
 
 Unless marked otherwise, the keys on this page come from M.U.G.E.N
 <Badge text="1.1" variant="note" />. All of them have <Badge text="Full" variant="success" />
@@ -104,13 +112,17 @@ support.
 
 Times are in ticks. 60 ticks are one second.
 
-## `[Info]`
+<a id="info"></a>
+
+## Canvas size `[Info]`
 
 | Key | What it does | Default |
 |---|---|---|
 | `localcoord` | Sets the size of the canvas the storyboard was made for, as `width, height`. The engine scales the canvas to fit the screen. | `320,240` |
 
-## `[SceneDef]`
+<a id="scenedef"></a>
+
+## Files the scenes use `[SceneDef]`
 
 This section names the files the scenes use.
 
@@ -122,7 +134,9 @@ This section names the files the scenes use.
 | `font0.height` to `font9.height` | Set the height of a TrueType font, as in the screenpack's [`[Files]`](../../screenpacks/system-def/#files). | The font's own |
 | `startscene` | Chooses the scene to start from, to test a scene without watching the ones before it. The first scene in the file is 0. | `0` |
 
-## `[Scene]`
+<a id="scene"></a>
+
+## Scenes `[Scene]`
 
 Each `[Scene]` or `[Scene …]` section is one scene. Scenes play in the order they have in the file.
 
@@ -154,8 +168,8 @@ before it. The defaults below are for the first scene.
 | `bg.name` | Names a background to draw under the layers. See below. | None |
 
 **Background.** `bg.name = <name>` draws the background that the `[<name>Def]` section and the
-`<name>` elements after it describe (see [backgrounds](../backgrounds/)). A
-`spr` key in `[<name>Def]` can name a sprite file of its own, in the storyboard's folder.
+`<name>` elements after it describe (see [backgrounds](../backgrounds/)). A `spr` key in
+`[<name>Def]` can name a sprite file of its own, in the storyboard's folder.
 
 **Colours outside 0 to 255.** In `clearcolor` and the fade colours, the engine keeps the lowest
 eight bits of each part. So `256` counts as 0, and `-1` counts as 255, except for the red of
@@ -236,4 +250,4 @@ doesn't play `[ja.Scene 2]`.
 [`mugen-screens/src/storyboard/state.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/storyboard/state.rs),
 [`mugen-sounds/src/music.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-sounds/src/music.rs#L24-L42),
 [`retro-mugen-game/src/storyboard_screen.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/storyboard_screen.rs#L1-L47),
-[`retro-mugen-game/src/loading/storyboard_step.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/loading/storyboard_step.rs#L60-L66).
+[`retro-mugen-game/src/loading/storyboard_step.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/loading/storyboard_step.rs#L60-L66)

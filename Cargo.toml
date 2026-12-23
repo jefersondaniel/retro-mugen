@@ -61,6 +61,9 @@ engine = { package = "rge-engine", version = "0.11.1" }
 # The engine's desktop file access, for a test of retro-mugen-engine-host. Its library is named
 # `engine_files`, and it moves with `engine`'s version.
 engine-files = { package = "rge-files", version = "0.11.1" }
+# The engine's host for Allwinner H133 devices, for crates/retro-mugen-h133. Its library is named
+# `engine_sunxi`, and it moves with `engine`'s version.
+engine-sunxi = { package = "rge-sunxi", version = "0.11.1" }
 
 # The web program (crates/retro-mugen/web/build.sh): the release profile with the whole program
 # optimised as one unit. In the web view of a Cortex-A7 device with a Mali-450 that took 4 to 7% off the game's own stages

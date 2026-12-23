@@ -225,8 +225,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ## Rust crates
 
-The crates from crates.io that the repository's programs use: the game (desktop, web, Android and
-libretro builds), the packer, the online service and the test bot, on every platform. Crates used
+The crates from crates.io that the repository's programs use: the game (desktop, web, Android,
+libretro and H133 builds), the packer, the online service and the test bot, on every platform. Crates used
 only by build scripts or tests are left out.
 
 This section is written by [`scripts/list-third-party-licences.sh`](scripts/list-third-party-licences.sh)

@@ -22,6 +22,18 @@ measurement-window = ["dep:libc"]
 # The same window also records the engine's frame stages.
 frame-stages = ["measurement-window", "engine/frame-stages"]
 
+# The Android app, which scripts/package-android-app.sh packages with a game's files inside. The
+# script copies the game to the folder named here.
+[package.metadata.rge]
+content-root = "../../target/android-game"
+
+[package.metadata.rge.android]
+# Never change it: Android would take the next release for another app, without the player's saves.
+app-id = "com.jefersondaniel.retromugen"
+label = "retro-mugen"
+# Stored as they are, so that reading one sprite doesn't decompress the file from its start.
+no-compress = ["sff"]
+
 [lib]
 crate-type = ["cdylib", "rlib"]
 

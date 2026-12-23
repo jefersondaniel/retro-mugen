@@ -3486,6 +3486,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "retro-mugen-h133"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "retro-mugen",
+ "rge-sunxi",
+]
+
+[[package]]
 name = "retro-mugen-packer"
 version = "0.1.0"
 dependencies = [
@@ -3639,6 +3648,20 @@ checksum = "2d0e66e37302c5a0c2ce9044a4103a9b5be7d4499b02cd4d777b8e14bc3c975b"
 dependencies = [
  "anyhow",
  "rge-core",
+]
+
+[[package]]
+name = "rge-sunxi"
+version = "0.11.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0b0fa7bde9b44e32a319d55dca6c54e703a65c780f0087e32e60b6c2254054fc"
+dependencies = [
+ "anyhow",
+ "libc",
+ "rge-audio",
+ "rge-core",
+ "rge-files",
+ "rge-soft",
 ]
 
 [[package]]

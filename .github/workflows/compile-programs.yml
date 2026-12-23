@@ -287,7 +287,10 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
           VERSION_CODE: ${{ steps.version.outputs.code }}
+        # rust-cache brings back a part of the last run's work folder, which `cargo rge apk` refuses
+        # as not its own.
         run: |
+          rm -rf target/rge-android
           scripts/package-android-app.sh demo-content "dist/retro-mugen-v$VERSION-android-demo.apk" \
             --version-code "$VERSION_CODE"
       - name: Pack the cores

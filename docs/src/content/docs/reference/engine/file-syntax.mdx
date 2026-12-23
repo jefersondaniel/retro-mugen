@@ -1,17 +1,41 @@
 ---
 title: File syntax
-description: The text format every M.U.G.E.N .def and .cfg file shares, as retro-mugen reads it.
+description: Learn how to write sections, keys, comments, numbers and text in a .def or .cfg file, and how retro-mugen reads mistakes.
 sidebar:
   order: 4
 ---
 
 import { Badge } from '@astrojs/starlight/components';
 
-`mugen.cfg`, the screenpack's `system.def`, `fight.def`, `select.def`, storyboards, font `.def`
-files, characters' and stages' `.def` files, `.air` and `.cmd` files are all text in one format:
-sections of `key = value` lines. This page says how retro-mugen reads that format. What each file's
-keys mean is on its own page. State files (`.cns`, `.st`) use the same format, with expressions in
-their values: see [Expressions](../../expressions/).
+Use this page when you edit a game's text files, such as `mugen.cfg`, `system.def` or a character's
+`.def`. They all have the same format, and you can edit them in any text editor.
+
+A file contains **sections**. Each section contains **keys**, and each key has a **value**.
+
+```ini
+; A comment. The engine ignores it.
+[Files]
+spr = system.sff
+```
+
+Here, `[Files]` is the section, `spr` is the key and `system.sff` is the value.
+
+## Files that use this format
+
+- `mugen.cfg`
+- `system.def`, `fight.def` and `select.def`
+- Storyboards and font `.def` files
+- The `.def` files of characters and stages
+- `.air` and `.cmd` files
+- State files (`.cns` and `.st`), which can also have expressions in their values. See
+  [Expressions](../../expressions/).
+
+This page explains the format. The page about each file explains its keys.
+
+## Example
+
+This is part of a screenpack's `system.def`. The language section makes the game use another font
+when the language is Japanese.
 
 ```ini
 ; The screenpack's files.
@@ -32,133 +56,163 @@ menu.item.font = 4,0,0
 cursor.move.snd = 100,0
 ```
 
-The format is M.U.G.E.N 1.1's (<Badge text="1.1" variant="note" />) and fully supported
-(<Badge text="Full" variant="success" />), except where this page says otherwise. Where 1.1's
-documentation leaves a detail open, retro-mugen reads it as Ikemen-GO does, and the page says so.
+Unless this page says otherwise, the format is M.U.G.E.N 1.1's <Badge text="1.1" variant="note" />
+and has <Badge text="Full" variant="success" /> support. Where the M.U.G.E.N 1.1 documentation
+leaves a detail open, retro-mugen follows Ikemen-GO, and the page says so.
 
 **Source:** [`mugen-text`](https://github.com/jefersondaniel/retro-mugen/tree/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-text/src)
 
 ## Lines
 
-- Each line is read on its own. Windows (`CRLF`) and Unix (`LF`) line ends both work.
-- Spaces at the start and end of a line don't count, and blank lines are skipped.
-- A byte-order mark at the start of the file is skipped.
+- The engine reads each line by itself. Windows (`CRLF`) and Unix (`LF`) line endings both work.
+- The engine ignores blank lines, and spaces at the start and end of a line.
+- The engine ignores a byte-order mark at the start of the file.
 
-Text is read as UTF-8. <Badge text="Partial" variant="caution" /> Files saved in another encoding,
-such as Latin-1 or Shift-JIS, still load, but their letters outside plain ASCII turn into
-replacement characters (`�`), so a Japanese name written in Shift-JIS doesn't show.
+### Text encoding
+
+Save your files as UTF-8. Support for other encodings is <Badge text="Partial" variant="caution" />.
+
+A file in another encoding, such as Latin-1 or Shift-JIS, still loads. Its letters outside plain
+ASCII become replacement characters (`�`). For example, a Japanese name written in Shift-JIS doesn't
+appear correctly.
 
 ## Comments
 
-`;` starts a comment that runs to the end of the line, wherever it is: even inside a quoted value.
+A semicolon (`;`) starts a comment. The comment continues to the end of the line, even if the
+semicolon is inside a quoted value.
 
 ```ini
 text = "Round 1; fight!"
 ```
 
-Here the value is `"Round 1`, its opening quote included, since the closing one is cut away with
-the comment.
+Here, the comment removes `; fight!"`, including the closing quote. The value is `"Round 1`, with
+its opening quote.
 
 ## Sections
 
-A line that starts with `[` and ends with `]` starts a section. Its name is the text between the
-brackets, up to the first `]`: `[Begin Action 20]` is `Begin Action 20`.
+A section starts with a line that begins with `[` and ends with `]`. The text between the brackets,
+up to the first `]`, is the section's name. For example, the name of `[Begin Action 20]` is
+`Begin Action 20`.
 
-- **Case doesn't matter**: `[title info]` is `[Title Info]`.
-- **Spaces inside the brackets count**: write `[Title Info]`, not `[ Title Info ]`.
-- **Lines before the first section** are ignored.
-- **A line that only looks like a header**, such as `[Info] extra` or `[Info`, starts no section.
-  It still ends the one before it, so the lines after it are ignored until the next header. This
-  follows Ikemen-GO.
-- **A section written twice**: the first one is read and the second is ignored.
+- **Uppercase and lowercase letters are the same.** `[title info]` means `[Title Info]`.
+- **Spaces inside the brackets count.** Write `[Title Info]`, not `[ Title Info ]`.
+- **If a section appears twice**, the engine uses the first one and ignores the second.
+- **Lines before the first section** have no effect.
+- **A broken section line**, such as `[Info] extra` or `[Info`, doesn't start a section. It ends the
+  section before it, so the engine ignores the lines that follow until the next correct section
+  line. This follows Ikemen-GO.
 
 **Source:** [`text_file.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-text/src/text_file.rs#L18-L138)
 
 ### Numbered and named sections
 
-Some files name a family of sections with one word and something after it:
+Some files have a group of sections whose names start with the same words.
 
-- **A word and a number**: `[Begin Action 200]` in `.air` files and `system.def`, `[Scene 3]` in
-  storyboards. The number is read as numbers are (below).
-- **A word and any name**: `[TitleBG Logo]` belongs to the `TitleBG` family, as `[TitleBG]` does.
-  The word must stand alone: `[TitleBGdef]` is a section of its own, not one of the family, and
-  `[SceneDef]` is not a `Scene`.
+| What follows the first words | Examples |
+|---|---|
+| A number | `[Begin Action 200]` in `.air` files and `system.def`, `[Scene 3]` in storyboards |
+| Any name, or nothing | `[TitleBG Logo]` and `[TitleBG]`, which both belong to the `TitleBG` group |
+
+The engine reads the number as described in [Numbers](#numbers).
+
+A space must separate the group's name from the rest. `[TitleBGdef]` doesn't belong to the `TitleBG`
+group, and `[SceneDef]` isn't a `Scene` section.
 
 ### Language sections
 
-`[<language>.<name>]`, such as `[ja.Files]`, is a section for one language. When
-[`mugen.cfg`'s `Language`](../mugen-cfg/#config) is that language, it is read in place of
-`[<name>]`. It replaces the whole section: a key it leaves out is not looked up in `[Files]`. With
-any other language, `[ja.Files]` is ignored.
+A section can have a version for one language: `[<language>.<name>]`, such as `[ja.Files]`.
+
+The [`Language` key in `mugen.cfg`](../mugen-cfg/#config) selects the language. When it is `ja`, the
+engine uses `[ja.Files]` instead of `[Files]`. With any other language, it ignores `[ja.Files]`.
+
+The language section replaces the whole section. If `[ja.Files]` leaves out a key, the engine
+doesn't look for it in `[Files]`.
 
 **Source:** [`text_file.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-text/src/text_file.rs#L71-L80)
 
 ## Keys and values
 
-A line holding `=` is an entry: the key is what comes before the first `=`, the value what comes
-after it. Spaces around both are dropped.
+Write one key on each line: the key, `=` and the value. The first `=` separates them. The engine
+ignores the spaces around both.
 
-- **The key is one word.** `two words = 5` is the key `two`. A word followed by `(` keeps the rest,
-  so `var (19) = 0` is read as `var(19) = 0` is. This follows Ikemen-GO.
-- **Case doesn't matter** in keys: `MENU.POS` is `menu.pos`. Values keep their case, and file
-  names must match their files' case exactly (see [retro-mugen-packer](../packer/)).
-- **A key written twice**: the first one wins.
-- **A line with nothing before `=`** is no entry.
-- **A line without `=`** is a plain line. Sections made of plain lines read them: animation frames
-  in `.air`, the rows of `select.def`'s `[Characters]`, `[Infobox Text]`. Other sections ignore
-  them.
+- **Uppercase and lowercase letters are the same in keys.** `MENU.POS` means `menu.pos`.
+- **They are different in values.** The name of a file must match the real file exactly. The
+  [packer](../packer/) can correct the names in a game.
+- **If a key appears twice in a section**, the engine uses the first one.
+- **A key is one word.** The engine reads `two words = 5` as the key `two`. If `(` follows the word,
+  the rest stays, so `var (19) = 0` means `var(19) = 0`. This follows Ikemen-GO.
+- **A line with nothing before `=`** has no effect.
+
+### Lines without `=`
+
+Some sections contain plain lines instead of keys: the frames of an animation in `.air` files, the
+rows of `[Characters]` in `select.def`, and `[Infobox Text]`. Other sections ignore lines without
+`=`.
 
 **Source:** [`text_line.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-text/src/text_line.rs#L22-L80)
 
 ### Keys with a prefix
 
-Keys that share a prefix before a `.` belong together, such as `p1.cursor.active.spr`,
-`p1.cursor.active.offset` and `p1.cursor.done.spr`. The screenpack's elements are written this
-way; their own pages list the keys each one takes.
+Keys that start with the same words before a `.` describe the same thing. For example,
+`p1.cursor.active.spr`, `p1.cursor.active.offset` and `p1.cursor.done.spr` all describe player 1's
+cursor. Screenpacks use many of these keys, and the page about each screen lists them.
 
 ### Quoted values
 
-A value between double quotes has its quotes removed: `snd = "system.snd"` is `system.snd`.
+You can write a value between double quotes. The engine removes them, so `snd = "system.snd"` means
+`system.snd`.
 
-Inside quotes, these escapes are read:
+In quoted text that appears on screen, the engine also replaces these codes.
 
-| Written | Read as |
+| Code | Result |
 |---|---|
-| `\n` | a line break |
-| `\t` | a tab |
+| `\n` | A line break |
+| `\t` | A tab |
 | `\\` | `\` |
 | `\"` | `"` |
 
-Any other backslash is kept as written. A value without quotes is taken as written, except that a
-text shown on screen also breaks its lines at `\n`.
+Any other backslash stays as written. File paths keep all their backslashes, with or without quotes.
+
+In text without quotes that appears on screen, only `\n` has an effect: it breaks the line.
 
 **Source:** [`escapes.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-text/src/escapes.rs#L13-L58)
 
 ### Blank values
 
-`key =` with nothing after it reads as if the key weren't written: its default stays. A blank file
-name means no file: `spr =` names no sprite file.
+A key with nothing after `=` usually has the same effect as a missing key: the setting keeps its
+default. If the key names a file, a blank value means no file. For example, `spr =` names no sprite
+file.
+
+A few keys give a blank value a meaning of its own, and their pages say so. For example, a blank
+value in [`[P1 Keys]`](../mugen-cfg/#p1-keys-and-p2-keys) leaves the button without a key.
 
 ## Numbers
 
-Numbers are read leniently, as M.U.G.E.N reads them: the number a value starts with counts, and
-the rest is ignored.
+The engine reads the number at the start of a value and ignores the rest. For example, it reads
+`10abc` as 10.
 
-| Kind | Written | Read as |
+| Type | Examples | Result |
 |---|---|---|
 | Whole number | `10`, `10abc`, `3.7`, `.5` | 10, 10, 3, 0 |
 | Decimal | `1.5`, `-.5`, `2.`, `1e2` | 1.5, -0.5, 2, 100 |
-| Switch | `1`, `-1`, `2.9`; `0`, `0.5`, `yes` | on; off |
-| Pair | `10, 20`; `10`; `, 20` | both; only the first; only the second |
+| Switch that is on | `1`, `-1`, `2.9` | On |
+| Switch that is off | `0`, `0.5`, `yes` | Off |
+| Pair | `10, 20` | Both numbers |
+| Pair | `10` | Only the first number. The second keeps its default. |
+| Pair | `, 20` | Only the second number. The first keeps its default. |
 
-- A **whole number** stops at the first character that isn't a digit, so a fraction is cut. One too
-  large is held at the largest whole number the engine keeps (2,147,483,647, or its negative).
-- A **decimal** takes a sign, digits, a `.` and a fraction, and an exponent (`e` and digits).
-- A **switch** is on when the whole number it starts with isn't 0. A word, such as `yes`, is off.
-- A **pair** is two numbers split by a comma, such as `pos = 10, 20`. A part left out or blank
-  keeps the default's part, so `, 20` changes only the second.
-- A **value with no number in it**, such as `loud`, reads as 0 for most keys. `mugen.cfg`'s
-  numbers keep their default instead, as Ikemen-GO's configuration does.
+- **Whole numbers** end at the first character that isn't a digit, so the engine drops a fraction. A
+  number that is too large becomes 2,147,483,647, or -2,147,483,648 if it is negative.
+- **Decimals** can have a sign, a fraction after `.` and an exponent (`e` and digits).
+- **Switches** are on when their whole number isn't 0. Words such as `yes` are off, so write `1` or
+  `0`.
+- **Pairs** are two numbers with a comma between them, such as `pos = 10, 20`.
+
+### Values without a number
+
+If a value should be a number but contains none, such as `loud`, most keys read it as 0. Most
+numbers in `mugen.cfg` keep their default instead, as in Ikemen-GO. See [Missing and invalid
+values](../mugen-cfg/#missing-and-invalid-values).
 
 **Source:** [`value.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-text/src/value.rs#L21-L112),
 [`value_source.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-text/src/value_source.rs#L24-L71)

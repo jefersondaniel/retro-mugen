@@ -82,13 +82,9 @@ jobs:
     with:
       # refs/tags/ makes a branch named like a release fail instead of compile.
       ref: refs/tags/${{ needs.release-please.outputs.tag }}
-      sign-android-app: true
-    secrets:
-      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
 
   # Runs only when every platform compiled, so a release never holds a part of its files. It runs
-  # nothing the repository's dependencies wrote, as it can write to the release.
+  # nothing the repository's dependencies wrote, as it can write to the release and reads the key.
   attach:
     name: Attest and attach the files
     needs: [release-please, compile]
@@ -104,6 +100,23 @@ jobs:
           pattern: download-*
           path: dist
           merge-multiple: true
+      # Signing again replaces the key of the run that compiled the app, and keeps its alignment.
+      - name: Sign the Android app
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error title=No signing key::ANDROID_KEYSTORE_BASE64 or ANDROID_KEYSTORE_PASSWORD is missing, so players could not update the app."
+            exit 1
+          fi
+          keystore="$RUNNER_TEMP/release.keystore"
+          trap 'rm -f "$keystore"' EXIT
+          base64 -d <<<"$KEYSTORE_BASE64" >"$keystore"
+          apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
+          app="$(echo dist/*.apk)"
+          "$apksigner" sign --ks "$keystore" --ks-pass env:KEYSTORE_PASSWORD --v4-signing-enabled false "$app"
+          "$apksigner" verify --print-certs "$app"
       - name: List the checksums
         working-directory: dist
         run: |

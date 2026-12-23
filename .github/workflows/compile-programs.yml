@@ -9,6 +9,9 @@ name: Compile programs
 #
 # publish-release.yml calls it with the release's tag. It also runs on pull requests that change
 # how the programs are compiled or packed, and by hand for any branch.
+#
+# It uses no secret: the crates' own build programs run here. The Android app leaves it signed with
+# a key made for the run, and publish-release.yml signs it again with the releases' key.
 
 on:
   workflow_call:
@@ -17,15 +20,6 @@ on:
         description: The tag to compile
         required: true
         type: string
-      sign-android-app:
-        description: Fail unless the Android app is signed with the releases' key
-        default: false
-        type: boolean
-    secrets:
-      ANDROID_KEYSTORE_BASE64:
-        required: false
-      ANDROID_KEYSTORE_PASSWORD:
-        required: false
   workflow_dispatch:
   pull_request:
     paths:
@@ -273,6 +267,9 @@ jobs:
           test -n "$version"
           cargo install rge-cli --version "$version" --locked
       - name: Compile the cores
+        env:
+          # Newer phones have memory pages of 16 KiB, which `cargo rge apk` links for by itself.
+          CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS: -C link-arg=-Wl,-z,max-page-size=16384
         run: |
           for target in thumbv7neon-linux-androideabi aarch64-linux-android; do
             cargo rge android-cargo build --locked --release --target "$target" -p retro-mugen --features libretro --lib
@@ -286,24 +283,13 @@ jobs:
           IFS=. read -r major minor patch <<<"${version%%-*}"
           echo "version=$version" >>"$GITHUB_OUTPUT"
           echo "code=$((major * 1000000 + minor * 1000 + patch))" >>"$GITHUB_OUTPUT"
-      # The key is written only after the crates' own build programs have run above.
       - name: Package the app
         env:
           VERSION: ${{ steps.version.outputs.version }}
-          RETRO_MUGEN_ANDROID_VERSION_CODE: ${{ steps.version.outputs.code }}
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_REQUIRED: ${{ inputs.sign-android-app }}
+          VERSION_CODE: ${{ steps.version.outputs.code }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            export ANDROID_KEYSTORE="$RUNNER_TEMP/release.keystore"
-            trap 'rm -f "$ANDROID_KEYSTORE"' EXIT
-            base64 -d <<<"$KEYSTORE_BASE64" >"$ANDROID_KEYSTORE"
-          elif [ "$KEY_REQUIRED" = true ]; then
-            echo "::error title=No signing key::The ANDROID_KEYSTORE_BASE64 secret is missing, so players could not update the app."
-            exit 1
-          fi
-          scripts/package-android-app.sh demo-content "dist/retro-mugen-v$VERSION-android-demo.apk"
+          scripts/package-android-app.sh demo-content "dist/retro-mugen-v$VERSION-android-demo.apk" \
+            --version-code "$VERSION_CODE"
       - name: Pack the cores
         env:
           VERSION: ${{ steps.version.outputs.version }}

@@ -120,18 +120,18 @@ or another libretro frontend.
 
 ### Android
 
-This script builds an app that contains a packed game. The game's files stay in the APK, so
-each game is its own app.
+This script builds an app that contains a packed game. Give each game its own app id.
 
 ```sh
 scripts/package-android-app.sh \
-  ~/games/MyGame-packed MyGame.apk
+  ~/games/MyGame-packed MyGame.apk \
+  --app-id com.example.mygame \
+  --label "My Game"
 ```
 
 It needs the Android SDK and NDK, a JDK, two Rust targets and
 [`rge-cli`](https://crates.io/crates/rge-cli), at the version of `rge-engine` in `Cargo.lock`.
-Set `ANDROID_HOME` and `ANDROID_NDK_HOME` as `rge-cli` describes. The
-[script](scripts/package-android-app.sh) lists the targets and how to sign the app with your own key.
+Set `ANDROID_HOME` and `ANDROID_NDK_HOME` as `rge-cli` describes.
 
 ```sh
 rustup target add \

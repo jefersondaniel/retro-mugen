@@ -23,7 +23,8 @@ both players need:
 
 - **The same game data.** The easiest way is for one person to [pack the game](../#1-pack-the-game)
   and share the packed folder.
-- **The same version of retro-mugen**, built from the same commit.
+- **The same version of retro-mugen**: a [download](../#download-retro-mugen) of the same release, or
+  builds of the same commit.
 - **The same online service**, also called a **lobby**. It helps two players find each other and
   connect.
 - **A platform with online play:**
@@ -32,7 +33,7 @@ both players need:
 |---|---|
 | Desktop (Linux, Windows, macOS) | Yes |
 | Web browser | Yes, if it supports WebRTC and Web Workers |
-| Android | Android 7.0 and later. There is no app to install yet, so only developers can use it. |
+| Android | Android 7.0 and later, in [an app you make](../#play-on-android) from a game that names a service. The demo app you can download doesn't name one. |
 | RetroArch and other libretro frontends | No. A frontend can pause, rewind or speed up the game, and an online match can't follow that. |
 
 ## Play a match

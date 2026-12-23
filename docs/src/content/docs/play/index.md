@@ -207,11 +207,15 @@ Android](retroarch/#set-up-retroarch-for-android), or make an app that contains 
 
 To make an app, you need the source code, the Android SDK and NDK, and a JDK. The script
 `scripts/package-android-app.sh` takes a packed game and writes an APK. Its first lines list what to
-install.
+install. Run it in the folder of the [source](#build-it-yourself):
 
 ```sh
-scripts/package-android-app.sh ~/games/MyGame-packed MyGame.apk
+scripts/package-android-app.sh ~/games/MyGame-packed MyGame.apk \
+  --app-id com.example.mygame --label "My Game"
 ```
+
+Choose a different `--app-id` for each game. Android treats two apps with the same id as one, so the
+second would replace the first.
 
 ## Play on a device with an Allwinner H133
 

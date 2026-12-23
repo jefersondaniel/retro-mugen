@@ -1,6 +1,6 @@
 ---
 title: Keyboard and gamepad names
-description: Look up the key and gamepad names to write in mugen.cfg, the default controls, the keys you can't change and how rumble works.
+description: Look up the key and gamepad names to write in mugen.cfg, the default controls and the keys you can't change.
 ---
 
 import { Badge } from '@astrojs/starlight/components';
@@ -12,7 +12,7 @@ the gamepad inputs.
 You can also change the controls inside the game, in **Options → Input Config**. For a summary of
 the default controls, see [Controls](../../../play/controls/).
 
-## Example
+## Change a player's controls
 
 This excerpt changes some of player 1's controls.
 
@@ -32,7 +32,7 @@ On the keyboard, the player jumps with the Up arrow, presses A with the Z key an
 Enter, which is key number 13. On a gamepad, A is the bottom face button, C is the right shoulder
 button, and pushing the left stick up jumps. The other buttons keep their [defaults](#defaults).
 
-## Buttons
+## Player buttons
 
 Each player has eleven buttons. Write the button's name before the `=`. Uppercase and lowercase
 letters are the same.
@@ -45,9 +45,9 @@ letters are the same.
 | `A`, `B`, `C`, `X`, `Y`, `Z` | The six attack buttons |
 | `Start` | Start |
 
-**Source:** [`player_button.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-input/src/player_button.rs#L37-L52)
+<a id="keys"></a>
 
-## Keys
+## Keyboard keys
 
 You can write a keyboard key as a name or as a number. Both have
 <Badge text="Full" variant="success" /> support.
@@ -111,8 +111,6 @@ These are the key numbers of SDL 1.2, the library whose numbers the stock `mugen
 | `310`, `311` | `MetaLeft` |
 | `316`, `319` | `PrintScreen`, `ContextMenu` |
 
-**Source:** [`key_code.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-input/src/key_code.rs#L37-L235)
-
 <a id="pad-inputs"></a>
 
 ## Gamepad inputs
@@ -145,10 +143,9 @@ inputs of one gamepad driver. If the value is a number of 1 or more, or isn't a 
 retro-mugen uses that button's input from the default layout.
 :::
 
-**Source:** [`pad_input.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-input/src/pad_input.rs#L30-L121),
-[`player_controls.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/player_controls.rs#L186-L226)
+<a id="defaults"></a>
 
-## Defaults
+## Default controls
 
 A button that `mugen.cfg` leaves out uses the default in this table. In the game, **Default** in Key
 Config sets the same keys.
@@ -173,8 +170,6 @@ The gamepad layout follows Street Fighter II on the Super NES. Kicks are on the 
 and the right shoulder. Punches are on the top face buttons and the left shoulder. The triggers have
 no button, because some gamepads don't have triggers. M.U.G.E.N's Start is on the gamepad's Select,
 because the gamepad's Start pauses the fight.
-
-**Source:** [`player_controls.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/player_controls.rs#L7-L58)
 
 ## How keyboards and gamepads work in the game
 
@@ -215,9 +210,6 @@ the controls.
 On libretro, the frontend controls the layout. Each RetroPad port controls its own player with the
 default layout, and the Joystick rows have no effect. Change the controls in the frontend's menu.
 
-**Source:** [`retro-mugen-engine-host/src/input.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/input.rs#L1-L43),
-[`input/pads.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/input/pads.rs#L1-L11)
-
 ## Keys you can't change
 
 These keys always do the same thing, whatever `mugen.cfg` contains. The last column shows what to
@@ -241,22 +233,24 @@ F1 and F2 depend on the screen.
 
 In a browser, a function key also does its usual job. For example, F1 may open the browser's help.
 
-## Rumble
+## Gamepad rumble (`ForceFeedback`)
 
-A character's states can make a gamepad rumble with the `ForceFeedback` controller. It comes from
-M.U.G.E.N <Badge text="1.1" variant="note" /> and has <Badge text="Partial" variant="caution" />
-support: the strength stays the same for the whole rumble.
-
-| Parameter | What it does | Default |
-|---|---|---|
-| `waveform` | Chooses the motor. `sine` uses the large slow one, `square` the small fast one and `sinesquare` both. `off` stops the rumble. | `sine` |
-| `time` | Sets how long the gamepad rumbles, in ticks. | `60` |
-| `ampl` | Its first value sets the strength, out of 255. The engine doesn't use the values that change the strength over time. | `128` |
+A character's states can make a gamepad rumble with the
+[`ForceFeedback`](../../state-controllers/forcefeedback/) controller. It comes from M.U.G.E.N
+<Badge text="1.1" variant="note" /> and has <Badge text="Partial" variant="caution" /> support: the
+strength stays the same for the whole rumble.
 
 - The controller rumbles the gamepad of the player who runs it, or of that player's opponent. If the
   one it would rumble is a helper, nothing happens. This follows Ikemen-GO.
 - A keyboard doesn't rumble.
 - Rumble also depends on the platform and the gamepad. If either can't rumble, nothing happens.
 
-**Source:** [`fight_rumble.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_rumble.rs#L29-L71),
+**Source:** [`player_button.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-input/src/player_button.rs#L37-L52),
+[`key_code.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-input/src/key_code.rs#L37-L235),
+[`pad_input.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-input/src/pad_input.rs#L30-L121),
+[`player_controls.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/player_controls.rs#L186-L226),
+[`player_controls.rs` (defaults)](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/player_controls.rs#L7-L58),
+[`retro-mugen-engine-host/src/input.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/input.rs#L1-L43),
+[`input/pads.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/input/pads.rs#L1-L11),
+[`fight_rumble.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_rumble.rs#L29-L71),
 [`rumble.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/rumble.rs#L1-L22)

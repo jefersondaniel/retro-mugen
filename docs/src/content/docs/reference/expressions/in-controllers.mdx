@@ -1,12 +1,12 @@
 ---
 title: Expressions in state controllers
-description: How triggerall and triggerN lines decide whether a controller runs, and what a line that can't be read costs.
+description: Combine triggerall and trigger1 lines to decide when a controller runs, calculate its parameters, and find why a controller was left out of its state.
 ---
 
 import { Badge } from '@astrojs/starlight/components';
 
-A controller runs on a tick when its trigger lines say so. Each line is an
-[expression](../), read as true or false.
+Each controller in a character's state files uses [expressions](../) in two places. Its trigger
+lines decide when it runs, and most of its parameters are calculated each time it does.
 
 ```ini
 [State -1, Fireball]
@@ -18,60 +18,52 @@ trigger2 = StateNo = 200 && MoveContact
 value = 1000
 ```
 
-## How the lines combine
+This controller starts state 1000 when the player did the `QCF_x` command and has at least 1000
+power. The character must also be standing with control, or be in state 200 with an attack that made
+contact.
 
-| Key | What it does | Origin | Support |
-|---|---|---|---|
-| `triggerall` | Every `triggerall` line must be true. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `trigger1`, `trigger2`… | A group of lines with the same number. Every line of one group must be true; one true group is enough. | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+- [Trigger lines](#trigger-lines): `triggerall`, `trigger1`, `trigger2`…
+- [Controller parameters](#parameters), including the `F` and `S` prefixes
+- [When an expression can't be read](#when-an-expression-cant-be-read)
 
-So the controller above runs when the command was done and there is enough power, and either
-the character stands with control, or it is in state 200 and its attack made contact.
+Everything on this page comes from M.U.G.E.N <Badge text="1.1" variant="note" /> and has
+<Badge text="Full" variant="success" /> support.
 
-- The `triggerall` lines are checked first, wherever they are written.
-- The groups are checked in number order, and each group's lines in the order written. The first
-  false line ends its group, and the lines after it are not worked out. This matters for lines
-  with an [assignment](../calculations/#assignment).
-- Every controller needs a `trigger1`. Without one it is left out of its state, with the warning
-  `a controller needs a trigger1`.
-- The numbers must follow each other. With `trigger1`, `trigger2` and `trigger4`, `trigger4` is
-  never read.
-- Only digits count after `trigger`, from 1 up with no leading zero. `trigger01`, `trigger0` and
-  `trigger+1` are not trigger lines.
+## Trigger lines
 
-A controller is not looked at while its player is in a hit pause, unless it writes
-`ignorehitpause = 1`. A `persistent` value can also hold it back; see
-[State files](../../characters/states/#controllers).
+Each trigger line is one expression, which is [true or false](../#true-and-false).
 
-## A line that can't be read
-
-| What is wrong | What happens |
+| Key | What it does |
 |---|---|
-| A line that doesn't load: an unknown trigger, a missing `)`, a stray character | The whole controller is left out of its state, and the engine warns. |
-| A line written blank, `trigger1 =` | The whole controller is left out, and the engine warns. |
-| A line that doesn't load, in a group past a gap in the numbers | Only that line is dropped, since it is never read anyway. |
+| `triggerall` | Sets a condition that is always needed. Every `triggerall` line must be true. |
+| `trigger1`, `trigger2`… | Sets a condition of a group. Lines with the same number form a group, and every line of the group must be true. One true group is enough. |
 
-The rest of the state, and of the character, still loads. The warning names the `.def`, the
-controller and the line, for example:
+### Which numbers to use
 
-```text
-chars/kfm/kfm.def: left out of its states: [State -1, Fireball]: Comand = "QCF_x": invalid trigger: comand (at byte 6)
-```
+- **Every controller needs a `trigger1`.** Without one, the engine leaves the controller out of its
+  state and logs the warning `a controller needs a trigger1`.
+- **Don't skip a number.** With `trigger1`, `trigger2` and `trigger4`, the engine never uses
+  `trigger4`.
+- **Write the number with digits only**, from 1 up and without a leading zero. `trigger01`,
+  `trigger0` and `trigger+1` are not trigger lines.
 
-Where warnings show depends on the host: see
-[Characters](../../characters/#what-only-warns).
+### The order of the checks
 
-:::note[Differs from M.U.G.E.N 1.1]
-M.U.G.E.N 1.1 refuses to load a character with a trigger line it can't read. retro-mugen loads
-the character without that controller.
-:::
+1. The engine checks the `triggerall` lines first, wherever they are written.
+2. It then checks the groups in number order, and the lines of each group in the order written.
 
-**Source:** [`mugen-states/src/character_states.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-states/src/character_states.rs#L716-L800),
-[`mugen-expressions/src/program.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/program.rs#L152-L230)
+The first false line ends its group, and the engine doesn't work out the lines after it. This
+matters for a line with an [assignment](../calculations/#assignment).
 
-## Parameters
+The engine doesn't check a controller while its player is in a hit pause, unless the controller has
+`ignorehitpause = 1`. A `persistent` value can also hold it back. See [Character
+states](../../characters/states/#controllers).
 
-Most parameters of a controller are expressions, worked out each time the controller runs.
+<a id="parameters"></a>
+
+## Controller parameters
+
+Most parameters are expressions, and the engine works them out each time the controller runs.
 
 ```ini
 [State 1000, Spark]
@@ -82,53 +74,76 @@ pos = 30 + var(4), -50
 postype = p1
 ```
 
-### Lists
+Here, variable 4 moves the spark horizontally: at 10, the spark appears at `40, -50`.
 
-A parameter with several parts separates them with commas: `pos = 30 + var(4), -50`. Each part
-is its own expression. A part left blank, as in `pos = , -50`, keeps its default.
+- **Several parts.** Commas separate the parts of a parameter such as `pos`, and each part is its
+  own expression. A part left blank, as in `pos = , -50`, keeps its default.
+- **Ints and floats.** A parameter that needs an int cuts a float toward zero. One that needs a
+  float takes an int as it is.
+- **Bottom.** A part that gives [bottom](../#bottom) becomes 0.
+- **Units.** Lengths and speeds use the coordinates of the character whose state is running. See
+  [Units](../#units).
 
-### Ints and floats
+### Fight or character effects: the `F` and `S` prefixes
 
-A parameter that wants an int cuts a float toward zero; one that wants a float takes an int as
-it is. A part that comes to [bottom](../#bottom) gives 0.
+A value that names an action, a sound or a spark can start with a letter that says whose it is.
+
+| Prefix | Whose it is | Example |
+|---|---|---|
+| `F` | The fight's own, from `fightfx` and the common sounds | `anim = F60`, `value = F5,0` |
+| `S` | The character's own | `sparkno = S7000` |
+
+The letter is a prefix if one of these follows it:
+
+- something that isn't a letter, such as a number or a space;
+- the name of a trigger.
+
+Otherwise, the whole value is the expression. For example, `floor(2.5)` and `sin(0)` keep their
+first letter.
+
+Be careful with `fvar`. Because `var` is a trigger, `anim = fvar(3)` is the fight's action `var(3)`,
+not the character's action numbered by `fvar(3)`. Write `anim = 0 + fvar(3)` for that one.
 
 ### Parameters that aren't expressions
 
-These keys hold letters, words or text, and are not worked out:
+These keys contain letters, words, text or plain numbers, and the engine doesn't calculate them:
 
-`type`, `persistent`, `ignorehitpause`, `attr`, `hitflag`, `guardflag`, `flag` to `flag8`,
-`trans`, `space`, `postype`, `animtype`, `ground.type`, `air.type`, `air.animtype`,
-`fall.animtype`, `statetype`, `movetype`, `physics`, `text`, `priority`, `affectteam`,
-`helpertype`, `name`, `guard.type`, `reversal.attr`, `waveform`, `afterimage.trans`, and the
-trigger lines.
+`type`, `persistent`, `ignorehitpause`, `attr`, `hitflag`, `guardflag`, `flag` to `flag8`, `trans`,
+`space`, `postype`, `animtype`, `ground.type`, `air.type`, `air.animtype`, `fall.animtype`,
+`statetype`, `movetype`, `physics`, `text`, `priority`, `affectteam`, `helpertype`, `name`,
+`guard.type`, `reversal.attr`, `waveform`, `afterimage.trans`.
 
-`persistent` and `ignorehitpause` are plain numbers: `persistent = 0`, not `persistent = 1 - 1`.
+For example, write `persistent = 0`, not `persistent = 1 - 1`. The same applies to `ignorehitpause`.
 
-### The `F` and `S` prefixes
+## When an expression can't be read
 
-A value that names an action, a sound or a spark may start with a letter saying whose it is:
+An unknown trigger, a missing `)` or a stray character stops an expression from loading. The rest of
+the character still loads.
 
-| Prefix | Whose | Example | Origin | Support |
-|---|---|---|---|---|
-| `F` | The fight's own, from `fightfx` and the common sounds | `anim = F60`, `value = F5,0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `S` | The character's own | `sparkno = S7000` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| What can't be read | What happens |
+|---|---|
+| A trigger line, or a parameter of a controller | The engine leaves the whole controller out of its state and logs a warning. |
+| A blank trigger line, such as `trigger1 =`, wherever it is | The same. |
+| A `triggerN` line with a lower number missing above it, such as a `trigger3` with no `trigger2` before it | The engine drops only that line, without a warning. |
+| A parameter of a `[Statedef]` | The engine treats the parameter as missing and logs a warning. See [Character states](../../characters/states/). |
 
-The letter is a prefix when what follows it is not a letter, such as a number or a space, or
-when it is a trigger name. Otherwise the whole value is the expression: `floor(2.5)` and `sin(0)`
-keep their first letter.
+The warning names the character's `.def` file, the controller and the line. In this one, `Command`
+is misspelt:
 
-Because a trigger name after the letter makes it a prefix, `anim = fvar(3)` is the fight's action
-`var(3)`, not the character's action numbered by `fvar(3)`. Write `anim = 0 + fvar(3)` for that.
+```text
+chars/kfm/kfm.def: left out of its states: [State -1, Fireball]: Comand = "QCF_x": invalid trigger: comand (at byte 6)
+```
 
-### A parameter that can't be read
+[When a character loads with warnings](../../characters/#what-only-warns) says where to find the
+warnings on each platform.
 
-A controller parameter that doesn't load leaves the controller out of its state, and the engine
-warns. A `[Statedef]` parameter that doesn't load counts as not written, and the engine warns too.
-See [State files](../../characters/states/).
+:::note[Differs from M.U.G.E.N 1.1]
+M.U.G.E.N 1.1 refuses to load a character with a trigger line it can't read. retro-mugen loads the
+character without that controller.
+:::
 
-Lengths and speeds in parameters are in the coordinates of whoever's state is running: see
-[Units](../#units).
-
-**Source:** [`mugen-states/src/parameter_reader.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-states/src/parameter_reader.rs#L1-L80),
+**Source:** [`mugen-states/src/character_states.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-states/src/character_states.rs#L716-L800),
+[`mugen-states/src/parameter_reader.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-states/src/parameter_reader.rs#L1-L80),
+[`mugen-expressions/src/program.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/program.rs#L152-L230),
 [`mugen-expressions/src/parameter_keys.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/parameter_keys.rs#L1-L58),
 [`mugen-expressions/src/tree_builder.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/tree_builder.rs#L50-L75)

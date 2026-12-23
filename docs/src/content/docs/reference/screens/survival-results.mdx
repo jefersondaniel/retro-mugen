@@ -1,26 +1,18 @@
 ---
-title: Survival results
-description: "[Survival Results Screen]: the rounds won at the end of a survival run."
+title: Survival results screen
+description: Change the message that tells players how many survival rounds they won, and how many rounds count as a win.
 sidebar:
+  label: Survival results
   order: 11
 ---
 
 import { Badge } from '@astrojs/starlight/components';
 
-When a survival run ends, the people's team poses on the stage under a text that says how many
-rounds it won. It poses as winners once it has won `roundstowin` rounds, and as losers otherwise.
-Every round the team didn't lose counts, a drawn one included. The screen is drawn over the stage,
-so it has no background of its own. Esc or a choosing button (A, B, C, X, Y, Z or Start) ends it
-early.
+Edit `[Survival Results Screen]` in the screenpack's `system.def` to change what players see when a
+survival run ends.
 
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `enabled` | `0` skips the screen. | `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `winstext.*` | The text, with every [element key](../elements/), in the motif's coordinates and fonts. Its `%i` takes the rounds won (see [values in texts](../elements/#values-in-texts)). | nothing | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `fadein.time` | Ticks of the fade as the screen opens. | `32` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `show.time` | Ticks the team poses before the fade-out. A negative value waits for a button. | `300` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `fadeout.time` | Ticks of the fade as it closes. | `64` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `roundstowin` | Rounds the team must win to pose as winners. | `5` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+The player's team poses on the stage, under a text that says how many rounds it won. The screen has
+no background of its own. Esc or a choosing button (A, B, C, X, Y, Z or Start) ends it early.
 
 ## Example
 
@@ -35,6 +27,25 @@ winstext.layerno = 2
 show.time = 300
 roundstowin = 5
 ```
+
+After seven rounds won, the screen says `Rounds survived: 7` for 300 ticks (five seconds). The team
+poses as winners, because it won at least five rounds.
+
+## `[Survival Results Screen]`
+
+All these keys come from M.U.G.E.N <Badge text="1.1" variant="note" /> and have
+<Badge text="Full" variant="success" /> support.
+
+| Key | What it does | Default |
+|---|---|---|
+| `enabled` | `0` skips the screen. | `1` |
+| `winstext.*` | Draws the text, in the coordinates and fonts of `system.def`. Accepts every [element key](../elements/). Write `%i` where the number of rounds goes (see [values in texts](../elements/#values-in-texts)). | Nothing |
+| `fadein.time` | Sets how many ticks the screen takes to fade in. | `32` |
+| `show.time` | Sets how many ticks the team poses before the fade-out. With a negative value, the screen waits for a button. | `300` |
+| `fadeout.time` | Sets how many ticks the screen takes to fade out. | `64` |
+| `roundstowin` | Sets how many rounds the team must win to pose as winners. With fewer, it poses as losers. | `5` |
+
+A drawn round counts as a round won.
 
 **Source:** [`mugen-screens/src/survival/results_screen.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/survival/results_screen.rs#L9-L81),
 [`mugen-screens/src/pose_screen.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/pose_screen.rs#L9-L23).

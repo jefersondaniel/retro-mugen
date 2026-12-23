@@ -1,50 +1,59 @@
 ---
-title: Fonts
-description: The FNT v1 and FNT v2 font formats, TrueType fonts, and the fonts the program needs.
+title: Font files
+description: Choose a font for a screenpack, fight screen or storyboard, make a bitmap or TrueType font, and see what replaces a missing one.
 sidebar:
+  label: Fonts
   order: 15
 ---
 
 import { Badge } from '@astrojs/starlight/components';
 
-Texts on screens are written with fonts. A motif names its fonts in `[Files] font0` to `font9`
-(see [`[Files]`](../files-and-music/#files)), `fight.def` in its own `[Files]`, and a storyboard in
-`[SceneDef]`. A text chooses one of them, a colour bank and an alignment with its
-[font value](../elements/#the-font-value).
+Fonts draw the text on every screen. To use a font, list its file in the `.def` file of the
+screenpack, the fight screen or the storyboard. Then choose it by number in the keys that write
+text.
 
-Where a font file is looked for:
+## Example
 
-| Named by | Looked for in |
-|---|---|
-| `system.def` | the motif's folder, the root of the content folder, `data/`, then `font/` |
-| `fight.def` | `fight.def`'s folder, the motif's folder, the root, `data/`, then `font/` |
-| a storyboard | the storyboard's folder, then `font/` |
+This part of `system.def` writes the title menu's items with `f-4x6.def`, except the selected one.
 
-A font is read as FNT v1 when its file starts with the `ElecbyteFnt` signature, and as an FNT v2
-`.def` file otherwise, whatever its name ends with.
+```ini
+[Files]
+font1 = f-4x6.def
 
-## FNT v1
+[Title Info]
+menu.item.font = 1,0,0
+```
 
-The older format, a `.fnt` file: one PCX image holding every glyph in a row, and a text part with
-`[Def]` and `[Map]`.
+In `menu.item.font`, `1` chooses `font1`, the first `0` chooses its first set of colours, and the
+last `0` centres the text. [The font value](../elements/#the-font-value) explains every part.
 
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `[Def] size` | The width of a space and of a glyph without its own width, and the line height. A negative part counts as 0. | `0,0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `[Def] spacing` | Extra space after each glyph and between lines. | `0,0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `[Def] offset` | Moves every glyph; a positive `y` moves it down. | `0,0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `[Def] colors` | How many colours a bank changes, rounded up to a multiple of 16. Bank 0 is the top colours of the image's palette, bank 1 the ones below them, and so on. Held between 1 and 255. | `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `[Def] type` | `Fixed` or `Variable`. Each glyph's width comes from `[Map]` either way. | — | <Badge text="1.1" variant="note" /> | <Badge text="Ignored" variant="danger" /> |
+## Where fonts are listed
 
-Each `[Map]` line is a character, then, if given, the column its glyph starts at in the image and
-its width: `A 0 8`. The character may be written as its code, `0x41`. Without a column, the glyph
-follows the one before; without a width, it is `size`'s width. A missing `[Def]` or `[Map]` doesn't
-refuse the font: its values are their defaults, or it has no glyphs.
+Each file has its own list of fonts, and the engine looks for them in different places.
+
+| File | Fonts are listed in | Where the engine looks, in order |
+|---|---|---|
+| `system.def` | [`[Files]`](../files-and-music/#files), `font0` to `font9` | The screenpack's folder, the root of the game folder, `data/`, then `font/` |
+| `fight.def` | `[Files]` | The folder of `fight.def`, the screenpack's folder, the root of the game folder, `data/`, then `font/` |
+| A [storyboard](../storyboards/) | `[SceneDef]` | The storyboard's folder, then `font/` |
+
+## Kinds of font
+
+| Kind | Files | Letters it can write |
+|---|---|---|
+| FNT v2, bitmap | A `.def` file and an SFF file with a sprite for each character | ASCII only |
+| FNT v2, TrueType | A `.def` file and a `.ttf` or `.ttc` file | Every letter the TrueType font has |
+| FNT v1 | One `.fnt` file, in an older format | ASCII only |
+
+The engine recognises a font by its contents, not by its name. A file that starts with the
+`ElecbyteFnt` signature is FNT v1. The engine reads any other file as an FNT v2 `.def` file.
+
+In every font, a tab moves the text four spaces on, and a line break starts a new line.
 
 ## FNT v2
 
-A `.def` file that names an SFF file of glyphs, or a TrueType file. Only `[Def]` is read: the
-`[FNT v2]` section (`fntversion`, `name`, `author`) may be missing.
+An FNT v2 font is a `.def` file that names either an SFF file of characters or a TrueType file. This
+is a whole bitmap font file:
 
 ```ini
 [FNT v2]
@@ -59,68 +68,118 @@ Offset = 0,1
 File = f-4x6.sff
 ```
 
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `Type` | `truetype`, in any case, for a TrueType font. Anything else, `bitmap` as written in the docs, is a font of sprites. | `bitmap` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `File` | The SFF file of glyphs, or the TrueType file (`.ttf`, or the first face of a `.ttc`), from the `.def` file's folder. Required. | — | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `Size` | For a bitmap font, the width of a space and the line height. For a TrueType font, the height it opens at. A negative part counts as 0. | `0,0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `Spacing` | Extra space between glyphs and between lines. | `0,0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `Offset` | Moves every glyph. | `0,0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `BankType` | What a text's colour bank chooses: `palette`, the glyphs' palette, or `sprite`, another set of glyphs. Bitmap fonts only. | `palette` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `Blend` | TrueType fonts only: `0` draws solid edges, anything else smooth ones. | `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+The engine reads only `[Def]`. You can leave out the `[FNT v2]` section (`fntversion`, `name`,
+`author`).
 
-A motif's or storyboard's `fontN.height` opens a TrueType font at that height in place of `Size`'s;
-bitmap fonts ignore it.
+All the `[Def]` keys come from M.U.G.E.N <Badge text="1.1" variant="note" /> and have
+<Badge text="Full" variant="success" /> support.
+
+| Key | What it does | Default |
+|---|---|---|
+| `Type` | `truetype`, in uppercase or lowercase letters, makes a TrueType font. With any other value, the font is a bitmap font. The usual value is `bitmap`. | `bitmap` |
+| `File` | **Required.** Names the SFF file or the TrueType file, relative to the folder of the `.def` file. From a `.ttc` file, the engine uses the first font. | None |
+| `Size` | In a bitmap font, sets the width of a space and the height of a line. In a TrueType font, sets the height of the font. A negative part counts as 0. | `0,0` |
+| `Spacing` | Adds space between characters and between lines. | `0,0` |
+| `Offset` | Moves every character. | `0,0` |
+| `BankType` | For bitmap fonts only. Sets what a text's colour bank chooses: `palette` for another palette, or `sprite` for another set of characters. | `palette` |
+| `Blend` | For TrueType fonts only. `0` draws solid edges. Any other value draws smooth edges. | `1` |
+
+A screenpack or storyboard can set another height for a TrueType font with `fontN.height`, such as
+`font1.height`. That height replaces the one in `Size`. Bitmap fonts ignore it.
 
 ### Bitmap fonts
 
-The glyph of a character is sprite `0, code` of the SFF file: `A` (code 65) is sprite `0,65`. A
-character without a sprite takes the room of a space. Glyphs may be indexed or true-colour
-sprites; a true-colour glyph is drawn as it is, whatever the bank.
+Each character is a sprite in group 0 of the SFF file. The sprite's number is the character's code.
+For example, `A` has code 65, so its sprite is `0,65`.
 
-- With `BankType = palette`, bank `n` draws the glyphs with palette `0, n` of the SFF file. A bank
-  the file has no palette for, a negative one too, draws with bank 0's.
-- With `BankType = sprite`, bank `n` draws sprites `n, code` instead. A bank with no such group
-  draws nothing.
+- Bitmap fonts can write only ASCII, codes 1 to 127.
+- A character without a sprite takes the room of a space.
+- Sprites can be indexed or true-colour. The colour bank doesn't change a true-colour sprite.
+- A sprite's axis moves where the character appears. It doesn't change the distance to the next
+  character or the alignment of the line.
 
-Bitmap fonts write ASCII only, codes 1 to 127. A glyph's sprite axis moves where it is drawn, but
-not how far the next glyph goes or how a line is aligned.
+#### Colour banks
+
+A text's font value chooses a bank by number.
+
+- With `BankType = palette`, bank `n` draws the characters with palette `0, n` of the SFF file. If
+  the file doesn't have that palette, or the number is negative, the engine uses bank 0.
+- With `BankType = sprite`, bank `n` draws sprites `n, code` instead of `0, code`. If the file
+  doesn't have that group, no text appears.
 
 ### TrueType fonts
 
-A TrueType font writes any letter its face has, in any language. A `.def` whose TrueType file isn't
-in the content gets a face that ships with the program:
+A TrueType font can write any letter it contains, in any language.
 
-| File asked for | Drawn with |
+If the game doesn't have the TrueType file a `.def` names, the engine uses a font of its own:
+
+| Missing file | Font used |
 |---|---|
 | `arial.ttf` | Liberation Sans |
 | `msgothic.ttc` | BIZ UDGothic, which has Japanese letters |
-| any other | Liberation Sans |
+| Any other | Liberation Sans |
 
-When a TrueType font lacks some letters of a Japanese text, they are drawn with the bundled Japanese
-face. The web build downloads that face the first time a screen needs it.
+To use the real font, put its file beside the `.def` file.
+
+If a TrueType font lacks some letters of a Japanese text, the engine draws those letters with its
+own Japanese font. The web version downloads that font the first time a screen needs it.
 
 :::note[Differs from M.U.G.E.N 1.1]
-1.1 looks for a missing TrueType file in the Windows fonts folder. The engine has no such folder to
-look in, so it draws with the bundled faces above. Put the font file beside its `.def` to draw with
-the real one.
+1.1 looks for a missing TrueType file in the Windows fonts folder. retro-mugen doesn't use that
+folder. It uses the replacement fonts above.
 :::
 
-## In every font
+## FNT v1
 
-A tab moves the text four spaces on, and a line break starts a new line.
+FNT v1 is the older format. A `.fnt` file contains one PCX image, with every character in a row, and
+a text part with the sections `[Def]` and `[Map]`.
 
-## Fonts the program uses
+These keys come from M.U.G.E.N <Badge text="1.1" variant="note" />. Unless marked otherwise, they
+have <Badge text="Full" variant="success" /> support.
 
-Some screens write with fonts of the content's `font/` folder, not with the motif's:
+| Key | What it does | Default |
+|---|---|---|
+| `[Def] size` | Sets the width of a space, the width of any character without a width of its own, and the height of a line. A negative part counts as 0. | `0,0` |
+| `[Def] spacing` | Adds space after each character and between lines. | `0,0` |
+| `[Def] offset` | Moves every character. A positive `y` moves it down. | `0,0` |
+| `[Def] colors` | Sets how many colours a bank changes, from 1 to 255. The engine rounds the number up to a multiple of 16. | `1` |
+| `[Def] type` <Badge text="Ignored" variant="danger" /> | `Fixed` or `Variable`. With either value, each character's width comes from `[Map]`. | None |
+
+Bank 0 uses the top colours of the image's palette. Bank 1 uses the colours below those, and so on.
+
+### `[Map]`
+
+Each line of `[Map]` describes one character. It has the character, the column where it starts in
+the image, and its width.
+
+```ini
+[Map]
+A 0 8
+```
+
+Here, `A` starts at column 0 and is 8 pixels wide.
+
+- You can write the character as its code, such as `0x41` for `A`.
+- If you leave out the column, the character starts where the one before it ends.
+- If you leave out the width, the character uses the width in `size`.
+
+A font without a `[Def]` section still loads, with the default values. A font without a `[Map]`
+section loads too, but has no characters.
+
+<a id="fonts-the-program-uses"></a>
+
+## Fonts the engine uses
+
+Some screens use fonts from the game's `font/` folder instead of the screenpack's own.
 
 | File | Used by |
 |---|---|
-| `font/options.def` | The [options screen](../options/). Its TrueType letters grow with the screen's resolution. When it can't be read, a font of the program's stands in, then `font/f-6x9.def`. |
-| `font/f-6x9.def` | The title's [information box](../title/) when the motif names no font for it, and the [online and host screens](../online-and-host-screens/). |
+| `font/options.def` | The [options screen](../options/). Its TrueType letters grow with the screen's resolution. |
+| `font/f-6x9.def` | The title's [information box](../title/), if the screenpack names no font for it, and the [online screens](../online-and-host-screens/). |
 | `font/f-4x6.def` | The line along the bottom of the title screen. |
 
-When these are missing, the program draws those texts with a font of its own.
+If one of these files is missing, the engine uses a font of its own. On the options screen, if that
+font can't be used either, the engine tries `font/f-6x9.def`.
 
 **Source:** [`mugen-fonts/src/version1.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fonts/src/version1.rs#L78-L170),
 [`mugen-fonts/src/version2.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fonts/src/version2.rs#L1-L125),

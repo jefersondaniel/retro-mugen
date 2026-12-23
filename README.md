@@ -36,8 +36,8 @@ retro-mugen ships no M.U.G.E.N content. You can use a game folder containing `da
 or a `.zip`, `.7z` or `.rar` archive. The packer makes a copy and leaves your original game
 unchanged.
 
-**[Run your game](https://jefersondaniel.com/retro-mugen/play/)** on desktop, in a browser
-or in RetroArch. [Check compatibility](https://jefersondaniel.com/retro-mugen/play/compatibility/)
+**[Run your game](https://jefersondaniel.com/retro-mugen/play/)** on Linux, Windows or macOS,
+in a browser or in RetroArch. [Check compatibility](https://jefersondaniel.com/retro-mugen/play/compatibility/)
 to see what each platform supports and where retro-mugen differs from M.U.G.E.N 1.1.
 You can also [change the controls](https://jefersondaniel.com/retro-mugen/play/controls/)
 for your keyboard or gamepad.
@@ -57,7 +57,8 @@ crates.io as [`rge-engine`](https://crates.io/crates/rge-engine).
 
 ### Desktop
 
-On Linux, install the ALSA and udev development packages first.
+The desktop version runs on Linux, Windows and macOS. On Linux, install the ALSA and udev
+development packages first.
 
 **1. Pack your game.** Replace `~/games/MyGame` with your game folder or archive.
 Choose a new folder for the packed copy.

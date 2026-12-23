@@ -3,8 +3,11 @@ name: Publish release
 # release-please keeps one release pull request open, with the next version, its CHANGELOG.md
 # entry and the version raised in Cargo.toml and Cargo.lock (release-please-config.json). Merging
 # it tags vX.Y.Z and publishes a GitHub release. This workflow then compiles that tag for every
-# platform (compile-programs.yml), attests where each file came from, and attaches the files and
-# their checksums to the release.
+# platform (compile-programs.yml), and attests and attaches the files (attach-downloads.yml).
+#
+# A platform that fails doesn't hold back the others. macOS is compiled apart, so its files come
+# when GitHub has a machine for it. If it had none, or a platform failed for another passing
+# reason, choose "Re-run failed jobs": the release then gets the files it lacks.
 #
 # To finish a release that stopped halfway, run this workflow by hand from main with its tag: it
 # skips release-please, compiles the tag again and replaces the release's files.
@@ -25,14 +28,13 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: publish-release
-  cancel-in-progress: false
-
 jobs:
   release-please:
     name: Prepare or publish the release
     runs-on: ubuntu-latest
+    concurrency:
+      group: publish-release
+      cancel-in-progress: false
     permissions:
       contents: write
       issues: write
@@ -82,53 +84,45 @@ jobs:
     with:
       # refs/tags/ makes a branch named like a release fail instead of compile.
       ref: refs/tags/${{ needs.release-please.outputs.tag }}
+      programs: others
 
-  # Runs only when every platform compiled, so a release never holds a part of its files. It runs
-  # nothing the repository's dependencies wrote, as it can write to the release and reads the key.
+  compile-macos:
+    name: Compile for macOS
+    needs: release-please
+    if: needs.release-please.outputs.tag != ''
+    permissions:
+      contents: read
+    uses: ./.github/workflows/compile-programs.yml
+    with:
+      ref: refs/tags/${{ needs.release-please.outputs.tag }}
+      programs: macos
+
+  # Attaches what did compile when a platform failed.
   attach:
-    name: Attest and attach the files
+    name: Attach
     needs: [release-please, compile]
-    runs-on: ubuntu-latest
+    if: ${{ !cancelled() && needs.release-please.outputs.tag != '' }}
     permissions:
       contents: write
-      # The identity the attestations are signed with, and the right to store them.
       id-token: write
       attestations: write
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: download-*
-          path: dist
-          merge-multiple: true
-      # Signing again replaces the key of the run that compiled the app, and keeps its alignment.
-      - name: Sign the Android app
-        env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-        run: |
-          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
-            echo "::error title=No signing key::ANDROID_KEYSTORE_BASE64 or ANDROID_KEYSTORE_PASSWORD is missing, so players could not update the app."
-            exit 1
-          fi
-          keystore="$RUNNER_TEMP/release.keystore"
-          trap 'rm -f "$keystore"' EXIT
-          base64 -d <<<"$KEYSTORE_BASE64" >"$keystore"
-          apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
-          app="$(echo dist/*.apk)"
-          "$apksigner" sign --ks "$keystore" --ks-pass env:KEYSTORE_PASSWORD --v4-signing-enabled false "$app"
-          "$apksigner" verify --print-certs "$app"
-      - name: List the checksums
-        working-directory: dist
-        run: |
-          sha256sum -- * >"$RUNNER_TEMP/SHA256SUMS.txt"
-          mv "$RUNNER_TEMP/SHA256SUMS.txt" .
-          cat SHA256SUMS.txt
-      - uses: actions/attest@v4
-        with:
-          subject-path: dist/*
-      - name: Attach to the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ needs.release-please.outputs.tag }}
-        run: gh release upload "$TAG" dist/* --clobber
+    uses: ./.github/workflows/attach-downloads.yml
+    with:
+      tag: ${{ needs.release-please.outputs.tag }}
+    secrets:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+
+  attach-macos:
+    name: Attach for macOS
+    needs: [release-please, compile-macos]
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/attach-downloads.yml
+    with:
+      tag: ${{ needs.release-please.outputs.tag }}
+    secrets:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}

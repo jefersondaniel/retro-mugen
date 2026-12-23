@@ -8,7 +8,8 @@ name: Compile programs
 #   Computers have the desktop programs instead;
 # - the program for Allwinner H133 devices, which have no RetroArch.
 #
-# publish-release.yml calls it with the release's tag. It also runs on pull requests that change
+# publish-release.yml calls it with the release's tag, once for macOS and once for the others, as
+# GitHub's macOS machines can take long to be free. It also runs on pull requests that change
 # how the programs are compiled or packed, and by hand for any branch.
 #
 # It uses no secret: the crates' own build programs run here. The Android app leaves it signed with
@@ -20,6 +21,10 @@ on:
       ref:
         description: The tag to compile
         required: true
+        type: string
+      programs:
+        description: Which programs to compile, `macos`, `others` or `all`
+        default: all
         type: string
   workflow_dispatch:
   pull_request:
@@ -43,7 +48,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: compile-programs-${{ inputs.ref || github.ref }}
+  group: compile-programs-${{ inputs.ref || github.ref }}-${{ inputs.programs || 'all' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -63,25 +68,24 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          # The oldest Linux image: a program runs where glibc is as new as here, or newer.
-          - platform: linux-x86_64
-            os: ubuntu-22.04
-            targets: x86_64-unknown-linux-gnu
-          - platform: windows-x86_64
-            os: windows-latest
-            targets: x86_64-pc-windows-msvc
-            # Players need no Visual C++ runtime installed.
-            rustflags: -C target-feature=+crt-static
-          # One program for Apple silicon and Intel.
-          - platform: macos-universal
-            os: macos-latest
-            targets: aarch64-apple-darwin,x86_64-apple-darwin
-    runs-on: ${{ matrix.os }}
+        platform: >-
+          ${{ fromJSON(inputs.programs == 'macos' && '["macos-universal"]'
+          || inputs.programs == 'others' && '["linux-x86_64", "windows-x86_64"]'
+          || '["linux-x86_64", "windows-x86_64", "macos-universal"]') }}
+    # The oldest Linux image: a program runs where glibc is as new as here, or newer.
+    runs-on: >-
+      ${{ matrix.platform == 'macos-universal' && 'macos-latest'
+      || matrix.platform == 'windows-x86_64' && 'windows-latest'
+      || 'ubuntu-22.04' }}
     env:
-      TARGETS: ${{ matrix.targets }}
       PLATFORM: ${{ matrix.platform }}
-      RUSTFLAGS: ${{ matrix.rustflags }}
+      # On macOS, one program for Apple silicon and Intel.
+      TARGETS: >-
+        ${{ matrix.platform == 'macos-universal' && 'aarch64-apple-darwin,x86_64-apple-darwin'
+        || matrix.platform == 'windows-x86_64' && 'x86_64-pc-windows-msvc'
+        || 'x86_64-unknown-linux-gnu' }}
+      # On Windows, players need no Visual C++ runtime installed.
+      RUSTFLAGS: ${{ matrix.platform == 'windows-x86_64' && '-C target-feature=+crt-static' || '' }}
       MACOSX_DEPLOYMENT_TARGET: "11.0"
     steps:
       - uses: actions/checkout@v7
@@ -93,7 +97,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libasound2-dev libudev-dev
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.targets }}
+          targets: ${{ env.TARGETS }}
       - uses: Swatinem/rust-cache@v2
         with:
           shared-key: programs-${{ matrix.platform }}
@@ -176,6 +180,7 @@ jobs:
 
   handheld-cores:
     name: Cores for ARM Linux handhelds
+    if: inputs.programs != 'macos'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -225,6 +230,7 @@ jobs:
 
   h133:
     name: Allwinner H133 devices
+    if: inputs.programs != 'macos'
     runs-on: ubuntu-latest
     env:
       TARGET: thumbv7neon-unknown-linux-gnueabihf
@@ -272,6 +278,7 @@ jobs:
 
   android:
     name: Android
+    if: inputs.programs != 'macos'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

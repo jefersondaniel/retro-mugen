@@ -56,6 +56,18 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           shared-key: web
+      # Fails when a name the engine reads has no section and isn't on its not-documented list,
+      # or a section is misspelt, doubled or out of format; the generator itself only warns.
+      - name: Check every controller, trigger and key is documented
+        run: cargo test --locked -p generate-reference-docs
+      # The state controller and trigger pages, written from the code's doc comments
+      # (docs/REFERENCE-COMMENTS.md), before the long compile so a section that doesn't read
+      # fails early. `pnpm run site` writes them again, which takes a moment once built.
+      - name: Write the reference pages from the code
+        working-directory: docs
+        env:
+          REFERENCE_DOCS_COMMIT: ${{ github.sha }}
+        run: pnpm run generate
       # The executable must be the version Cargo.lock resolves.
       - name: Read the wasm-bindgen version Cargo.lock pins
         id: wasm-bindgen
@@ -77,6 +89,8 @@ jobs:
         run: docs/scripts/stage-demo.sh demo-content
       - name: Generate the site
         working-directory: docs
+        env:
+          REFERENCE_DOCS_COMMIT: ${{ github.sha }}
         run: pnpm run site
       - uses: actions/upload-pages-artifact@v5
         with:

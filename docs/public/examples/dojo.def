@@ -1,0 +1,25 @@
+[Info]
+name = "Dojo"
+displayname = "Dojo"
+mugenversion = 1.1
+author = "Your name"
+
+[Camera]
+boundleft = -150
+boundright = 150
+boundhigh = -22
+boundlow = 0
+tension = 60
+
+[StageInfo]
+zoffset = 200
+localcoord = 320, 240
+
+[BGdef]
+spr = dojo.sff
+
+[BG Floor]
+type = normal
+spriteno = 0,0
+start = 0,0
+delta = 1,1

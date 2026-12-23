@@ -1,0 +1,92 @@
+---
+title: Sprites (.sff)
+description: Check which SFF versions and image formats retro-mugen can read, and why a sprite or a whole file doesn't show.
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+An SFF file contains *sprites*, the pictures of a character, a stage or a screen. Use this page to
+check that retro-mugen can read a sprite file, or to find out why a sprite doesn't show.
+
+The `.def` file of each part of the game names its sprite file. The engine reads them all in the
+same way.
+
+| Used by | Key that names the file |
+|---|---|
+| [Characters](../../characters/def-file/#files) | `sprite` in `[Files]` |
+| [Stages](../../stages/) | `spr` in `[BGdef]` |
+| [Screenpacks](../../screenpacks/system-def/#files) | `spr` in `[Files]` of `system.def` |
+| [The fight screen](../../fight-screen/#files-of-the-fight-screen-files) | `sff` and `fightfx.sff` in `[Files]` of `fight.def` |
+| [Storyboards](../storyboards/) | `spr` in `[SceneDef]` |
+| [Bitmap fonts](../fonts/#bitmap-fonts) | `File` in `[Def]` |
+
+Each sprite has a group number and an image number, such as `200,1`. [Animations](../animations/)
+use these two numbers to choose a sprite.
+
+All the versions and formats below come from M.U.G.E.N <Badge text="1.1" variant="note" /> and have
+<Badge text="Full" variant="success" /> support.
+
+## SFF versions
+
+| Version | Made by |
+|---|---|
+| SFF v1 | WinMUGEN and M.U.G.E.N 1.0 tools |
+| SFF v2 | M.U.G.E.N 1.0 and 1.1 tools |
+
+## If sprites don't show
+
+**The whole file fails** if it doesn't start with `ElecbyteSpr`, or if its version is not 1 or 2.
+Whatever needs the file, such as a character, doesn't load.
+
+**Only one sprite fails** in the cases below. That sprite shows nothing, and the rest of the file
+still loads.
+
+- The sprite uses a format the engine doesn't know, or its pixels can't be decoded.
+- It is a true-colour PNG with fewer than 8 bits.
+- It has more pixels than 8192 × 8192 (67,108,864), whatever its shape.
+- It is linked to itself or to a later sprite.
+
+## Pixel encodings: PCX, RLE8, RLE5, LZ5 and PNG
+
+| Encoding | Version | What it contains |
+|---|---|---|
+| PCX | v1 | 8-bit indexed pictures, compressed or not |
+| Raw (format 0) | v2 | 8-bit indexed pixels, not compressed |
+| RLE8 (format 2) | v2 | 8-bit indexed pixels, run-length compressed |
+| RLE5 (format 3) | v2 | 5-bit indexed pixels, run-length compressed |
+| LZ5 (format 4) | v2 | 8-bit indexed pixels, LZ compressed |
+| PNG (formats 10, 11, 12) | v2 | PNG pictures, indexed or true colour |
+
+*Indexed* pixels are numbers that refer to colours in a palette. *True-colour* pixels contain the
+colours themselves.
+
+- **Indexed PNG** (1, 2, 4 or 8 bits): the engine uses the sprite's palette in the SFF file, as it
+  does for the other indexed encodings.
+- **True-colour PNG** (grey, RGB or RGBA, with 8 or 16 bits): the engine uses the picture's own
+  colours. Palettes don't change them.
+
+## Duplicate and linked sprites
+
+- If two sprites have the same group and image, the engine uses the first one.
+- A linked sprite shows the picture of an earlier sprite, at its own axis.
+
+The engine keeps the whole file in memory and decodes each sprite the first time it is shown.
+
+## Palettes in an SFF file
+
+An SFF v1 sprite has its palette at the end of its picture. A v1 sprite can also be marked as
+sharing the previous palette. It then uses the palette of the last sprite before it that has one.
+The engine doesn't read the palette type in the v1 header.
+
+An SFF v2 file has a separate list of palettes. Each palette has a group number and an item number,
+and each sprite names the palette it uses.
+
+In a character's SFF v2 file, palettes `1,1` to `1,12` are the ones players can choose. For example,
+palette `1,3` is palette 3. See [Palettes](../../characters/palettes/).
+
+A sprite without a palette is drawn in shades of grey.
+
+**Source:** [`mugen-sprites/src/format/mod.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-sprites/src/format/mod.rs#L1-L120),
+[`mugen-sprites/src/encoding/mod.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-sprites/src/encoding/mod.rs#L1-L120),
+[`mugen-sprites/src/sprite_file.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-sprites/src/sprite_file.rs#L1-L80),
+[`mugen-sprites/src/palette_table.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-sprites/src/palette_table.rs)

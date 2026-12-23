@@ -1,0 +1,294 @@
+---
+title: Backgrounds
+description: Add, place, scroll, repeat and blend the pictures behind a stage, a screenpack screen or a storyboard, and look up every key of a background and its elements.
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+Edit a background to change the pictures behind a fight, a screenpack screen or a storyboard scene.
+
+A background is a list of *elements*. Each element is a sprite or an animation, and the engine draws
+them one over the other. [Background controllers](../background-controllers/) move, show, hide and
+animate the elements while the background runs.
+
+- [Element types](#element-types)
+- [Keys for every element](#keys-for-every-element): position, motion, size, copies, blending and
+  windows
+- [Keys for parallax elements](#keys-for-parallax-elements)
+- [The sprite file and the colour behind the background](#sprite-file-and-colour-namedef)
+
+## Find the background to edit
+
+| Background | File | Sections |
+|---|---|---|
+| Stage | The stage's `.def` | `[BGdef]`, `[BG …]` |
+| Title screen | The screenpack's `system.def` | `[TitleBGdef]`, `[TitleBG …]` |
+| Character selection screen | The screenpack's `system.def` | `[SelectBGdef]`, `[SelectBG …]` |
+| Versus screen | The screenpack's `system.def` | `[VersusBGdef]`, `[VersusBG …]` |
+| Victory screen | The screenpack's `system.def` | `[VictoryBGdef]`, `[VictoryBG …]` |
+| Options screen | The screenpack's `system.def` | `[OptionBGdef]`, `[OptionBG …]` |
+| Storyboard scene | The storyboard's `.def` | `[<bg.name>def]`, `[<bg.name> …]`, where `bg.name` is the scene's key |
+
+The part before `def` is the background's name: `BG` for a stage, `TitleBG` for the title screen.
+This page writes `<Name>` for it.
+
+- `[<Name>def]` sets the background's sprite file and the colour behind it.
+- `[<Name> …]` is one element. The text after the name is free: `[BG Floor]` and `[BG 0]` are both
+  elements of `BG`.
+- `[<Name>CtrlDef]` and `[<Name>Ctrl]` are its [controllers](../background-controllers/).
+
+Uppercase and lowercase letters are the same in section names. The animations of `anim` elements are
+`[Begin Action N]` sections of the same file.
+
+You write a background in the same way in every file, whatever its `mugenversion`. The version
+changes only [how a stage's background scrolls](../../stages/#version).
+
+## Add a picture to a stage
+
+This element adds a sky. Put it before the stage's other `[BG …]` sections: the engine draws the
+elements in the order of the file, each over the ones before it on the same layer.
+
+```ini
+[BG Sky]
+type = normal
+spriteno = 1,0
+start = 0,0
+delta = .5,.5
+```
+
+The element shows sprite 1,0 of the file that `spr` names in `[BGdef]`. The sky scrolls half as far
+as the camera moves, so it looks further away than the floor. A floor usually has `delta = 1,1` and
+scrolls as far as the camera moves.
+
+Unless marked otherwise, the keys on this page come from M.U.G.E.N
+<Badge text="1.1" variant="note" /> and have <Badge text="Full" variant="success" /> support.
+
+## Element types
+
+`type` sets what an element shows. Only its first letter counts, uppercase or lowercase.
+
+| `type` | What it shows |
+|---|---|
+| `normal` | The sprite in `spriteno`. Without one, the action in `actionno`. |
+| `anim` | The action in `actionno`, from a `[Begin Action N]` section of the same file. Without one, the sprite in `spriteno`. |
+| `parallax` | A sprite or an action drawn row by row, each row wider or narrower than the one above, like a floor seen in perspective. It uses `actionno` if there is one, and `spriteno` if not. |
+| `dummy` | Nothing. It moves like any element, so controllers and a stage's `zoffsetlink` can use it. |
+
+An element with neither `spriteno` nor `actionno` shows nothing. An `actionno` below `0` counts as
+missing.
+
+If `type` is missing, empty or starts with any other letter (such as `video`), the section shows
+nothing. It still takes a place in the list of elements, with `id` 0. The engine ignores its other
+keys.
+
+:::note[Differs from M.U.G.E.N 1.1]
+The comments in M.U.G.E.N 1.1's stock `stage0-720.def` say an element without `type` is `normal`. In
+retro-mugen it shows nothing.
+:::
+
+## Keys for every element
+
+Positions are in the units of the file: the `localcoord` of the stage, the screenpack or the
+storyboard. `x` starts at the middle of the screen and `y` at its top. A positive `y` goes down.
+
+### What to draw
+
+| Key | What it does | Default |
+|---|---|---|
+| `type` | Sets what the element shows. See [element types](#element-types). | None (shows nothing) |
+| `spriteno` | Sets the sprite, as `group, image`. | None |
+| `actionno` | Sets the action to play. | None |
+| `id` | The number that controllers and `zoffsetlink` use to find the element. Several elements can share one. | `0` |
+| `layerno` | `0` draws the element behind the screen's other content; on a stage, behind the players. `1` draws it in front. Any other number is never drawn. | `0` |
+
+### Position and motion
+
+| Key | What it does | Default |
+|---|---|---|
+| `start` | Sets where the element starts, as `x, y`. | `0,0` |
+| `delta` | Sets how far the element moves for each unit the camera moves, as `x, y`. With `1,1` it moves with the camera, like the floor. Smaller numbers look further away. Screenpack screens have no camera. | `1,1` |
+| `velocity` | Sets how far the element moves each tick, as `x, y`. | `0,0` |
+| `sin.x`, `sin.y` | Moves the element back and forth along one axis, as `amplitude, period, phase`. See [back-and-forth motion](#back-and-forth-motion). | None |
+| `positionlink` | `1` places the element relative to an earlier one. See [linked elements](#linked-elements). | `0` |
+
+### Size
+
+| Key | What it does | Default |
+|---|---|---|
+| `scalestart` | Sets the element's size, as `x, y`. | `1,1` |
+| `scaledelta` | Sets how much the size grows for each unit the element moves with the camera, as `x, y`. | `0,0` |
+| `zoomdelta` | Sets how much of the stage camera's zoom the element follows, from `0` (none) to `1` (all of it). The element's window follows the same part of the zoom; below `0`, the window follows none. | `1` |
+
+### Copies
+
+| Key | What it does | Default |
+|---|---|---|
+| `tile` | Sets how many copies to draw, as `x, y`. See [copies of an element](#copies-of-an-element). | `0,0` |
+| `tilespacing` | Sets the space between copies, as `x, y`, in whole units. | `0,0` |
+
+### Blending and transparency
+
+| Key | What it does | Default |
+|---|---|---|
+| `trans` <Badge text="Partial" variant="caution" /> | Sets how the element blends with what is behind it. `none` works as `default`: it doesn't make an animation opaque. See [blending](#blending). | `default` |
+| `alpha` | Sets the strength of the blend, as `source, destination`, each from `0` to `256`. | Depends on `trans` |
+| `mask` | `1` leaves colour 0 of the sprite undrawn. Elements that play an action always do this. | `1` when `trans` blends, `0` when not |
+
+### Window
+
+| Key | What it does | Default |
+|---|---|---|
+| `maskwindow` | Draws the element only inside a box, `x1, y1, x2, y2`. See [windows](#windows). | None (whole screen) |
+| `window` | The older way to write the box. `maskwindow` replaces it when both are present. | None (whole screen) |
+| `windowdelta` | Sets how far the box moves for each unit the camera moves, as `x, y`. | `0,0` |
+
+## How element keys work
+
+### Back-and-forth motion
+
+`sin.x` and `sin.y` take three numbers.
+
+- **Amplitude:** how far the element moves to each side.
+- **Period:** how long the whole motion takes, in whole ticks. Below `1`, there is no motion.
+- **Phase:** where in the motion the element starts, in degrees. With `0`, it starts in the middle
+  of its range.
+
+### Linked elements
+
+An element with `positionlink = 1` is linked to the last element before it that isn't linked itself.
+
+- **Position:** its `start` is counted from the other element's `start`.
+- **Camera:** it uses the other element's `delta`. Its own `delta` is ignored.
+- **Back-and-forth motion:** it also moves with the other element's `sin.x` and `sin.y`.
+- **Velocity:** it uses the other element's `velocity`, unless it sets its own.
+- **Controllers:** a controller that acts on the other element doesn't move the linked one.
+
+The first element of a background is never linked.
+
+### Copies of an element
+
+Each number in `tile` sets the copies along one axis.
+
+| Number | Copies |
+|---|---|
+| `0` | One. |
+| `1` | Enough to cover the screen. |
+| Above `1` | That many, going right or down. |
+| Below `0` | Copies going right or down without end. |
+
+The meaning of `tilespacing` depends on what the element shows.
+
+- **Sprite:** the gap between the edge of one copy and the next.
+- **Action:** the distance from the start of one copy to the start of the next. An axis with `0`
+  isn't tiled.
+
+### Blending
+
+| `trans` | How the element is drawn | Default `alpha` |
+|---|---|---|
+| `default`, `none` | A sprite is opaque. The frames of an action keep their own blending. | Not used |
+| `add` | Added to what is behind it. | `256,256` |
+| `add1` | Added to half of what is behind it. | `256,128` |
+| `addalpha` | Added with the strengths in `alpha`. | `256,0` |
+| `sub` | Subtracted from what is behind it. | Not used |
+| Any other word | Opaque, even for an action whose frames blend. | Not used |
+
+Uppercase and lowercase letters are the same. With every value except `default` and `none`, all
+frames of an action blend in the same way. If `alpha` leaves out a number, the default of that
+number stays. The 1.1 documentation lists only `default`, `none`, `add` and `sub`.
+
+:::note[Differs from M.U.G.E.N 1.1]
+In M.U.G.E.N 1.1, `trans = none` makes an animated element draw opaque, overriding its frames, on
+stages made for 1.0 or later. retro-mugen reads `none` as `default` in every background, so the
+frames' own blending stays.
+:::
+
+### Windows
+
+Both keys need all four numbers, in whole units. The two corners can come in any order.
+
+| Key | Where `x` starts | Where `y` starts | Right and bottom edges |
+|---|---|---|---|
+| `maskwindow` | The middle of the screen | The top of the screen | Not drawn |
+| `window` | The left of the screen | The top of the screen | Drawn |
+
+## Keys for parallax elements
+
+A parallax element uses the keys above and these four. It ignores `tilespacing`: its copies go only
+across, one sprite width apart.
+
+| Key | What it does | Default |
+|---|---|---|
+| `width` | Sets the width of the top and bottom rows, as `top, bottom`, in whole units. The rows in between change evenly, and all are centred on the sprite's middle. `0,0` keeps the sprite's own width. | None |
+| `xscale` | Sets how fast the top and bottom rows move with the camera, as `top, bottom`, each a share of `delta`. The rows keep their width. A missing part is `1`. It works only without `width`. | `1,1` |
+| `yscalestart` | Sets the height of the rows, as a percentage that divides it: `50` doubles the height. With `0`, the element draws nothing. | `100` |
+| `yscaledelta` | Sets how many percent `yscalestart` changes for each unit the camera moves up or down. | `0` |
+
+The 1.1 documentation doesn't allow `xscale` on a parallax that plays an action. In retro-mugen, the
+action plays and its rows move as `xscale` sets.
+
+## Sprite file and colour `[<Name>def]`
+
+| Key | What it does | Default |
+|---|---|---|
+| `spr` | Names the sprite file the elements draw from. | The `spr` of the screenpack or storyboard. A stage has none. |
+| `bgclearcolor` | Sets the colour that fills the screen before the background is drawn, as `r, g, b`. | None (black) |
+| `debugbg` | Any whole number but `0` fills the screen with magenta before the background is drawn, so gaps between elements stand out. It replaces `bgclearcolor`. | `0` |
+
+### Where the sprite file is
+
+- **Stage:** see [the stage's sprite file](../../stages/#background-bgdef).
+- **Screenpack screen:** the engine looks beside `system.def`, then in the game folder, then in
+  `data/`. If the title screen's file is missing, the title draws from the screenpack's own `spr`.
+  The other screens leave out the sprites they can't find.
+- **Storyboard scene:** the engine looks only in the storyboard's folder. If the file is missing,
+  the storyboard doesn't play.
+
+### The colour behind the background
+
+Every frame starts with the colour in `bgclearcolor`, or with black if there is none. On a stage, a
+colour other than black fills the stage's area behind everything else.
+
+If the red part is below `0`, the engine uses no colour. A part above `255` starts again from `0`:
+`256` is `0`.
+
+:::note[Differs from M.U.G.E.N 1.1]
+M.U.G.E.N 1.1 doesn't clear the screen when neither `debugbg` nor `bgclearcolor` asks it to, so a
+gap in the background keeps showing what earlier frames drew there. retro-mugen clears every frame,
+so a gap shows black.
+:::
+
+## Language sections
+
+The `[<Name>def]` section can have a version for a particular language. For example, when
+`mugen.cfg` selects Japanese (`ja`), the engine uses `[ja.BGdef]` in place of the whole `[BGdef]`
+section. Elements and controllers can't have language versions.
+
+## Not read
+
+- `type = video`, and other element keys that Ikemen-GO adds, such as `angle`, `xshear`, `palfx.*`
+  and `rasterx`.
+
+**Source:** [`definition.rs#L31-L57`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/definition.rs#L31-L57),
+[`definition.rs#L113-L125`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/definition.rs#L113-L125),
+[`clear_color.rs#L7-L39`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/clear_color.rs#L7-L39),
+[`screen_clear.rs#L1-L8`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/views/screen_clear.rs#L1-L8),
+[`fight_view.rs#L188-L218`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/views/fight_view.rs#L188-L218),
+[`needs.rs#L63-L112`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/loading/needs.rs#L63-L112),
+[`element_kind.rs#L25-L40`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/element_kind.rs#L25-L40),
+[`element_kind.rs#L74-L102`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/element_kind.rs#L74-L102),
+[`element_kind.rs#L137-L142`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/element_kind.rs#L137-L142),
+[`element.rs#L53-L83`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/element.rs#L53-L83),
+[`element.rs#L148-L194`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/element.rs#L148-L194),
+[`definition.rs#L85-L111`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/definition.rs#L85-L111),
+[`layer.rs#L1-L25`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/layer.rs#L1-L25),
+[`transparency.rs#L22-L91`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/transparency.rs#L22-L91),
+[`tiling.rs#L6-L60`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/tiling.rs#L6-L60),
+[`window.rs#L8-L50`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/window.rs#L8-L50),
+[`sine.rs#L14-L76`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/sine.rs#L14-L76),
+[`look.rs#L46-L104`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/look.rs#L46-L104),
+[`zoom.rs#L14-L53`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/zoom.rs#L14-L53),
+[`element_kind.rs#L144-L190`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/element_kind.rs#L144-L190),
+[`element.rs#L116-L138`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/element.rs#L116-L138),
+[`parallax_rows.rs#L60-L64`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/parallax_rows.rs#L60-L64),
+[`definition.rs#L26-L31`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/storyboard/definition.rs#L26-L31)

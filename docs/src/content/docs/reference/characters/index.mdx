@@ -1,0 +1,227 @@
+---
+title: How characters load
+description: Find the files that control a character's appearance, moves and sounds, make an older or high-resolution character work, and learn what to check when a character fails to load.
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+To add a character to the selection screen, edit [`select.def`](../game-files/select-def/). To
+change the character itself, open its `.def` file.
+
+For example, `kfm` in `select.def` refers to `chars/kfm/kfm.def`. The engine reads that file first.
+It names Kung Fu Man's sprites, animations, commands and other files. It also says which M.U.G.E.N
+version the character follows and what screen size it was drawn for.
+
+- [Find the file to edit](#a-characters-files)
+- [Find out why a character doesn't load](#what-stops-a-character-from-loading), or [where its
+  warnings appear](#when-a-character-loads-with-warnings)
+- [Choose the version whose rules a character follows](#character-version-mugenversion)
+- [Correct a character that is too large or too small](#character-size-localcoord)
+
+## A character's files
+
+| What you want to change | File | Reference |
+|---|---|---|
+| The character's name, version, screen size and list of files | `.def` | [Character definition](def-file/) |
+| Life, size, speed, gravity or win quotes | `.cns` | [Constants](constants/) |
+| How the character behaves and which controllers run | `.cns`, `.st` | [States](states/) |
+| Button combinations and the moves they activate | `.cmd` | [Commands](commands/) |
+| The colours players can choose | `.def`, `.act` or an SFF v2 `.sff` | [Palettes](palettes/) |
+| The character's sprites | `.sff` | [Sprites](../formats/sprites/) |
+| Which sprites appear in an animation and where its collision boxes are | `.air` | [Animations](../formats/animations/) |
+| The character's sounds | `.snd` | [Sounds](../formats/audio/#snd-files-snd) |
+| Which intro and ending the character has in Arcade mode | `.def` | [Character definition](def-file/#arcade) |
+| What happens in the intro or the ending | A storyboard's `.def` | [Storyboards](../formats/storyboards/) |
+
+A single `.cns` file can contain both constants and states. The `.cmd` file usually also contains
+state -1, which turns commands into moves.
+
+A storyboard can also use [fonts](../formats/fonts/), [music](../formats/audio/#music-formats) and
+[backgrounds](../formats/backgrounds/). Stages, screenpacks and the fight screen use the same sprite
+and animation formats, and the engine reads them in the same way everywhere.
+
+When editing states, you may also need these references.
+
+- [State controllers](../state-controllers/) describe the actions a state can perform.
+- [Triggers](../triggers/) describe the information a state can check.
+- [Expressions](../expressions/) explain how to write conditions and calculations.
+
+All the text files share one format. [M.U.G.E.N file syntax](../game-files/file-syntax/) explains
+comments, repeated keys, [blank values](../game-files/file-syntax/#blank-values), text encoding and
+[language sections](../game-files/file-syntax/#language-sections). `[Statedef]`, `[State]` and
+`[Command]` sections have no language versions.
+
+<a id="paths"></a>
+
+## Where the engine looks for the files
+
+Write paths relative to the character's `.def` file. You can use either `/` or `\` to separate
+folder names.
+
+The engine searches for each file in this order.
+
+1. The character's folder.
+2. The root of the game folder.
+3. The screenpack's folder, for `cns`, state files and `stcommon` only.
+4. The game's `data/` folder.
+
+Paths are case-sensitive on every platform. For example, a path written as `KFM.sff` does not match
+a file named `kfm.sff`. Games made on Windows often contain paths like these. The packer's `import`
+command repairs them when it prepares the game. See [Pack the game](../../play/#1-pack-the-game).
+
+## What stops a character from loading
+
+If a character fails to load, its cell on the character selection screen may be empty. The engine
+may also stop a fight that needs that character.
+
+Check the following items in the character's `.def` file.
+
+1. **Sprites and animations.** The `[Files]` section must include both `sprite` and `anim`.
+2. **Constants.** The section must include `cns`.
+3. **States.** The section must list at least one state file, using `st`, `st0`, `st1` or another
+   numbered `st` key.
+4. **File paths.** Check that the engine can find the files that `[Files]` names.
+
+Also check the contents of the animation and sprite files. The `.air` file must contain at least one
+action. The sprite file must contain at least one of the sprites used by those actions.
+
+Some missing files don't stop the character from loading.
+
+- Without its sound file, the character fights without sounds.
+- Without a palette file, the engine [chooses another
+  palette](palettes/#which-palettes-a-character-has).
+- Without its arcade storyboard, the game skips that cutscene.
+
+<a id="what-only-warns"></a>
+
+## When a character loads with warnings
+
+Most errors inside a character's files affect only the part the engine cannot read.
+
+| Problem | What happens |
+|---|---|
+| A controller has an unreadable trigger or parameter | The engine skips that controller. The rest of the state still loads. |
+| A `[Statedef]` parameter cannot be read | The engine treats the parameter as missing. |
+| A collision box list in an `.air` file contains a different number of lines from its declared count | The engine reads the boxes it can. |
+
+The engine reports each of these problems in a warning. The warning identifies the character's
+`.def` file, the section and the reason.
+
+For example, this warning reports an unknown trigger called `tme`.
+
+```text
+chars/kfm/kfm.def: left out of its states: [State 200, 1]: tme = 3: invalid trigger: tme (at byte 3)
+```
+
+To find the warnings, see [If files are missing in the
+game](../../play/#if-files-are-missing-in-the-game). It says where each platform writes them.
+
+:::note[Differs from M.U.G.E.N 1.1]
+M.U.G.E.N 1.1 stops when it encounters a syntax error in a state file. retro-mugen reports a warning
+and loads the character without the controller it cannot read.
+:::
+
+The engine skips a [command](commands/#if-a-command-doesnt-work) it can't read without any warning.
+
+<a id="mugenversion"></a>
+
+## Character version: `mugenversion`
+
+Characters made for WinMUGEN, M.U.G.E.N 1.0 and M.U.G.E.N 1.1 can fight each other. Each one follows
+the rules of the version that `mugenversion` names in `[Info]` of its [`.def` file](def-file/#info).
+
+```ini
+[Info]
+mugenversion = 1.0
+localcoord = 320,240
+```
+
+This character follows the M.U.G.E.N 1.0 rules and was drawn for a screen of 320 × 240.
+[`localcoord`](#character-size-localcoord) is explained below. Both keys come from M.U.G.E.N
+<Badge text="1.1" variant="note" /> and have <Badge text="Full" variant="success" /> support.
+
+| Value of `mugenversion` | Rules |
+|---|---|
+| `1.1`, or a longer number such as `1.1.5` | M.U.G.E.N 1.1 |
+| `1.0`, `1`, or a longer number such as `1.0.1` | M.U.G.E.N 1.0 |
+| Any other value, including a date, or a missing key | WinMUGEN |
+
+The engine reads only the first two numbers, so `1.1.5` counts as 1.1. Both must contain only
+digits.
+
+- `1.10` is not 1.1, and a date such as `04,14,2002` is not a version. Both select the WinMUGEN
+  rules.
+- The engine ignores everything after a second point, so `1.0.1` counts as 1.0.
+
+### What WinMUGEN rules change
+
+A character that follows the WinMUGEN rules differs from a newer one in these ways.
+
+- **Hit pause.** It pauses one tick less when its attack lands. For example, a `HitDef` with
+  `pausetime = 12, 12` pauses the attacker for 11 ticks. The opponent still shakes for the full
+  time.
+- **Drawing during hit pause.** It keeps its drawing offset, the way it is drawn and its asserted
+  flags through its own hit pause.
+- **Distances.** It reads horizontal distances, such as `P2Dist X` and `P2BodyDist X`, in whole
+  units of its own coordinates. The engine drops the fraction.
+- **Turning.** It turns to face its opponent, by itself or with `facep2`, only when the opponent is
+  behind it by at least one whole unit of its own coordinates.
+- **Commands.** It keeps the commands it holds for one more tick after its hit pause ends.
+
+### What 1.0 rules change
+
+The version also changes where an [`Explod`](../state-controllers/explod/) without a `postype`
+appears.
+
+| Character made for | Position of the `Explod` |
+|---|---|
+| M.U.G.E.N 1.0 or older | Measured from the character, as with `postype = p1` |
+| M.U.G.E.N 1.1 | Measured from the middle of the stage, as with `postype = none` |
+
+<a id="localcoord"></a>
+<a id="older-characters-and-localcoord"></a>
+
+## Character size: `localcoord`
+
+`localcoord` is the width and height of the screen the character was drawn for. Older characters use
+`320,240`, which is also the default. High-resolution characters use values such as `1280,720`.
+
+The engine draws the fight at the width set by `GameWidth` in the `[Config]` section of
+[`mugen.cfg`](../game-files/mugen-cfg/#config). It scales each character by that width divided by
+the character's own `localcoord` width.
+
+For example, in a game that is 1280 wide:
+
+- a `320,240` character is drawn four times as large as its sprites;
+- a `1280,720` character is drawn at the size of its sprites.
+
+This lets characters made for different sizes fight on the same stage at the same height.
+
+If a character appears too large or too small, check that `localcoord` matches the size it was drawn
+for. The engine uses 1 for a width or height of 0 or less. Such a character loads, but is far too
+large to play.
+
+### Values that use the character's coordinates
+
+All the values in a character's files use its own coordinates:
+
+- offsets in the `.air` file;
+- lengths and speeds in its constants;
+- positions and speeds in its states.
+
+When a character's expression asks about another player, the engine converts the answer to the
+coordinates of the character that asks. For example, a `320,240` character and a `1280,720`
+character each read `P2Dist X` in their own units. See [Units](../expressions/#units).
+
+Some [constants](constants/#units-and-defaults) have defaults that grow with the `localcoord` width.
+A high-resolution character that leaves them out still gets sizes and speeds that fit it.
+
+**Source:** [`mugen-text/src/text_file.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-text/src/text_file.rs#L1-L140),
+[`mugen-file-system/src/path.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-file-system/src/path.rs#L38-L111),
+[`retro-mugen-game/src/loading/character_loader.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/loading/character_loader.rs#L405-L583),
+[`mugen-characters/src/definition.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-characters/src/definition.rs#L148-L205),
+[`mugen-fight/src/hit_resolution.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/hit_resolution.rs#L1553-L1565),
+[`mugen-fight/src/bounds.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/bounds.rs#L145-L200),
+[`mugen-fight/src/movement.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/movement.rs#L50-L70),
+[`mugen-fight/src/explod.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/explod.rs#L44-L47),
+[`mugen-geometry/src/local_scale.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-geometry/src/local_scale.rs#L1-L30)

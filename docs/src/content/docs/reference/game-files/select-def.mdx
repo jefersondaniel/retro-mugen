@@ -1,0 +1,218 @@
+---
+title: Roster (select.def)
+description: Add characters and stages to a game, choose each character's arcade stage and music, and set the number of arcade opponents.
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+Edit `select.def` to choose which characters and stages your game offers. It also sets the order and
+number of opponents in Arcade mode.
+
+To change how the character select screen looks, edit `[Select Info]` in `system.def`. See [Screens
+before a fight](../../screenpacks/character-select/).
+
+- [Add a character](#add-a-character)
+- [Characters](#characters) and [extra stages](#extrastages)
+- [Arcade opponents](#options): how many there are, and how the engine chooses them
+- [The select cache](#the-select-cache)
+- [If the change doesn't work](#if-the-change-doesnt-work)
+
+## Find the file
+
+1. [Find the screenpack your game uses](../../screenpacks/#find-your-screenpack) and open its
+   `system.def`.
+2. Find `select` in `[Files]`. If the game uses a section for its language, such as `[ja.Files]`,
+   look there instead. If `select` is missing, the file is called `select.def`.
+3. Look for that file in these folders, in this order:
+   - the folder of `system.def`;
+   - the root of the game folder;
+   - the game's `data/` folder.
+
+Edit the first one you find. In a stock M.U.G.E.N 1.1 game, it is `data/select.def`.
+
+## Add a character
+
+Add a line with the name of the character's folder to the existing `[Characters]` section. This line
+adds Kung Fu Man, whose files are in `chars/kfm/`:
+
+```ini
+[Characters]
+kfm
+```
+
+He takes the next cell of the grid. In Arcade mode, you fight him on a random stage. To give him a
+stage, write `kfm, stages/kfm.def` instead. It needs the file `stages/kfm.def`. Players can also
+choose that stage in the modes that offer a choice of stage.
+
+[Add a character](../../../edit/add-a-character/) shows every step, from copying the folder to
+checking the result. If the character doesn't appear, see [If the change doesn't
+work](#if-the-change-doesnt-work).
+
+If you packed the game, [update the packed game](../../tools/packer/#update-a-packed-game) after you
+edit `select.def`. This updates the [select cache](#the-select-cache) and the list of files that
+online play compares.
+
+Unless marked otherwise, everything on this page comes from M.U.G.E.N
+<Badge text="1.1" variant="note" /> and has <Badge text="Full" variant="success" /> support.
+
+<a id="characters"></a>
+
+## Characters in the grid `[Characters]`
+
+Each line is one cell of the grid. The engine fills the grid row by row, in file order. Blank lines
+and comments don't create cells.
+
+A line starts with the character's name. Other items can follow, separated by commas.
+
+```ini
+[Characters]
+kfm, stages/kfm.def
+kfm/alt-kfm.def, stages/mybg.def, music=sound/song.mp3, includestage=0
+suave, stages/mybg.def, order=3
+randomselect
+```
+
+In this example:
+
+- The second cell holds another version of Kung Fu Man. In Arcade mode, his fight plays
+  `sound/song.mp3`. Because of `includestage=0`, players can't choose `stages/mybg.def`.
+- Suave belongs to the third group of arcade opponents.
+- The last cell picks a character at random.
+
+| Item | What it does | Default |
+|---|---|---|
+| Name | **Required.** Names the character. See [Character names](#character-names). | — |
+| `randomselect` | On a line of its own, creates a cell that picks a character at random. Uppercase and lowercase letters both work. | — |
+| Stage | Sets the stage where you fight this character in Arcade mode. It is the first item after the name that ends in `.def`. | A random stage |
+| `includestage` | `1` offers the line's stage in the stage choice and in random picks. Any other value leaves it out, but Arcade mode still uses it for this character. | `1` |
+| `music` | Sets the music that replaces the stage's music when you fight this character in Arcade mode. Write its path from the root of the game folder. | The stage's music |
+| `order` | Sets the character's group in Arcade mode, from 1 to 30. You fight group 1 first, then group 2, and so on. | `1` |
+
+A line without a stage, or with a word such as `random` in its place, gets a random stage in Arcade
+mode.
+
+An `order` below 1, above 30 or without a number keeps the character out of the arcade groups.
+Arcade mode can still choose that character if [no group provides an
+opponent](#how-arcade-opponents-are-chosen).
+
+Parameter names can use uppercase or lowercase letters, so `Order=3` works. The engine ignores other
+parameters, such as those Ikemen-GO adds. A parameter with a blank value keeps its default.
+
+### Character names
+
+| Name on the line | File the engine opens |
+|---|---|
+| `kfm` | `chars/kfm/kfm.def` |
+| `kfm/alt-kfm.def` | `chars/kfm/alt-kfm.def` |
+| `kfm/alt-kfm` | `chars/kfm/alt-kfm.def`. The engine adds `.def`. |
+| `kfm/` | None, so the cell is empty. Write `kfm` or `kfm/kfm.def` instead. |
+
+### More characters than cells
+
+Lines past the grid's last cell have no cell. Arcade mode and random picks can still choose those
+characters, and players can still choose their stages.
+
+To make the grid larger, change `rows` and `columns` in
+[`[Select Info]`](../../screenpacks/character-select/#grid).
+
+:::note[Differs from M.U.G.E.N 1.1]
+1.1 reads characters inside `.zip` files in `chars/`, written as `suave.zip` or
+`suave.zip:newsuave.def`. retro-mugen doesn't. The `import` command of the
+[packer](../../tools/packer/) unpacks them and rewrites the lines.
+:::
+
+<a id="extrastages"></a>
+
+## Extra stages `[ExtraStages]`
+
+Use this section to offer stages besides the characters' own. Write one stage on each line.
+
+```ini
+[ExtraStages]
+stages/temple.def
+```
+
+The engine reads only the first item of a line, up to the comma. It skips a path written as a
+folder, such as `stages/`.
+
+### Order and names of the stages
+
+The stage list starts with the entries in `[ExtraStages]`. The characters' stages follow, in file
+order.
+
+Each stage appears once. If several lines name the same stage, the first one decides whether players
+can choose it. A stage in `[ExtraStages]` is therefore always available, even if a character's line
+for the same stage has `includestage=0`.
+
+The stage choice shows the first of these names that the stage's file has.
+
+1. `displayname` in its `[Info]` section. If this key is there but blank, the name is blank.
+2. `name` in the same section.
+3. The path of the stage's file.
+
+Random picks use every available stage once before any stage comes again.
+
+<a id="options"></a>
+
+## Arcade opponents `[Options]`
+
+| Key | What it does | Default |
+|---|---|---|
+| `arcade.maxmatches` | Sets how many opponents Arcade mode takes from each `order`, starting with order 1. | `6,1,1,0,0,0,0,0,0,0` |
+| `team.maxmatches` | Does the same for Team Arcade and Team Co-op when the computer's team has two or more characters. | `4,1,1,0,0,0,0,0,0,0` |
+
+For example, `arcade.maxmatches = 6,1,1` gives six opponents of order 1, one of order 2 and one of
+order 3. An entry without a number counts as 0.
+
+### How arcade opponents are chosen
+
+The engine draws the opponents of each order at random. The player's own character can be one of
+them.
+
+Against single characters, no opponent appears twice in one run. When you have fought every
+character of a group, that group gives no more matches.
+
+If no order gives an opponent, for example because every `maxmatches` entry is 0, Arcade mode draws
+one at random from every character, whatever its order. The run then still has a match.
+<Badge text="retro-mugen" variant="tip" />
+
+## The select cache
+
+<Badge text="retro-mugen" variant="tip" /> The select cache is a file with everything the character
+select and versus screens show about the characters: names, palettes and portraits. With it, those
+screens load with one download. This helps most on the web, where the engine has to download the
+characters' files.
+
+`[Files] select.cache` in `system.def` names the file. The `import` command of
+[`retro-mugen-packer`](../../tools/packer/) writes it and adds that key.
+
+The game works the same without the cache. The engine uses it only while all of these match the
+game.
+
+- The `select.def` it was made from.
+- The language.
+- The sprites used for portraits.
+
+If one of them differs, the engine ignores the entire cache. If the cache matches but doesn't
+contain a character, such as one whose files you added later, the engine reads that character's own
+files.
+
+## If the change doesn't work
+
+| What you see | What to check |
+|---|---|
+| The character's cell is empty | The engine couldn't read the character's `.def` file, or that file names no sprite file. Check the path, including uppercase and lowercase letters. See [What stops a character from loading](../../characters/#what-stops-a-character-from-loading). |
+| The character has no cell | The grid may be full. Check `rows` and `columns` in [`[Select Info]`](../../screenpacks/character-select/#grid). |
+| The character never appears in Arcade mode | Check that `order` is from 1 to 30 and that `arcade.maxmatches` has a number above 0 for that order. |
+| A stage is missing from the stage choice | Check that the first line naming it doesn't have `includestage=0`. On a character's line, the path must end in `.def`. |
+
+## Language sections
+
+Every section can have a version for a language, such as `[ja.Characters]`. It replaces the entire
+original section. See [Language sections](../../screenpacks/system-def/#language-sections).
+
+**Source:** [`mugen-screens/src/select/select_file.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/select/select_file.rs#L5-L379),
+[`mugen-screens/src/arcade/roster.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/arcade/roster.rs#L7-L74),
+[`mugen-screens/src/arcade/arcade_run.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/arcade/arcade_run.rs#L61-L74),
+[`mugen-screens/src/select/select_data.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/select/select_data.rs#L60-L110),
+[`mugen-screens/src/select_cache.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/select_cache.rs#L1-L20).

@@ -46,6 +46,28 @@ version here. Never patch it from Cargo's registry.
 - **Out of scope:** Lua scripting, and audio formats other than WAV, MP3 and
   OGG.
 
+## Documentation
+
+The documentation site is in [`docs/`](docs/README.md). A change to what
+players or content authors see changes its page in the same pull request.
+
+- **State controllers, triggers, and `Const` and `GetHitVar` keys.** Their pages
+  are generated from the `# Reference` section of the code's `///` comments. When
+  you change what one does, its parameters, its defaults or how much of it is
+  supported, update that section, even when the change itself is in another file
+  or crate. A new one needs a section.
+  [`docs/REFERENCE-COMMENTS.md`](docs/REFERENCE-COMMENTS.md) says where each
+  section goes and its format. Never edit the generated pages.
+- **Everything else** is written by hand in `docs/src/content/docs/`: `play/` for
+  players, `edit/` for lessons, `reference/` for files, settings and screens, and
+  `host/` for online services. [`docs/WRITING.md`](docs/WRITING.md) says what goes
+  where and how to write it.
+
+`cargo test -p generate-reference-docs`, which also runs on every pull request,
+fails when a name has no section, a section is out of format or a state example
+doesn't load. It can't tell that a section no longer matches the code: check
+that yourself.
+
 ## Checks
 
 Test what the change touches. Tests that need real content read

@@ -1,0 +1,208 @@
+---
+title: Calculations in expressions
+description: Combine values with operators, test ranges, use the maths functions, IfElse and Cond, and write a variable with := inside an expression.
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+Use operators and functions to combine the [numbers and triggers](../) of an expression.
+
+```ini
+trigger1 = (Time % 10 = 0) && var(3) != [5, 9]
+```
+
+This condition is true on every tenth tick, as long as variable 3 is not between 5 and 9.
+
+- [Operators](#operators), and [the order they are worked out in](#precedence)
+- [Intervals](#intervals), such as `[5, 9]`
+- [Functions](#functions): `IfElse`, `Cond` and the maths functions
+- [Assignment](#assignment): `:=`, which writes a variable
+
+Unless marked otherwise, everything on this page comes from M.U.G.E.N
+<Badge text="1.1" variant="note" /> and has <Badge text="Full" variant="success" /> support.
+
+## Operators
+
+<a id="precedence"></a>
+
+### Order of operations
+
+The engine works out the operators at the top of this table first, as the M.U.G.E.N 1.1
+documentation says. Operators on the same row go from left to right, except the ones before a value
+and `:=`, which go from right to left.
+
+| Operators | What they do |
+|---|---|
+| `!` `~` `-` (before a value) | Logical not, bitwise not, minus |
+| `!` (after a value) <Badge text="Ikemen-GO" variant="caution" /> | Logical not, as in `MoveHit !` |
+| `**` | Power |
+| `*` `/` `%` | Multiply, divide, remainder |
+| `+` `-` | Add, subtract |
+| `<` `<=` `>` `>=` | Less, less or equal, greater, greater or equal |
+| `=` `!=` | Equal, not equal, inside or outside an [interval](#intervals) |
+| `:=` | [Assignment](#assignment) |
+| `&` | Bitwise and |
+| `^` | Bitwise exclusive or |
+| `\|` | Bitwise or |
+| `&&` | Logical and |
+| `^^` | Logical exclusive or |
+| `\|\|` | Logical or |
+
+- `3 + 2 * 5` is 13, and `-!0` is `-(!0)`, which is −1.
+- `**` also goes from left to right: `2 ** 3 ** 2` is `(2 ** 3) ** 2`, which is 64.
+- A minus sign right before a number belongs to the number, so `-2 ** 2` is `(-2) ** 2`, which is 4.
+  Write `-(2 ** 2)` for −4.
+- A `!` after a value applies to the value and the `!`, `~` or `-` before it: `-Time !` is
+  `!(-Time)`. It can repeat, and other operators can follow it.
+
+### What each operator gives
+
+[Mixing ints and floats](../#mixing-ints-and-floats) explains when a result is an int or a float.
+
+| Operator | Result |
+|---|---|
+| `+` `-` `*` | With two ints, an int that wraps round past 32 bits. With a float, a float. |
+| `/` | With two ints, an int without the fraction: `7 / 2` is 3. With a float, a float. By 0, [bottom](../#bottom). |
+| `%` | The remainder of two ints, with the sign of the left one: `-7 % 3` is −1. With a float, or by 0, bottom. |
+| `**` | With two ints and an exponent of 0 or more, an int. With a float or a negative exponent, a float. |
+| `=` `!=` `<` `<=` `>` `>=` | 1 when true, 0 when false. An int and a float are compared as floats. |
+| `&` `^` `\|` `~` | An int. With a float, bottom. |
+| `&&` `\|\|` | 1 or 0. The engine works out the right side only when it can change the result: in `0 && x`, it never looks at `x`. |
+| `^^` | 1 when exactly one side is true. The engine always works out both sides. |
+
+For `**`, an int result outside the int range becomes the largest or the smallest int. `0 ** 0` is
+1. A power with no real answer, such as `-1 ** .5`, gives bottom.
+
+### Operators that don't load
+
+An expression with one of these [doesn't load](../in-controllers/#when-an-expression-cant-be-read):
+
+- `==`. Write `=`.
+- `<>`. Write `!=`.
+- A `+` before a value, as in `+5`.
+
+## Intervals
+
+Write an interval after `=` or `!=` to test whether a value is between two others. A square bracket
+includes that end, and a parenthesis leaves it out.
+
+| Written | True when the value is |
+|---|---|
+| `x = [a, b]` | From `a` to `b`, both included |
+| `x = (a, b)` | Between `a` and `b`, both left out |
+| `x = [a, b)` | From `a` up to `b`, with `b` left out |
+| `x = (a, b]` | Above `a` and up to `b`, with `b` included |
+| `x != [a, b]` | Outside the interval |
+
+- **Put parentheses around the test if anything follows it.** `x = [1, 2] && y` doesn't load, but
+  `(x = [1, 2]) && y` does. Only the end of the expression, a `)` or a `,` can follow an interval.
+- An interval needs its comma. `x = (a)` is `x = a` with parentheses.
+- If any of the three values is a float, the engine compares all three as floats.
+
+## Functions
+
+A function takes values in parentheses and gives one back.
+
+```ini
+[State 1000, Speed]
+type = VelSet
+trigger1 = Time = 0
+x = Cond(var(1) > 0, 6, 4) * cos(fvar(2))
+```
+
+This sets the speed to 6 if variable 1 is above 0, or to 4 if it isn't, multiplied by the cosine of
+the angle in `fvar(2)`.
+
+Each function needs its exact number of values: `log(8)` doesn't load.
+
+### Choosing between two values: `Cond` and `IfElse`
+
+| Function | What it gives |
+|---|---|
+| `Cond(c, a, b)` | `a` when `c` is true, or else `b`. The engine works out only `c` and the chosen branch. |
+| `IfElse(c, a, b)` | `a` when `c` is true, or else `b`. The engine works out all three. |
+
+Prefer `Cond`. Use `IfElse` only when both branches contain an [assignment](#assignment) that must
+always run. In both, bottom in the branch that isn't chosen has no effect.
+
+### Maths functions
+
+| Function | What it gives |
+|---|---|
+| `abs(x)` | `x` without its sign. An int stays an int. |
+| `floor(x)` | The largest whole number not above `x`, as an int. |
+| `ceil(x)` | The smallest whole number not below `x`, as an int. |
+| `sin(x)`, `cos(x)`, `tan(x)` | The sine, cosine or tangent of `x` in radians, as a float. |
+| `asin(x)`, `acos(x)` | The arc sine or arc cosine, in radians. Bottom unless `x` is from −1 to 1. |
+| `atan(x)` | The arc tangent, in radians. |
+| `exp(x)` | e to the power `x`. |
+| `ln(x)` | The natural logarithm. Bottom unless `x` is above 0. |
+| `log(b, x)` | The logarithm of `x` in base `b`. Bottom unless both are above 0. |
+| `pi` | 3.14159…, a float. Takes no parentheses. |
+| `e` | 2.71828…, a float. Takes no parentheses. |
+
+- A maths function gives bottom if one of its values is bottom.
+- If the result of `floor` or `ceil` is outside the int range, it becomes the largest or the
+  smallest int.
+
+<a id="assignment"></a>
+
+## Assignment (`:=`)
+
+`:=` writes a value into one of the player's variables while the engine works out the expression, so
+you don't need a separate `VarSet` controller.
+
+```ini
+[State 200, Count hits]
+type = Null
+trigger1 = MoveHit = 1
+trigger1 = var(5) := var(5) + 1
+```
+
+When the attack hits, this adds 1 to variable 5.
+
+| Written | What it does | What it gives |
+|---|---|---|
+| `var(n) := value` | Writes `value` into int variable `n` (0 to 59). A float is cut toward zero. | The int written |
+| `fvar(n) := value` | Writes `value` into float variable `n` (0 to 39). | The float written |
+
+- Bottom writes 0.
+- If the index is negative or bottom, nothing is written and the result is bottom.
+- If the index is past the last variable, as in `var(60)`, nothing is written, but the expression
+  still gives the value.
+
+### What can be on the left
+
+Only a `var(n)` or `fvar(n)` of the player itself can be on the left. These don't load, with the
+warning `:= needs a var or fvar on its left`:
+
+- `sysvar(n) := …` and `sysfvar(n) := …`;
+- a variable of another player: `parent, var(1) := 3`;
+- anything else, including a variable in parentheses: `(var(1)) := 3`.
+
+Use `VarSet`, `ParentVarSet` and the other variable controllers for those.
+
+### Assignment with other operators
+
+The engine works out comparisons before `:=`, and `&`, `&&` and `||` after it.
+
+- `var(1) := Time = 5` writes 1 or 0, the answer to `Time = 5`.
+- `var(1) := 5 && var(2) := 6` writes both variables.
+- `var(1) := var(2) := 0` writes 0 into both.
+
+### When an assignment doesn't run
+
+The engine skips an assignment in a part of the expression that it doesn't work out:
+
+- the right side of `&&` or `||`, when it can't change the result;
+- the branch that `Cond` doesn't choose;
+- a trigger line after the first false line of its group. See [How trigger lines
+  combine](../in-controllers/#trigger-lines).
+
+**Source:** [`mugen-expressions/src/tree_builder.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/tree_builder.rs#L20-L290),
+[`mugen-expressions/src/tree_builder.rs` (functions)](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/tree_builder.rs#L477-L510),
+[`mugen-expressions/src/tokenizer.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/tokenizer.rs#L250-L290),
+[`mugen-expressions/src/value.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/value.rs#L95-L300),
+[`mugen-expressions/src/math_function.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/math_function.rs#L1-L63),
+[`mugen-expressions/src/assembler.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/assembler.rs#L290-L345),
+[`mugen-expressions/src/machine.rs` (assignment)](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/machine.rs#L637-L680)

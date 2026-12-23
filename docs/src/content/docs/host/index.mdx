@@ -1,0 +1,174 @@
+---
+title: How online play works
+description: What happens during an online match, which players can meet, what input delay, rollback and relays are, and how to read the connection statistics.
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+Each player's device runs the whole fight. The two games send each other only the buttons the
+players press, and use them to keep both fights the same.
+
+This page explains how the two games find each other, stay together and measure the connection. To
+play a match, see [Play online](../play/online/). To run the service that pairs players, see [Host a
+lobby](lobby/). The [other pages](#pages-for-hosts-and-developers) are for people who work on online
+play.
+
+Online play exists only in retro-mugen <Badge text="retro-mugen" variant="tip" />. M.U.G.E.N 1.1 has
+no online play.
+
+## How two games connect
+
+A small online service, the **lobby**, introduces the two players. After their games connect, the
+lobby takes no part in the match and never receives the buttons.
+
+1. **A seat.** The game asks the lobby for a seat in a room. It makes a room, joins one by its
+   six-digit code, or waits in the queue for anyone. The lobby answers with a seat: the room's code,
+   seat 0 or 1, a token, and the servers that help the two games find each other.
+2. **Signalling.** With its token, each game opens the room's signal socket. The lobby passes the
+   WebRTC offer, answer and network candidates from one game to the other.
+3. **The connection.** The two games connect with WebRTC, directly or through a relay. Messages and
+   buttons go straight between them.
+
+The pages in this section use these terms:
+
+- **Peer**: one side of a match. A person's game on any platform, or the [test bot](bot/).
+- **Match key**: what two peers must have in common to meet. See [Which players can
+  meet](#which-players-can-meet).
+- **Seat**: a place in a room. Seat 0 made the room, or waited longer in the queue. Seat 1 joined.
+- **STUN server**: a server that tells a game its public address, so the other game can reach it
+  directly.
+- **Relay**, or TURN server: a server that carries the traffic between two games whose networks
+  cannot reach each other directly.
+
+## Which players can meet
+
+Two players can meet only when these three things match:
+
+- **The version of online play** that their games use.
+- **The version of retro-mugen**, which includes the exact commit, such as `0.1.0+3cd1ecb2`. Two
+  builds could play the same fight differently.
+- **The game data.** The game combines the files that affect a fight into one fingerprint, called
+  the **data digest**, and compares it:
+  - `select.def`, the list of characters and stages;
+  - each character's `.def`, constants, state files, common states, commands and animations
+    (`.air`);
+  - each stage's `.def`;
+  - `fight.def` and the animations of its sparks;
+  - the settings in `mugen.cfg` that affect a fight, such as the language, the game's size, the
+    round time and the difficulty.
+
+Sprites, sounds, music, fonts and the screenpack's other screens can differ. For example, a
+different portrait doesn't matter, but one different character file does.
+
+The packer calculates the digest in advance and writes it to `data/online.manifest`, so a packed
+game prepares for online play faster. The game trusts this file. If you change the packed files,
+[update the packed game](../reference/tools/packer/#update-a-packed-game).
+
+Before the first round, both games check again that they loaded the same characters, stage, fight
+screen and rules. This check reads the files themselves.
+
+## Input delay and rollback
+
+A **tick** is one step of the fight. There are usually 60 ticks a second.
+
+- **Input delay.** Each button works two ticks after you press it, about 33 ms, on both devices.
+  This gives the button time to reach your opponent. The delay is fixed.
+- **Prediction.** If your opponent's buttons haven't arrived yet, your game continues and assumes
+  that they are still holding the same buttons. This guess is usually right.
+- **Rollback.** If the guess was wrong, your game goes back and plays those ticks again with the
+  real buttons. You may see your opponent jump a short distance.
+- **Stall.** Your game predicts at most 8 ticks. After that, it stops for a tick and waits, which
+  looks like a stutter. Stalls happen when the connection is slow or uneven.
+
+## Direct connections and relays
+
+The two games connect **directly** when their networks allow it. A direct connection is the fastest,
+and it is the reason each player can see the other's public IP address.
+
+Some networks can't connect directly. The games then need a **relay**. The lobby runs none itself:
+it can give the players one only if the person who runs it has set up a [relay
+provider](lobby/#stun-and-relays).
+
+The games use a relay only when a direct connection isn't possible. A relay does not hide IP
+addresses.
+
+## When the two fights differ
+
+About twice a second, the two games compare a fingerprint of the fight. If the fights differ, the
+games are **out of sync**. The match ends, and the game writes a report to its log.
+
+Fights with the stock M.U.G.E.N content are tested to play the same on every platform. Other
+characters could still cause a difference.
+
+## How to read the statistics
+
+With **Online Statistics** on in [Options](../play/options/#main-page), a line at the bottom of
+every online fight shows these numbers, updated twice a second:
+
+```text
+ping 12 ms (8) · 60 fps · ahead 0 · predicted 0.4 · rollback 3/s, deepest 2 · stalls 0 (2) · skips 0 (9)
+```
+
+| Part | Meaning |
+|---|---|
+| `ping 12 ms (8)` | The round trip to the other machine, and in brackets the shortest of the fight. |
+| `60 fps` | Frames drawn a second. |
+| `ahead 0` | How many ticks your game runs ahead of the other; behind when negative. |
+| `predicted 0.4` | How many ticks, on average, ran on guessed buttons. |
+| `rollback 3/s, deepest 2` | The game rolled back 3 times a second. The longest rollback played 2 ticks again. |
+| `stalls 0 (2)` | No stalls in the last second, and 2 since the fight started. |
+| `skips 0 (9)` | No skipped ticks in the last second, and 9 since the fight started. The game skips a tick to let the other game catch up. A few at the start are normal. |
+
+A good connection has a low, steady ping, about one or two predicted ticks, short rollbacks, and few
+or no stalls.
+
+### What the game logs
+
+The game also writes to its log, which is the terminal on desktop and the developer console in a
+browser:
+
+- how the two games connected, directly or through a relay, in lines that start with `online play:`;
+- the numbers above and a few more every 5 seconds, in lines that start with
+  `online fight, last 5 s:`;
+- a summary at the end of the fight.
+
+The log never contains an IP address. The `netplay` README explains every field, in [Reading the
+numbers](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay/README.md#reading-the-numbers)
+and [Reading the connection
+log](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay/README.md#reading-the-connection-log).
+
+## Pages for hosts and developers
+
+| Page | Who it is for | What it covers |
+|---|---|---|
+| [Host a lobby](lobby/) | People who run a service | Deploying your own lobby to Cloudflare, its settings, STUN and relays, and pointing the game at it. |
+| [Lobby API](lobby-api/) | People who run a service, or write a client | The requests it accepts and its replies, its limits, the codes it closes a connection with, and what it logs. |
+| [Relay provider API](relay-api/) | People who write a relay provider | The two calls the lobby makes to get a player's relay, and what it accepts back. |
+| [Online protocol](protocol/) | Contributors | How the game and the lobby talk, how two peers connect, and what they say to each other. |
+| [Online test bot](bot/) | People who run or test a service | `retro-mugen-bot`, a peer without a window, and how to run it. |
+| [Play logs](play-logs/) | People who help tune the computer players | Recording matches on a desktop, and what the files contain. |
+
+## The code
+
+| Crate | What it is |
+|---|---|
+| [`lobby-service`](https://github.com/jefersondaniel/retro-mugen/tree/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service) | The lobby: one Cloudflare Worker, written in Rust. |
+| [`netplay-protocol`](https://github.com/jefersondaniel/retro-mugen/tree/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay-protocol) | What the game and the lobby share: the match key, the room code, the lobby's replies. |
+| [`netplay`](https://github.com/jefersondaniel/retro-mugen/tree/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay) | The rollback session, the match flow two peers run, and the requests the game leaves for its host. |
+| [`netplay-transport`](https://github.com/jefersondaniel/retro-mugen/tree/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay-transport) | The network: the lobby's WebSockets and the WebRTC connection, native and in a browser. |
+| [`retro-mugen-bot`](https://github.com/jefersondaniel/retro-mugen/tree/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-bot) | The test bot. |
+
+The long explanation of online play, rollback included, is the [`netplay`
+README](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay/README.md).
+
+**Source:** [the data
+digest](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/online/entry_step.rs#L17-L90),
+[the settings in
+it](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/online/game_layout.rs#L65-L79),
+[delay, window and
+timeouts](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay/src/rollback/session_settings.rs#L1-L31),
+[relays](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay-transport/src/ice_configuration.rs#L18-L20),
+[connection
+deadline](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay-transport/src/peer_watch.rs#L16),
+[the statistics
+line](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/online/online_statistics_reading.rs#L105-L111)

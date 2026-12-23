@@ -1,0 +1,118 @@
+---
+title: Game audio
+description: Add music to a screen or stage, set its volume and loop, and check which music files and SND sound files retro-mugen can play.
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+A M.U.G.E.N game keeps its sound effects and its music in different places.
+
+- **Music** is in ordinary audio files: [Ogg Vorbis and MP3](#ogg-vorbis-ogg-and-mp3-mp3) or
+  [WAV](#wav-wav-wave). A screenpack, a storyboard, `select.def` or a stage names the file to play.
+- **Sound effects** are inside [SND files](#snd-files-snd). Characters, screenpacks, the fight
+  screen and storyboards each have their own.
+
+To change the title music step by step, follow [Change the title
+screen](../../../edit/title-screen/#3-change-the-music). For the music of the other menus, see [Menu
+music](../../screenpacks/system-def/#music).
+
+## Music formats
+
+The engine uses the file's extension to decide how to read it. The formats are the same on every
+platform.
+
+They all come from M.U.G.E.N <Badge text="1.1" variant="note" />. Unless marked otherwise, they have
+<Badge text="Full" variant="success" /> support.
+
+### Ogg Vorbis (`.ogg`) and MP3 (`.mp3`)
+
+The engine reads long Ogg Vorbis and MP3 files while they play.
+
+### WAV (`.wav`, `.wave`)
+
+Support is <Badge text="Partial" variant="caution" />. The engine reads the whole file before it
+plays, and a WAV longer than 30 seconds or larger than 8 MiB doesn't load.
+
+### MIDI, FLAC, tracker music and CD tracks
+
+These are <Badge text="Ignored" variant="danger" />: `.mid`, `.midi`, `.flac`, `.mod`, `.xm`,
+`.s3m`, `.it` and CD tracks (`.da`). Nothing plays, and the engine logs a warning.
+
+If a game uses one of them, convert the files to `.ogg` or `.mp3`. Then change the file names in the
+game's files. For example, the stock `kfm` stage names `sound/kfm.mid`, which plays nothing.
+
+## Music keys
+
+A screenpack or storyboard names its music under a key such as `title.bgm`. In the table, `<key>`
+stands for that name.
+
+These keys come from M.U.G.E.N <Badge text="1.1" variant="note" /> and have
+<Badge text="Full" variant="success" /> support. In a storyboard, `<key>.volume` is an addition from
+<Badge text="Ikemen-GO" variant="caution" />.
+
+| Key | Key in a stage's `[Music]` | What it does | Default |
+|---|---|---|---|
+| `<key>` | `bgmusic` | Names the music file. | None |
+| `<key>.volume` | `bgmvolume` | Sets the volume, in percent of the music volume set in the options. | `100` |
+| `<key>.loop` | `bgmloop` | `0` plays the music once. Any other value loops it. | `1` |
+| `<key>.loopstart` | `bgmloopstart` | Sets where the loop starts, in samples. | The start of the file |
+| `<key>.loopend` | `bgmloopend` | Sets where the loop ends, in samples. The engine ignores it unless it is after `loopstart`. | The end of the file |
+
+Write the path in `bgmusic` from the game folder, not from the stage's folder.
+
+### If the loop can't play
+
+Sometimes the music can't use the loop you set, for example when `loopend` is past the end of a WAV.
+The engine then logs a warning and loops from `loopstart` to the end of the file. If that also
+fails, it loops the whole file.
+
+### Music that continues between screens
+
+If the next screen uses the same music file and both screens loop it, the music continues without
+starting again. Otherwise, the music of the next screen starts from its beginning.
+
+:::note[Differs from M.U.G.E.N 1.1]
+The 1.1 documentation says storyboard music doesn't loop by default. retro-mugen loops it unless its
+`.loop` key is `0`.
+:::
+
+## SND files (`.snd`)
+
+An SND file contains sounds, each with a group number and a sound number, such as `0,0`. Each sound
+is a WAV file.
+
+| Used by | Key that names the file |
+|---|---|
+| [Characters](../../characters/def-file/#files) | `sound` in `[Files]` |
+| [Screenpacks](../../screenpacks/system-def/#files) | `snd` in `[Files]` of `system.def` |
+| [The fight screen](../../fight-screen/#files-of-the-fight-screen-files) | `snd` and `common.snd` in `[Files]` of `fight.def` |
+| [Storyboards](../storyboards/) | `snd` in `[SceneDef]` |
+
+| Format | What the engine reads |
+|---|---|
+| SND | A file that starts with `ElecbyteSnd`. The engine doesn't check its version number. |
+| WAV inside an SND | PCM at 8 or 16 bits, with any number of channels and any sample rate. |
+
+Both come from M.U.G.E.N <Badge text="1.1" variant="note" /> and have
+<Badge text="Full" variant="success" /> support.
+
+- If two sounds have the same group and number, the engine uses the first one.
+- If a WAV is cut short, the engine plays the part that is there.
+
+### Volume of a character's sounds
+
+The character's `volumescale` [constant](../../characters/constants/#data) and the volume of the
+`PlaySnd` controller change how loud a sound plays. A sound never plays more than twice as loud as
+it was recorded.
+
+### If a character's sounds don't play
+
+- **All of its sounds are missing.** Check the `sound` key in the `.def` file. If the SND file is
+  missing, the character loads and fights without sounds.
+- **One sound is missing.** Check its WAV. The engine doesn't play other kinds of WAV, such as
+  24-bit, 32-bit or floating point.
+
+**Source:** [`mugen-sounds/src/sound_file.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-sounds/src/sound_file.rs#L30-L80),
+[`mugen-sounds/src/wave.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-sounds/src/wave.rs#L1-L60),
+[`mugen-sounds/src/music.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-sounds/src/music.rs#L1-L110),
+[`retro-mugen-engine-host/src/audio.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/audio.rs#L410-L610)

@@ -1,0 +1,92 @@
+---
+title: Options screen layout
+description: Change the fades, sounds, page title, spacing and background of a screenpack's options screen in the [Option Info] section of system.def.
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+To change how the options screen looks and sounds, edit `[Option Info]` in the screenpack's
+[`system.def`](../system-def/). It sets the [fades, sounds and page
+title](#fades-sounds-and-page-title-option-info) and the [spacing](#spacing).
+
+The background is `[OptionBGdef]` and its `[OptionBG …]` elements (see
+[backgrounds](../../formats/backgrounds/)).
+
+To change the difficulty, volume or controls of your own game, see [Game
+options](../../../play/options/).
+
+A screenpack can't change these parts:
+
+- The box, the rows, their words and their colours.
+- The rows' font. The engine always uses `font/options.def` (see
+  [fonts](../../formats/fonts/#fonts-the-engine-uses)).
+- The music. The options screen has no track of its own: [`title.bgm`](../system-def/#music) goes on
+  playing.
+
+## Change the page title and the spacing
+
+This part of `system.def` places the page title, sets the three sounds and spaces the rows.
+
+```ini
+[Option Info]
+fadein.time = 10
+fadeout.time = 10
+title.offset = 640,38
+title.font = 4,0,0
+cursor.move.snd = 100,0
+cursor.done.snd = 100,1
+cancel.snd = 100,2
+menu.item.spacing = 0,14
+```
+
+The title of each page appears centred at `640,38`, in the screenpack's `font4`. Each row is 14
+units below the one before it. [Spacing](#spacing) explains the units.
+
+## Fades, sounds and page title `[Option Info]`
+
+These keys come from M.U.G.E.N <Badge text="1.1" variant="note" />. They and the [spacing](#spacing)
+keys have <Badge text="Full" variant="success" /> support.
+
+| Key | What it does | Default |
+|---|---|---|
+| `fadein.time`, `fadeout.time` | Set how many ticks the screen takes to fade in and out. `0` turns the fade off. There are 60 ticks in a second. | `10` |
+| `cursor.move.snd` | Sets the sound of moving between rows and pages. | None |
+| `cursor.done.snd` | Sets the sound of choosing a row. | None |
+| `cancel.snd` | Sets the sound of leaving a page or the screen. | None |
+| `title.*` | Draws the page title. Accepts every [element key](../layout/), usually `title.offset` and `title.font`. | The engine's own title |
+
+### Page title
+
+If the title is a text, it shows each page's own name, such as OPTIONS, TEAM CONFIG, INPUT CONFIG or
+KEY CONFIG. The engine ignores the words in `title.text`.
+
+The title always appears over the page, whatever its `layerno`.
+
+## Spacing
+
+More keys of `[Option Info]` space the screen's box and rows. Keys that start with `menu.` apply to
+the pages. Keys that start with `keymenu.` apply to the key and joystick configuration.
+
+Distances are in **layout units**. A unit is an eleventh of the height of the options font, or about
+one pixel of a 320×240 screen. A row's position is the left end of its label, at the bottom of the
+letters.
+
+These keys are not from M.U.G.E.N 1.1. The badge beside each one says where it comes from.
+
+| Key | What it does | Default |
+|---|---|---|
+| `menu.item.spacing`, `keymenu.item.spacing` <Badge text="Ikemen-GO" variant="caution" /> | Set the step `x, y` from one row to the next. `y` must be above 0. `x` moves each row across. | As tall as a row's bar, plus a gap |
+| `menu.boxcursor.coords`, `keymenu.boxcursor.coords` <Badge text="Ikemen-GO" variant="caution" /> | Set the corners `left, top, right, bottom` of the cursor bar around a row. Left and top must be 0 or less. Right and bottom must be 0 or more. | 8 units past the text across, 3 down |
+| `menu.item.value.offset`, `keymenu.item.value.offset` <Badge text="Ikemen-GO" variant="caution" /> | Set where a row's value ends across, and how far down it is. `x` must be above 0. | The right end of the widest row |
+| `menu.item.value.minoffset`, `keymenu.item.value.minoffset` <Badge text="retro-mugen" variant="tip" /> | Set the least distance from a row's position to the end of its value. The engine uses it only when `item.value.offset` is missing. | `150` (pages), `101` (key configuration) |
+| `menu.boxbg.margins`, `keymenu.boxbg.margins` <Badge text="retro-mugen" variant="tip" /> | Set the room between the box's border and the rows' bars, across and down. | `6, 4` |
+| `menu.playerno.spacing`, `keymenu.playerno.spacing` <Badge text="retro-mugen" variant="tip" /> | The `y` sets the distance from the players' names, above the columns, to the first row. | A row's step plus 4 |
+| `menu.title.margins`, `keymenu.title.margins` <Badge text="retro-mugen" variant="tip" /> | Set the room above the engine's own title, and the room between that title and the box. | `6, 6` |
+
+If a value is missing, too far away or has the wrong sign, the engine uses the default. The defaults
+leave room around every text.
+
+**Source:** [`mugen-screens/src/options/definition.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/options/definition.rs#L19-L97),
+[`mugen-screens/src/options/spacing.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/options/spacing.rs#L1-L198),
+[`mugen-screens/src/options/rows.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/options/rows.rs#L1-L120),
+[`mugen-screens/src/options/font.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/options/font.rs#L1-L10).

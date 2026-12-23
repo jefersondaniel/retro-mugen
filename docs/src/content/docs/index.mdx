@@ -1,23 +1,49 @@
 ---
-title: retro-mugen
-description: A M.U.G.E.N 1.1–compatible engine, written in Rust, that you can play in your browser.
+title: RetroMugen
+description: Play games made for M.U.G.E.N 1.1, edit a game, or look up its files and settings.
 template: splash
 hero:
-  title: Fight in your browser
-  tagline: retro-mugen plays games made for M.U.G.E.N 1.1. It is written in Rust and runs on desktop, the web, Android and libretro, with online play and its own computer players.
+  title: RetroMugen
+  tagline: A fighting game engine for games made with M.U.G.E.N 1.1.
   actions:
-    - text: Play in your browser
-      link: /retro-mugen/play/
+    - text: Try the demo
+      link: /retro-mugen/demo/
       icon: right-arrow
-    - text: Controls
-      link: /retro-mugen/controls/
-      variant: minimal
+    - text: Run your game
+      link: /retro-mugen/play/
+      variant: secondary
+    - text: Edit a game
+      link: /retro-mugen/edit/
+      variant: secondary
 ---
 
 import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+import Features from '../../components/Features.astro';
+
+<Features />
+
+## Play
+
+Try a fight in your browser, or prepare a game you already have. You can run your own game on
+desktop, in a browser or in RetroArch.
+
+[Controls](play/controls/) · [Play online](play/online/) · [Supported games and
+platforms](play/compatibility/)
+
+## Edit a game
+
+Start with [How a M.U.G.E.N game fits together](edit/) to see which files control the menus,
+characters, stages and fight screen. Then make a first change.
 
 <CardGrid>
-	<LinkCard title="Play" href="play/" description="Fight Kung Fu Man with a gamepad or the keyboard, or online against another player." />
-	<LinkCard title="Controls" href="controls/" description="Keyboard, gamepad and RetroPad, and how to change them." />
-	<LinkCard title="What it plays" href="what-it-plays/" description="Screens, modes, teams, online play, and what a game folder needs." />
+	<LinkCard title="Change the title screen" href="edit/title-screen/" description="Rename a menu item and change the music." />
+	<LinkCard title="Add a character" href="edit/add-a-character/" description="Put a fighter on the character select screen." />
+	<LinkCard title="Make a stage from one picture" href="edit/make-a-stage/" description="Build a place to fight, with a picture you can download." />
 </CardGrid>
+
+## Reference
+
+[Find a file or setting](reference/), or press <kbd>Ctrl</kbd> <kbd>K</kbd> (<kbd>⌘</kbd>
+<kbd>K</kbd> on a Mac) and search for a name such as `select.def`, `GameWidth` or `HitDef`.
+
+[How online play works](host/) · [Host a lobby](host/lobby/) · [Credits and licences](credits/)

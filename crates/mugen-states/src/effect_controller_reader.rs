@@ -17,7 +17,7 @@ use crate::{
 const EXPLOD_ACTION_SOURCE: ActionSource = ActionSource::Character;
 
 /// `Explod`, or `ModifyExplod` when `modifies` is set. An `Explod` without an `anim` loads, and
-/// shows nothing.
+/// plays the character's action 0.
 pub(crate) fn explod(reader: &mut ParameterReader, modifies: bool) -> Result<ControllerKind, StateError> {
     let parameters = explod_parameters(reader)?;
     let index = parameter_tables::add(&mut reader.tables.explods, parameters);

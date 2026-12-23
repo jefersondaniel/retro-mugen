@@ -1,0 +1,179 @@
+---
+title: Animations (.air)
+description: Change the sprites, timing, loops, blending and collision boxes of the animations of a character, a stage or a screen.
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+Edit an animation to change which sprites it shows and how long each one stays. In a character, it
+also sets where the character can hit or be hit.
+
+Every part of the game writes its animations in the same format.
+
+- **Characters** have them in an `.air` file, which `anim` names in the character's [`.def`
+  file](../../characters/def-file/#files). For example, Kung Fu Man uses `chars/kfm/kfm.air`. The
+  file must contain at least one animation.
+- **Hit sparks and other fight effects** are in the `.air` file that `fightfx.air` names in
+  [`fight.def`](../../fight-screen/#files-of-the-fight-screen-files).
+- **Screenpacks, the fight screen, [stages](../../stages/) and [storyboards](../storyboards/)** have
+  them in their own `.def` files.
+
+## A short animation
+
+M.U.G.E.N calls an animation an *action*, and each line that shows a sprite an *element*. This
+action has three elements.
+
+```ini
+[Begin Action 200]
+200,0, 0,0, 3
+200,1, 0,0, 4
+200,2, 0,0, 6
+```
+
+The first element shows sprite `200,0` from the [sprite file](../sprites/) for 3 *ticks*. The `0,0`
+after it leaves the sprite at the point where the animation is drawn. A tick is one step of the
+game, and fights normally run at 60 ticks per second.
+
+To hold the last sprite longer, change its `6` to a higher number.
+
+### Add collision boxes and a loop
+
+This version of a character's animation adds collision boxes, a loop and blending.
+
+```ini
+[Begin Action 200]
+Clsn2Default: 2
+ Clsn2[0] = -10, 0, 10, -78
+ Clsn2[1] = 4, -92, -6, -76
+200,0, 0,0, 3
+200,1, 0,0, 4
+Clsn1: 1
+ Clsn1[0] = 16, -70, 62, -62
+200,2, 0,0, 6
+Loopstart
+200,3, 0,0, 8, , A
+```
+
+- The two `Clsn2Default` boxes apply to every element. They are where the character can be hit.
+- The `Clsn1` box applies only to sprite `200,2`. It is where the attack hits.
+- After the last element, the action repeats from the line after `Loopstart`.
+- The `A` on the last line adds the sprite's colours to what is behind it. The blank field before it
+  keeps the default flip.
+
+Everything on this page comes from M.U.G.E.N <Badge text="1.1" variant="note" /> and has
+<Badge text="Full" variant="success" /> support.
+
+## Actions `[Begin Action]`
+
+`[Begin Action N]` starts action `N`. Each line after it is an element, a list of boxes, `Loopstart`
+or `Interpolate`. The engine skips any other line.
+
+- If two actions have the same number, the engine uses the first one.
+- An action with no elements uses the elements of the next action in the file. If no action follows
+  it, the engine leaves it out.
+- If the number can't be read, as in `[Begin Action abc]`, the section defines action 0.
+
+## Elements
+
+An element line starts with a digit or `-` and contains these fields:
+
+```text
+group, image, x, y, time, flip, blend, xscale, yscale, angle
+```
+
+The first five fields are required. The engine skips a line that has fewer.
+
+| Field | What it does | Default |
+|---|---|---|
+| `group`, `image` | **Required.** Choose the sprite from the sprite file of the character, stage or screen. If the file doesn't contain that sprite, the element shows nothing. | None |
+| `x`, `y` | **Required.** Move the sprite from the point where the animation is drawn. For a character, that is its axis, the point where it stands. The values are whole numbers: `1.7` counts as 1. | None |
+| `time` | **Required.** Sets how many ticks the element stays. `-1`, or any negative number, keeps it forever. `0` skips the element. | None |
+| `flip` | `H` flips the sprite left to right, `V` flips it upside down, and `HV` does both. Lowercase letters also work. | No flip |
+| `blend` | Sets how the sprite mixes with what is behind it. See [Blending](#blending). | Normal |
+| `xscale`, `yscale` | Set how much wider and taller the sprite is drawn. | `1`, `1` |
+| `angle` | Rotates the sprite by this many degrees. | `0` |
+
+If you leave an optional field blank, it keeps its default.
+
+## `Loopstart`
+
+When an action ends, it normally starts again from its first element. Put `Loopstart` on its own
+line to make it start again from the next element instead.
+
+The engine ignores a `Loopstart` that has no element after it.
+
+## Blending
+
+Write one of these codes in the `blend` field.
+
+| Code | What it does |
+|---|---|
+| `A` | Adds the sprite's colours to what is behind it. |
+| `A1` | Adds the sprite's colours to what is behind it, with the background at half brightness. |
+| `S` | Subtracts the sprite's colours from what is behind it. |
+| `AS<s>D<d>` | Adds the sprite at strength `s` to the background at strength `d`. Both strengths go from 0 to 256, where 256 is full. For example, `AS128D128` uses half of each. |
+
+The codes also follow these rules.
+
+- Uppercase and lowercase letters work the same way.
+- The engine skips any text before the first `A` or `S`.
+- In `AS<s>D<d>`, a strength above 256 counts as 256. If the `D` part is missing, its strength is 0.
+- Any other code that starts with `A`, such as `A10`, works like `A`.
+
+## `Interpolate`
+
+An `Interpolate` line makes a property change smoothly instead of jumping to its new value. Write it
+before an element. The change goes from the previous element to this one and lasts as long as the
+previous element.
+
+| Line | What changes smoothly |
+|---|---|
+| `Interpolate Offset` | The position, `x` and `y` |
+| `Interpolate Blend` | The blending |
+| `Interpolate Scale` | The size, `xscale` and `yscale` |
+| `Interpolate Angle` | The angle |
+
+The engine ignores any other property.
+
+## Collision boxes `Clsn1` and `Clsn2`
+
+*Collision boxes* are invisible rectangles. An attack hits when an attack box of one character
+touches a hurt box of the other.
+
+A list of boxes starts with a header that gives the number of boxes. Write one line for each box
+after it.
+
+| Header | What it does |
+|---|---|
+| `Clsn1: n` | Lists the attack boxes of the next element only. |
+| `Clsn2: n` | Lists the hurt boxes, where the character can be hit, of the next element only. |
+| `Clsn1Default: n` | Lists the attack boxes of every later element in the action that has no list of its own. |
+| `Clsn2Default: n` | Lists the hurt boxes of every later element in the action that has no list of its own. |
+
+A box line has the form `Clsn2[0] = x1, y1, x2, y2`. The numbers give two opposite corners, measured
+from the character's axis as if the character faced right.
+
+### Errors in a list of boxes
+
+In a character's `.air` file, the engine keeps the boxes it can read and logs a warning for each of
+these problems.
+
+| Problem | What the engine does |
+|---|---|
+| The list has fewer box lines than its header says. | It uses the boxes that are there. |
+| The numbers of a box can't be read. | It leaves out that box. |
+| The number of boxes in the header can't be read. | It uses every box line that follows. |
+| A box line is outside a list. | It leaves out that box. |
+
+If the index of a box is missing, repeated or too high for the list, the box takes the first free
+place. This doesn't cause a warning.
+
+A warning names the character's `.def` file, the `.air` file and the line, for example:
+
+```text
+chars/kfm/kfm.def: its actions in kfm.air, action 200, line 12: a box list counts 2 lines and ends after 1
+```
+
+**Source:** [`mugen-animations/src/animation_file.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-animations/src/animation_file.rs#L1-L70),
+[`mugen-animations/src/action_reader.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-animations/src/action_reader.rs#L1-L420),
+[`mugen-sprites/src/blending.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-sprites/src/blending.rs#L60-L125)

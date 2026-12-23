@@ -1,0 +1,56 @@
+---
+title: Try the demo
+description: Play retro-mugen in your browser, with Kung Fu Man and the stock stages. No installation needed.
+template: splash
+---
+
+import PlayGame from '../../components/PlayGame.astro';
+
+<PlayGame />
+
+In the menus, press **Enter** to confirm and **Esc** to go back. On a gamepad, use the bottom button
+to confirm and the right button to go back.
+
+To choose a character, press the comma key on the keyboard or the bottom button on a gamepad. Enter
+doesn't choose characters.
+
+| In a fight | Keyboard | Gamepad |
+|---|---|---|
+| Move | Arrow keys | D-pad or left stick |
+| A / B / C | `,` `.` `/` | Bottom / right / right shoulder |
+| X / Y / Z | `l` `;` `'` | Left / top / left shoulder |
+| Start | Enter | Select (Back, View, Share) |
+| Pause | Pause | Start |
+
+See [Controls](../play/controls/) for player 2's keys, the other buttons and how to change them.
+
+## Play against someone online
+
+Choose **Online** on the title menu. You can meet anyone who has this page open: choose **Quick
+match** to find someone who is waiting, or **Create room** to get a code for a friend. **Your
+opponent can see your public IP address**, and you can see theirs.
+
+[Play online](../play/online/#play-a-match) explains each step, and what to do when you can't
+connect.
+
+<a id="device-prompts"></a>
+
+## On a phone or a tablet
+
+You need a gamepad or a keyboard. The game may first show one of these messages over the screen:
+
+- **Tap to start.** Tap the screen once, or press a key on a keyboard. The browser doesn't play
+  sound before that, and pressing a gamepad's button doesn't count. Where the browser allows it, the
+  tap also makes the game fullscreen.
+- **Controller required.** Connect a gamepad by USB or Bluetooth, then press any of its buttons. If
+  you have a keyboard, press any key instead: the message then doesn't come back until the game
+  restarts. Otherwise it comes back if the gamepad disconnects.
+
+## If a fight doesn't start
+
+The browser must support **Web Workers**. Without them you can open the menus, but the game says
+that your browser isn't supported. Online matches also need **WebRTC**.
+
+## Next
+
+[Run your M.U.G.E.N game](../play/): play a game you already have.

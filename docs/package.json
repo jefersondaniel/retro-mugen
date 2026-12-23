@@ -4,14 +4,16 @@
   "type": "module",
   "packageManager": "pnpm@12.26.0",
   "scripts": {
-    "dev": "astro dev",
-    "site": "astro build",
+    "generate": "cargo run --quiet --locked --package generate-reference-docs",
+    "dev": "pnpm run generate && astro dev",
+    "site": "pnpm run generate && astro build",
     "preview": "astro preview",
     "astro": "astro"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.43.3",
-    "@fontsource/silkscreen": "^5.3.1",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource/chakra-petch": "^5.3.1",
     "astro": "^7.3.6",
     "sharp": "^0.35.3"
   }

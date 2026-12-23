@@ -1442,6 +1442,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "generate-reference-docs"
+version = "0.1.0"
+dependencies = [
+ "mugen-commands",
+ "mugen-expressions",
+ "mugen-states",
+ "mugen-text",
+ "proc-macro2",
+ "syn 2.0.117",
+]
+
+[[package]]
 name = "generic-array"
 version = "0.14.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"

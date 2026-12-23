@@ -1,0 +1,149 @@
+---
+title: Expressions in state controllers
+description: Combine triggerall and trigger1 lines to decide when a controller runs, calculate its parameters, and find why a controller was left out of its state.
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+Each controller in a character's state files uses [expressions](../) in two places. Its trigger
+lines decide when it runs, and most of its parameters are calculated each time it does.
+
+```ini
+[State -1, Fireball]
+type = ChangeState
+triggerall = Command = "QCF_x"
+triggerall = Power >= 1000
+trigger1 = StateType = S && Ctrl
+trigger2 = StateNo = 200 && MoveContact
+value = 1000
+```
+
+This controller starts state 1000 when the player did the `QCF_x` command and has at least 1000
+power. The character must also be standing with control, or be in state 200 with an attack that made
+contact.
+
+- [Trigger lines](#trigger-lines): `triggerall`, `trigger1`, `trigger2`…
+- [Controller parameters](#parameters), including the `F` and `S` prefixes
+- [When an expression can't be read](#when-an-expression-cant-be-read)
+
+Everything on this page comes from M.U.G.E.N <Badge text="1.1" variant="note" /> and has
+<Badge text="Full" variant="success" /> support.
+
+## Trigger lines
+
+Each trigger line is one expression, which is [true or false](../#true-and-false).
+
+| Key | What it does |
+|---|---|
+| `triggerall` | Sets a condition that is always needed. Every `triggerall` line must be true. |
+| `trigger1`, `trigger2`… | Sets a condition of a group. Lines with the same number form a group, and every line of the group must be true. One true group is enough. |
+
+### Which numbers to use
+
+- **Every controller needs a `trigger1`.** Without one, the engine leaves the controller out of its
+  state and logs the warning `a controller needs a trigger1`.
+- **Don't skip a number.** With `trigger1`, `trigger2` and `trigger4`, the engine never uses
+  `trigger4`.
+- **Write the number with digits only**, from 1 up and without a leading zero. `trigger01`,
+  `trigger0` and `trigger+1` are not trigger lines.
+
+### The order of the checks
+
+1. The engine checks the `triggerall` lines first, wherever they are written.
+2. It then checks the groups in number order, and the lines of each group in the order written.
+
+When a line is false, the engine stops checking its group. It skips the lines after it, including
+any [assignment](../calculations/#assignment) in them.
+
+The engine doesn't check a controller while its player is in a hit pause, unless the controller has
+`ignorehitpause = 1`. A `persistent` value can also hold it back. See [Character
+states](../../characters/states/#controllers).
+
+<a id="parameters"></a>
+
+## Controller parameters
+
+Most parameters are expressions, and the engine works them out each time the controller runs.
+
+```ini
+[State 1000, Spark]
+type = Explod
+trigger1 = AnimElem = 2
+anim = F60
+pos = 30 + var(4), -50
+postype = p1
+```
+
+Here, variable 4 moves the spark horizontally: at 10, the spark appears at `40, -50`.
+
+- **Several parts.** Commas separate the parts of a parameter such as `pos`, and each part is its
+  own expression. A part left blank, as in `pos = , -50`, keeps its default.
+- **Ints and floats.** A parameter that needs an int cuts a float toward zero. One that needs a
+  float takes an int as it is.
+- **Bottom.** A part that gives [bottom](../#bottom) becomes 0.
+- **Units.** Lengths and speeds use the coordinates of the character whose state is running. See
+  [Units](../#units).
+
+### Fight or character effects: the `F` and `S` prefixes
+
+A value that names an action, a sound or a spark can start with a letter that says whose it is.
+
+| Prefix | Whose it is | Example |
+|---|---|---|
+| `F` | The fight's own, from `fightfx` and the common sounds | `anim = F60`, `value = F5,0` |
+| `S` | The character's own | `sparkno = S7000` |
+
+The letter is a prefix if one of these follows it:
+
+- something that isn't a letter, such as a number or a space;
+- the name of a trigger.
+
+Otherwise, the whole value is the expression. For example, `floor(2.5)` and `sin(0)` keep their
+first letter.
+
+Be careful with `fvar`. Because `var` is a trigger, `anim = fvar(3)` is the fight's action `var(3)`,
+not the character's action numbered by `fvar(3)`. Write `anim = 0 + fvar(3)` for that one.
+
+### Parameters that aren't expressions
+
+These keys contain letters, words, text or plain numbers, and the engine doesn't calculate them:
+
+`type`, `persistent`, `ignorehitpause`, `attr`, `hitflag`, `guardflag`, `flag` to `flag8`, `trans`,
+`space`, `postype`, `animtype`, `ground.type`, `air.type`, `air.animtype`, `fall.animtype`,
+`statetype`, `movetype`, `physics`, `text`, `priority`, `affectteam`, `helpertype`, `name`,
+`guard.type`, `reversal.attr`, `waveform`, `afterimage.trans`.
+
+For example, write `persistent = 0`, not `persistent = 1 - 1`. The same applies to `ignorehitpause`.
+
+## When an expression can't be read
+
+An unknown trigger, a missing `)` or a stray character stops an expression from loading. The rest of
+the character still loads.
+
+| What can't be read | What happens |
+|---|---|
+| A trigger line, or a parameter of a controller | The engine leaves the whole controller out of its state and logs a warning. |
+| A blank trigger line, such as `trigger1 =`, wherever it is | The same. |
+| A `triggerN` line with a lower number missing above it, such as a `trigger3` with no `trigger2` before it | The engine drops only that line, without a warning. |
+| A parameter of a `[Statedef]` | The engine treats the parameter as missing and logs a warning. See [Character states](../../characters/states/). |
+
+The warning names the character's `.def` file, the controller and the line. In this one, `Command`
+is misspelt:
+
+```text
+chars/kfm/kfm.def: left out of its states: [State -1, Fireball]: Comand = "QCF_x": invalid trigger: comand (at byte 6)
+```
+
+[When a character loads with warnings](../../characters/#what-only-warns) says where to find the
+warnings on each platform.
+
+:::note[Differs from M.U.G.E.N 1.1]
+M.U.G.E.N 1.1 refuses to load a character with a trigger line it can't read. retro-mugen loads the
+character without that controller.
+:::
+
+**Source:** [`mugen-states/src/character_states.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-states/src/character_states.rs#L716-L800),
+[`mugen-states/src/parameter_reader.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-states/src/parameter_reader.rs#L1-L80),
+[`mugen-expressions/src/program.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/program.rs#L152-L230),
+[`mugen-expressions/src/parameter_keys.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/parameter_keys.rs#L1-L58),
+[`mugen-expressions/src/tree_builder.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/tree_builder.rs#L50-L75)

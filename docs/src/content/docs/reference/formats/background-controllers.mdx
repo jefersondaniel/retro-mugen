@@ -1,0 +1,171 @@
+---
+title: Background controllers
+description: Move, show, hide and animate the pictures of a background with BGCtrlDef and BGCtrl sections, in a stage, a screenpack screen or a storyboard.
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+Add controllers to a [background](../backgrounds/) to move, show, hide or animate its pictures while
+it runs. They work in a stage, on a screenpack screen and in a storyboard scene.
+
+Write them in the file of the background, with the background's name in the section names.
+
+| Background | Group of controllers | One controller |
+|---|---|---|
+| Stage | `[BGCtrlDef …]` | `[BGCtrl …]` |
+| Title screen | `[TitleBGCtrlDef …]` | `[TitleBGCtrl …]` |
+| Any other | `[<Name>CtrlDef …]` | `[<Name>Ctrl …]` |
+
+[Find the background to edit](../backgrounds/#find-the-background-to-edit) lists the names. The text
+after the section name is free. The rest of this page uses the names of a stage.
+
+## Make a picture walk
+
+This example is from M.U.G.E.N 1.1's background documentation. It is an animated element with two
+controllers.
+
+```ini
+[BG Peregrinator]
+type = anim
+actionno = 10
+id = 10
+start = -300, 0
+delta = 1,1
+
+[BGCtrlDef Peregrinator]
+looptime = 600
+ctrlID = 10
+
+[BGCtrl Walk Right]
+type = VelSet
+time = 0
+x = 2
+
+[BGCtrl Walk Left]
+type = VelSet
+time = 300
+x = -2
+```
+
+Peregrinator walks 2 units to the right each tick, for 300 ticks. It then walks back to the left.
+After 600 ticks, the controllers start again. `ctrlID = 10` makes them act on the element whose `id`
+is 10.
+
+A tick is 1/60 of a second at the normal game speed.
+
+All keys and types on this page come from M.U.G.E.N <Badge text="1.1" variant="note" /> and have
+<Badge text="Full" variant="success" /> support.
+
+## Groups of controllers `[BGCtrlDef]`
+
+`[BGCtrlDef]` starts a group of controllers. Each `[BGCtrl]` after it is one controller of the
+group.
+
+| Key | What it does | Default |
+|---|---|---|
+| `looptime` | Sets the loop time of the group's controllers that don't have their own. `-1` or less never loops. | `-1` |
+| `ctrlID` | Lists the `id`s of the elements the group acts on. `-1` alone means every element. The list can have any number of `id`s. | Every element |
+
+## One controller `[BGCtrl]`
+
+| Key | What it does | Default |
+|---|---|---|
+| `type` | Sets what the controller does. See [controller types](#controller-types). | None (the controller is left out) |
+| `time` | Sets when the controller acts, as `start, end, looptime`. | `0` |
+| `ctrlID` | Lists the `id`s of the elements it acts on, in place of the group's list. `-1` alone means every element. | The group's list |
+
+A controller doesn't move the elements that are [linked](../backgrounds/#linked-elements) to the
+ones it acts on.
+
+## When a controller acts
+
+Each controller has its own clock. The clock starts at `0` when the background starts and goes up by
+1 each tick.
+
+The controller acts on every tick of its clock from `start` to `end`. Without an `end`, it acts for
+one tick. When the clock reaches the loop time, it goes back to `0`.
+
+Controllers act in the order of the file. A controller never acts in these cases:
+
+- its `start` is below `0`;
+- its loop time is `0`;
+- its loop time is the same as its `start` or earlier.
+
+If a controller has no `type` or an unknown one, the engine leaves it out and loads the rest of the
+background.
+
+A controller before the first `[BGCtrlDef]` acts only on the elements in its own `ctrlID`. It
+doesn't loop unless its `time` has a loop time.
+
+:::note[Differs from M.U.G.E.N 1.1]
+The 1.1 documentation says a `[BGCtrlDef]`'s `looptime` also restarts controllers that have their
+own loop time. In retro-mugen a controller's own loop time replaces the group's.
+:::
+
+## Controller types
+
+These are the values of `type` in `[BGCtrl]`. Uppercase and lowercase letters are the same.
+
+| `type` | Its keys | What it does to the elements |
+|---|---|---|
+| `Null` | None | Nothing, though its clock still runs. Change a controller's `type` to `Null` to switch it off. |
+| `Visible` | `value` | `0` hides them, and any other number shows them. A hidden element keeps moving and its animation keeps playing. |
+| `Enable` | `value` | `0` turns them off, and any other number turns them on. See [Enable](#enable). |
+| `VelSet` | `x`, `y` | Sets their velocity, in units per tick: `x` across, `y` down. |
+| `VelAdd` | `x`, `y` | Adds to their velocity. |
+| `PosSet` | `x`, `y` | Puts them `x` and `y` away from their `start`. |
+| `PosAdd` | `x`, `y` | Moves them by `x` and `y`. |
+| `Anim` | `value` | Makes them play the action with that number. See [Anim](#anim). |
+| `SinX`, `SinY` | `value` | Replaces their `sin.x` or `sin.y`. See [SinX and SinY](#sinx-and-siny). |
+
+If `x` or `y` is missing, that axis doesn't change.
+
+### Enable
+
+An element that is off isn't drawn. Its animation and its back-and-forth motion stand still, but its
+velocity still moves it.
+
+:::note[Differs from M.U.G.E.N 1.1]
+The 1.1 documentation spells this type `Enabled`. retro-mugen reads only `Enable`, so a controller
+written `Enabled` is left out.
+:::
+
+### Anim
+
+The elements play the action from its first frame. This happens again on every tick the controller
+acts, so a controller that acts for several ticks holds the first frame.
+
+A `normal` element plays the action in place of its sprite. The element keeps its own `trans`,
+`mask` and `tile`. If the file doesn't have the action, nothing changes.
+
+### SinX and SinY
+
+`value = amplitude, period, offset` sets the new motion: `SinX` across and `SinY` up and down.
+
+- The period is in whole ticks.
+- The offset is a number of ticks, not degrees. It sets where in the period the motion starts, and
+  the motion starts there again on each tick the controller acts.
+- The motion stops if the period is below `1`, or if the whole part of the amplitude is `0`, as in
+  `0.5`.
+
+## When a new round starts
+
+When `resetBG` is on in a stage's `[StageInfo]`, each new round puts every element back where it
+started, with its own velocity, back-and-forth motion and visibility. Every controller's clock goes
+back to `0`.
+
+An element keeps the action it was playing, even one that an `Anim` controller gave it. The action
+starts again from its first frame.
+
+## Not read
+
+- The controller types that Ikemen-GO adds, and `Dummy` as a controller type.
+
+**Source:** [`definition.rs#L66-L83`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/definition.rs#L66-L83),
+[`controller.rs#L67-L166`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/controller.rs#L67-L166),
+[`controller.rs#L178-L195`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/controller.rs#L178-L195),
+[`state.rs#L171-L193`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/state.rs#L171-L193),
+[`state.rs#L223-L252`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/state.rs#L223-L252),
+[`controller.rs#L21-L44`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/controller.rs#L21-L44),
+[`controller.rs#L197-L242`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/controller.rs#L197-L242),
+[`state.rs#L282-L317`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/state.rs#L282-L317)

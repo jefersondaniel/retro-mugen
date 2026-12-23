@@ -1,0 +1,72 @@
+---
+title: How screenpacks work
+description: Find the screenpack (motif) your M.U.G.E.N game uses, and the file and section to edit for each menu or screen.
+---
+
+A **screenpack** gives a game its menus, its screens and its fight display. M.U.G.E.N calls it the
+**motif**. Two games with the same characters and stages can look very different because they use
+different screenpacks.
+
+If you have never edited one, start with [Change the title screen](../../edit/title-screen/).
+
+## Find your screenpack
+
+Open `data/mugen.cfg` in the game folder and look for `motif` in `[Options]`:
+
+```ini
+[Options]
+motif = data/mugen1/system.def
+```
+
+In this example, the screenpack is in `data/mugen1/` and its main file is `system.def`. If `motif`
+is missing, the engine uses `data/mugen1/system.def`. If the file can't be found, it tries
+`data/system.def`.
+
+## Find the screen you want to change
+
+Most screens have a section in `system.def`, such as `[Title Info]` for the main menu. The online
+menus use the settings of the title screen, and the display during a fight has its own file,
+`fight.def`.
+
+| What players see | Page |
+|---|---|
+| The main menu, its background, the F1 box, the automatic demo fights and the online menus | [Title screen](title-screen/) |
+| The grid of characters, the portraits, the choice of team and stage, and the versus screen | [Screens before a fight](character-select/) |
+| The victory screen, continue, game over, the results of Survival, endings and credits | [Screens after a fight](after-a-fight/) |
+| The look and the sounds of the Options menu | [Options screen layout](options-screen/) |
+| The life bars, the timer and the round announcements | [Fight screen (fight.def)](../fight-screen/) |
+
+To move or resize a picture or a text, see [Screen layout](layout/). To change the pictures behind a
+menu, see [Backgrounds](../formats/backgrounds/).
+
+If you know the name of the section, [find it in
+system.def](system-def/#find-a-section-in-systemdef).
+
+## Files of a screenpack
+
+The `[Files]` section of `system.def` names the other files the screenpack uses:
+
+```ini
+[Files]
+spr = system.sff
+snd = system.snd
+select = select.def
+fight = fight.def
+```
+
+- **`spr`** has the pictures of the menus, and **`snd`** their sounds. See
+  [Sprites](../formats/sprites/) and [Game audio](../formats/audio/).
+- **`select`** is the [roster](../game-files/select-def/), the list of characters and stages.
+- **`fight`** is the [fight screen](../fight-screen/).
+
+The same section names the fonts, the logo and the intro. The `[Music]` section names the music of
+the title, character select, versus and victory screens. [Files used by system.def](system-def/) has
+every key, and the folders where the engine looks for the files.
+
+For the order of the logo, the intro, the menus, the fights and the endings, see [Order of the
+screens](system-def/#order-of-the-screens).
+
+:::tip[Changing the game's options]
+To change the difficulty, the volume or the controls while you play, you don't need to edit any
+file. See [Game options](../../play/options/).
+:::

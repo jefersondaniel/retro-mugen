@@ -1,0 +1,167 @@
+---
+title: Trigger syntax
+description: Ask a trigger about another player, such as parent, helper or enemy, and write AnimElem, TimeMod, StateType, Command and the other old-style triggers.
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+Most triggers are a name, such as `Time`, sometimes with an argument, such as `var(1)` or `Vel X`.
+This page explains the two forms that need more:
+
+- [Redirection](#redirections) asks a trigger about another player: `parent, Life`.
+- [Old-style triggers](#old-style-triggers) include their own comparison: `AnimElem = 3, >= 2`.
+
+For what each trigger tells you, see its page under [Triggers](../../triggers/).
+
+Everything on this page comes from M.U.G.E.N <Badge text="1.1" variant="note" /> and has
+<Badge text="Full" variant="success" /> support.
+
+<a id="redirections"></a>
+
+## Ask about another player (redirection)
+
+Write who to ask, a comma, and one trigger. For example, `parent, Life` is the life of the player
+that made this helper.
+
+```ini
+[State 1000, Follow]
+type = PosSet
+trigger1 = NumHelper(1000) > 0
+x = helper(1000), Pos X + 20
+```
+
+While helper 1000 exists, this puts the character 20 units to the right of it.
+
+| Written | Who it asks |
+|---|---|
+| `parent` | The player that made this helper. |
+| `root` | The player at the top of this helper's family. |
+| `helper`, `helper(id)` | A helper of the same root player. With an `id`, the first one made with that `ID` in its `Helper` controller. Without one, or with 0 or less, any helper. |
+| `target`, `target(id)` | The first player that this one's `HitDef` with that `id` last hit. Without an `id`, any target. |
+| `partner`, `partner(n)` | Teammate number `n`, counted from 0 by player number. A negative `n` is the first. |
+| `enemy`, `enemy(n)` | Opponent number `n`, counted from 0 by player number, knocked out or not. A negative `n` is nobody. |
+| `enemynear`, `enemynear(n)` | The nearest opponent along the stage, or number `n` from the nearest, counted from 0, knocked out or not. If two are equally near, the one with the lower player `ID` comes first. A negative `n` is nobody. |
+| `playerid(id)` | The player or helper whose `ID` trigger gives `id`. |
+
+The number in parentheses can be any expression. The engine drops its fractional part: `2.8` becomes
+2 and `-2.8` becomes -2. If the expression gives bottom, the redirection finds nobody. `parent` and
+`root` don't accept a number, and `playerid` needs one: written otherwise, the expression doesn't
+load.
+
+### What a redirection applies to
+
+- **Only the next trigger.** `parent, Life + 10` is `(parent, Life) + 10`.
+- **Not another redirection.** `root, target, Time` doesn't load.
+- **Not the trigger's arguments.** In `parent, var(var(1))`, the engine reads `var(1)` from the
+  player that asks, and only the outer `var` from the parent.
+
+### If nobody is there
+
+The answer is [bottom](../#bottom). With no partner, `partner, Life` is bottom, and a trigger line
+with nothing else is false. A comparison with 0 can still be true: see [Comparisons with
+0](../#comparisons-with-0).
+
+### Lengths and command names
+
+- **Lengths use the asking character's coordinates.** `enemy, Pos X` is in those units, whatever
+  `localcoord` the enemy has. See [Units](../#units).
+- **`Command` uses the asking character's command names.** `helper, Command = "x"` asks whether the
+  helper's buttons did the asking character's command `x`.
+
+### `Cond`, `IfElse` and maths functions
+
+- **`Cond` works.** `parent, Cond(Life > 500, 1, 2)` reads the parent's `Life`. Redirected `Cond`s
+  inside each other, 8 deep or more, don't load.
+- **`IfElse` and the maths functions don't.** `parent, IfElse(Life > 500, 1, 2)` only checks that
+  the parent exists, then reads the asking player's own `Life`. Write
+  `IfElse((parent, Life) > 500, 1, 2)` instead.
+
+## Old-style triggers
+
+A few triggers are older than the expression language. The trigger, its operator and its value form
+a single unit.
+
+```ini
+trigger1 = AnimElem = 3, >= 2
+trigger2 = StateType = A && P2StateType != L
+trigger3 = Command = "QCF_x"
+```
+
+The first line is true from 2 ticks after the third animation element starts. The second is true
+when the character is in the air and its opponent isn't lying down.
+
+- **Other operators combine the whole unit.** `AnimElem = 5 + 4` is `(AnimElem = 5) + 4`, not
+  `AnimElem = 9`.
+- **The values are fixed**: numbers, letters or quoted text. `AnimElem = (1 + 1)` doesn't load.
+
+| Written | What it checks |
+|---|---|
+| `AnimElem = n` | Element `n` of the current action, counted from 1, starts on this tick. |
+| `AnimElem = n, op t` | Compares the ticks since element `n` started with `t`. |
+| `TimeMod = d, r` | `Time` divided by `d` leaves `r`. |
+| `ProjHit<id> = 1`, `ProjContact<id> = 1`, `ProjGuarded<id> = 1` | A projectile with that id hit, made contact or was guarded. |
+| `StateType = S`, `P2StateType = S` | Standing `S`, crouching `C`, in the air `A` or lying down `L`. |
+| `MoveType = A`, `P2MoveType = A` | Attacking `A`, idle `I` or being hit `H`. |
+| `TeamMode = Single` | `Single`, `Simul` or `Turns`. |
+| `Command = "name"` | The player just did that command of the character's `.cmd` file. |
+| `Name = "text"`, `P1Name`, `P2Name`, `P3Name`, `P4Name`, `AuthorName` | A name. Uppercase and lowercase letters are the same. |
+| `StageVar(info.name) = "text"` | A text key of the stage. Uppercase and lowercase letters are the same. |
+| `HitDefAttr = SCA, NA` | The attributes of the active `HitDef`. |
+
+To ask the opposite, write `!=` in place of `=`. This doesn't work with `AnimElem`, `TimeMod` and
+the projectile triggers, which read `!=` as `=`.
+
+### Easier forms to combine
+
+These triggers and operators are ordinary parts of an expression, and can replace most uses of the
+old forms.
+
+| Old form | Use instead |
+|---|---|
+| `AnimElem` | `AnimElemTime(n)` |
+| `TimeMod` | The `%` operator, as in `Time % 4 = 2` |
+| `ProjHit`, `ProjContact`, `ProjGuarded` | `ProjHitTime(id)`, `ProjContactTime(id)`, `ProjGuardedTime(id)` |
+
+### How `AnimElem` is read
+
+- `n` is a whole number from 1. `AnimElem = 0` doesn't load.
+- The engine skips anything before the first `=`, so `AnimElem >= 5` and `AnimElem != 5` both mean
+  `AnimElem = 5`.
+- The second part can use `=`, `!=`, `<`, `<=`, `>` or `>=`, or an
+  [interval](../calculations/#intervals) after `=` or `!=`.
+- The comma before the second part is optional: `AnimElem = 3 >= 2` is `AnimElem = 3, >= 2`.
+- A number without an operator is compared with `=`: `AnimElem = 2 3` is `AnimElem = 2, = 3`.
+- The engine skips a `+` or other stray text before the number of the second part, as in
+  `AnimElem = 3, >= +2`.
+
+### How `TimeMod` is read
+
+- `d` can't be 0, and `r` is required: `TimeMod = 4` doesn't load.
+- The engine skips anything before the first `=`, as for `AnimElem`.
+- The second part follows the rules of `AnimElem`'s, but a number without an operator needs its
+  comma: `TimeMod = 4, 2` loads and `TimeMod = 4 2` doesn't.
+
+### How `ProjHit`, `ProjContact` and `ProjGuarded` are read
+
+- Write the id as part of the name: `ProjHit1234`. Without an id, as in `ProjHit = 1`, any
+  projectile counts.
+- `= 0` asks the opposite.
+- A second part, `, op t`, compares the ticks since then. Without it, the trigger is about the
+  current tick only.
+- The operator and the second part follow the rules of `AnimElem`'s.
+
+### How the other old-style triggers are read
+
+- **`StateType`, `MoveType`, `TeamMode`, the names and `StageVar`** accept only `=` and `!=`, right
+  after the trigger. `Name >= "x"` doesn't load.
+- **`StateType` and `MoveType`** use only the first letter of the value, in either case:
+  `StateType = stand` is `StateType = S`. `TeamMode` needs the whole word.
+- **`Command` and `HitDefAttr`** skip anything before the first `=`. A `!` right before it makes it
+  `!=`.
+
+**Source:** [`mugen-expressions/src/tree_builder.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/tree_builder.rs#L330-L365),
+[`mugen-expressions/src/tree_builder.rs` (old-style triggers)](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/tree_builder.rs#L640-L890),
+[`mugen-expressions/src/tokenizer.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/tokenizer.rs#L125-L150),
+[`mugen-expressions/src/assembler.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-expressions/src/assembler.rs#L306-L345),
+[`mugen-fight/src/trigger_answers.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/trigger_answers.rs#L160-L200),
+[`mugen-fight/src/trigger_answers.rs` (redirect)](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/trigger_answers.rs#L473-L488)

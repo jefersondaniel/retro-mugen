@@ -1,0 +1,3 @@
+# State controllers the engine reads that have no # Reference section yet, one name a line.
+# This list only shrinks: take a name off once it is documented (docs/REFERENCE-COMMENTS.md).
+# The case written here is how the index shows the name.

@@ -1,91 +1,22 @@
 ---
 title: Stage camera
-description: How the camera follows players across and up, how far it goes, how it zooms, and how a stage fits the screen.
+description: Set how the camera follows players across and up, how far it goes and how it zooms, and see how a stage fits screens of another shape.
 sidebar:
   order: 8
 ---
 
 import { Badge } from '@astrojs/starlight/components';
 
-The camera is the part of the stage the screen shows. Its keys are in the stage's
-[`[Camera]` section](../stages/#camera); this page says what they do during a fight. The camera
-follows the players as Ikemen-GO's does, which is close to M.U.G.E.N 1.1 but moves more smoothly.
+Edit `[Camera]` in a [stage's `.def` file](../stages/) to change what part of the stage the screen
+shows as players move. This page explains what the keys do during a fight. The [`[Camera]`
+table](../stages/#camera) lists every key with its default.
 
-## How a stage fits the screen
-
-The stage's `localcoord` width fills the game's width (`mugen.cfg` `GameWidth`). Its height is
-scaled by the same amount, so it can come out taller or shorter than the game.
-
-- **Taller than the screen:** part of the stage is cut. The cut is shared between top and bottom
-  in the proportion of `cuthigh` to `cutlow`, with no more than `cutlow` at the bottom. When both
-  are 0, all of it is cut at the top. A stage made for 4:3 on a 16:9 game is cut this way.
-- **Shorter than the screen:** the stage is centred, showing no more than `overdrawlow` below its
-  bottom.
-
-**Source:** [`stage_camera.rs#L152-L181`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/stage_camera.rs#L152-L181)
-
-## Where it starts
-
-As a round starts, the camera's middle is at `startx`, its height at `starty`, and its zoom at
-`startzoom`. It then jumps to the players on the first tick and follows them smoothly after.
-
-## Following across
-
-When a player's edge (its `Width`) comes nearer than `tension` to the screen's left or right edge,
-the camera moves to keep that room, at least as fast as the player moves. Zoomed out as far as
-`zoomout` allows, the camera's middle goes no further than `boundleft` and `boundright`; the
-screen's edges never go past where they are then. Players can't get nearer the screen's edges than
-`[Bound] screenleft` and `screenright`.
-
-## Following up and down
-
-The camera follows players up in one of two ways.
-
-- **`verticalfollow`** (when the stage doesn't write `tensionlow`): once the highest player is more
-  than `floortension` above the floor, the camera rises by `verticalfollow` times the rest of the
-  height. `0` never rises; `1` follows the player all the way. The camera eases toward that height.
-- **Tensions** (when the stage writes `tensionlow`, or `verticalfollow` is below 0): the camera
-  keeps `tensionhigh` free above the highest player and `tensionlow` below the lowest, zooming out
-  when it has to, within `zoomout` and `zoomin`.
-
-Either way, the camera's height stays between `boundhigh` (up) and `boundlow` (down).
-
-**Source:** [`stage_camera.rs#L22-L48`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/stage_camera.rs#L22-L48),
-[`camera.rs#L661-L700`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/camera.rs#L661-L700),
-[`camera.rs#L777-L832`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/camera.rs#L777-L832)
-
-## Zoom
-
-A stage with `zoomout` below 1 lets the camera zoom out to keep players further apart on screen:
-`zoomout = 0.5` can show twice the width. As players come closer, it zooms back in, as far as
-`zoomin`. A stage that writes neither key doesn't zoom, unless `mugen.cfg` forces it:
-
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `mugen.cfg` `[Misc] ForceStageZoomout` | The `zoomout` of every stage whose `zoomin` and `zoomout` are both 1. 0 or below forces nothing. | not forced | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-
-A character's `Zoom` controller makes a close-up: the stage, its background and the players are
-drawn closer, about the point it asks for, for the ticks it asks. It is only drawn: the camera's
-place, the bounds and the triggers that read the camera don't change. A player whose
-`ScreenBound` turns `movecamera` off isn't followed.
-
-**Source:** [`stage_camera.rs#L136-L150`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/stage_camera.rs#L136-L150),
-[`camera.rs#L615-L656`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/camera.rs#L615-L656),
-[`camera.rs#L924-L933`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/camera.rs#L924-L933)
-
-## Overdraw and shakes
-
-A screen shake moves the stage up and down. The stage may show `overdrawhigh` past its top and
-`overdrawlow` past its bottom; past that, black covers the stage's back layer at that edge. The
-same black fills the room a stage shorter than the screen leaves.
-
-**Source:** [`stage_camera.rs#L183-L205`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/stage_camera.rs#L183-L205)
+The camera follows the players as Ikemen-GO's does. This is close to M.U.G.E.N 1.1 but moves more
+smoothly.
 
 ## Example
 
-The camera of M.U.G.E.N 1.1's stock `stages/stage0-720.def`, a tall stage: the camera follows
-jumps closely once a player is 200 units up, and shows up to 120 units past the stage's top and
-bottom during a shake.
+This is the camera of M.U.G.E.N 1.1's stock `stages/stage0-720.def`, a tall stage:
 
 ```ini
 [Camera]
@@ -103,3 +34,100 @@ overdrawlow = 120
 cuthigh = 0
 cutlow = 0
 ```
+
+During a fight, these values have the following effects.
+
+- **Across.** The camera moves when a player comes within 200 units of the screen's left or right
+  edge. Its middle goes no further than 500 units to either side.
+- **Up.** The camera stays down until a player is more than 200 units above the floor. For a player
+  300 units up, it rises by 85 units: 0.85 of the 100 units above `floortension`. It never rises by
+  more than 450.
+- **Shakes.** The stage can show up to 120 units past its top and bottom during a shake.
+
+## Where the camera starts
+
+At the start of a round, the middle of the camera is at `startx`, its height is at `starty` and its
+zoom is `startzoom`. On the first tick, it jumps to the players. After that, it follows them
+smoothly.
+
+## Following players across
+
+`tension` is the room the camera keeps between a player and the screen's left or right edge. When a
+player's edge (its `Width`) comes nearer than that, the camera moves to keep the room. It moves at
+least as fast as the player.
+
+Two limits apply.
+
+- **The camera.** When it is zoomed out as far as `zoomout` allows, its middle goes no further than
+  `boundleft` and `boundright`. The screen's edges never go past where they are then.
+- **The players.** They can't get nearer to the screen's edges than `screenleft` and `screenright`
+  in `[Bound]`.
+
+## Following players up and down
+
+The camera follows players up in one of two ways. In both, its height stays between `boundhigh` (up)
+and `boundlow` (down).
+
+- **By `verticalfollow`**, when the stage doesn't set `tensionlow`. The camera starts to rise when
+  the highest player is more than `floortension` above the floor. It rises by `verticalfollow` times
+  the rest of the height, and eases toward that point. With `0` it never rises, and with `1` it
+  follows the player all the way.
+- **By tensions**, when the stage sets `tensionlow` or when `verticalfollow` is below 0. The camera
+  keeps `tensionhigh` free above the highest player and `tensionlow` below the lowest. It zooms out
+  when it has to, within `zoomout` and `zoomin`.
+
+**Source:** [`stage_camera.rs#L22-L48`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/stage_camera.rs#L22-L48),
+[`camera.rs#L661-L700`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/camera.rs#L661-L700),
+[`camera.rs#L777-L832`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/camera.rs#L777-L832)
+
+## Zoom
+
+Set `zoomout` below 1 to let the camera zoom out when players move apart. For example,
+`zoomout = 0.5` can show twice the width. As the players come closer, the camera zooms back in, as
+far as `zoomin`.
+
+A stage that sets neither key doesn't zoom, unless `ForceStageZoomout` in the `[Misc]` section of
+`mugen.cfg` makes it. That key comes from M.U.G.E.N <Badge text="1.1" variant="note" /> and has
+<Badge text="Full" variant="success" /> support.
+
+| Key | What it does | Default |
+|---|---|---|
+| `ForceStageZoomout` | Sets the `zoomout` of every stage whose `zoomin` and `zoomout` are both 1. With 0 or less, it does nothing. | Not set |
+
+### Close-ups and players the camera doesn't follow
+
+A character's `Zoom` controller makes a close-up. The stage, its background and the players are
+drawn closer, around the point the controller sets and for as many ticks as it sets. Only the
+picture changes: the camera's position, the bounds and the triggers that read the camera stay the
+same.
+
+The camera doesn't follow a player whose `ScreenBound` controller turns `movecamera` off.
+
+**Source:** [`stage_camera.rs#L136-L150`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/stage_camera.rs#L136-L150),
+[`camera.rs#L615-L656`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/camera.rs#L615-L656),
+[`camera.rs#L924-L933`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/camera.rs#L924-L933)
+
+## How a stage fits the screen
+
+The stage's `localcoord` width always fills the game's width (`GameWidth` in `mugen.cfg`). The
+engine scales the height by the same amount, so the stage can be taller or shorter than the screen.
+
+- **Taller than the screen:** part of the stage is cut. `cuthigh` and `cutlow` share the cut between
+  the top and the bottom in proportion, with no more than `cutlow` at the bottom. When both are 0,
+  the whole cut is at the top.
+- **Shorter than the screen:** the stage is centred, with no more than `overdrawlow` showing below
+  its bottom.
+
+For example, a 4:3 stage with `localcoord = 320,240` is 960 pixels tall in a 16:9 game of 1280 ×
+720. The engine cuts 240 of those pixels.
+
+**Source:** [`stage_camera.rs#L152-L181`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/stage_camera.rs#L152-L181)
+
+## Shakes and black edges
+
+A screen shake moves the stage up and down. The stage can show `overdrawhigh` past its top and
+`overdrawlow` past its bottom. Past that, black covers the stage's back layer at that edge.
+
+The same black fills the room left by a stage shorter than the screen.
+
+**Source:** [`stage_camera.rs#L183-L205`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/stage_camera.rs#L183-L205)

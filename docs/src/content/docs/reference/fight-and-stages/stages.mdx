@@ -1,6 +1,6 @@
 ---
-title: Stages
-description: Every section of a stage's .def file, and how the engine loads and draws a stage.
+title: Stage .def files
+description: Add a stage to the game, link its sprites and music, set its floor, start positions, limits, shadows and reflections, and check every key's default.
 sidebar:
   label: Stage .def files
   order: 7
@@ -8,48 +8,135 @@ sidebar:
 
 import { Badge } from '@astrojs/starlight/components';
 
-A stage is a `.def` file, usually in `stages/`, with a sprite file beside it. Its sections place
-the players and the camera, set shadows, reflections and music, and hold the background the fight
-is drawn on. Any section can have a translated copy, `[<language>.<section>]`, which replaces the
-whole section when `mugen.cfg`'s language matches (`[ja.Info]` for `ja`). Background elements and
-controllers are never translated.
+Edit a stage's `.def` file to change its name, its music, where players stand and how far they can
+go. The same file holds the camera's limits and the background.
 
-Stage distances are in the stage's own units, set by `[StageInfo] localcoord`. Several defaults are
-written for a stage 320 wide and grow with a wider one: a default of 15 is 60 in a stage 1280 wide.
+Stage files are usually in the `stages/` folder, with a sprite file beside each one. The game offers
+a stage when [`select.def`](../../screens/select-def/) names it, in `[ExtraStages]` or on a
+character's line.
+
+## Required files
+
+A stage needs a sprite file (`.sff`), which `spr` names in `[BGdef]`. Without it, a fight on that
+stage can't load. Music is optional.
+
+## Example
+
+This is a whole small stage, `stages/dojo.def`. It uses one picture for its background: sprite 0,0
+of `stages/dojo.sff`.
+
+```ini
+[Info]
+name = "Dojo"
+displayname = "Dojo"
+mugenversion = 1.1
+author = "Your name"
+
+[Camera]
+boundleft = -150
+boundright = 150
+boundhigh = -22
+boundlow = 0
+tension = 60
+
+[StageInfo]
+zoffset = 200
+localcoord = 320, 240
+
+[Music]
+bgmusic = sound/dojo.mp3
+
+[BGdef]
+spr = dojo.sff
+
+[BG Floor]
+type = normal
+spriteno = 0,0
+start = 0,0
+delta = 1,1
+```
+
+To offer it in the game, add this line to the existing `[ExtraStages]` section of `select.def`:
+
+```ini
+stages/dojo.def
+```
+
+The stage selection then shows "Dojo". These values decide what players see in a fight there.
+
+- **The floor.** Players stand 200 units below the top of the stage. If they seem to float over the
+  picture or sink into it, change `zoffset`.
+- **The width.** The screen shows 320 units, and the camera can move 150 units to each side. The
+  picture must be at least 620 units wide, or its edges show.
+- **The picture.** `start = 0,0` puts the sprite's axis at the middle of the screen's top edge.
+- **The music.** Its path starts at the game folder, not at `stages/`.
+
+## Sections and keys
+
+| Section | What it sets |
+|---|---|
+| [`[Info]`](#info) | The stage's name, author and version |
+| [`[Camera]`](#camera) | How far the camera goes and how it follows players |
+| [`[PlayerInfo]`](#playerinfo) | Where players start and how far they can go |
+| [`[Bound]`](#bound) | How near players can get to the screen's edges |
+| [`[StageInfo]`](#stageinfo) | The floor, the stage's size and the background's scale |
+| [`[Shadow]`](#shadow), [`[Reflection]`](#reflection) | The players' shadows and reflections |
+| [`[Music]`](#music) | The music of the fight |
+| [`[BGdef]` and the background](#bgdef-and-the-background) | The sprite file and the background elements |
+
+Unless marked otherwise, the keys on this page come from M.U.G.E.N
+<Badge text="1.1" variant="note" /> and have <Badge text="Full" variant="success" /> support.
+
+Distances are in the stage's own units, which `localcoord` sets in `[StageInfo]`. Some defaults are
+written for a stage 320 wide and grow with a wider one. The tables mark them with "at 320 wide". For
+example, a default of 15 at 320 wide is 60 in a stage 1280 wide.
 
 ## `[Info]`
 
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `name` | The stage's name, taken as written between its quotes. | the file's path | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `displayname` | The name screens show, such as the stage select. | `name` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `mugenversion` | The M.U.G.E.N release the stage was made for. On `1.0` and `1.1` the camera scrolls the background smoothly; on anything else, `2002,02,14` or no value included, only by whole stage units. On `1.1`, `[Shadow] color` is ignored. | none (older rules) | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `author` | The stage's author. | empty | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| Key | What it does | Default |
+|---|---|---|
+| `name` | Sets the stage's name. The engine reads the text between the quotes exactly as written. | The file's path |
+| `displayname` | Sets the name that screens show, such as the stage selection. | The value of `name` |
+| `mugenversion` | Selects the M.U.G.E.N version whose rules the stage follows. | None (older rules) |
+| `author` | Sets the author's name. | Empty |
 
 The `StageVar` trigger reads `info.name`, `info.displayname` and `info.author` from this section.
+
+### Version
+
+| `mugenversion` | How the background scrolls | `[Shadow] color` |
+|---|---|---|
+| `1.1` | Smoothly | Ignored |
+| `1.0` or `1` | Smoothly | Used |
+| Any other value, such as `2002,02,14`, or none | By whole stage units only | Used |
 
 **Source:** [`definition.rs#L75-L130`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/definition.rs#L75-L130),
 [`background_rules.rs#L6-L34`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/background_rules.rs#L6-L34)
 
 ## `[Camera]`
 
-What these keys do as the fight goes on is on the [stage camera](../stage-camera/) page.
+The [stage camera](../stage-camera/) page explains with an example what these keys do during a
+fight.
 
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `startx`, `starty` | Where the camera starts. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `boundleft`, `boundright` | How far left and right the camera's middle can go. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `boundhigh` | How far up the camera can go (a number below 0). | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `boundlow` | How far down the camera can go. Usually 0. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `tension` | How near the screen's left or right edge a player gets before the camera follows. | `50` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `verticalfollow` | How closely the camera follows the highest player up, from 0 (not at all) to 1. Below 0, the camera follows by tensions with both set to 0. | `0.2` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `floortension` | How high above the floor the highest player gets before the camera rises. Only with `verticalfollow`. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `tensionhigh`, `tensionlow` | Room the camera keeps above the highest player and below the lowest, zooming out for it. They take over from `verticalfollow` and `floortension` when `tensionlow` is written. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `overdrawhigh`, `overdrawlow` | How far past the stage's top and bottom may show, during a shake or on a screen taller than the stage. Below 0 counts as 0. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `cuthigh`, `cutlow` | How much of the stage's top and bottom may be cut on a screen shorter than the stage. | `cuthigh` 0; `cutlow` the height below the floor less a twentieth of the stage's height | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `startzoom` | The camera's zoom as the round starts. | `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `zoomout` | How far the camera can zoom out: `0.5` shows twice as much. 0 or below counts as 1. | `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `zoomin` | How far the camera can zoom in. One below `zoomout` counts as `zoomout`. | `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| Key | What it does | Default |
+|---|---|---|
+| `startx`, `starty` | Set where the camera starts. | `0` |
+| `boundleft`, `boundright` | Set how far left and right the middle of the camera can go. | `0` |
+| `boundhigh` | Sets how far up the camera can go, as a number below 0. | `0` |
+| `boundlow` | Sets how far down the camera can go. It is usually 0. | `0` |
+| `tension` | Sets how near to the screen's left or right edge a player gets before the camera follows. | `50` |
+| `verticalfollow` | Sets how closely the camera follows the highest player up, from 0 (not at all) to 1. Below 0, the camera follows by tensions, with both set to 0. | `0.2` |
+| `floortension` | Sets how high above the floor the highest player gets before the camera rises. It works only with `verticalfollow`. | `0` |
+| `tensionlow` | Sets the room the camera keeps below the lowest player. When this key is present, `tensionhigh` and `tensionlow` replace `verticalfollow` and `floortension`. | `0` |
+| `tensionhigh` | Sets the room the camera keeps above the highest player, zooming out for it. It works only when `tensionlow` is present. | `0` |
+| `overdrawhigh`, `overdrawlow` | Set how far past the stage's top and bottom can show, during a shake or on a screen taller than the stage. A value below 0 counts as 0. | `0` |
+| `cuthigh`, `cutlow` | Set how much of the stage's top and bottom can be cut on a screen shorter than the stage. | See below |
+| `startzoom` | Sets the camera's zoom at the start of the round. | `1` |
+| `zoomout` | Sets how far the camera can zoom out: `0.5` shows twice as much. A value of 0 or below counts as 1. | `1` |
+| `zoomin` | Sets how far the camera can zoom in. A value below `zoomout` counts as `zoomout`. | `1` |
+
+The default of `cuthigh` is 0. The default of `cutlow` is the height below the floor, less a
+twentieth of the stage's height.
 
 :::note[Differs from M.U.G.E.N 1.1]
 The notes in M.U.G.E.N 1.1's stock `stage0-720.def` say a missing `boundhigh` is -25. The engine
@@ -61,51 +148,55 @@ uses 0, as Ikemen-GO does: a stage without `boundhigh` doesn't let the camera go
 
 ## `[PlayerInfo]`
 
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `p1startx`, `p2startx` | Where players 1 and 2 start across, from the stage's middle. | `-70`, `70` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `p1starty`, `p2starty` | Where they start up and down. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `p1facing`, `p2facing` | Which way they face at the start: 1 right, -1 left. | `1`, `-1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `p3startx`, `p4startx` | Where the partners of players 1 and 2 start in Simul. | 25 further out than their partner | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `p3starty`, `p4starty` | Where the partners start up and down. | their partner's | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `p3facing`, `p4facing` | Which way the partners face. | `1`, `-1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `leftbound`, `rightbound` | How far left and right players can go. | `-1000`, `1000` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-
-The start distances and bounds are written for a stage 320 wide and grow with a wider one.
+| Key | What it does | Default |
+|---|---|---|
+| `p1startx`, `p2startx` | Set where players 1 and 2 start across, from the stage's middle. | `-70`, `70` at 320 wide |
+| `p1starty`, `p2starty` | Set where they start up and down. | `0` |
+| `p1facing`, `p2facing` | Set which way they face at the start: 1 is right, -1 is left. | `1`, `-1` |
+| `p3startx`, `p4startx` | Set where the partners of players 1 and 2 start in Simul. | 25 further out than their partner, at 320 wide |
+| `p3starty`, `p4starty` | Set where the partners start up and down. | The value of their partner |
+| `p3facing`, `p4facing` | Set which way the partners face. | `1`, `-1` |
+| `leftbound`, `rightbound` | Set how far left and right players can go. | `-1000`, `1000` at 320 wide |
 
 **Source:** [`player.rs#L10-L83`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/player.rs#L10-L83),
 [`default_scale.rs#L5-L15`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/default_scale.rs#L5-L15)
 
 ## `[Bound]`
 
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `screenleft`, `screenright` | How near players can get to the screen's left and right edges. The camera keeps this room even when it can zoom out no further. | `15` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| Key | What it does | Default |
+|---|---|---|
+| `screenleft`, `screenright` | Set how near players can get to the screen's left and right edges. The camera keeps this room even when it can zoom out no further. | `15` at 320 wide |
 
 ## `[StageInfo]`
 
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `zoffset` | The floor's line, from the top of the stage, where players stand. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `zoffsetlink` | The `id` of a background element the floor moves with, such as a `dummy` with `sin.y` to make players bob. The first element with that id is used. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `autoturn` | `1` turns players to face each other. `0` leaves them as they are. | `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `resetBG` | `1` starts the background again each round: positions, controllers and animations. `0` lets it go on. | `1` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `localcoord` | The stage's size in its own units. The stage's width fills the game's width. | `320,240` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `hires` | `1` says the background's sprites are drawn at twice the stage's size, so `xscale` and `yscale` default to `0.5`. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `xscale`, `yscale` | Scale of the background: its sprites, positions and motion. Players, the floor and the camera's keys aren't scaled. | `1`; `0.5` with `hires` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| Key | What it does | Default |
+|---|---|---|
+| `zoffset` | Sets the line of the floor, where players stand, measured from the top of the stage. | `0` |
+| `zoffsetlink` | Links the floor to a background element by its `id`, so players move up and down with it. | None |
+| `autoturn` | `1` turns players to face each other. `0` leaves them as they are. | `1` |
+| `resetBG` | `1` starts the background again each round: positions, controllers and animations. `0` lets it go on. | `1` |
+| `localcoord` | Sets the stage's width and height in its own units. The stage's width fills the game's width. | `320,240` |
+| `hires` | `1` says the background's sprites are drawn at twice the stage's size. `xscale` and `yscale` then default to `0.5`. | `0` |
+| `xscale`, `yscale` | Scale the background: its sprites, positions and motion. They don't scale players, the floor or the camera's keys. | `1`, or `0.5` with `hires` |
+
+For a moving floor, such as the deck of a ship, link `zoffsetlink` to a `dummy` element with a
+`sin.y` motion. If several elements have that `id`, the engine uses the first.
 
 **Source:** [`definition.rs#L81-L130`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/definition.rs#L81-L130),
 [`definition.rs#L147-L159`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/definition.rs#L147-L159)
 
 ## `[Shadow]`
 
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `intensity` | How dark shadows are, from 0 (none) to 256. | `128` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `color` | Colour shadows take away from what is under them, `r,g,b`. | `0,0,0` | <Badge text="1.1" variant="note" /> | <Badge text="Partial" variant="caution" /> |
-| `yscale` | Vertical size of shadows. Below 0, shadows fall the other way. | `0.4` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `fade.range` | Two heights of the player, `top, bottom`: above `top` the shadow is gone, below `bottom` it is whole, and it fades in between. | no fade | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `xshear` | Leans shadows sideways. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| Key | What it does | Default |
+|---|---|---|
+| `intensity` | Sets how dark shadows are, from 0 (none) to 256. | `128` |
+| `color` <Badge text="Partial" variant="caution" /> | Sets the colour that shadows take away from what is under them, as `r,g,b`. The engine ignores it on stages with `mugenversion = 1.1`. | `0,0,0` |
+| `yscale` | Sets the vertical size of shadows. Below 0, shadows fall the other way. | `0.4` |
+| `fade.range` | Fades the shadow of a player who is high up. See below. | No fade |
+| `xshear` | Leans shadows sideways. | `0` |
+
+`fade.range = top, bottom` sets two heights of the player. Above `top`, the shadow is gone. Below
+`bottom`, it is whole. In between, it fades.
 
 :::note[Differs from M.U.G.E.N 1.1]
 The 1.1 documentation says `color` is ignored. The engine ignores it only on stages with
@@ -116,72 +207,65 @@ The 1.1 documentation says `color` is ignored. The engine ignores it only on sta
 
 ## `[Reflection]`
 
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `intensity` | How strong the players' reflections on the floor are, from 0 (none) to 256. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| Key | What it does | Default |
+|---|---|---|
+| `intensity` | Sets how strong the players' reflections on the floor are, from 0 (none) to 256. | `0` |
 
 ## `[Music]`
 
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `bgmusic` | Music file of the fight, from the game folder, such as `sound/kfm.mp3`. WAV, MP3 and OGG files play; other formats, such as MIDI, MOD or CD tracks (`3.da`), play nothing. | none | <Badge text="1.1" variant="note" /> | <Badge text="Partial" variant="caution" /> |
-| `bgmvolume` | Volume of the music, in percent of the music volume set in the options. | `100` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `bgmloopstart` | Where each loop starts, in samples. 0 or below is the start of the file. | file start | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `bgmloopend` | Where each loop ends, in samples. 0 or below, or before `bgmloopstart`, is the end of the file. | file end | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+| Key | What it does | Default |
+|---|---|---|
+| `bgmusic` <Badge text="Partial" variant="caution" /> | Names the music file, from the game folder, such as `sound/kfm.mp3`. Only WAV, MP3 and OGG files play. Other formats, such as MIDI, MOD or CD tracks (`3.da`), play nothing. | None |
+| `bgmvolume` | Sets the volume, in percent of the music volume set in the options. | `100` |
+| `bgmloopstart` | Sets where each loop starts, in samples. 0 or below is the start of the file. | The start of the file |
+| `bgmloopend` | Sets where each loop ends, in samples. 0 or below, or a value before `bgmloopstart`, is the end of the file. | The end of the file |
 
-The music loops. A stage can play it once with `bgmloop = 0`.
+The music loops. To play it once, set `bgmloop = 0`.
+
+See [music formats](../../characters/snd-and-music/#music-formats) for the limits of each format.
 
 **Source:** [`music.rs#L43-L91`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-sounds/src/music.rs#L43-L91)
 
 ## `[BGdef]` and the background
 
-`[BGdef]` names the stage's sprite file with `spr`, and every `[BG …]`, `[BGCtrlDef]` and `[BGCtrl]`
-section after it makes the background. The keys of all of them are on the
-[backgrounds](../backgrounds/) page.
+`spr` in `[BGdef]` names the stage's sprite file. The `[BG …]`, `[BGCtrlDef]` and `[BGCtrl]`
+sections after it make the background. The [backgrounds](../backgrounds/) page describes all their
+keys.
 
-The sprite file is looked for beside the stage, then from the game folder (so
-`spr = stages/kfm.sff` works too), then in `data/`.
+The engine looks for the sprite file in this order.
+
+1. Beside the stage's `.def` file.
+2. From the game folder, so `spr = stages/kfm.sff` works too.
+3. In `data/`.
 
 **Source:** [`definition.rs#L132-L145`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/definition.rs#L132-L145)
 
-## How a stage is drawn
+### In front of and behind the players
 
-Background elements with `layerno = 0` are drawn behind the players, and those with `layerno = 1`
-in front of them; the fight screen's layers go between and over them (see
-[draw order](../#layerno-on-the-fight-screen)). A screen shake (`EnvShake`, a hit's `envshake`,
-`FallEnvShake`) moves the stage and everything on it, but not the fight screen.
+Background elements with `layerno = 0` are drawn behind the players. Those with `layerno = 1` are
+drawn in front of them. The fight screen's layers go between and over them: see the [drawing order
+of a fight](../#layerno-on-the-fight-screen).
 
-## Example
+A screen shake (`EnvShake`, a hit's `envshake` or `FallEnvShake`) moves the stage and everything on
+it. It doesn't move the fight screen.
 
-The start of M.U.G.E.N 1.1's stock `stages/kfm.def`:
+## If the stage doesn't work
 
-```ini
-[Info]
-name = "Mountainside Temple"
-displayname = "Mountainside Temple"
-mugenversion = 1.1
-author = "Elecbyte"
+| What you see | What to check |
+|---|---|
+| The stage isn't offered. | `select.def` must name its `.def` file in `[ExtraStages]`, or on a character's line that doesn't have `includestage=0`. The path must use the same uppercase and lowercase letters as the file. |
+| The fight doesn't load. | `spr` in `[BGdef]` must name a sprite file that exists. |
+| There is no music. | The path in `bgmusic` must start at the game folder, and the file must be WAV, MP3 or OGG. |
+| The camera doesn't move. | `boundleft`, `boundright` and `boundhigh` are 0 when they are missing. |
 
-[Camera]
-startx = 0
-starty = 0
-boundleft = -150
-boundright = 150
-boundhigh = -22
-boundlow = 0
-verticalfollow = .2
-floortension = 0
-tension = 60
+## Language sections
 
-[StageInfo]
-zoffset = 200
-autoturn = 1
-resetBG = 1
-localcoord = 320, 240
-```
+Every section except the background's elements and controllers can have a version for a particular
+language, named `[<language>.<section>]`. For example, when `mugen.cfg` selects Japanese (`ja`), the
+engine uses `[ja.Info]` in place of the whole `[Info]` section.
 
 ## Not read
 
-- `[Info] versiondate`: for information only.
-- `[Reflection] reflect`, the 1.1 documentation's switch: write `intensity` instead.
-- `[Music] bgvolume`, the 1.1 documentation's volume offset: write `bgmvolume` instead.
+- `[Info] versiondate`. It is for information only.
+- `[Reflection] reflect`, the switch in the 1.1 documentation. Use `intensity` instead.
+- `[Music] bgvolume`, the volume offset in the 1.1 documentation. Use `bgmvolume` instead.

@@ -203,7 +203,9 @@ shows where to find the recordings, what they contain and what to check before s
 [release-please](https://github.com/googleapis/release-please) keeps a pull request open with the
 next version and its changelog, taken from the titles of the merged pull requests. Merging it
 publishes a release. The [Publish release](.github/workflows/publish-release.yml) workflow then
-compiles the programs for every platform, attests them and attaches them to the release.
+compiles the programs for every platform, attests them and attaches them to the release. A platform
+that fails doesn't hold back the others, and the macOS files can come later. To add the files a
+release lacks, choose **Re-run failed jobs** in its run.
 
 ## Explore the code
 

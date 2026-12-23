@@ -1,0 +1,93 @@
+name: Attach downloads
+
+# Attaches to a release the files compiled so far in the run that calls it (publish-release.yml),
+# each with an attestation of where it came from, and SHA256SUMS.txt with all their checksums.
+# Files the release already has are left as they are, so it can run again when more are ready.
+#
+# It runs nothing the repository's dependencies wrote, as it can write to the release and reads
+# the key the Android app is signed with.
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: The release's tag
+        required: true
+        type: string
+    secrets:
+      ANDROID_KEYSTORE_BASE64:
+        required: false
+      ANDROID_KEYSTORE_PASSWORD:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  attach:
+    name: Attest and attach the files
+    runs-on: ubuntu-latest
+    # One at a time, so the last one's checksums cover every file.
+    concurrency:
+      group: attach-downloads-${{ inputs.tag }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      # The identity the attestations are signed with, and the right to store them.
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: download-*
+          path: dist
+          merge-multiple: true
+      # Signing again replaces the key of the run that compiled the app, and keeps its alignment.
+      - name: Sign the Android app
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          app="$(find dist -name '*.apk')"
+          if [ -z "$app" ]; then
+            echo "The Android app wasn't compiled."
+            exit 0
+          fi
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error title=No signing key::ANDROID_KEYSTORE_BASE64 or ANDROID_KEYSTORE_PASSWORD is missing, so players could not update the app."
+            exit 1
+          fi
+          keystore="$RUNNER_TEMP/release.keystore"
+          trap 'rm -f "$keystore"' EXIT
+          base64 -d <<<"$KEYSTORE_BASE64" >"$keystore"
+          apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
+          "$apksigner" sign --ks "$keystore" --ks-pass env:KEYSTORE_PASSWORD --v4-signing-enabled false "$app"
+          "$apksigner" verify --print-certs "$app"
+      - name: List the checksums
+        working-directory: dist
+        run: |
+          sha256sum -- * >"$RUNNER_TEMP/SHA256SUMS.txt"
+          mv "$RUNNER_TEMP/SHA256SUMS.txt" .
+          cat SHA256SUMS.txt
+      - name: Leave out the files the release already has
+        id: new
+        working-directory: dist
+        run: |
+          gh api "repos/$GH_REPO/releases/tags/$TAG" -q '.assets[] | "\(.digest) \(.name)"' >"$RUNNER_TEMP/attached.txt"
+          for file in *; do
+            digest="sha256:$(sha256sum -- "$file" | cut -d ' ' -f 1)"
+            if grep -qxF "$digest $file" "$RUNNER_TEMP/attached.txt"; then rm -- "$file"; fi
+          done
+          ls
+          echo "count=$(find . -type f | wc -l)" >>"$GITHUB_OUTPUT"
+      - uses: actions/attest@v4
+        if: steps.new.outputs.count != '0'
+        with:
+          subject-path: dist/*
+      - name: Attach to the release
+        if: steps.new.outputs.count != '0'
+        run: gh release upload "$TAG" dist/* --clobber

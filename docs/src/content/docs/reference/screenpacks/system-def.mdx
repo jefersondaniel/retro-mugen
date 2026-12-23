@@ -1,27 +1,92 @@
 ---
 title: Files used by system.def
-description: Choose a screenpack's sprite, sound and font files, set the music of its menus and find the size it was drawn for.
+description: Find the system.def your game uses, the section that controls each screen, and the keys that set its sprites, sounds, fonts and music.
 ---
 
 import { Badge } from '@astrojs/starlight/components';
 
-`system.def` is the main file of a screenpack. Edit the three sections on this page to change the
-files the screenpack uses, the music of its menus and the size of its coordinates.
+`system.def` is the main file of a [screenpack](../), also called a **motif**. Use this page to find
+the section that controls a screen, and to change the files and the music the screenpack uses.
 
-The `motif` key in the `[Options]` section of [`mugen.cfg`](../../game-files/mugen-cfg/#options) says
-which `system.def` your game uses. Without that key, it is `data/mugen1/system.def`, or
-`data/system.def` if that file is missing.
+- [Find the active system.def](#find-the-active-systemdef)
+- [Find a section in system.def](#find-a-section-in-systemdef)
+- [Where the engine looks for files](#where-the-engine-looks-for-files)
+- [Sprites, sounds, fonts and other files](#files)
+- [Music of the menus](#music)
+- [Language sections](#language-sections)
 
-The other sections of `system.def` control one screen each. The [overview](../) lists them.
+## Find the active system.def
 
-## Example
+Look for `motif` in the `[Options]` section of [`mugen.cfg`](../../game-files/mugen-cfg/#options).
+It names the `system.def` your game uses.
 
-These are parts of a `system.def` made for a 1280×720 screen.
+Without that key, the engine uses `data/mugen1/system.def`. If the file it should use is missing, it
+reads `data/system.def`.
+
+`system.def` contains sections in square brackets and `key = value` lines, like other M.U.G.E.N
+files. See [File syntax](../../game-files/file-syntax/).
+
+## Find a section in system.def
+
+Three sections are for the whole screenpack: [`[Files]`](#files) and [`[Music]`](#music) on this
+page, and [`[Info]`](../layout/#coordinates-info), which sets the size of its coordinates. The
+others control one screen each.
+
+Unless marked otherwise, these screens come from M.U.G.E.N <Badge text="1.1" variant="note" />.
+
+| Screen | Section | Background |
+|---|---|---|
+| [Title](../title-screen/) | `[Title Info]`, `[Infobox]`, `[Infobox Text]` | `[TitleBGdef]`, `[TitleBG …]` |
+| [Demo fights](../title-screen/#demo-mode) | `[Demo Mode]` | None. A demo is a fight on a stage. |
+| [Character select](../character-select/) | `[Select Info]` | `[SelectBGdef]`, `[SelectBG …]` |
+| [Versus](../character-select/#versus-screen) | `[VS Screen]` | `[VersusBGdef]`, `[VersusBG …]` |
+| [Victory](../after-a-fight/#victory-screen) | `[Victory Screen]` | `[VictoryBGdef]`, `[VictoryBG …]` |
+| [Continue](../after-a-fight/#continue-screen) | `[Continue Screen]` | None. The stage stays behind it. |
+| [Game over](../after-a-fight/#game-over) | `[Game Over Screen]` | The storyboard's own |
+| [Arcade win](../after-a-fight/#win-screen) | `[Win Screen]` | None. The stage stays behind it. |
+| [Default ending and credits](../after-a-fight/#default-ending-and-credits) | `[Default Ending]`, `[End Credits]` | The storyboards' own |
+| [Survival results](../after-a-fight/#survival-results-screen) | `[Survival Results Screen]` | None. The stage stays behind it. |
+| [Options](../options-screen/) | `[Option Info]` | `[OptionBGdef]`, `[OptionBG …]` |
+| [Online screens](../title-screen/#online-screens) <Badge text="retro-mugen" variant="tip" /> | None | The title's, without movement |
+
+You write these backgrounds in the same way as a stage's. See
+[Backgrounds](../../formats/backgrounds/). The keys that place and draw each picture or text are the
+same on every screen. See [Screen layout](../layout/).
+
+### Order of the screens
+
+1. When the game starts, `logo.storyboard` plays, then `intro.storyboard`.
+2. The title screen opens. If nobody touches it for a while, a demo fight starts.
+3. The character select screen comes next, then the versus screen, then the fight.
+4. After a fight comes the victory screen, the continue screen or the next match.
+5. An Arcade run ends with an ending or the win screen and then the credits, or with the game over
+   storyboard. See [Screens after a fight](../after-a-fight/).
+
+## Where the engine looks for files
+
+The engine searches for the files that `[Files]` names in this order.
+
+1. The screenpack's folder.
+2. The root of the game folder.
+3. The game's `data/` folder.
+4. The `font/` folder, for fonts only.
+
+[Music](#music) paths are different: they start at the root of the game folder.
+
+:::note[Differs from M.U.G.E.N 1.1]
+The stock `system.def` says files are looked for in the motif's folder, then `data/`, then the
+M.U.G.E.N folder. retro-mugen looks at the root of the game folder (the M.U.G.E.N folder) before
+`data/`.
+:::
+
+<a id="files"></a>
+
+## Sprites, sounds, fonts and other files `[Files]`
+
+This part of a `system.def` names the screenpack's files. The screens can write text with fonts 1
+and 5, and font 5 opens at a height of 36.
 
 ```ini
-[Info]
-localcoord = 1280,720
-
 [Files]
 spr = system.sff
 snd = system.snd
@@ -30,7 +95,43 @@ fight = fight.def
 font1 = f-4x6.def
 font5 = mssansserif-tt36.def
 font5.height = 36
+```
 
+Unless marked otherwise, the keys in `[Files]` and `[Music]` come from M.U.G.E.N
+<Badge text="1.1" variant="note" />. All of them have <Badge text="Full" variant="success" />
+support.
+
+| Key | What it does | Default |
+|---|---|---|
+| `spr` | Names the screenpack's sprite file. It holds the cursors, portrait frames, backgrounds and every other sprite that `system.def` shows with `spr` or `anim`. | None |
+| `snd` | Names the screenpack's sound file. Every `*.snd` key in `system.def` plays a sound from it. | None |
+| `logo.storyboard` | Names a [storyboard](../../formats/storyboards/), a file that describes a cutscene. It plays once when the game starts. The engine skips one it can't load. | None |
+| `intro.storyboard` | Names a storyboard that plays after the logo. It plays again before the title screen after demos and finished runs. | None |
+| `select` | Names the [`select.def`](../../game-files/select-def/) file, which lists the characters and stages. | `select.def` |
+| `fight` | Names the `fight.def` file, which describes the [fight screen](../../fight-screen/). | `fight.def` |
+| `font0` … `font9` | Name up to ten [fonts](../../formats/fonts/). The `font` keys in `system.def` refer to them by number. | None |
+| `font0.height` … `font9.height` | Set the height at which a TrueType font opens. Bitmap fonts ignore it. | The font's own height |
+| `select.cache` <Badge text="retro-mugen" variant="tip" /> | Names the [select cache](../../game-files/select-def/#the-select-cache), a file from the packer that makes the character select and versus screens load faster. The game works without it. | None |
+
+- **Fonts.** The engine loads every font listed here, even one that no screen uses. The [continue
+  screen](../after-a-fight/#continue-screen) is an exception: it uses the fonts of `fight.def`.
+- **Backgrounds.** A screen's background can have a sprite file of its own, named in
+  `[<Name>BGdef] spr`. Without that key, it uses `[Files] spr`.
+
+### Missing and blank filenames
+
+If you leave out `select` or `fight`, the engine looks for the default filename. If you leave the
+value blank, as in `select =`, the key names no file. A blank value means "no file" for the other
+file keys too.
+
+<a id="music"></a>
+
+## Music of the menus `[Music]`
+
+This part of a `system.def` sets the music of two screens. The title screen repeats its track at 80%
+of the music volume. The versus screen plays its track once.
+
+```ini
 [Music]
 title.bgm = sound/title.ogg
 title.bgm.volume = 80
@@ -38,73 +139,25 @@ vs.bgm = sound/versus.ogg
 vs.bgm.loop = 0
 ```
 
-The title screen plays `sound/title.ogg` at 80% of the music volume and repeats it. The versus
-screen plays `sound/versus.ogg` once. The screens can write text with fonts 1 and 5, and font 5
-opens at a height of 36. The [continue screen](../after-a-fight/#continue-and-game-over-screens) is an exception: it uses
-the fonts of `fight.def`.
-
-## Sections and keys
-
-Unless marked otherwise, the keys in `[Info]`, `[Files]` and `[Music]` come from M.U.G.E.N
-<Badge text="1.1" variant="note" />. All of them have <Badge text="Full" variant="success" />
-support.
-
-## `[Info]`
-
-| Key | What it does | Default |
-|---|---|---|
-| `localcoord` | Sets the width and height the screenpack was made for. Every position in `system.def` uses these coordinates, and the engine scales the result to fit the screen. A width or height below 1 counts as 1. | `320, 240` |
-
-`localcoord` describes the screen the screenpack was drawn for. To change the size of the game, set
-[`GameWidth` in `mugen.cfg`](../../game-files/mugen-cfg/#change-the-games-size). The engine then uses
-the proportions of `localcoord` to work out the height.
-
-## `[Files]`
-
-The engine looks for each file in the screenpack's folder, then at the root of the game folder, then
-in `data/`. It also looks for fonts in `font/`.
-
-| Key | What it does | Default |
-|---|---|---|
-| `spr` | Names the screenpack's sprite file. It holds the cursors, portrait frames, backgrounds and every other sprite that `system.def` shows with `spr` or `anim`. | None |
-| `snd` | Names the screenpack's sound file. Every `*.snd` key in `system.def` plays a sound from it. | None |
-| `logo.storyboard` | Names a [storyboard](../../formats/storyboards/) that plays once when the game starts. The engine skips one it can't load. | None |
-| `intro.storyboard` | Names a storyboard that plays after the logo. It plays again before the title screen after demos and finished runs. | None |
-| `select` | Names the [`select.def`](../../game-files/select-def/) file, which lists the characters and stages. | `select.def` |
-| `fight` | Names the `fight.def` file, which describes the [fight screen](../../fight-screen/). | `fight.def` |
-| `font0` … `font9` | Name up to ten [fonts](../../formats/fonts/). The `font` keys in `system.def` refer to them by number. The engine loads every font listed here, even one that no screen uses. | None |
-| `font0.height` … `font9.height` | Set the height at which a TrueType font opens. Bitmap fonts ignore it. | The font's own height |
-| `select.cache` <Badge text="retro-mugen" variant="tip" /> | Names the select cache, a file from the packer that makes the character selection and versus screens load faster. The game works without it and ignores one that no longer matches `select.def`. See [The select cache](../../game-files/select-def/#the-select-cache). | None |
-
-If you leave out `select` or `fight`, the engine looks for the default filename. If you leave the
-value blank, as in `select =`, the key names no file. A blank value means "no file" for the other
-file keys too.
-
-## `[Music]`
-
-To change the title music, put your track in the game's `sound/` folder. Then change the `title.bgm`
-line in `system.def`, or add it if it is missing:
-
-```ini
-[Music]
-title.bgm = sound/title.mp3
-```
-
-Write the path from the root of the game folder. You can use Ogg Vorbis, MP3 and short WAV files.
+Write each path from the root of the game folder. You can use Ogg Vorbis, MP3 and short WAV files.
 See [Music formats](../../formats/audio/#music-formats).
 
-Four screens have music of their own. Each has a key for the file and four keys for its options.
+To change the title music step by step, follow [Change the title
+screen](../../../edit/title-screen/).
 
 | Key | What it does | Default |
 |---|---|---|
 | `title.bgm` | Sets the music of the title screen. The options and online screens use it too. | None |
-| `select.bgm` | Sets the music of the character selection screen. | None |
+| `select.bgm` | Sets the music of the character select screen. | None |
 | `vs.bgm` | Sets the music of the versus screen. | None |
 | `victory.bgm` | Sets the music of the victory screen. | None |
 
-A screen with a missing or blank file plays no music.
+A screen with a missing or blank file plays no music. A fight plays its stage's music, and
+[storyboards](../../formats/storyboards/) play their own.
 
-In the following keys, replace `<screen>` with `title`, `select`, `vs` or `victory`.
+### Volume and looping
+
+In these keys, replace `<screen>` with `title`, `select`, `vs` or `victory`.
 
 | Key | What it does | Default |
 |---|---|---|
@@ -113,27 +166,32 @@ In the following keys, replace `<screen>` with `title`, `select`, `vs` or `victo
 | `<screen>.bgm.loopstart` | Sets where the repeated part starts, in sample frames. A value of 0 or less means the start of the file. | Start of the file |
 | `<screen>.bgm.loopend` | Sets where the repeated part ends, in sample frames. A value of 0 or less, or a point before `loopstart`, means the end of the file. | End of the file |
 
-### When the screen changes
+### When the music continues
 
 If the next screen uses the same file and both screens repeat it, the music continues without
 stopping. Otherwise, the music stops and the next one starts from its beginning.
 
-A fight plays its stage's music. [Storyboards](../../formats/storyboards/) play their own.
-
 ## Language sections
 
-All three sections can have a version for a language, such as `[ja.Files]`. It replaces the entire
-original section. See [Language sections](../#language-sections).
+`Language` in the `[Config]` section of [`mugen.cfg`](../../game-files/mugen-cfg/#config) selects a
+language, such as `ja`. The engine then uses `[ja.Title Info]` in place of `[Title Info]` if it
+exists.
+
+A language-specific section replaces the entire original section. Keys missing from it take their
+defaults, not the values in the original section.
+
+- These can have language versions: every screen's section, `[Files]`, `[Music]`, `[Info]` and each
+  `[…BGdef]`.
+- Background elements, such as `[TitleBG 1]`, can't.
 
 ## Not read
 
-- `[Info] name`, `author`, `versiondate` and `mugenversion`. These are notes about the screenpack,
-  and the engine doesn't show them.
 - Other `[Music]` keys, such as Ikemen-GO's music for the options or results screens. Only the four
   screens above have music of their own.
 
-**Source:** [`mugen-screens/src/local_size.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/local_size.rs#L10-L18),
-[`mugen-screens/src/motif.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/motif.rs#L18-L67),
+**Source:** [`mugen-screens/src/motif.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/motif.rs#L18-L137),
+[`mugen-file-system/src/path.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-file-system/src/path.rs#L73-L83),
+[`mugen-text/src/text_file.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-text/src/text_file.rs#L71-L80),
 [`mugen-fonts/src/font.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fonts/src/font.rs#L34-L60),
 [`mugen-sounds/src/music.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-sounds/src/music.rs#L24-L93),
 [`retro-mugen-engine-host/src/audio.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/audio.rs#L414-L421).

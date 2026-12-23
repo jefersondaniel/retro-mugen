@@ -1,6 +1,6 @@
 ---
 title: Screen layout
-description: Look up the keys that place, size, colour and time every picture and text in system.def and fight.def, such as anim, spr, font and offset.
+description: Set the screenpack's coordinates (localcoord), and look up the keys that place, size, colour and time every picture and text in system.def and fight.def.
 ---
 
 import { Badge } from '@astrojs/starlight/components';
@@ -8,14 +8,24 @@ import { Badge } from '@astrojs/starlight/components';
 An **element** is one thing a screen draws, such as a cursor, a portrait, a name or a title. Use
 this page to look up the keys that choose what an element shows and where it appears.
 
-The same keys work in the screenpack's `system.def` and in `fight.def`. The page of each screen
-lists the elements that screen has.
+The same keys work in the screenpack's [`system.def`](../system-def/) and in
+[`fight.def`](../../fight-screen/). The page of each screen lists the elements that screen has.
+
+- [Coordinates](#coordinates-info): what a position such as `40,615` means.
+- [What an element draws](#what-an-element-draws): `anim`, `spr`, `font` and `text`.
+- [Where and how it is drawn](#where-and-how-it-is-drawn): `offset`, `scale`, `window` and the rest.
+- [The `font` value](#the-font-value) and [layers](#layers).
+- [Sounds and fades](#sounds-and-fades), and [values in texts](#values-in-texts).
 
 ## Example
 
-This part of a `system.def` places the win quote on the victory screen.
+This part of a `system.def` places the win quote on the victory screen. The screenpack is made for a
+1280×720 screen.
 
 ```ini
+[Info]
+localcoord = 1280,720
+
 [Victory Screen]
 winquote.text = "Winner!"
 winquote.offset = 40,615
@@ -24,8 +34,8 @@ winquote.window = 38,521, 1241,708
 winquote.textwrap = w
 ```
 
-All five keys start with `winquote`, the name of the element. This name is the **prefix**. A dot
-separates it from the key.
+The five keys of `[Victory Screen]` start with `winquote`, the name of the element. This name is the
+**prefix**. A dot separates it from the key.
 
 - `font` writes the text with font 5. The last number, `1`, makes the text start at its position.
 - `offset` sets that position.
@@ -42,17 +52,36 @@ p1.spr = 9000,2
 p1.window = 0,0, 1279,500
 ```
 
+## Coordinates `[Info]`
+
+Coordinates are the numbers that say where something appears across and down the screen. Every
+position in `system.def` and `fight.def` uses the screenpack's own coordinates.
+
+`localcoord`, in the `[Info]` section of `system.def`, sets their width and height. The engine
+scales the result to fit the screen.
+
+Unless marked otherwise, the keys on this page come from M.U.G.E.N
+<Badge text="1.1" variant="note" />. All of them have <Badge text="Full" variant="success" />
+support.
+
+| Key | What it does | Default |
+|---|---|---|
+| `localcoord` | Sets the width and height of the screen the screenpack was drawn for. A width or height below 1 counts as 1. | `320, 240` |
+
+To change the size of the game, set [`GameWidth` in
+`mugen.cfg`](../../game-files/mugen-cfg/#change-the-games-size). The engine then uses the
+proportions of `localcoord` to work out the height.
+
+The engine doesn't read the other keys of `[Info]`: `name`, `author`, `versiondate` and
+`mugenversion`. They are notes about the screenpack.
+
 ## How other pages name elements
 
 A prefix can have several parts. In `p1.cursor.active.anim`, the prefix is `p1.cursor.active` and
 the key is `anim`.
 
-When a page lists `p1.cursor.active.*`, that element takes every key in the first two tables below.
-The tables leave out the prefix.
-
-Unless marked otherwise, the keys on this page come from M.U.G.E.N
-<Badge text="1.1" variant="note" />. All of them have <Badge text="Full" variant="success" />
-support.
+When a page lists `p1.cursor.active.*`, that element takes every key in the next two tables. The
+tables leave out the prefix.
 
 ## What an element draws
 
@@ -143,7 +172,8 @@ The tint applies only if you write all three parts and none is negative.
 `system.def` and `fight.def` each have their own list of fonts. A number in `system.def` refers to
 the `[Files]` section of `system.def`, and a number in `fight.def` to that of `fight.def`.
 
-The continue screen is an exception. See [Continue and game over](../after-a-fight/#continue-and-game-over-screens).
+The [continue screen](../after-a-fight/#continue-screen) is an exception. Its keys are in
+`system.def`, but it uses the fonts of `fight.def`.
 
 ## Layers
 
@@ -157,7 +187,7 @@ background.
 | `1` | In front of the background's front layer |
 | `2` or more | In front of everything else on the screen |
 
-The fight screen uses `layerno` to draw behind or in front of the fighters. See [Fight
+In `fight.def`, `layerno` draws an element behind or in front of the fighters. See [Fight
 screen](../../fight-screen/).
 
 ## Sounds and fades
@@ -188,7 +218,8 @@ conversion isn't valid or has no value, the screen shows it as you wrote it.
 
 The fight screen's round and winner texts work in the same way.
 
-**Source:** [`mugen-elements/src/element.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-elements/src/element.rs#L222-L304),
+**Source:** [`mugen-screens/src/local_size.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/local_size.rs#L10-L18),
+[`mugen-elements/src/element.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-elements/src/element.rs#L222-L304),
 [`mugen-elements/src/element_window.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-elements/src/element_window.rs#L28-L42),
 [`mugen-elements/src/element_state.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-elements/src/element_state.rs#L7-L26),
 [`mugen-fonts/src/selection.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fonts/src/selection.rs#L36-L143),

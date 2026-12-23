@@ -1,26 +1,31 @@
 ---
-title: Character select and versus screens
-description: Change the character grid, cursors, portraits, names, stage choice and team menu in the [Select Info] section of system.def.
+title: Screens before a fight
+description: Change the character grid, cursors, portraits, stage choice and team menu of the character select screen, and the portraits and names of the versus screen.
 ---
 
 import { Badge } from '@astrojs/starlight/components';
 
-Edit `[Select Info]` in the screenpack's [`system.def`](../system-def/) to change how the
-character selection screen looks. To change which characters and stages appear, edit
-[`select.def`](../../game-files/select-def/).
+Edit two sections of the screenpack's [`system.def`](../system-def/) to change what players see
+between the title menu and the fight.
+
+- [Character select screen](#character-select-screen-select-info) in `[Select Info]`: the
+  [grid](#grid), the [cursors](#cursors), the [portraits and names](#portraits-and-names), the
+  [stage choice](#title-and-stage-choice) and the [team menu](#team-menu).
+- [Versus screen](#versus-screen) in `[VS Screen]`: who fights whom, while the fight loads.
+
+To change which characters and stages appear, edit [`select.def`](../../game-files/select-def/).
+
+In the key names on this page, `pN` means `p1` or `p2`. A name that ends in `.*` is an
+[element](../layout/) and takes all the shared element keys, such as `anim`, `spr` and `offset`.
+Times are in ticks. There are 60 ticks in a second.
+
+Unless marked otherwise, the keys come from M.U.G.E.N <Badge text="1.1" variant="note" />. All of
+them have <Badge text="Full" variant="success" /> support.
+
+## Character select screen `[Select Info]`
 
 The screen shows a grid of characters, a cursor and a large portrait for each player, the stage
 choice and, in team modes, the team menu.
-
-If a character is missing, check what you see:
-
-- **An empty cell.** The engine couldn't load the character. See [If the change doesn't
-  work](../../game-files/select-def/#if-the-change-doesnt-work).
-- **No cell.** The [grid](#grid) may have too few rows or columns.
-- **A cell that works but shows no picture.** Check the character's
-  [portrait](#portraits-and-names).
-
-## Example
 
 This part of a `system.def` makes a grid with four rows and three columns.
 
@@ -55,18 +60,15 @@ p1.name.font = 3,3,1
 To make room for more characters, increase `rows` or `columns`. Reduce `cell.size` if the grid no
 longer fits.
 
-## Sections and keys
+### If a character is missing
 
-All the keys on this page belong to `[Select Info]`. In their names, `pN` means `p1` or `p2`. A name
-that ends in `.*` is an [element](../layout/) and takes all the shared element keys, such as
-`anim`, `spr` and `offset`.
+- **An empty cell.** The engine couldn't load the character. See [If the change doesn't
+  work](../../game-files/select-def/#if-the-change-doesnt-work).
+- **No cell.** The [grid](#grid) may have too few rows or columns.
+- **A cell that works but shows no picture.** Check the character's
+  [portrait](#portraits-and-names).
 
-Unless marked otherwise, the keys come from M.U.G.E.N <Badge text="1.1" variant="note" />. All of
-them have <Badge text="Full" variant="success" /> support.
-
-Times are in ticks. There are 60 ticks in a second.
-
-## Grid
+### Grid
 
 | Key | What it does | Default |
 |---|---|---|
@@ -83,7 +85,7 @@ Times are in ticks. There are 60 ticks in a second.
 | `random.move.snd.cancel` | `1` makes each random move sound stop the one before it. `0` lets the sounds overlap. | `0` |
 | `fadein.time`, `fadeout.time` | Set how many ticks the screen takes to fade in when it opens and to fade out when it closes. `0` or less means no fade. | `10` |
 
-## Cursors
+### Cursors
 
 | Key | What it does | Default |
 |---|---|---|
@@ -97,7 +99,7 @@ Times are in ticks. There are 60 ticks in a second.
 | `pN.random.move.snd` | Sets the sound of the random portrait changing. | None |
 | `cancel.snd` | Sets the sound of going back to the title with Esc or the East button of a gamepad. | None |
 
-## Portraits and names
+### Portraits and names
 
 Portraits are sprites from each character's own sprite file, not from the screenpack's.
 
@@ -116,7 +118,7 @@ A portrait can't be an animation or a text. If you set `anim` or `font` for one,
 the character's default sprite, because the engine doesn't read a character's actions before this
 screen.
 
-## Title and stage choice
+### Title and stage choice
 
 The title is the name of the current mode, such as `Arcade`, `Versus Mode` or `Team Arcade`. The
 stage choice appears in modes that let players choose the stage.
@@ -137,7 +139,7 @@ The engine writes the mode names and the stage text in English, as in `Stage 3: 
 Left and right move through the stages and Random one at a time. Up and down move ten at a time.
 Both continue from the other end of the list.
 
-## Team menu
+### Team menu
 
 In team modes, each side first chooses how it fights.
 
@@ -168,33 +170,18 @@ The menu always offers these three items, in this order. No key changes their na
 | `pN.teammenu.value.snd` | Sets the sound of changing the team's size. | None |
 | `pN.teammenu.done.snd` | Sets the sound of choosing. | None |
 
-## Background
+### Background and music
 
 `[SelectBGdef]` and its `[SelectBG …]` elements draw the background. You write them in the same way
-as a stage's [backgrounds](../../formats/backgrounds/).
-
-The music is `select.bgm` in [`[Music]`](../system-def/#music).
-
-## Not read
-
-- The Tag team mode and its menu item. The team menu offers only Single, Simul and Turns.
-
-**Source:** [`mugen-screens/src/select/definition.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/select/definition.rs#L13-L246),
-[`mugen-screens/src/select/team_menu.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/select/team_menu.rs#L15-L151),
-[`mugen-screens/src/portrait_sprites.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/portrait_sprites.rs#L89-L100),
-[`mugen-screens/src/select/select_mode.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/select/select_mode.rs#L68-L82),
-[`mugen-screens/src/select/stage_select.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/select/stage_select.rs#L8-L80).
-
-## Versus screen
-
-The versus screen shows who fights whom while the fight loads. To change it, edit `[VS Screen]` in
-the screenpack's [`system.def`](../system-def/).
-
-`[VersusBGdef]` and its `[VersusBG …]` elements draw the background. You write them in the same way
-as a stage's [backgrounds](../../formats/backgrounds/). The music is `vs.bgm` in
+as a stage's [backgrounds](../../formats/backgrounds/). The music is `select.bgm` in
 [`[Music]`](../system-def/#music).
 
-### Example
+<a id="versus-screen"></a>
+
+## Versus screen `[VS Screen]`
+
+The versus screen shows who fights whom while the fight loads. This part of a `system.def` places
+the portraits, player 1's name and the match number.
 
 ```ini
 [VS Screen]
@@ -218,6 +205,9 @@ The screen fades in for 20 ticks and stays for 150 ticks, which is two and a hal
 portraits face each other, and player 1's name appears at `110,650`. In arcade modes, "Match 1"
 appears before the first match.
 
+`[VersusBGdef]` and its `[VersusBG …]` elements draw the background, in the same way. The music is
+`vs.bgm` in [`[Music]`](../system-def/#music).
+
 ### When the screen ends
 
 The screen lasts `time` ticks after its fade-in, then fades out.
@@ -226,17 +216,11 @@ The screen lasts `time` ticks after its fade-in, then fades out.
 - If the fight is still loading, the screen stays black until the fight is ready.
 - Esc fades the screen out and goes back instead of starting the fight.
 
-### `[VS Screen]`
-
-Unless marked otherwise, these keys come from M.U.G.E.N <Badge text="1.1" variant="note" />. All of
-them have <Badge text="Full" variant="success" /> support.
-
-In their names, `pN` means `p1` or `p2`. A name that ends in `.*` is an [element](../layout/) and
-takes all the shared element keys.
+### Versus screen keys
 
 | Key | What it does | Default |
 |---|---|---|
-| `time` | Sets how many ticks the screen shows after its fade-in. There are 60 ticks in a second. | `150` |
+| `time` | Sets how many ticks the screen shows after its fade-in. | `150` |
 | `fadein.time`, `fadeout.time` | Set how many ticks the screen takes to fade in when it opens and to fade out when it closes. | `15` |
 | `p1.*`, `p2.*` | Place each side's large portrait. `pN.spr` chooses the sprite from the character's own sprite file. A negative group shows no portrait. | Sprite `9000, 1` |
 | `p2.facing` | Sets the direction player 2's portrait faces. Without this key, the portrait is mirrored. | `-1` |
@@ -252,5 +236,14 @@ takes all the shared element keys.
 Versions before M.U.G.E.N 1.0 used `p1.pos` and `p1.name.pos`. Version 1.0 renamed them to `offset`.
 You can use either name.
 
-**Source:** [`mugen-screens/src/versus.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/versus.rs#L20-L140),
-[`mugen-screens/src/portrait_sprites.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/portrait_sprites.rs#L43-L62).
+## Not read
+
+- The Tag team mode and its menu item. The [team menu](#team-menu) offers only Single, Simul and
+  Turns.
+
+**Source:** [`mugen-screens/src/select/definition.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/select/definition.rs#L13-L246),
+[`mugen-screens/src/select/team_menu.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/select/team_menu.rs#L15-L151),
+[`mugen-screens/src/portrait_sprites.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/portrait_sprites.rs#L43-L100),
+[`mugen-screens/src/select/select_mode.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/select/select_mode.rs#L68-L82),
+[`mugen-screens/src/select/stage_select.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/select/stage_select.rs#L8-L80),
+[`mugen-screens/src/versus.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/versus.rs#L20-L140).

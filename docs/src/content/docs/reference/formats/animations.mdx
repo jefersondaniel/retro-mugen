@@ -1,18 +1,24 @@
 ---
 title: Animations (.air)
-description: Change the sprites, timing, loops, collision boxes and blending of a character's animations in its .air file.
+description: Change the sprites, timing, loops, blending and collision boxes of the animations of a character, a stage or a screen.
 ---
 
 import { Badge } from '@astrojs/starlight/components';
 
-Edit an `.air` file to change which sprites an animation shows, how long each one stays, and where
-the character can hit or be hit.
+Edit an animation to change which sprites it shows and how long each one stays. In a character, it
+also sets where the character can hit or be hit.
 
-The character's [`.def` file](../../characters/def-file/) names its `.air` file under `anim`. For example, Kung Fu
-Man uses `chars/kfm/kfm.air`. The file must contain at least one animation. Stages, the fight screen
-and screenpacks use the same format for animations in their own files.
+Every part of the game writes its animations in the same format.
 
-## Example
+- **Characters** have them in an `.air` file, which `anim` names in the character's [`.def`
+  file](../../characters/def-file/#files). For example, Kung Fu Man uses `chars/kfm/kfm.air`. The
+  file must contain at least one animation.
+- **Hit sparks and other fight effects** are in the `.air` file that `fightfx.air` names in
+  [`fight.def`](../../fight-screen/#files).
+- **Screenpacks, the fight screen, [stages](../../stages/) and [storyboards](../storyboards/)** have
+  them in their own `.def` files.
+
+## A short animation
 
 M.U.G.E.N calls an animation an *action*, and each line that shows a sprite an *element*. This
 action has three elements.
@@ -24,15 +30,15 @@ action has three elements.
 200,2, 0,0, 6
 ```
 
-The first element shows sprite `200,0` from the [sprite file](../sprites/) at the character's position
-(`0,0`) for 3 *ticks*. A tick is one step of the game, and fights normally run at 60 ticks per
-second.
+The first element shows sprite `200,0` from the [sprite file](../sprites/) for 3 *ticks*. The `0,0`
+after it leaves the sprite at the point where the animation is drawn. A tick is one step of the
+game, and fights normally run at 60 ticks per second.
 
 To hold the last sprite longer, change its `6` to a higher number.
 
-### Example with boxes and a loop
+### Add collision boxes and a loop
 
-This version adds collision boxes, a loop and blending.
+This version of a character's animation adds collision boxes, a loop and blending.
 
 ```ini
 [Begin Action 200]
@@ -57,7 +63,7 @@ Loopstart
 Everything on this page comes from M.U.G.E.N <Badge text="1.1" variant="note" /> and has
 <Badge text="Full" variant="success" /> support.
 
-## Actions
+## Actions `[Begin Action]`
 
 `[Begin Action N]` starts action `N`. Each line after it is an element, a list of boxes, `Loopstart`
 or `Interpolate`. The engine skips any other line.
@@ -79,8 +85,8 @@ The first five fields are required. The engine skips a line that has fewer.
 
 | Field | What it does | Default |
 |---|---|---|
-| `group`, `image` | **Required.** Choose the sprite from the character's sprite file. If the file doesn't contain that sprite, the element shows nothing. | None |
-| `x`, `y` | **Required.** Move the sprite from the character's axis, the point where the character stands. The values are whole numbers: `1.7` counts as 1. | None |
+| `group`, `image` | **Required.** Choose the sprite from the sprite file of the character, stage or screen. If the file doesn't contain that sprite, the element shows nothing. | None |
+| `x`, `y` | **Required.** Move the sprite from the point where the animation is drawn. For a character, that is its axis, the point where it stands. The values are whole numbers: `1.7` counts as 1. | None |
 | `time` | **Required.** Sets how many ticks the element stays. `-1`, or any negative number, keeps it forever. `0` skips the element. | None |
 | `flip` | `H` flips the sprite left to right, `V` flips it upside down, and `HV` does both. Lowercase letters also work. | No flip |
 | `blend` | Sets how the sprite mixes with what is behind it. See [Blending](#blending). | Normal |
@@ -129,7 +135,7 @@ previous element.
 
 The engine ignores any other property.
 
-## Collision boxes
+## Collision boxes `Clsn1` and `Clsn2`
 
 *Collision boxes* are invisible rectangles. An attack hits when an attack box of one character
 touches a hurt box of the other.
@@ -149,7 +155,8 @@ from the character's axis as if the character faced right.
 
 ### Errors in a list of boxes
 
-The engine keeps the boxes it can read and logs a warning for each of these problems.
+In a character's `.air` file, the engine keeps the boxes it can read and logs a warning for each of
+these problems.
 
 | Problem | What the engine does |
 |---|---|

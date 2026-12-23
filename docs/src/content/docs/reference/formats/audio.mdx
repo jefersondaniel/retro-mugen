@@ -1,18 +1,18 @@
 ---
-title: Sounds and music (.snd)
-description: Add music to a screen or stage, set its volume and loop, and check which sound and music formats retro-mugen can play.
+title: Game audio
+description: Add music to a screen or stage, set its volume and loop, and check which music files and SND sound files retro-mugen can play.
 ---
 
 import { Badge } from '@astrojs/starlight/components';
 
 A M.U.G.E.N game keeps its sound effects and its music in different places.
 
-- **Sound effects** are inside SND files. A character's [`.def` file](../../characters/def-file/) names its SND
-  file under `sound`. Screenpacks, the fight screen and stages have their own SND files.
-- **Music** is in ordinary audio files, such as `.ogg` or `.mp3`. A screenpack, a storyboard,
-  `select.def` or a stage names the file to play.
+- **Music** is in ordinary audio files: [Ogg Vorbis](#ogg-vorbis-ogg), [MP3](#mp3-mp3) or
+  [WAV](#wav-wav-wave). A screenpack, a storyboard, `select.def` or a stage names the file to play.
+- **Sound effects** are inside [SND files](#snd-files-snd). Characters, screenpacks, the fight
+  screen and storyboards each have their own.
 
-## Example
+## Change the title screen's music
 
 To change the music of the title screen, edit the `[Music]` section of the screenpack's
 [`system.def`](../../screenpacks/system-def/#music).
@@ -34,16 +34,26 @@ platform.
 They all come from M.U.G.E.N <Badge text="1.1" variant="note" />. Unless marked otherwise, they have
 <Badge text="Full" variant="success" /> support.
 
-| Extension | What plays |
-|---|---|
-| `.ogg` | Ogg Vorbis. The engine reads long files while they play. |
-| `.mp3` | MP3. The engine reads long files while they play. |
-| `.wav`, `.wave` <Badge text="Partial" variant="caution" /> | WAV, up to 30 seconds and 8 MiB. The engine reads the whole file before it plays. A longer WAV doesn't load. |
-| `.mid`, `.midi`, `.flac`, `.mod`, `.xm`, `.s3m`, `.it`, CD tracks (`.da`) <Badge text="Ignored" variant="danger" /> | Nothing. The engine logs a warning. |
+### Ogg Vorbis (`.ogg`)
 
-If a game uses MIDI or tracker music, convert the files to `.ogg` or `.mp3`. Then change the file
-names in the game's files. For example, the stock `kfm` stage names `sound/kfm.mid`, which plays
-nothing.
+The engine reads long files while they play.
+
+### MP3 (`.mp3`)
+
+The engine reads long files while they play.
+
+### WAV (`.wav`, `.wave`)
+
+Support is <Badge text="Partial" variant="caution" />. The engine reads the whole file before it
+plays, and a WAV longer than 30 seconds or larger than 8 MiB doesn't load.
+
+### MIDI, FLAC, tracker music and CD tracks
+
+These are <Badge text="Ignored" variant="danger" />: `.mid`, `.midi`, `.flac`, `.mod`, `.xm`,
+`.s3m`, `.it` and CD tracks (`.da`). Nothing plays, and the engine logs a warning.
+
+If a game uses one of them, convert the files to `.ogg` or `.mp3`. Then change the file names in the
+game's files. For example, the stock `kfm` stage names `sound/kfm.mid`, which plays nothing.
 
 ## Music keys
 
@@ -80,10 +90,17 @@ The 1.1 documentation says storyboard music doesn't loop by default. retro-mugen
 `.loop` key is `0`.
 :::
 
-## SND files
+## SND files (`.snd`)
 
 An SND file contains sounds, each with a group number and a sound number, such as `0,0`. Each sound
 is a WAV file.
+
+| Used by | Key that names the file |
+|---|---|
+| [Characters](../../characters/def-file/#files) | `sound` in `[Files]` |
+| [Screenpacks](../../screenpacks/system-def/#files) | `snd` in `[Files]` of `system.def` |
+| [The fight screen](../../fight-screen/#files) | `snd` and `common.snd` in `[Files]` of `fight.def` |
+| [Storyboards](../storyboards/) | `snd` in `[SceneDef]` |
 
 | Format | What the engine reads |
 |---|---|
@@ -96,11 +113,11 @@ Both come from M.U.G.E.N <Badge text="1.1" variant="note" /> and have
 - If two sounds have the same group and number, the engine uses the first one.
 - If a WAV is cut short, the engine plays the part that is there.
 
-### Volume of a sound
+### Volume of a character's sounds
 
-The character's `volumescale` [constant](../../characters/constants/#data) and the volume of the `PlaySnd`
-controller change how loud a sound plays. A sound never plays more than twice as loud as it was
-recorded.
+The character's `volumescale` [constant](../../characters/constants/#data) and the volume of the
+`PlaySnd` controller change how loud a sound plays. A sound never plays more than twice as loud as
+it was recorded.
 
 ### If a character's sounds don't play
 

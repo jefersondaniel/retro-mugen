@@ -5,20 +5,28 @@ description: Check which SFF versions and image formats retro-mugen can read, an
 
 import { Badge } from '@astrojs/starlight/components';
 
-An SFF file contains a character's sprites. Use this page to check that retro-mugen can read a
-sprite file, or to find out why a sprite doesn't show.
+An SFF file contains *sprites*, the pictures of a character, a stage or a screen. Use this page to
+check that retro-mugen can read a sprite file, or to find out why a sprite doesn't show.
 
-The character's [`.def` file](../../characters/def-file/) names its sprite file under `sprite`. Stages,
-screenpacks, fonts and the fight screen also use SFF files, and the engine reads them all in the
+The `.def` file of each part of the game names its sprite file. The engine reads them all in the
 same way.
 
-Each sprite has a group number and an image number, such as `200,1`.
-[Animations](../animations/) use these two numbers to choose a sprite.
+| Used by | Key that names the file |
+|---|---|
+| [Characters](../../characters/def-file/#files) | `sprite` in `[Files]` |
+| [Stages](../../stages/) | `spr` in `[BGdef]` |
+| [Screenpacks](../../screenpacks/system-def/#files) | `spr` in `[Files]` of `system.def` |
+| [The fight screen](../../fight-screen/#files) | `sff` and `fightfx.sff` in `[Files]` of `fight.def` |
+| [Storyboards](../storyboards/) | `spr` in `[SceneDef]` |
+| [Bitmap fonts](../fonts/#bitmap-fonts) | `File` in `[Def]` |
+
+Each sprite has a group number and an image number, such as `200,1`. [Animations](../animations/)
+use these two numbers to choose a sprite.
 
 All the versions and formats below come from M.U.G.E.N <Badge text="1.1" variant="note" /> and have
 <Badge text="Full" variant="success" /> support.
 
-## Versions
+## SFF versions
 
 | Version | Made by |
 |---|---|
@@ -28,7 +36,7 @@ All the versions and formats below come from M.U.G.E.N <Badge text="1.1" variant
 ## If sprites don't show
 
 **The whole file fails** if it doesn't start with `ElecbyteSpr`, or if its version is not 1 or 2.
-Whatever needs the file, such as the character, doesn't load.
+Whatever needs the file, such as a character, doesn't load.
 
 **Only one sprite fails** in the cases below. That sprite shows nothing, and the rest of the file
 still loads.
@@ -38,7 +46,7 @@ still loads.
 - It has more pixels than 8192 × 8192 (67,108,864), whatever its shape.
 - It is linked to itself or to a later sprite.
 
-## Pixel encodings
+## Pixel encodings: PCX, RLE8, RLE5, LZ5 and PNG
 
 | Encoding | Version | What it contains |
 |---|---|---|
@@ -64,7 +72,7 @@ colours themselves.
 
 The engine keeps the whole file in memory and decodes each sprite the first time it is shown.
 
-## Palettes in the file
+## Palettes in an SFF file
 
 An SFF v1 sprite has its palette at the end of its picture. A v1 sprite can also be marked as
 sharing the previous palette. It then uses the palette of the last sprite before it that has one.
@@ -73,7 +81,7 @@ The engine doesn't read the palette type in the v1 header.
 An SFF v2 file has a separate list of palettes. Each palette has a group number and an item number,
 and each sprite names the palette it uses.
 
-In SFF v2, palettes `1,1` to `1,12` are the ones players can choose for the character. For example,
+In a character's SFF v2 file, palettes `1,1` to `1,12` are the ones players can choose. For example,
 palette `1,3` is palette 3. See [Palettes](../../characters/palettes/).
 
 A sprite without a palette is drawn in shades of grey.

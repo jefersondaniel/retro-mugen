@@ -9,7 +9,7 @@ Fonts draw the text on every screen. To use a font, list its file in the `.def` 
 screenpack, the fight screen or the storyboard. Then choose it by number in the keys that write
 text.
 
-## Example
+## Use a font in the title menu
 
 This part of `system.def` writes the title menu's items with `f-4x6.def`, except the selected one.
 
@@ -22,7 +22,8 @@ menu.item.font = 1,0,0
 ```
 
 In `menu.item.font`, `1` chooses `font1`, the first `0` chooses its first set of colours, and the
-last `0` centres the text. [The font value](../../screenpacks/layout/#the-font-value) explains every part.
+last `0` centres the text. [The font value](../../screenpacks/layout/#the-font-value) explains every
+part.
 
 ## Where fonts are listed
 
@@ -184,4 +185,4 @@ font can't be used either, the engine tries `font/f-6x9.def`.
 [`mugen-fonts/src/layout.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fonts/src/layout.rs#L1-L16),
 [`mugen-file-system/src/path.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-file-system/src/path.rs#L63-L106),
 [`retro-mugen-engine-host/src/images/font_substitutes.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/images/font_substitutes.rs#L1-L60),
-[`mugen-screens/src/options/font.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/options/font.rs#L1-L15).
+[`mugen-screens/src/options/font.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/options/font.rs#L1-L15)

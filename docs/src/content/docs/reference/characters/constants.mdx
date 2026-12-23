@@ -14,7 +14,13 @@ Kung Fu Man, that file is `chars/kfm/kfm.cns`. The same file usually also contai
 A character must have a constants file, but no key in it is required. If a constant is missing, the
 engine uses its default.
 
-## Example
+- [Life and strength `[Data]`](#data)
+- [Body size `[Size]`](#size)
+- [Walk, run and jump speeds `[Velocity]`](#velocity)
+- [Gravity and friction `[Movement]`](#movement)
+- [Win quotes `[Quotes]`](#quotes)
+
+## Change the walking speed or jump height
 
 This part of a constants file sets the character's body size, walking speed, jump speed and gravity.
 
@@ -49,7 +55,9 @@ States can read any constant in an [expression](../../expressions/) with `Const`
 Unless marked otherwise, the keys on this page come from M.U.G.E.N
 <Badge text="1.1" variant="note" /> and have <Badge text="Full" variant="success" /> support.
 
-## `[Data]`
+<a id="data"></a>
+
+## Life and strength `[Data]`
 
 This section sets the character's life, power and strength. Its values are whole numbers: the engine
 reads `life = 1000.7` as 1000.
@@ -78,7 +86,9 @@ If you write `IntPersistIndex` without a number, the character keeps every `var`
 `Const(data.fall.defence_mul)` reads `fall.defence_up` as a multiplier:
 `100 / (fall.defence_up + 100)`.
 
-## `[Size]`
+<a id="size"></a>
+
+## Body size `[Size]`
 
 This section sets the size of the character's body and how the character is drawn.
 
@@ -98,7 +108,9 @@ This section sets the size of the character's body and how the character is draw
 
 `Const` gives the lengths of `[Size]` as whole numbers.
 
-## `[Velocity]`
+<a id="velocity"></a>
+
+## Walk, run and jump speeds `[Velocity]`
 
 This section sets the character's walking, running, jumping and recovery speeds.
 
@@ -122,7 +134,9 @@ Keys with a horizontal and a vertical part use the form `x, y`.
 | `air.gethit.airrecover.back`, `.fwd`, `.up`, `.down` | Add speed when the player holds back, forward, up or down during a recovery in the air. | `-1`, `0`, `-2`, `1.5`, scaled |
 | `walk.up`, `walk.down`, `run.up`, `run.down`, `jump.up`, `jump.down`, `runjump.up`, `runjump.down`, `airjump.up`, `airjump.down` <Badge text="Ikemen-GO" variant="caution" /> <Badge text="Partial" variant="caution" /> | Set speeds for moving into and out of the screen. `Const` gives their x, y and z parts, but nothing in a 1.1 game moves that way. | `0,0,0` |
 
-## `[Movement]`
+<a id="movement"></a>
+
+## Gravity and friction `[Movement]`
 
 This section sets the number of air jumps, gravity, friction, and the heights and speeds at which
 the character lands, stops or recovers.
@@ -155,7 +169,9 @@ The engine also stops a standing character (`physics = S`) when its speed drops 
 tick, for a `localcoord` 320 wide. It never stops a crouching character this way: friction only
 slows it down.
 
-## `[Quotes]`
+<a id="quotes"></a>
+
+## Win quotes `[Quotes]`
 
 This section contains what the character says on the victory screen after it wins.
 

@@ -12,7 +12,7 @@ need to look up.
 
 | Folder | What it holds | Written |
 |---|---|---|
-| `play/`, `demo.mdx` | Running a game, the demo, online play, controls, game options, what is supported | by hand |
+| `play/`, `demo.mdx` | Running a game, RetroArch, the demo, online play, controls, game options, what is supported | by hand |
 | `edit/` | How a game's files fit together, and lessons that each make one visible change | by hand |
 | `reference/game-files/` | `mugen.cfg`, `select.def`, file syntax, input names, computer players | by hand |
 | `reference/screenpacks/` | `system.def` and its screens | by hand |

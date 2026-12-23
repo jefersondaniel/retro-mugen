@@ -33,7 +33,7 @@ yet. You can play on Android through RetroArch, using the libretro version.
 [Play logs](../../host/play-logs/) are records of your matches that help tune the computer players.
 
 See how to run the game [on desktop](../#2-run-it), [in a browser](../#play-in-a-browser), [in
-RetroArch](../#play-in-retroarch) and [on Android](../#play-on-android).
+RetroArch](../retroarch/) and [on Android](../#play-on-android).
 
 ## Screens, modes and fights
 
@@ -44,7 +44,9 @@ You can play all the modes available from the title menu.
 
 - **Arcade** includes the continue screen and character endings.
 - **Versus** lets two players fight each other.
-- **Team Arcade**, **Team Versus** and **Team Co-op** support Single, Simul and Turns teams.
+- **Team Arcade** and **Team Versus** let you choose Single, Simul or Turns teams.
+- **Team Co-op** and **Survival Co-op** let two people fight together as a Simul team. Player 1
+  chooses how the computer's team fights.
 - **Survival**, **Training** and **Watch** are also available.
 - **Online** lets you fight another player over the internet on supported platforms.
 

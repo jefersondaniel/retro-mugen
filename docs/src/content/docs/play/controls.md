@@ -34,7 +34,14 @@ Player 2 uses a second gamepad, RetroPad port 2 or these keys:
 | X / Y / Z | `R` `T` `Y` |
 | Start | `U` |
 
-If only one gamepad is connected, it controls player 1.
+If you start with one gamepad, it controls player 1. With two gamepads, the game assigns them in the
+order of their controller slots, starting with player 1.
+
+Each player keeps their gamepad while it stays connected. If player 1 unplugs theirs, player 2 keeps
+playing with the same gamepad. The next gamepad you connect goes to the first player without one.
+
+In RetroArch and other libretro frontends, the port number decides which player the gamepad
+controls.
 
 ## Gamepads
 

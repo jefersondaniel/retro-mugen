@@ -7,151 +7,214 @@
   </a>
 </p>
 
-retro-mugen is a fighting game engine written in Rust. It runs games made for M.U.G.E.N 1.1.
+<p align="center">
+  retro-mugen is a Rust engine for fighting games made with M.U.G.E.N&nbsp;1.1.
+</p>
 
-**[Try the demo in your browser](https://jefersondaniel.com/retro-mugen/demo/)**
+<h3 align="center">
+  <a href="https://jefersondaniel.com/retro-mugen/demo/">Play the demo in your browser</a>
+</h3>
 
-Play against the computer, a second player on the same device or
-[someone online](https://jefersondaniel.com/retro-mugen/play/online/).
-The computer learns each character's moves from its files and learns your habits as you fight.
+<p align="center">
+  <a href="https://jefersondaniel.com/retro-mugen/play/">Run your game</a> ·
+  <a href="https://jefersondaniel.com/retro-mugen/edit/">Edit</a> ·
+  <a href="https://jefersondaniel.com/retro-mugen/reference/">Reference</a> ·
+  <a href="#build-from-source">Build</a>
+</p>
 
-## Play your own game
+---
 
-retro-mugen ships no M.U.G.E.N content. You can start with a game folder containing
-`data/mugen.cfg`, or a `.zip`, `.7z` or `.rar` archive. The packer prepares a copy and
-leaves your original game unchanged.
+- **Play solo** in Arcade or Survival. The computer learns each fighter's moves from the
+  character files and learns your habits as you fight.
+- **Play together** on one device. Face a friend in Versus or join forces in Team Co-op.
+- **[Play online](https://jefersondaniel.com/retro-mugen/play/online/)** with a friend
+  using a room code, or choose Quick match to find another player.
 
-- [Run your game](https://jefersondaniel.com/retro-mugen/play/) on desktop, in a browser or in RetroArch.
-- [Check what works](https://jefersondaniel.com/retro-mugen/play/compatibility/) on each platform and where retro-mugen differs from M.U.G.E.N 1.1.
-- [Learn the controls](https://jefersondaniel.com/retro-mugen/play/controls/) or change them for your keyboard or gamepad.
+## Play and edit your game
 
-## Edit a game
+retro-mugen ships no M.U.G.E.N content. You can use a game folder containing `data/mugen.cfg`
+or a `.zip`, `.7z` or `.rar` archive. The packer makes a copy and leaves your original game
+unchanged.
 
-[See how a game fits together](https://jefersondaniel.com/retro-mugen/edit/), then
-[add a character](https://jefersondaniel.com/retro-mugen/edit/add-a-character/) or
-[make a stage from one picture](https://jefersondaniel.com/retro-mugen/edit/make-a-stage/).
+**[Run your game](https://jefersondaniel.com/retro-mugen/play/)** on desktop, in a browser
+or in RetroArch. [Check compatibility](https://jefersondaniel.com/retro-mugen/play/compatibility/)
+to see what each platform supports and where retro-mugen differs from M.U.G.E.N 1.1.
+You can also [change the controls](https://jefersondaniel.com/retro-mugen/play/controls/)
+for your keyboard or gamepad.
 
-Use the [reference](https://jefersondaniel.com/retro-mugen/reference/) to look up a file,
-setting, state controller or trigger.
+**[Edit a game](https://jefersondaniel.com/retro-mugen/edit/)** to learn how its files fit
+together. Start by [adding a character](https://jefersondaniel.com/retro-mugen/edit/add-a-character/)
+or [making a stage from one picture](https://jefersondaniel.com/retro-mugen/edit/make-a-stage/).
+
+**[Open the reference](https://jefersondaniel.com/retro-mugen/reference/)** to look up a
+file, setting, state controller or trigger.
 
 ## Build from source
 
-Install [Rust](https://rustup.rs/) and run the commands below from the repository's root.
-A regular clone is enough. Cargo downloads the host engine, retro-game-engine, from crates.io
-as [`rge-engine`](https://crates.io/crates/rge-engine).
+Install [Rust](https://rustup.rs/) and open a terminal in the repository's root.
+A regular clone is enough. Cargo downloads the host engine, retro-game-engine, from
+crates.io as [`rge-engine`](https://crates.io/crates/rge-engine).
 
 ### Desktop
 
 On Linux, install the ALSA and udev development packages first.
 
-The first command packs your game into a new folder. The second builds retro-mugen and
-starts that copy. Replace the two paths with yours.
+**1. Pack your game.** Replace `~/games/MyGame` with your game folder or archive.
+Choose a new folder for the packed copy.
 
 ```sh
-cargo run -p retro-mugen-packer --release -- import ~/games/MyGame ~/games/MyGame-packed
-cargo run -p retro-mugen --release --features native -- --content ~/games/MyGame-packed
+cargo run -p retro-mugen-packer \
+  --release -- import \
+  ~/games/MyGame \
+  ~/games/MyGame-packed
 ```
 
-The [packer](crates/retro-mugen-packer/README.md) corrects differences in capitalisation
-where it can. Check its report if a character, stage or sound is missing.
+The [packer](crates/retro-mugen-packer/README.md) corrects differences between uppercase
+and lowercase letters in file paths where it can. Check its report if a character, stage
+or sound is missing.
+
+**2. Start the packed game.** Use the folder you chose in the first step.
+
+```sh
+cargo run -p retro-mugen \
+  --release --features native -- \
+  --content ~/games/MyGame-packed
+```
+
+These examples use a Linux or macOS terminal. The
+[play guide](https://jefersondaniel.com/retro-mugen/play/) also gives the Windows commands.
+
+<details>
+<summary><strong>Build for the web, libretro or Android</strong></summary>
 
 ### Web
 
-Install the `wasm32-unknown-unknown` target and the version of `wasm-bindgen-cli` that
-matches `wasm-bindgen` in `Cargo.lock`.
+Install the `wasm32-unknown-unknown` target. Look up the version of `wasm-bindgen` in
+`Cargo.lock` and install the same version of `wasm-bindgen-cli`.
+
+This script builds the web version.
 
 ```sh
 crates/retro-mugen/web/build.sh
 ```
 
 [Run the web build](https://jefersondaniel.com/retro-mugen/play/#play-in-a-browser)
-with the included server, which supports HTTP `Range` requests. Fights need Web Workers.
+with the included server, which supports HTTP `Range` requests. The browser needs
+Web Workers to start a fight.
 
 ### Libretro
 
+Build the core for a frontend with an OpenGL or OpenGL ES video driver.
+
 ```sh
-cargo build -p retro-mugen --release --features libretro --lib
+cargo build -p retro-mugen \
+  --release --features libretro \
+  --lib
 ```
 
 [Load the core in RetroArch](https://jefersondaniel.com/retro-mugen/play/#play-in-retroarch)
-or another frontend with an OpenGL or OpenGL ES video driver.
+or another libretro frontend.
 
 ### Android
 
-The native Android build produces a library. The repository has no step that packages it
-into an APK.
+The native Android build produces a library. The repository has no step that packages
+the library into an APK.
 
 Install the Android SDK and NDK. Set `ANDROID_HOME` and `ANDROID_NDK_HOME` as described
-by [`rge-cli`](https://crates.io/crates/rge-cli). Use the same version of `rge-cli` as
-`rge-engine` in `Cargo.lock`. The 32-bit target below requires NEON.
+by [`rge-cli`](https://crates.io/crates/rge-cli). Use the version of `rge-cli` that
+matches `rge-engine` in `Cargo.lock`.
+
+These commands build the 32-bit library for processors that support NEON.
+`cargo rge android-cargo` sets up the NDK for the build.
 
 ```sh
-rustup target add thumbv7neon-linux-androideabi
-cargo install rge-cli --version 0.11.1 --locked
-cargo rge android-cargo build --release \
-  --target thumbv7neon-linux-androideabi -p retro-mugen --features native --lib
+rustup target add \
+  thumbv7neon-linux-androideabi
+cargo install rge-cli \
+  --version 0.11.1 --locked
+cargo rge android-cargo build \
+  --release --target \
+  thumbv7neon-linux-androideabi \
+  -p retro-mugen \
+  --features native --lib
 ```
 
-`cargo rge android-cargo` sets up the NDK for the build. `cargo rge apk` expects a game's
-own assets. If you package a game yourself, store `.sff` files uncompressed with
-`--no-compress sff`. Otherwise, each seek decompresses the file from the beginning.
+**Packaging a game.** `cargo rge apk` expects a game's own assets. If you package a game
+yourself, use `--no-compress sff` to store `.sff` files uncompressed. Otherwise, each
+time the engine seeks to a sprite, Android decompresses the file from the beginning.
+
+</details>
 
 ## Test
 
 Run `cargo fmt` to format the code and `cargo test --workspace` to run the tests.
 
-Unit tests build small files in memory. [Test content](test-content/README.md) includes
-a screenpack with animated backgrounds.
+Unit tests create small files in memory. The repository also includes
+[test content](test-content/README.md), such as a screenpack with animated backgrounds.
 
-Tests that need the original M.U.G.E.N game files skip them when `RETRO_MUGEN_CONTENT`
-is unset. To include those tests, point it at the folder with the stock game files.
+Some tests need the original M.U.G.E.N game files. By default, those tests skip their
+checks if you haven't set `RETRO_MUGEN_CONTENT`.
+
+<details>
+<summary><strong>Test with a M.U.G.E.N game or a folder of sprites</strong></summary>
+
+**Run the tests with the original game files.** Set `RETRO_MUGEN_CONTENT` to the
+folder that contains the stock M.U.G.E.N game.
 
 ```sh
-RETRO_MUGEN_CONTENT=/path/to/mugen cargo test --workspace
+RETRO_MUGEN_CONTENT=/path/to/mugen \
+  cargo test --workspace
 ```
 
-To make the tests in `mugen-ai` and `retro-mugen-game` fail if the folder is not specified,
-set `RETRO_MUGEN_REQUIRE_CONTENT` too.
+**Require the game files.** With `RETRO_MUGEN_REQUIRE_CONTENT` set, the tests in
+`mugen-ai` and `retro-mugen-game` that need those files fail if you leave
+`RETRO_MUGEN_CONTENT` unset.
 
 ```sh
-RETRO_MUGEN_REQUIRE_CONTENT=1 RETRO_MUGEN_CONTENT=/path/to/mugen \
-  cargo test -p mugen-ai -p retro-mugen-game
+RETRO_MUGEN_REQUIRE_CONTENT=1 \
+RETRO_MUGEN_CONTENT=/path/to/mugen \
+  cargo test -p mugen-ai \
+  -p retro-mugen-game
 ```
 
-To compare partial and whole reads of sprite files from another folder, run
+**Check another folder of sprite files.** The following tests read each file in parts
+and compare the results with what they get from reading the whole file.
 
 ```sh
 RETRO_MUGEN_EXTRA_CONTENT=/path/to/characters \
-  cargo test -p mugen-sprites --test partial_reads
+  cargo test -p mugen-sprites \
+  --test partial_reads
 ```
+
+</details>
 
 ### Play logs
 
-On desktop, add `--play-logs` after the game folder to record matches and study how the
-computer played. [Play logs](https://jefersondaniel.com/retro-mugen/host/play-logs/)
-explains where to find the files, what they contain and what to check before sharing them.
+To study how the computer played, add `--play-logs` after the game folder in the desktop
+command. The [play log guide](https://jefersondaniel.com/retro-mugen/host/play-logs/)
+shows where to find the recordings, what they contain and what to check before sharing them.
 
-## Find your way around the code
+## Explore the code
 
-Read [AGENTS.md](AGENTS.md) before making a change. [Cargo.toml](Cargo.toml) defines the
-workspace. Its crates live in [crates/](crates/).
+Read [AGENTS.md](AGENTS.md) before making a change. [Cargo.toml](Cargo.toml) defines
+the workspace. Its crates live in [crates/](crates/).
 
-- The `mugen-*` crates read and run M.U.G.E.N data without depending on the host engine.
-  [mugen-ai](crates/mugen-ai/README.md) implements the computer players.
-- [retro-mugen-game](crates/retro-mugen-game/) runs the game.
+- **M.U.G.E.N data.** The `mugen-*` crates read and run game data without depending
+  on the host engine. [mugen-ai](crates/mugen-ai/README.md) implements the computer players.
+- **The game.** [retro-mugen-game](crates/retro-mugen-game/) runs the game.
   [retro-mugen-engine-host](crates/retro-mugen-engine-host/) connects it to the host engine.
   [retro-mugen](crates/retro-mugen/) starts the program on each platform.
-- The [netplay crates](crates/netplay/README.md) and [lobby service](crates/lobby-service/README.md)
-  handle online play. The [test bot](crates/retro-mugen-bot/README.md) plays online without a window.
-
-The [documentation site](docs/README.md) lives in `docs/`. The
-[reference generator](crates/generate-reference-docs/) builds the state controller and
-trigger pages from comments in the code.
+- **Online play.** The [netplay crates](crates/netplay/README.md) connect the players.
+  The [lobby service](crates/lobby-service/README.md) helps them find each other.
+  The [test bot](crates/retro-mugen-bot/README.md) plays online without a window.
+- **Documentation.** The [site](docs/README.md) lives in `docs/`. The
+  [reference generator](crates/generate-reference-docs/) builds the state controller
+  and trigger pages from comments in the code.
 
 ## Licence
 
-retro-mugen uses the [MIT licence](LICENSE). The [bundled fonts](crates/retro-mugen-engine-host/fonts/)
-keep their own licences.
+retro-mugen uses the [MIT licence](LICENSE). The
+[bundled fonts](crates/retro-mugen-engine-host/fonts/) keep their own licences.
 
 Parts of the game logic follow Ikemen-GO. [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)
 contains its licence and those of the Rust crates the programs use. After changing

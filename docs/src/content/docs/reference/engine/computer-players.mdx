@@ -1,20 +1,32 @@
 ---
 title: Computer players
-description: What you can set about the computer opponents, and what changes from M.U.G.E.N 1.1.
+description: Make the computer easier or harder to beat, see what each difficulty level changes, and learn what the computer remembers about you.
 sidebar:
   order: 7
 ---
 
 import { Badge } from '@astrojs/starlight/components';
 
-<Badge text="retro-mugen" variant="tip" /> retro-mugen has one computer player of its own that plays
-every character from the character's files. It presses the same buttons a person does, sees the
-fight a little late, as a person does, and learns the habits of whoever it plays against during a
-match. Nobody writes a script for a character.
+To make the computer easier or harder to beat, change `Difficulty` in [`mugen.cfg`](../mugen-cfg/),
+or **Difficulty Level** in the Options menu. Level 1 is the easiest and level 8 is the hardest.
 
-How it thinks is explained, for players and character authors, in the
-[`mugen-ai` README](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-ai/README.md).
-This page lists what you can set.
+retro-mugen has its own computer player <Badge text="retro-mugen" variant="tip" />, and it can play
+every character. It learns what a character can do from the character's files, so nobody has to
+write a script for it. It presses the same buttons as a person and sees the fight a little late, as
+a person does. During a match, it learns the habits of its opponent.
+
+:::note[Differs from M.U.G.E.N 1.1]
+A character's own computer code (the AI in its `.cmd` and state files) never runs. The engine's
+computer player controls the character instead. Most of that code starts only when `AILevel` is
+above
+0. When the code checks it, `AILevel` is 0.
+:::
+
+## Example
+
+These settings in `mugen.cfg` raise the difficulty to 5 and make Arcade mode harder after the player
+wins two matches. They also let a computer partner fight on alone and give the computer's characters
+random palettes.
 
 ```ini
 [Options]
@@ -27,70 +39,90 @@ arcade.AIramp.start = 2, 0
 arcade.AIramp.end   = 4, 2
 ```
 
-:::note[Differs from M.U.G.E.N 1.1]
-A character's own computer code, the AI written in its `.cmd` and state files, never runs: the
-engine's computer player plays it instead. Most characters' AI code starts only when `AILevel` is
-above 0 where it asks, and there `AILevel` reads 0.
-:::
-
 ## Settings
 
-| Setting | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| [`[Options] Difficulty`](../mugen-cfg/#options), Options → Difficulty Level | The level the computer plays at, from 1 (easiest) to 8 (hardest). | `4` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| [`[Arcade] arcade.AIramp`](../mugen-cfg/#arcade), `team.AIramp`, `survival.AIramp` | How much the level rises as arcade, team arcade or survival goes on. | the stock file's | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| [`[Arcade] AI.RandomColor`](../mugen-cfg/#arcade) | Other than 0: the computer's characters take a random palette; `0`, their first. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| [`[Options] Team.LoseOnKO`](../mugen-cfg/#options), Options → Team Config → Player KOed Lose | `0`: a computer partner keeps fighting after the person on its side is knocked out. | side loses with its person | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
+All these settings come from M.U.G.E.N <Badge text="1.1" variant="note" /> and have
+<Badge text="Full" variant="success" /> support.
 
-The level is always kept between 1 and 8, ramp included. The difficulty the ramp adds to is the
-one the options screen set, not only the file's.
+| Setting | What it does | Default |
+|---|---|---|
+| [`[Options] Difficulty`](../mugen-cfg/#options) | Sets the level the computer plays at, from 1 to 8. | `4` |
+| [`[Arcade] arcade.AIramp`](../mugen-cfg/#how-the-computers-level-rises), `team.AIramp`, `survival.AIramp` | Set how much the level rises during Arcade, team modes and Survival. | The stock file's values |
+| [`[Arcade] AI.RandomColor`](../mugen-cfg/#arcade) | Any value other than `0` gives the computer's characters a random palette. With `0`, they use their first palette. | `0` |
+| [`[Options] Team.LoseOnKO`](../mugen-cfg/#teams-with-a-computer-partner) | With `0`, a computer partner keeps fighting after the person on its side is knocked out. | The side loses with its person |
 
-**Not read:** `[Arcade] AI.Cheat`. In 1.1 it lets the computer enter commands without pressing
-buttons. retro-mugen's computer always presses buttons, and its hands can get a motion wrong.
+Two of these settings are also in the Options menu: **Options → Difficulty Level** and **Options →
+Team Config → Player KOed Lose**.
+
+The level always stays between 1 and 8, even as it rises. It rises from the difficulty in the
+Options menu, if you changed it there.
+
+The engine doesn't read `[Arcade] AI.Cheat`. In M.U.G.E.N 1.1, it lets the computer use commands
+without pressing buttons. In retro-mugen, the computer always presses buttons, and it can make
+mistakes in a motion.
 
 **Source:** [`difficulty.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-ai/src/difficulty.rs#L1-L20),
 [`ai_ramp.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/ai_ramp.rs#L54-L86)
 
 ## What a level changes
 
-A level never changes life, damage, power or physics, and never lets the computer see more. It
-changes only limits a person has too:
+A higher level makes the computer react sooner, attack and guard more often, and make fewer
+mistakes. It never changes life, damage, power or physics, and it never lets the computer see more.
+
+A fight normally runs at 60 ticks a second.
 
 | | Level 1 | Level 4 | Level 8 |
 |---|---|---|---|
-| Sees its opponent late by | 30 ticks (half a second) | 24 ticks | 15 ticks (a quarter of a second) |
-| Decides again after | 28 ticks | 16 ticks | 5 ticks |
-| Gets a special move's motion right | 5 in 100 | 50 in 100 | 99 in 100 |
-| Thinks of attacking, in 100 spells | 25 | 60 | 100 |
-| Thinks of guarding, in 100 spells | 8 | 20 | 100 |
-| Cancels it chains after a move | 0 | 0 | 3 |
-| Recovers from a fall, in 100 falls | 15 | 50 | 98 |
+| Delay before it sees what its opponent does | 30 ticks (half a second) | 24 ticks | 15 ticks (a quarter of a second) |
+| Time between decisions | 28 ticks | 16 ticks | 5 ticks |
+| Special move motions it gets right | 5 in 100 | 50 in 100 | 99 in 100 |
+| How often it is ready to attack | 25% of the time | 60% | 100% |
+| How often it is ready to guard | 8% of the time | 20% | 100% |
+| Moves it can cancel into after a move | 0 | 0 | 3 |
+| Falls it tries to recover from | 15 in 100 | 50 in 100 | 98 in 100 |
 
-Level 1 is meant to be beatable by someone new; level 8 nearly always picks its best option. The
-README's [eight levels](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-ai/README.md#the-eight-levels)
-table has every number of every level.
+A beginner should be able to beat level 1. Level 8 nearly always chooses its best option.
+
+The `mugen-ai` README has [every number of every
+level](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-ai/README.md#the-eight-levels).
 
 ## Before the first fight
 
-Before a character's first fight in each run of the game, the engine has it try its moves once, in
-a private fight nobody sees, to measure what its files say about reach, speed and damage. This runs
-in the background while the fight loads, so a character's first fight loads a little longer than
-the next ones. In a browser it needs Web Workers: one without them shows the menus but starts no
+A character's first fight takes a little longer to load each time you run the game. While the fight
+loads, the computer tries the character's moves once in a hidden fight. It measures what the
+character's files say about reach, speed and damage.
+
+In a browser, this needs Web Workers. A browser without them shows the menus but can't start a
 fight.
 
 ## What it learns
 
-During a fight, the computer player watches what its opponent does and how often, and what its
-moves really do, and weighs that more as the level rises. It learns how often, not in what order.
+During a fight, the computer watches what its opponent does and how often. It also watches what its
+own moves really do. At higher levels, what it learns has more effect on its decisions. It learns
+how often you do something, but not in what order.
 
-Only a person's habits carry to the next fight of the same run, such as the next arcade match or
-the same match after a continue. They are kept by the character the person plays, so choosing
-another character starts afresh. Going back to the title forgets everything, and nothing is kept
-from one run of the game to the next. The README's
-[known limits](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-ai/README.md#what-it-doesnt-do-yet)
-says what it doesn't do yet.
+**What it remembers after a fight.** Only a person's habits carry over to the next fight. This
+happens, for example, in the next arcade match or when you continue after losing.
+
+**When it forgets.** The computer remembers habits separately for each character you play, so it
+starts again when you choose another one. It forgets everything when you return to the title menu or
+close the game.
+
+The README also explains [what the computer doesn't do
+yet](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-ai/README.md#what-it-doesnt-do-yet).
+
+## How it makes decisions
+
+The [`mugen-ai`
+README](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-ai/README.md)
+explains how the computer thinks, for players and character authors.
 
 ## Helping tune it
 
-On a desktop, start the game with `--play-logs`, play some matches, and send the files with a word
-on how they felt. [Play logs](../play-logs/) says where they are and what they hold.
+You can help improve the computer players by sending records of your matches.
+
+1. On a desktop, start the game with `--play-logs`.
+2. Play some matches.
+3. Send the files, and say how the matches felt.
+
+[Play logs](../play-logs/) says where the files are and what they contain.

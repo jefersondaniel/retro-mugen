@@ -1,15 +1,28 @@
 ---
-title: Command line and environment
-description: The command-line flags, environment variables, web page parameters and Cargo features retro-mugen reads.
+title: Command line and environment variables
+description: Choose the game to run, name an online service, record matches, and look up the build and test options.
 sidebar:
   order: 6
 ---
 
 import { Badge } from '@astrojs/starlight/components';
 
-How the program is started and told where the game is, and the switches a build is made with.
-None of these exist in M.U.G.E.N 1.1, which is a Windows program with settings in `mugen.cfg`
-alone.
+Use the command line to tell a desktop build which game to run. Environment variables and web page
+settings can also name an online service.
+
+Everything on this page is <Badge text="retro-mugen" variant="tip" />'s own and has
+<Badge text="Full" variant="success" /> support. M.U.G.E.N 1.1 is a Windows program that keeps its
+settings only in `mugen.cfg`.
+
+## Examples
+
+Run a game from its folder. Replace `/path/to/mugen` with the folder that contains `data/mugen.cfg`.
+
+```sh
+cargo run -p retro-mugen --release --features native -- --content /path/to/mugen
+```
+
+Run the same game with an online service, and record each match.
 
 ```sh
 RETRO_MUGEN_ONLINE_SERVICE=wss://example.org \
@@ -18,82 +31,104 @@ RETRO_MUGEN_ONLINE_SERVICE=wss://example.org \
 
 ## Command-line flags
 
-On a desktop build. Other hosts have no command line.
+Only desktop builds have a command line.
 
-| Flag | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `--content <folder>` | The content folder: the one holding `data/mugen.cfg`, such as a M.U.G.E.N 1.1 install. The engine library reads this flag; the `RGE_CONTENT_DIR` environment variable does the same. | the folder the program is started in | <Badge text="retro-mugen" variant="tip" /> | <Badge text="Full" variant="success" /> |
-| `--play-logs` | Keeps a record of each match played. Written exactly so, with no value. Linux, Windows and macOS only. See [Play logs](../play-logs/). | off | <Badge text="retro-mugen" variant="tip" /> | <Badge text="Full" variant="success" /> |
+| Flag | What it does | Default |
+|---|---|---|
+| `--content <folder>` | Sets the game folder: the one that contains `data/mugen.cfg`, such as a M.U.G.E.N 1.1 installation. | The folder you start the program in |
+| `--play-logs` | Records each match. Write it exactly like this, without a value. It works on Linux, Windows and macOS. See [Play logs](../play-logs/). | Off |
 
-`--content` and `RGE_CONTENT_DIR` belong to retro-game-engine, the library retro-mugen runs on.
-Its documentation says where the content folder is on every other host:
-[Asset paths](https://jefersondaniel.com/retro-game-engine/advanced/host-integration/#asset-paths).
-In short, a web page names it (below), and a libretro frontend takes the folder holding the `.rge`
-file you load, an empty marker such as `retro-mugen.rge` put in the content folder.
+You can also set the game folder with the `RGE_CONTENT_DIR` environment variable.
+
+### The game folder on other platforms
+
+- **Web:** the page names the folder. See [The web page](#the-web-page).
+- **Libretro:** the game folder is the one that contains the `.rge` file you load. This is an empty
+  file, such as `retro-mugen.rge`, that you put in the game folder.
+
+retro-game-engine, the library retro-mugen runs on, reads `--content` and `RGE_CONTENT_DIR`. [Asset
+paths](https://jefersondaniel.com/retro-game-engine/advanced/host-integration/#asset-paths) in its
+documentation covers every platform.
 
 **Source:** [`retro-mugen/src/lib.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen/src/lib.rs#L1-L5),
 [`play_logs.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/play_logs.rs#L26-L41)
 
 ## Online service
 
-Online play goes through the service `mugen.cfg` names in [`[Online] Service`](../mugen-cfg/#online).
-The host may name one instead, and the host's wins. This is how the published demo names its
-service without changing the content.
+Online play needs the address of a service. A game usually sets it in `mugen.cfg`, with
+[`[Online] Service`](../mugen-cfg/#online).
 
-| Where | What it does | Origin | Support |
-|---|---|---|---|
-| `RETRO_MUGEN_ONLINE_SERVICE` environment variable | On desktop and Android builds: the service's address, such as `wss://example.org`. An empty value names none. Read when the program starts. | <Badge text="retro-mugen" variant="tip" /> | <Badge text="Full" variant="success" /> |
-| `online` query parameter | On the web: the page's address names the service, as in `index.html?online=wss://example.org`. An empty value names none. | <Badge text="retro-mugen" variant="tip" /> | <Badge text="Full" variant="success" /> |
+The platform can also give an address. The engine then uses it instead of the one in `mugen.cfg`, so
+you can choose a service without changing the game's files.
 
-A libretro build carries no online play, so it reads neither.
+| Platform | Where to write the address | Example |
+|---|---|---|
+| Desktop and Android | The `RETRO_MUGEN_ONLINE_SERVICE` environment variable. The engine reads it when the program starts. | `RETRO_MUGEN_ONLINE_SERVICE=wss://example.org` |
+| Web | The `online` parameter in the page's address | `index.html?online=wss://example.org` |
+
+If the value is missing or empty, the engine uses the address in `mugen.cfg`.
+
+Libretro builds have no online play, so they read neither.
 
 **Source:** [`online_carrier.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen/src/online_carrier.rs#L8-L13)
 
 ## The web page
 
-The web build's page, [`web/index.html`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen/web/index.html#L7-L10),
-names two folders with `meta` tags that retro-game-engine reads:
+The web build has a page,
+[`web/index.html`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen/web/index.html#L7-L10).
+Two `meta` tags in it name the folders the game loads from. retro-game-engine reads them.
 
-| Tag | What it names | In the page |
+| Tag | What it sets | Value in the page |
 |---|---|---|
-| `rge-asset-base` | The content folder, from the page. | `content/` |
-| `rge-app-base` | The program's own files, fetched only when a screen needs them, such as the Japanese font. | `pkg/` |
+| `rge-asset-base` | The game folder, relative to the page. | `content/` |
+| `rge-app-base` | The folder of the program's own files, such as the Japanese font. The page loads each file only when a screen needs it. | `pkg/` |
 
-Beside `online`, the page reads no query parameter of its own.
+`online` is the only parameter retro-mugen reads from the page's address.
 
 ## Build time
 
+These options matter only if you build retro-mugen yourself.
+
 ### Cargo features
 
-Features of the `retro-mugen` crate. A build names the one for its host.
+Choose the feature of the `retro-mugen` crate for your platform.
 
-| Feature | What it builds | Origin |
-|---|---|---|
-| `native` | Desktop, Android and iOS: the program runs its own loop. Includes `netplay`. | <Badge text="retro-mugen" variant="tip" /> |
-| `libretro` | A libretro core (`libretro_mugen.so` on Linux). The frontend may pause, rewind or fast-forward it, which a connection to another player can't follow, so it has no online play. | <Badge text="retro-mugen" variant="tip" /> |
-| `netplay` | Online play's network connection. `native` includes it; the web build (`web/build.sh`) turns it on. | <Badge text="retro-mugen" variant="tip" /> |
-| `measurement-window` | Logs when a fixed stretch of the first fight starts and ends, with the device's clock and the process's processor time, to compare builds on one device. For developers. | <Badge text="retro-mugen" variant="tip" /> |
-| `frame-stages` | `measurement-window`, with the engine's own timing of each part of a frame. For developers. | <Badge text="retro-mugen" variant="tip" /> |
+| Feature | What it builds |
+|---|---|
+| `native` | The desktop, Android and iOS program. It includes `netplay`. |
+| `libretro` | A libretro core (`libretro_mugen.so` on Linux), without online play. |
+| `netplay` | The network connection for online play. `native` includes it, and `web/build.sh` turns it on for the web build. |
+| `measurement-window` | For developers. Logs when a fixed part of the first fight starts and ends, with the device's clock and the process's processor time. Use it to compare builds on one device. |
+| `frame-stages` | For developers. Adds the engine's timing of each part of a frame to `measurement-window`. |
 
-The web build uses the profile `web`: the release profile with the whole program optimised as one
-unit, which makes it smaller and faster and the build slower.
+A libretro frontend can pause, rewind or fast-forward the game. A connection to another player can't
+follow that, so the core has no online play.
+
+The web build uses the Cargo profile `web`. It is the release profile with the whole program
+optimised as one unit. The program is smaller and faster, and the build takes longer.
 
 **Source:** [`retro-mugen/Cargo.toml`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen/Cargo.toml#L9-L23),
 [`Cargo.toml`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/Cargo.toml#L65-L72)
 
 ### RETRO_MUGEN_ENGINE_VERSION
 
-Set by the build itself, not by you. It is the release and the first 8 hexadecimal digits of the
-commit built, such as `0.1.0+3cd1ecb2`. Online play matches two people only when their builds
-have the same version, so both run the same code.
+The build sets this value itself. You don't need to set it.
 
-The commit comes from git when you build from a clone of the repository, or from the file
-`crates/retro-mugen-game/source-commit`, which `git archive` fills in. When neither says, the
-version is empty and the game offers no online play. Everything else works.
+It contains the release and the first 8 hexadecimal digits of the commit, such as `0.1.0+3cd1ecb2`.
+Online play connects two people only if their builds have the same version, so that both run the
+same code.
+
+The build finds the commit in one of two places.
+
+- In git, if you build from a clone of the repository.
+- In the file `crates/retro-mugen-game/source-commit`, which `git archive` fills in.
+
+If neither gives the commit, the version is empty and the game has no online play. Everything else
+works.
 
 :::caution
-A copy of the source that is neither a git clone nor made by `git archive`, such as a folder copied
-from another machine without its `.git`, builds without online play.
+You lose online play if you build from a plain copy of the source, such as a folder copied from
+another computer without its `.git`. Use a git clone or an archive made by `git archive`.
 :::
 
 **Source:** [`retro-mugen-game/build.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/build.rs#L1-L36),
@@ -101,39 +136,47 @@ from another machine without its `.git`, builds without online play.
 
 ## Documentation site
 
-| Variable | What it does |
-|---|---|
-| `RETRO_MUGEN_ONLINE_SERVICE` | Read by `docs/scripts/stage-demo.sh`: a `wss://` address it writes as `[Online] Service` into its copy of the content's `mugen.cfg`. It refuses another kind of address, or a `mugen.cfg` that already has an `[Online]` section. Without it, the demo offers no online play unless the content names a service. |
+`docs/scripts/stage-demo.sh` prepares the browser demo. It also reads `RETRO_MUGEN_ONLINE_SERVICE`.
+
+- **With an address**, the script adds `[Online] Service` to its copy of the game's `mugen.cfg`. The
+  address must start with `wss://`, and the file must not already have an `[Online]` section.
+  Otherwise, the script stops.
+- **Without one**, the demo has online play only if the game already names a service.
 
 **Source:** [`stage-demo.sh`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/docs/scripts/stage-demo.sh#L38-L53)
 
 ## Tests
 
-| Variable | What it does |
-|---|---|
-| `RETRO_MUGEN_CONTENT` | A content folder with real M.U.G.E.N content. Tests that need one are skipped without it. |
-| `RETRO_MUGEN_REQUIRE_CONTENT` | Set: the tests of `mugen-ai` and `retro-mugen-game` that need content fail without `RETRO_MUGEN_CONTENT` instead of being skipped. |
-| `RETRO_MUGEN_EXTRA_CONTENT` | Another folder of sprite files, which the partial-read test of `mugen-sprites` checks too. |
-| `RETRO_MUGEN_WINDOW_GAME`, `RETRO_MUGEN_TRACE_FOLDER` | For `mugen-ai`'s tests of finishing moves: a game with such characters, and a folder to write traces to. |
+Some of retro-mugen's tests need a real M.U.G.E.N game. This command runs two sets of them.
 
 ```sh
 RETRO_MUGEN_REQUIRE_CONTENT=1 RETRO_MUGEN_CONTENT=/path/to/mugen cargo test -p mugen-ai -p retro-mugen-game
 ```
 
-The examples under each crate's `examples/` folder read variables of their own, which each
-example's file describes.
+| Variable | What it does |
+|---|---|
+| `RETRO_MUGEN_CONTENT` | Sets the game folder. Without it, the tests that need a game are skipped. |
+| `RETRO_MUGEN_REQUIRE_CONTENT` | If it is set and `RETRO_MUGEN_CONTENT` isn't, those tests of `mugen-ai` and `retro-mugen-game` fail instead of being skipped. |
+| `RETRO_MUGEN_EXTRA_CONTENT` | Sets another folder of sprite files for the partial-read test of `mugen-sprites`. |
+| `RETRO_MUGEN_WINDOW_GAME` | Sets a game with suitable characters for `mugen-ai`'s tests of finishing moves. |
+| `RETRO_MUGEN_TRACE_FOLDER` | Sets the folder where those tests write traces. |
+
+The examples in each crate's `examples/` folder read other variables. The file of each example
+describes them.
 
 **Source:** [`mugen-ai/tests/support/test_content.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-ai/tests/support/test_content.rs),
 [`mugen-sprites/tests/partial_reads.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-sprites/tests/partial_reads.rs#L33-L39)
 
-## Not configurable
+<a id="not-configurable"></a>
 
-- **Memory.** The game plans its memory from a fixed 200 MiB, of which a fight's sprites, the
-  menu screens not showing and a storyboard's scenes get 32 MiB each. A fight whose characters
-  need more than their share doesn't load, and says so. M.U.G.E.N 1.1's `[Misc]` cache keys are
-  not read.
-- **Sound.** Always mixed at 44,100 Hz in stereo, or at the device's own rate when it can't play
-  that one.
+## What you can't change
+
+- **Memory.** The game plans to use 200 MiB. A fight's sprites, the menu screens that aren't showing
+  and a storyboard's scenes get 32 MiB each. If a fight's characters need more than their share, the
+  fight doesn't load and the game says so. The engine doesn't read the `[Misc]` cache keys of
+  M.U.G.E.N 1.1.
+- **Sound quality.** The game always mixes sound at 44,100 Hz in stereo, or at the device's own rate
+  if it can't play that one.
 
 **Source:** [`memory_budget.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/memory_budget.rs#L13-L26),
 [`program.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen/src/program.rs#L76-L86)

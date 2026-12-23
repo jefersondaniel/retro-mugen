@@ -1,37 +1,42 @@
 ---
 title: Play logs
-description: The match records a desktop build keeps with --play-logs, where they are, and what each line holds.
+description: Record your matches on a desktop, find the files, and see what they contain before you share them.
 sidebar:
   order: 8
 ---
 
 import { Badge } from '@astrojs/starlight/components';
 
-<Badge text="retro-mugen" variant="tip" /> A play log is a record of one match: who played, what
-each person pressed, what the computer players decided and how it went. Logs help tune the
-[computer players](../computer-players/): play some matches, then send the files with a word on
-how the opponent felt.
+You can record your matches to help tune the [computer players](../computer-players/). A **play
+log** <Badge text="retro-mugen" variant="tip" /> is the record of one match: who played, what each
+person pressed, what the computer players decided and how the match went.
+
+Play some matches, then send the files and say how the opponent felt. A log doesn't contain your
+name or your device's name. See [Privacy](#privacy) before you share one.
 
 M.U.G.E.N 1.1 has nothing like it.
 
-## Turning them on
+<a id="turning-them-on"></a>
 
-Logs are kept only when the command line asks for them, on Linux, Windows and macOS:
+## Record your matches
+
+Start the game with `--play-logs`. The game records nothing without it. This works on Linux, Windows
+and macOS.
 
 ```sh
 cargo run -p retro-mugen --release --features native -- --content /path/to/mugen --play-logs
 ```
 
-Browsers, phones, libretro and other hosts record nothing: their storage is out of a person's
-reach. The title's demo fights are never recorded.
+Browsers, phones, libretro and other platforms record nothing, because you couldn't reach the files
+there. The game never records the title's demo fights.
 
 **Source:** [`play_logs.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/play_logs.rs#L1-L41)
 
-## Where they are
+<a id="where-they-are"></a>
 
-Each match is one file, `play-log-000001.bin`, `play-log-000002.bin` and so on, numbered on from
-the highest kept. Only the last 12 are kept: the oldest goes as a new match starts. They are in the
-game's saved-data folder, beside the [saved settings](../saved-settings/):
+## Find the files
+
+The files are in the same folder as the game's [saved settings](../saved-settings/).
 
 | System | Folder |
 |---|---|
@@ -39,12 +44,32 @@ game's saved-data folder, beside the [saved settings](../saved-settings/):
 | Windows | `%APPDATA%\mugen-engine\` |
 | macOS | `~/Library/Application Support/mugen-engine/` |
 
-A log is written at the end of each round, so a game closed mid-match still leaves most of it, and
-in full once the match ends. The program's own log says which file each match went to.
+Each match has its own file: `play-log-000001.bin`, `play-log-000002.bin` and so on. New files
+continue from the highest number in the folder. The program's own log says which file each match
+went to.
 
-## What a log holds
+The game keeps only the last 12 files. When a new match starts, it deletes the oldest one.
 
-Despite the `.bin` name, a log is text: one JSON object a line, each with its kind in `"t"`.
+The game writes the file at the end of each round and again when the match ends. If you close the
+game during a match, the file still contains the rounds you finished.
+
+## Privacy
+
+A log doesn't name you or your device. What it says about you and your game is:
+
+- the operating system and the type of processor, such as `linux` and `x86_64`;
+- the build of retro-mugen;
+- the names of the characters and the stage, as their files give them;
+- the buttons each person pressed.
+
+<a id="what-a-log-holds"></a>
+
+## What a log contains
+
+The rest of this page is for people who read or analyse logs.
+
+A log is a text file, in spite of its `.bin` name. Each line is one JSON object, and `"t"` gives its
+type.
 
 ```text
 {"t":"match","format":4,"number":1,"build":"0.1.0","policy":…,"host":"linux","mode":…}
@@ -52,48 +77,46 @@ Despite the `.bin` name, a log is text: one JSON object a line, each with its ki
 {"t":"in","tick":42,"p":0,"held":"Ra"}
 ```
 
-| Line | When | What it holds |
+| Type | When it is written | What it contains |
 |---|---|---|
-| `match` | Once, first | The log's format, the build, the computer's policy version, the operating system and processor kind, the mode, each side's team mode and size, the stage, the difficulty and the rules. |
-| `player` | As the match starts, and whenever a slot changes hands | A root player: who plays it (a person, the computer at which level, a script), and its character by name, author and the digest of its moves. |
-| `round` | A round's fighting starts | |
-| `in` | What a person holds changes | The person, and the buttons held as letters: `U D L R a b c x y z s`. |
-| `st` | A player changes state | Its state number, where it is, whether it attacks or is hit, stands, crouches or is in the air, and whether it has control. |
-| `life` | A player's life changes | Its life and power. |
-| `ai` | A computer player decides | The situation, what it set about and against whom, what it expected, and whether its level made it pick a lesser option, slip or hold back. |
-| `out` | A computer player's action is over | What it expected and what it came to. |
-| `recover` | A computer player tries to recover from a fall, or recovers | |
-| `approach` | A computer player starts or stops coming in on an enemy that keeps firing | Why. |
-| `round_end` | A round ends | Who won and how, everyone's life and power, the time left. Then a `habits` line for each enemy each computer player watches (what it learned of them) and a `counts` line (what it did). |
-| `watched` | The match is won | For each computer player and enemy: what it saw that enemy's moves do. |
-| `match_end`, `match_left` | The match ends, or is left before it ends | Wins and draws. |
-| `cut_short` | The log is full | The tick it stopped recording the fighting at. |
-| `kept` | Last line, added when the file is written | When, in Unix seconds, and whether the match had finished. |
+| `match` | Once, at the start | The log's format, the build, the version of the computer player (its policy version), the operating system, the type of processor, the mode, each side's team mode and size, the stage, the difficulty and the rules. |
+| `player` | When the match starts, and when a different player or character takes a place in it | Who controls the player: a person, the computer and its level, or a script. The character's name, its author and a digest that identifies its moves. |
+| `round` | When a round's fighting starts | |
+| `in` | When a person presses or releases a button | The person, and the buttons they hold, as letters: `U D L R a b c x y z s`. |
+| `st` | When a player changes state | The state number and position. Whether the player attacks or is hit, stands, crouches or is in the air, and has control. |
+| `life` | When a player's life changes | The player's life and power. |
+| `ai` | When a computer player makes a decision | The situation, the action it chose, its target and the result it expected. Also whether its level made it choose a worse option, make a mistake or hold back. |
+| `out` | When a computer player's action ends | The result it expected and the actual result. |
+| `recover` | When a computer player tries to recover from a fall, or recovers | |
+| `approach` | When a computer player starts or stops approaching an enemy that keeps firing | The reason. |
+| `round_end` | When a round ends | Who won and how, every player's life and power, and the time left. |
+| `habits` | After `round_end`, for each enemy that each computer player watches | What the computer player learned about that enemy. |
+| `counts` | After `round_end`, for each computer player | What the computer player did. |
+| `watched` | When the match is won, for each computer player and enemy | What the computer player saw that enemy's moves do. |
+| `match_end`, `match_left` | When the match ends, or when someone leaves it early | The wins and draws. |
+| `cut_short` | When the log is full | The tick at which it stopped recording the fight. |
+| `kept` | Last, when the game writes the file | The time, in Unix seconds, and whether the match had finished. |
 
-`tick` on a line is the fight's own count of ticks. A log is a record for reading: it isn't enough
-to play the match again.
+`tick` is the fight's own count of ticks. You can read a log, but you can't use it to play the match
+again.
 
-A match's log holds at most 960 KiB. A longer match writes `cut_short` and stops recording the
-fighting, but still ends as every log does. A one-against-one match of two quick rounds takes about
-a fifth of that.
+A log contains at most 960 KiB. In a longer match, the game writes `cut_short` and stops recording
+the fight, but it still writes the lines that end the log. A one-against-one match of two quick
+rounds uses about a fifth of that space.
 
 **Source:** [`play_log.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/play_log.rs#L1-L149)
 
 ## Format versions
 
-The `match` line's `format` says how to read the rest. The current one is **4**.
+`format` on the `match` line tells you how to read the other lines. The current format is **4**.
 
 | Format | What changed |
 |---|---|
-| 1 | One player against one opponent: lines name no enemy. |
-| 2 | Fights told enemy by enemy: `against` on `ai` and `out`, `of` on `habits`, `team_modes` and `team_members` on `match`. |
-| 3 | Adds `watched` lines. A press made during the move before is called a link. |
-| 4 | That press is called a cancel: `ai` lines' `preparation` says `Cancel`, and `counts` lines count `cancels_…` in place of `links_…`. |
+| 1 | For one player against one opponent. Lines don't name the enemy. |
+| 2 | Lines name each enemy: `against` on `ai` and `out`, `of` on `habits`, `team_modes` and `team_members` on `match`. |
+| 3 | Adds `watched` lines. A button pressed during the previous move is called a link. |
+| 4 | That button press is called a cancel. `preparation` on `ai` lines is `Cancel`, and `counts` lines have `cancels_…` instead of `links_…`. |
 
-The [`PlayLog` documentation](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/play_log.rs#L9-L105)
+The [`PlayLog`
+documentation](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/play_log.rs#L9-L105)
 describes every field.
-
-## Privacy
-
-A log names neither the device nor the player. It names the operating system and processor kind
-(`linux`, `x86_64`), the build, and the characters and stage by the names their files give.

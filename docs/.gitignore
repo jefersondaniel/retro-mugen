@@ -21,7 +21,7 @@ pnpm-debug.log*
 .DS_Store
 
 # the browser demo, staged by scripts/stage-demo.sh
-public/play/game/
+public/demo/game/
 
 # reference pages written by generate-reference-docs from the code (WRITING.md)
 src/content/docs/reference/state-controllers/

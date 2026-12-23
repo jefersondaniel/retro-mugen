@@ -1,0 +1,134 @@
+---
+title: Character palettes (.act)
+description: Add colours to a character, choose the palettes the computer uses, and find out why a chosen palette doesn't show.
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+A *palette* is a set of colours for a character's sprites. A character can have up to 12 palettes
+that players can choose, numbered 1 to 12.
+
+Each palette comes from one of two places.
+
+- An `.act` file that the character's [`.def` file](../def-file/) names under `pal1` to `pal12`.
+- The character's [sprite file](../../formats/sprites/), if it is an SFF v2 file that contains palettes `1,1` to
+  `1,12`.
+
+## Make a second palette selectable
+
+1. Put the palette's `.act` file in the character's folder. This example uses `kfm2.act`.
+2. In `[Files]` of the character's `.def` file, name it with `pal2`:
+
+   ```ini
+   [Files]
+   pal1 = kfm.act
+   pal2 = kfm2.act
+   ```
+
+   If the character's sprite file is SFF v2 and already contains palette `1,2`, you don't need this
+   step or a separate file.
+3. Choose the button that selects it. By default, palette 2 belongs to the character's B button.
+   That is the `.` key on player 1's keyboard. **On a gamepad, B is the button that goes back** from
+   the character select screen, so assign the palette to another button too, such as Y:
+
+   ```ini
+   [Palette Keymap]
+   y = 2
+   ```
+
+   Now the `;` key on the keyboard, or the top face button of a gamepad, also chooses the character
+   with palette 2.
+
+To add more palettes, use `pal3` to `pal12`.
+
+The computer chooses its palette from a separate list, in `[Info]`. It takes the first free palette
+in the list.
+
+```ini
+[Info]
+pal.defaults = 1,2,3,4
+```
+
+Everything on this page comes from M.U.G.E.N <Badge text="1.1" variant="note" /> and has
+<Badge text="Full" variant="success" /> support.
+
+## Which palette a player gets
+
+The button that confirms the character selects the palette.
+
+| Buttons | Default palettes |
+|---|---|
+| A, B, C, X, Y, Z | 1 to 6 |
+| Start + A, B, C, X, Y, Z | 7 to 12 |
+
+On a gamepad, B goes back instead of choosing the character. See [Controls](../../../play/controls/).
+
+The character can change these numbers in [`[Palette Keymap]`](../def-file/#palette-keymap).
+
+### Which palette the computer gets
+
+The computer takes the first palette in `pal.defaults` that the character has and nobody else is
+using.
+
+It takes a random palette instead in two cases: when `AI.RandomColor` is on in
+[`mugen.cfg`](../../game-files/mugen-cfg/#arcade), or when every palette in `pal.defaults` is in use. It
+chooses among the free palettes of the character. If none is free, it chooses among all of them.
+
+### When two players choose the same character
+
+If the second player asks for a palette that is already in use, the engine gives the next free
+palette that the character has. It looks through these palettes, and goes back to the start of the
+group after the last one.
+
+| `pal.defaults` | Palette the player asked for | Palettes the engine looks through |
+|---|---|---|
+| Contains no palette above 6 | 1 to 6 | 1 to 6 |
+| Contains no palette above 6 | 7 to 12 | 1 to 12 |
+| Contains palettes above 6 that the character has | Any | 1 to 6, and those palettes above 6 |
+
+If none of them is free, both players get the same palette.
+
+## Which palettes a character has
+
+A character has palette N if its `.def` file contains `palN`, or if its SFF v2 sprite file contains
+palette `1,N`. If it has both, the `.act` file replaces palette `1,N` of the sprite file.
+
+The engine can't use a palette if its `.act` file is missing or shorter than 768 bytes.
+
+- If the sprite file is SFF v2 and contains palette `1,N`, the character uses that palette. There is
+  no warning.
+- Otherwise, a player who chooses that palette gets the first palette the engine could read. The
+  engine logs a warning for a missing file, but not for a file that is too short.
+
+## How the chosen palette reaches the sprites
+
+In a fight, this depends on the version of the sprite file.
+
+**SFF v1.** The engine applies the chosen palette when each round starts. The palette changes every
+sprite that shares its palette with the standing sprite `0,0` or the small portrait `9000,0`. This
+works only if the engine could read at least one of the character's `.act` files.
+
+**SFF v2.** The character's states must apply the palette with `RemapPal`. State 5900 in the stock
+`common1.cns` does this when each round starts: it draws palette `1,1` with the colours of the
+chosen palette. If the character has its own state 5900 that doesn't do this, the character always
+shows palette `1,1`.
+
+Portraits on the character selection screen and the fight screen show the chosen palette without any
+help from the states. For an SFF v2 file, the chosen palette must have as many colours as palette
+`1,1`.
+
+Two controllers change colours during a fight: [`RemapPal`](../../state-controllers/remappal/) and
+[`PalFX`](../../state-controllers/palfx/).
+
+## The `.act` format
+
+An `.act` file contains 256 colours of 3 bytes each (red, green and blue), 768 bytes in total. The
+colours are stored in reverse order, with the last one first. The engine ignores anything after the
+first 768 bytes.
+
+Colour 0 is transparent in every palette.
+
+**Source:** [`mugen-sprites/src/palette.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-sprites/src/palette.rs#L36-L45),
+[`mugen-characters/src/palettes.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-characters/src/palettes.rs#L1-L40),
+[`mugen-screens/src/select/select_character.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/select/select_character.rs#L100-L173),
+[`mugen-screens/src/select/palette_reservation.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/select/palette_reservation.rs#L1-L80)

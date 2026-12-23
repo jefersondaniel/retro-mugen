@@ -1,0 +1,262 @@
+---
+title: Screens after a fight
+description: Show the winner's portrait and quote after a match, and choose what plays when a player finishes Arcade mode.
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+Edit these sections of the screenpack's `system.def` to change what players see after they win a
+match or finish Arcade mode.
+
+| Section | What it shows | When it appears | On by default |
+|---|---|---|---|
+| `[Victory Screen]` | The winner's portrait and win quote | After a won Arcade match that isn't the last, and after any Versus, Team Versus or Watch match that has a winner | No |
+| `[Win Screen]` | The winners posing on the stage | After the last Arcade match, if the character has no ending of its own | Yes |
+| `[Default Ending]` | A storyboard | After the win screen, if the character has no ending of its own | No |
+| `[End Credits]` | A storyboard | At the end of a won Arcade run, after either ending | No |
+
+A character can have its own ending, set by `ending.storyboard` in the [`[Arcade]`
+section](../../characters/def-file/#arcade) of its `.def` file. That ending plays instead of the win
+screen and the default ending.
+
+## Example
+
+This part of `system.def` turns on the victory screen and adds a message to the win screen.
+
+```ini
+[Victory Screen]
+enabled = 1
+time = 300
+fadein.time = 8
+fadeout.time = 15
+p1.offset = 400,-40
+p1.spr = 9000,2
+p1.name.offset = 40,570
+p1.name.font = 3,3,1
+winquote.text = "Winner!"
+winquote.offset = 40,615
+winquote.font = 5,0,1
+winquote.window = 38,521, 1241,708
+winquote.textwrap = w
+
+[Win Screen]
+enabled = 1
+wintext.text = "Congratulations!"
+wintext.font = 3,0,0
+wintext.offset = 640,240
+wintext.displaytime = -1
+wintext.layerno = 2
+pose.time = 300
+```
+
+After a match, the winner's portrait, name and quote show for 300 ticks (five seconds). A long quote
+breaks between words to stay inside `winquote.window`. A winner without quotes says `Winner!`.
+
+After the last Arcade match, `Congratulations!` stays over the posing winner until the screen ends.
+
+## `[Victory Screen]`
+
+Set `enabled = 1` to use this screen. It shows only the winner.
+
+- **Background:** `[VictoryBGdef]` and its `[VictoryBG …]` elements. See
+  [backgrounds](../../formats/backgrounds/).
+- **Music:** `victory.bgm` in [`[Music]`](../system-def/#music).
+- **Ending it early:** Esc, or a choosing button (A, B, C, X, Y, Z or Start).
+
+These keys come from M.U.G.E.N <Badge text="1.1" variant="note" />. Unless marked otherwise, they
+have <Badge text="Full" variant="success" /> support.
+
+| Key | What it does | Default |
+|---|---|---|
+| `enabled` | `1` shows the screen. | `0` |
+| `time` | Sets how many ticks the screen shows. | `300` |
+| `fadein.time` | Sets how many ticks the screen takes to fade in. | `0` |
+| `fadeout.time` | Sets how many ticks the screen takes to fade out. | `15` |
+| `p1.*` | Places the winner's portrait. Accepts every [element key](../layout/). | Sprite `9000, 2` |
+| `p1.spr` | Chooses which of the character's sprites is the portrait. A negative group shows no portrait. | `9000, 2` |
+| `p1.anim` <Badge text="Partial" variant="caution" /> | Asks for an animated portrait. The engine doesn't read the character's actions for this screen, so sprite `9000, 1` shows instead. | None |
+| `p1.name.offset` | Sets where the winner's name is written. | `0, 0` |
+| `p1.name.font` | Sets the name's [font](../layout/#the-font-value). Without it, no name shows. | None |
+| `winquote.*` | Draws the win quote. Accepts every element key, usually `font`, `offset`, `window` and `textwrap`. | None |
+
+If the character doesn't have the sprite `p1.spr` names, sprite `9000, 1` shows.
+
+The quote comes from the winner's `[Quotes]`. If the winner has none, the screen shows
+`winquote.text`.
+
+## `[Win Screen]`
+
+The winners pose on the stage, with your text over them. The screen has no background of its own.
+Esc or a choosing button ends it early.
+
+All these keys come from M.U.G.E.N <Badge text="1.1" variant="note" /> and have
+<Badge text="Full" variant="success" /> support.
+
+| Key | What it does | Default |
+|---|---|---|
+| `enabled` | `0` skips the screen. | `1` |
+| `wintext.*` | Draws the text, in the coordinates and fonts of `system.def`. Accepts every element key. `wintext.layerno` and `wintext.displaytime` work as on the other screens. | Nothing |
+| `fadein.time` | Sets how many ticks the screen takes to fade in. | `32` |
+| `pose.time` | Sets how many ticks the winners pose before the fade-out. With a negative value, the screen waits for a button. | `300` |
+| `fadeout.time` | Sets how many ticks the screen takes to fade out. | `64` |
+
+## `[Default Ending]` and `[End Credits]`
+
+Each section plays a [storyboard](../../formats/storyboards/). To use one, set both `enabled = 1` and
+`storyboard`. A section that is enabled but names no storyboard plays nothing.
+
+All four keys come from M.U.G.E.N <Badge text="1.1" variant="note" /> and have
+<Badge text="Full" variant="success" /> support.
+
+| Key | What it does | Default |
+|---|---|---|
+| `[Default Ending] enabled` | `1` plays the default ending after a won Arcade run, if the character has no ending of its own. | `0` |
+| `[Default Ending] storyboard` | Names the default ending's storyboard. | None |
+| `[End Credits] enabled` | `1` plays the credits after the ending of a won Arcade run. | `0` |
+| `[End Credits] storyboard` | Names the credits' storyboard. | None |
+
+**Source:** [`mugen-screens/src/victory.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/victory.rs#L9-L103),
+[`mugen-screens/src/arcade/win_screen.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/arcade/win_screen.rs#L9-L45),
+[`mugen-screens/src/pose_screen.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/pose_screen.rs#L9-L23),
+[`mugen-screens/src/arcade/storyboards.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/arcade/storyboards.rs#L6-L46),
+[`retro-mugen-game/src/game_state.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/game_state.rs#L770-L790).
+
+## Continue and game over screens
+
+Edit `[Continue Screen]` and `[Game Over Screen]` in the screenpack's `system.def` to change what
+follows a lost Arcade match.
+
+The **continue screen** asks the player whether to go on.
+
+- **Yes** goes back to the character selection screen, to fight the same opponent again.
+- **No** ends the run, and the **game over** storyboard plays.
+
+The continue screen appears over the stage, where the fighters stay. It has no background of its
+own.
+
+:::caution[Fonts and sprites come from fight.def]
+The continue screen is part of the fight, so its elements use the fonts, sprites and actions of
+[`fight.def`](../../fight-screen/). For example, `continue.font = 1,0,0` uses `font1` from
+`fight.def`, not `font1` from `system.def`. The comments in the stock `system.def` say this too.
+:::
+
+### Example
+
+This part of `system.def` is for a screenpack 1280 units wide.
+
+```ini
+[Continue Screen]
+enabled = 1
+pos = 640,240
+continue.text = "CONTINUE?"
+continue.font = 1,0,0
+yes.text = "YES"
+yes.font = 1,0,0, 128,128,128
+yes.offset = -80, 60
+yes.active.text = "YES"
+yes.active.font = 1,3,0
+yes.active.offset = -80, 60
+no.text = "NO"
+no.font = 1,0,0, 128,128,128
+no.offset = 80, 60
+no.active.text = "NO"
+no.active.font = 1,3,0
+no.active.offset = 80, 60
+
+[Game Over Screen]
+enabled = 1
+storyboard = gameover.def
+```
+
+`CONTINUE?` appears centred at `pos`, with `YES` below it on the left and `NO` on the right. The
+selected answer uses colour bank 3 of the font. The other answer is darker, because of the
+`128,128,128` tint. If the player chooses No, `gameover.def` plays.
+
+### `[Continue Screen]`
+
+Unless marked otherwise, these keys come from M.U.G.E.N <Badge text="1.1" variant="note" />. All of
+them have <Badge text="Full" variant="success" /> support.
+
+| Key | What it does | Default |
+|---|---|---|
+| `enabled` | `0` skips the question, so a lost match ends the run. | `1` |
+| `pos` | Sets the point the elements below are placed from. | `160, 40` |
+| `fadein.time` <Badge text="Ikemen-GO" variant="caution" /> | Sets how many ticks the screen takes to fade in when the question appears. | `8` |
+| `fadeout.time` <Badge text="Ikemen-GO" variant="caution" /> | Sets how many ticks the screen takes to fade out after the answer. | `120` |
+| `continue.*` | Draws the question. Accepts every [element key](../layout/). | `Continue?` |
+| `yes.*`, `no.*` | Draw each answer while it is not selected. | `Yes`, `No` |
+| `yes.active.*`, `no.active.*` | Draw each answer while it is selected. | `Yes`, `No` |
+
+#### Elements you leave out
+
+The engine writes each missing element itself, centred on `pos`, in a font of its own.
+
+It checks each element separately. If you set `yes` and `no` but leave out `yes.active` and
+`no.active`, your own words appear only for the answer that isn't selected.
+
+#### Controls and sounds
+
+Any direction switches between Yes and No.
+
+Moving always plays sound `100, 0` of the screenpack's sound file, and choosing always plays sound
+`100, 1`. No key changes them.
+
+### `[Game Over Screen]`
+
+The game over storyboard plays after a lost Arcade run and at the end of a
+[survival](#survival-results-screen) run.
+
+Both keys come from M.U.G.E.N <Badge text="1.1" variant="note" /> and have
+<Badge text="Full" variant="success" /> support.
+
+| Key | What it does | Default |
+|---|---|---|
+| `enabled` | `0` plays nothing when the run ends. | `1` |
+| `storyboard` | Names the [storyboard](../../formats/storyboards/) to play. Without this key, nothing plays. | None |
+
+**Source:** [`mugen-screens/src/arcade/continue_screen.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/arcade/continue_screen.rs#L9-L115),
+[`mugen-screens/src/arcade/storyboards.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/arcade/storyboards.rs#L6-L46).
+
+## Survival results screen
+
+Edit `[Survival Results Screen]` in the screenpack's `system.def` to change what players see when a
+survival run ends.
+
+The player's team poses on the stage, and a text shows how many rounds it won. The screen has no
+background of its own. Esc, Start or any attack button (A, B, C, X, Y or Z) ends it early.
+
+### Example
+
+```ini
+[Survival Results Screen]
+enabled = 1
+winstext.text = "Rounds survived: %i"
+winstext.font = 3,0,0
+winstext.offset = 640,240
+winstext.displaytime = -1
+winstext.layerno = 2
+show.time = 300
+roundstowin = 5
+```
+
+After seven rounds won, the screen says `Rounds survived: 7` for 300 ticks (five seconds). The team
+poses as winners, because it won at least five rounds.
+
+### `[Survival Results Screen]`
+
+All these keys come from M.U.G.E.N <Badge text="1.1" variant="note" /> and have
+<Badge text="Full" variant="success" /> support.
+
+| Key | What it does | Default |
+|---|---|---|
+| `enabled` | `0` skips the screen. | `1` |
+| `winstext.*` | Draws the text, in the coordinates and fonts of `system.def`. Accepts every [element key](../layout/). Write `%i` where the number of rounds goes (see [values in texts](../layout/#values-in-texts)). | Nothing |
+| `fadein.time` | Sets how many ticks the screen takes to fade in. | `32` |
+| `show.time` | Sets how many ticks the team poses before the fade-out. With a negative value, the screen waits for a button. | `300` |
+| `fadeout.time` | Sets how many ticks the screen takes to fade out. | `64` |
+| `roundstowin` | Sets how many rounds the team must win to pose as winners. With fewer, it poses as losers. | `5` |
+
+A drawn round counts as a round won.
+
+**Source:** [`mugen-screens/src/survival/results_screen.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/survival/results_screen.rs#L9-L81),
+[`mugen-screens/src/pose_screen.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/pose_screen.rs#L9-L23).

@@ -1,0 +1,112 @@
+---
+title: How screenpacks work
+description: Find the section of system.def, or the other file, that controls each menu and screen outside a fight.
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+A **screenpack**, also called a **motif**, is the set of files that draws every screen outside a
+fight. Edit it to change the title menu, the character selection screen, the options and the rest.
+
+Its main file is `system.def`, and most screens have a section of their own there. For example, to
+hide a mode from the main menu, edit `[Title Info]`. The [Title screen](title-screen/) page shows how.
+
+To find the `system.def` your game uses, look for `motif` in the `[Options]` section of
+[`mugen.cfg`](../game-files/mugen-cfg/#options). Without that key, the engine reads
+`data/mugen1/system.def`. If that file is missing, it reads `data/system.def`.
+
+## Files
+
+| What you want to change | File | Reference |
+|---|---|---|
+| The screenpack's sprites, sounds, fonts, music and coordinates | `system.def` | [system.def: files, coordinates and music](system-def/) |
+| The characters and stages players can choose, and the arcade opponents | `select.def` | [select.def](../game-files/select-def/) |
+| The logo, intro, endings and other cutscenes | A `.def` file for each one | [Storyboards](../formats/storyboards/) |
+| The letters used for text | Font files | [Fonts](../formats/fonts/): FNT v1, FNT v2 bitmap and TrueType |
+| Life bars, the timer and round announcements | `fight.def`, or the file that `[Files] fight` names | [Fight screen](../fight-screen/) |
+
+## Screens
+
+Each screen below has a section of keys in `system.def`, except where the table says otherwise. The
+keys that place and draw each picture or text are the same on every screen: see [Shared screen
+elements](layout/).
+
+Unless marked otherwise, these screens come from M.U.G.E.N <Badge text="1.1" variant="note" />.
+
+| Screen | Section | Background |
+|---|---|---|
+| [Title](title-screen/) | `[Title Info]`, `[Infobox]`, `[Infobox Text]` | `[TitleBGdef]`, `[TitleBG …]` |
+| [Character select screen](character-select/) | `[Select Info]` | `[SelectBGdef]`, `[SelectBG …]` |
+| [Versus](character-select/#versus-screen) | `[VS Screen]` | `[VersusBGdef]`, `[VersusBG …]` |
+| [Demo mode](title-screen/#demo-mode) | `[Demo Mode]` | None. A demo is a fight on a stage. |
+| [Continue](after-a-fight/#continue-and-game-over-screens) | `[Continue Screen]` | None. The stage stays behind it. |
+| [Game over](after-a-fight/#continue-and-game-over-screens) | `[Game Over Screen]` | The storyboard's own |
+| [Victory](after-a-fight/) | `[Victory Screen]` | `[VictoryBGdef]`, `[VictoryBG …]` |
+| [Win, ending and credits](after-a-fight/) | `[Win Screen]`, `[Default Ending]`, `[End Credits]` | None for the win screen, which is drawn over the stage. Storyboards have their own. |
+| [Survival results](after-a-fight/#survival-results-screen) | `[Survival Results Screen]` | None. The stage stays behind it. |
+| [Options](options-screen/) | `[Option Info]` | `[OptionBGdef]`, `[OptionBG …]` |
+| [Online screens and device prompts](title-screen/#online-screens-and-device-prompts) <Badge text="retro-mugen" variant="tip" /> | None | `[TitleBGdef]`, `[TitleBG …]`, without movement |
+| [Storyboards](../formats/storyboards/) | Their own `.def` files | Each scene's `bg.name` |
+
+### Backgrounds
+
+A background is a `[<Name>BGdef]` section followed by its elements, `[<Name>BG …]`. You write them
+in the same way as a stage's [backgrounds](../formats/backgrounds/).
+
+To draw a background from a sprite file of its own, name the file in `[<Name>BGdef] spr`. Without
+that key, the background uses the screenpack's `[Files] spr`.
+
+## Order of the screens
+
+1. When the game starts, `logo.storyboard` plays, then `intro.storyboard`.
+2. The title screen opens. If nobody touches it for a while, a [demo](title-screen/#demo-mode) fight starts.
+3. The character selection screen comes next, then the versus screen, then the fight.
+4. After a fight comes the victory screen, the continue screen or the next match.
+5. At the end of arcade mode comes the character's ending or the win screen, the default ending, the
+   credits, or the game over storyboard. See [Victory screen, endings and
+   credits](after-a-fight/).
+
+## Rules for the whole screenpack
+
+`system.def` contains sections in square brackets and `key = value` lines, like other M.U.G.E.N
+files. See [File syntax](../game-files/file-syntax/).
+
+### Coordinates
+
+Every position in `system.def` uses the screenpack's own coordinates. `[Info] localcoord` sets their
+width and height, 320×240 by default. The engine scales them to the screen. See
+[`[Info]`](system-def/#info).
+
+### Where the engine looks for files
+
+The engine searches for the files that `[Files]` names in this order. [Music
+paths](system-def/#music) start at the root of the game folder.
+
+1. The screenpack's folder.
+2. The root of the game folder.
+3. The game's `data/` folder.
+
+It also looks for fonts in `font/`.
+
+:::note[Differs from M.U.G.E.N 1.1]
+The stock `system.def` says files are looked for in the motif's folder, then `data/`, then the
+M.U.G.E.N folder. retro-mugen looks at the root of the game folder (the M.U.G.E.N folder) before
+`data/`.
+:::
+
+### Language sections
+
+`Language` in the `[Config]` section of [`mugen.cfg`](../game-files/mugen-cfg/#config) selects a
+language, such as `ja`. The engine then uses `[ja.Title Info]` in place of `[Title Info]` if it
+exists.
+
+A language-specific section replaces the entire original section. Keys missing from it take their
+defaults, not the values in the original section.
+
+- These can have language versions: every screen's section, `[Files]`, `[Music]`, `[Info]` and each
+  `[…BGdef]`.
+- Background elements, such as `[TitleBG 1]`, can't.
+
+**Source:** [`mugen-screens/src/motif.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/motif.rs#L102-L137),
+[`mugen-file-system/src/path.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-file-system/src/path.rs#L73-L83),
+[`mugen-text/src/text_file.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-text/src/text_file.rs#L71-L80).

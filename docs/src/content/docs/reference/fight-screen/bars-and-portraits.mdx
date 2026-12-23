@@ -1,0 +1,296 @@
+---
+title: Bars, portraits and win icons
+description: Move the life and power bars, change their pictures and length, show the power level and play a sound when it rises.
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+Edit these sections of the screenpack's [`fight.def`](../#find-fightdef) to change each player's
+life bar and each side's power bar.
+
+A bar is made of several pictures drawn over each other: the background, the damage just taken, and
+the life or power that is left. Each picture is an element and takes the [shared element
+keys](../../screenpacks/layout/), such as `anim`, `spr`, `offset`, `facing` and `layerno`.
+
+## Example
+
+This is player 1's life bar in M.U.G.E.N 1.1's stock `fight.def`:
+
+```ini
+[Lifebar]
+p1.pos    = 590,40
+p1.bg0.anim = 10
+p1.bg0.offset = -6,6
+p1.bg1.spr = 11,0
+p1.mid.anim = 12
+p1.mid.offset = -6,6
+p1.front.spr = 13,0
+p1.front.offset = -6,6
+p1.range.x  = -6,-433
+```
+
+The bar starts 6 pixels to the left of `p1.pos`. A full bar extends another 427 pixels to the left.
+As the player takes damage, the bar shrinks back to the right.
+
+To move the whole bar, change `p1.pos`. To replace the picture of the life that is left, change
+`p1.front.spr`.
+
+## `[Lifebar]`, `[Simul Lifebar]`, `[Turns Lifebar]`
+
+Each section has one life bar for each player it shows.
+
+| Section | When a side uses it |
+|---|---|
+| `[Lifebar]` | The side has one fighter. |
+| `[Simul Lifebar]` | The side has a partner on screen. |
+| `[Turns Lifebar]` | The side fights in turns. |
+
+If a team section is missing, the engine uses `[Lifebar]`. See
+[layouts](../#layouts-single-simul-and-turns).
+
+Each key starts with the player: `p1` or `p2`. In Simul, `p3` is player 1's partner and `p4` is
+player 2's partner. The table writes `pN` for any of them.
+
+Unless marked otherwise, the keys on this page come from M.U.G.E.N
+<Badge text="1.1" variant="note" /> and have <Badge text="Full" variant="success" /> support.
+Positions are in the screenpack's pixels.
+
+| Key | What it does | Default |
+|---|---|---|
+| `pN.pos` | Sets the position that all the bar's elements are drawn from. | `0,0` |
+| `pN.range.x` | Sets the horizontal start and end of the bar, relative to `pN.pos`. | `0,0` |
+| `pN.bg0`, `pN.bg1` | Elements drawn whole behind the bar, `bg0` first. | None |
+| `pN.bg2` <Badge text="Ikemen-GO" variant="caution" /> | One more element behind the bar, drawn after `bg1`. | None |
+| `pN.mid` | Shows the damage just taken: the part between the life now and the life before the hits. | None |
+| `pN.front` | Shows the life the player has left. | None |
+
+### How the bar fills
+
+The bar fills from the first position of `range.x` towards the second. Damage shrinks it back
+towards the first position. Both positions are part of the bar.
+
+The engine cuts the `mid` and `front` pictures to the length they need; it doesn't squeeze them. A
+sprite as long as the range shows only the part the life covers.
+
+### How fast the bar moves
+
+- **`front`**: when life drops, `front` closes half of the remaining distance each tick.
+- **`mid`**: the damage stays visible while the player is being hit and for 30 ticks after. It then
+  drains down to the current life.
+
+The 30 ticks and the draining speed are fixed. They are Ikemen-GO's defaults.
+
+**Source:** [`bar.rs#L56-L100`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/bar.rs#L56-L100),
+[`life_bar.rs#L13-L21`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/life_bar.rs#L13-L21),
+[`life_bar.rs#L114-L163`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/life_bar.rs#L114-L163),
+[`layout.rs#L93-L113`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/layout.rs#L93-L113)
+
+## `[Powerbar]`
+
+Each side has one power bar, `p1` or `p2`, in every layout.
+
+| Key | What it does | Default |
+|---|---|---|
+| `pN.pos` | Sets the position that all the bar's elements are drawn from. | `0,0` |
+| `pN.range.x` | Sets the start and end of the bar, as for the life bar. | `0,0` |
+| `pN.bg0`, `pN.bg1` | Elements drawn whole behind the bar. | None |
+| `pN.bg2` <Badge text="Ikemen-GO" variant="caution" /> | One more element behind the bar, drawn after `bg1`. | None |
+| `pN.mid` | Shows the power just spent: it follows the power down slowly. Power gained shows at once. | None |
+| `pN.front` | Shows the power the side has. It is cut to length like the life bar. | None |
+| `pN.counter` | Shows the power level, which is the number of whole thousands of power. | None |
+| `level1.snd` … `level9.snd` | The sound to play when power reaches that level, as `group, number` in the file that `snd` names in `[Files]`. A group below 0 plays nothing. | None |
+
+If `pN.counter` has a `text`, the level replaces its first `%i`: `Lv %i` shows `Lv 3`. Without a
+text, the counter shows the number alone.
+
+The level sounds play only while the bars are shown.
+
+**Source:** [`power_bar.rs#L11-L79`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/power_bar.rs#L11-L79),
+[`power_bar.rs#L95-L122`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/power_bar.rs#L95-L122),
+[`definition.rs#L117-L122`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/definition.rs#L117-L122),
+[`fight_screen_view.rs#L57-L81`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/views/fight_screen_view.rs#L57-L81)
+
+## Not read
+
+- `[Simul Powerbar]` and `[Turns Powerbar]`. Every layout uses `[Powerbar]`, with `p1` and `p2`
+  only.
+- `level0.snd`. No sound plays for level 0.
+
+## Portraits and names in fight.def
+
+Edit these sections of the screenpack's [`fight.def`](../#find-fightdef) to change the portraits and
+names shown during a fight, and the row of waiting teammates in Turns mode.
+
+The pictures here come from two places.
+
+- **The portrait** (`face`) comes from the character's own files, so it changes with the character.
+- **The frames and backgrounds** (`bg`, `bg0`, `ko` and similar) come from the fight screen's sprite
+  file, so they are the same for every character.
+
+Each of them is an element and takes the [shared element keys](../../screenpacks/layout/).
+
+### Example
+
+This is player 1 in Turns mode in M.U.G.E.N 1.1's stock `fight.def`:
+
+```ini
+[Turns Face]
+p1.pos    = 20,20
+p1.bg0.spr = 50,0
+p1.bg1.anim = 51
+p1.face.spr = 9000,0
+p1.face.facing = 1
+p1.teammate.pos = 144,80
+p1.teammate.spacing = 50,0
+p1.teammate.bg0.spr = 70,0
+p1.teammate.bg1.anim = 71
+p1.teammate.ko.anim = 72
+p1.teammate.face.spr = 9000,0
+p1.teammate.face.scale = 0.4,0.4
+p1.teammate.face.facing = 1
+```
+
+The fighter's portrait is at the top left. A row of small faces is under it, each 50 pixels to the
+right of the one before. Both use the character's sprite 9000,0; the small faces draw it at 0.4
+times its size.
+
+### Sections and players
+
+The portraits and the names each have a Single, a Simul and a Turns section. The engine chooses one
+for each side. If a team section is missing, it uses the Single one. See
+[layouts](../#layouts-single-simul-and-turns).
+
+Each key starts with the player: `p1` or `p2`, and in Simul also `p3` or `p4`. The tables write `pN`
+for any of them.
+
+Unless marked otherwise, the keys on this page come from M.U.G.E.N
+<Badge text="1.1" variant="note" /> and have <Badge text="Full" variant="success" /> support.
+Positions are in the screenpack's pixels.
+
+### `[Face]`, `[Simul Face]`, `[Turns Face]`
+
+| Key | What it does | Default |
+|---|---|---|
+| `pN.pos` | Sets the position that the portrait and its backgrounds are drawn from. | `0,0` |
+| `pN.face` | The portrait, from the character's own sprite file. For example, `p1.face.spr = 9000,0` shows the character's sprite 9000,0. | None |
+| `pN.bg0`, `pN.bg1` | Elements behind the portrait, from the fight screen's sprites, `bg0` first. | None |
+| `pN.bg` | An element behind the portrait, drawn before `bg0`. Older fight screens use it. | None |
+| `pN.bg2` <Badge text="Ikemen-GO" variant="caution" /> | One more element behind the portrait, drawn after `bg1`. | None |
+
+:::note[Differs from M.U.G.E.N 1.1]
+Some screenpack authors use `pN.face.anim` for an animated portrait. The engine plays that action
+from the character's own `.air` file. If the character doesn't have the action, the engine shows the
+`spr` written beside `anim`, or nothing if there is none.
+:::
+
+**Source:** [`face.rs#L11-L64`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/face.rs#L11-L64),
+[`face.rs#L68-L89`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/face.rs#L68-L89)
+
+### Teammates in `[Turns Face]`
+
+A side that fights in turns also shows its other members as a row of small faces. The members still
+waiting come first, in the order they will fight. The members already knocked out follow, with
+`teammate.ko` drawn over them. The member who is fighting isn't in the row.
+
+The engine reads these keys from `[Turns Face]`, or from `[Face]` if the file has no `[Turns Face]`.
+
+| Key | What it does | Default |
+|---|---|---|
+| `pN.teammate.pos` | Sets the first place of the row. | `0,0` |
+| `pN.teammate.spacing` | Sets the distance from each place to the next. | `0,0` |
+| `pN.teammate.face` <Badge text="Partial" variant="caution" /> | The member's portrait, from its character's sprite file. Only `spr` works; an `anim` shows nothing. | None |
+| `pN.teammate.ko` | An element drawn over the face of a member who has been knocked out. | None |
+| `pN.teammate.bg`, `pN.teammate.bg0`, `pN.teammate.bg1` | Elements behind each place, in that order. | None |
+| `pN.teammate.bg2` <Badge text="Ikemen-GO" variant="caution" /> | One more element behind each place, drawn after `bg1`. | None |
+
+**Source:** [`teammates.rs#L12-L81`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/teammates.rs#L12-L81),
+[`layout.rs#L116-L123`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/layout.rs#L116-L123)
+
+### `[Name]`, `[Simul Name]`, `[Turns Name]`
+
+| Key | What it does | Default |
+|---|---|---|
+| `pN.pos` | Sets the position that the name and its background are drawn from. | `0,0` |
+| `pN.name` | Writes the character's `displayname` with the font in `pN.name.font`. It can only be a text: an `anim` or `spr` here shows nothing. | None |
+| `pN.bg` | An element behind the name. | None |
+
+To change the name itself, edit `displayname` in the [character's `.def`
+file](../../characters/def-file/#info).
+
+**Source:** [`name.rs#L9-L34`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/name.rs#L9-L34)
+
+## Win icons in fight.def
+
+Edit `[WinIcon]` in the screenpack's [`fight.def`](../#find-fightdef) to change the icons that show
+the rounds each side has won. Each round won adds one icon, and the icon tells how the round was
+won.
+
+Each side has a row with a place for each win it needs. `bg0` shows at every place, won or not. If a
+side wins more than `useiconupto` rounds, a number replaces its icons.
+
+### Example
+
+These are player 1's icons in M.U.G.E.N 1.1's stock `fight.def`:
+
+```ini
+[WinIcon]
+p1.pos = 584,30
+p1.bg0.spr = 120,0
+p1.iconoffset = -24,0
+p1.counter.offset = 0,5
+p1.counter.font = 4,0,0, 230,255,242
+p1.n.spr = 100,0
+p1.s.spr = 101,0
+p1.h.spr = 102,0
+p1.throw.spr = 103,0
+p1.c.spr = 104,0
+p1.t.spr = 105,0
+p1.suicide.spr = 106,0
+p1.teammate.spr = 107,0
+p1.perfect.spr = 110,0
+useiconupto = 4
+```
+
+The row starts at 584,30 and goes left, with 24 pixels between places. If player 1 wins a fifth
+round, the number 5 replaces the icons.
+
+### `[WinIcon]`
+
+The keys of side 1 start with `p1` and those of side 2 with `p2`. The table writes `pN` for either.
+Each icon, `bg0` and the counter are elements and take the [shared element
+keys](../../screenpacks/layout/).
+
+All keys come from M.U.G.E.N <Badge text="1.1" variant="note" /> and have
+<Badge text="Full" variant="success" /> support. Positions are in the screenpack's pixels.
+
+| Key | What it does | Default |
+|---|---|---|
+| `pN.pos` | Sets the position of the first place. | `0,0` |
+| `pN.iconoffset` | Sets the distance from each place to the next. | `0,0` |
+| `pN.bg0` | The element shown at every place, won or not. | None |
+| `useiconupto` | Sets the most wins shown as icons. It also limits the number of places. | `4` |
+| `pN.counter` | Shows the number of wins once the side has more than `useiconupto`. In its `text`, the number replaces the first `%i`. Without a text, it shows the number alone. | None |
+
+#### Icons
+
+| Key | The round was won… | Default |
+|---|---|---|
+| `pN.n` | with a normal attack. | None |
+| `pN.s` | with a special attack. | None |
+| `pN.h` | with a hyper (super) attack. | None |
+| `pN.throw` | with a normal throw. | None |
+| `pN.c` | by damage through a guard ("cheese"). | None |
+| `pN.t` | by having more life when the time ran out. | None |
+| `pN.suicide` | because the loser lost its life by itself. | None |
+| `pN.teammate` | because the loser was beaten by its own teammate. | None |
+| `pN.perfect` | without losing any life. It is drawn over the round's other icon. | None |
+
+Icons of the same kind share one animation. It starts again when a round is won that way.
+
+**Source:** [`win_icon.rs#L10-L105`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/win_icon.rs#L10-L105),
+[`win_icon.rs#L111-L137`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/win_icon.rs#L111-L137),
+[`win_icon.rs#L186-L190`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/win_icon.rs#L186-L190)
+
+### Not read
+
+- `pN.bg1` and `pN.bg2`. Only `bg0` is drawn behind the icons.

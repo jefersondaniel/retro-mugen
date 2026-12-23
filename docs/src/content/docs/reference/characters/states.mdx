@@ -1,0 +1,213 @@
+---
+title: Character states (.cns, .st)
+description: Write a character's states and controllers, replace a common state, and learn the order in which the engine reads and runs them.
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+Edit a character's state files to change what it does: how an attack moves, when it hits, and what
+happens next.
+
+A *state* is one thing the character does, such as standing, jumping or punching. Each state starts
+with a `[Statedef N]` section. The `[State N, ...]` sections after it are its *controllers*, the
+actions the state can perform.
+
+The character's [`.def` file](../def-file/) lists its state files under `st`, `st0`, `st1` and so
+on. A character needs at least one. It can also have states in its `.cmd` file and in the common
+states file, `stcommon`.
+
+## Example
+
+This is a complete state: a light punch.
+
+```ini
+[Statedef 200]
+type = S
+movetype = A
+physics = S
+anim = 200
+ctrl = 0
+velset = 0,0
+poweradd = 20
+
+[State 200, Hit]
+type = HitDef
+trigger1 = AnimElem = 3
+attr = S, NA
+damage = 30
+animtype = Light
+
+[State 200, End]
+type = ChangeState
+trigger1 = AnimTime = 0
+value = 0
+ctrl = 1
+```
+
+When the character enters state 200, it stops, plays action 200 and gains 20 power. The player can't
+control it during the punch. The `HitDef` starts the attack on the third element of the animation.
+When the animation ends, the `ChangeState` returns the character to state 0, standing, and gives
+control back.
+
+To make the punch stronger, raise `damage`.
+
+Each controller has its own page under [State controllers](../../state-controllers/).
+[Expressions](../../expressions/) explains how to write triggers and parameters.
+
+## Which state the engine uses
+
+The engine reads the files in this order.
+
+1. The state files: `st` first, then `st0`, `st1`, `st2` and so on, by number. If `st` names the
+   same file as `cns`, the engine reads that file once.
+2. The `.cmd` file.
+3. The `stcommon` file.
+
+**If two `[Statedef]` sections have the same number, the engine uses the first one.** It skips the
+later one completely, with all its controllers.
+
+This is how a character replaces a common state. For example, a state 0 in the character's own state
+file replaces the state 0 in `common1.cns`, because the engine reads the character's file first.
+
+The same rule applies to negative states. If a state file contains a state -1, the engine skips the
+state -1 in the `.cmd` file, and the character loses the moves defined there.
+
+M.U.G.E.N also uses only the first negative state. Ikemen-GO combines the negative states of all the
+files into one instead.
+
+If the character enters a state that no file defines, the state is empty. The character stays in it
+and does nothing until something else changes its state.
+
+## `[Statedef]`
+
+`[Statedef 200]` starts state 200. You can add a name after a comma: `[Statedef 200, Light punch]`.
+If the number can't be read, as in `[Statedef abc]`, the section defines state 0.
+
+The parameters take effect once, when the character enters the state. They all come from M.U.G.E.N
+<Badge text="1.1" variant="note" /> and have <Badge text="Full" variant="success" /> support.
+
+| Key | What it does | Default |
+|---|---|---|
+| `type` | Sets the character's position: `S` standing, `C` crouching, `A` in the air, `L` lying down, `U` unchanged. | `S` |
+| `movetype` | Sets what the character is doing: `I` idle, `A` attacking, `H` being hit, `U` unchanged. | `I` |
+| `physics` | Sets how the character slows down or falls: `S` standing friction, `C` crouching friction, `A` gravity and landing, `N` none, `U` unchanged. | `N` |
+| `anim` | Sets the action to play. `-1` and `-2` keep the current one. Any other negative number plays action 0. | Unchanged |
+| `velset` | Sets the speed, as `x, y`. If you leave out a part, that part keeps its speed. | Unchanged |
+| `ctrl` | `0` takes control away from the player. Any other number, usually `1`, gives control. | Unchanged |
+| `poweradd` | Adds this much power. | `0` |
+| `juggle` | Sets how many juggle points the state's attacks cost. | `0` |
+| `facep2` | `1` turns the character to face its opponent. | `0` |
+| `hitdefpersist` | `1` keeps the active `HitDef` from the previous state. | `0` |
+| `movehitpersist` | `1` keeps the values of `MoveHit`, `MoveContact`, `MoveGuarded` and `MoveReversed`. | `0` |
+| `hitcountpersist` | `1` keeps the values of `HitCount` and `UniqHitCount`. | `0` |
+| `sprpriority` | Sets the drawing order. A character with a higher number is drawn in front. | Unchanged |
+
+### How the values are read
+
+The engine reads only the first letter of `type`, `movetype` and `physics`, in either case. For
+example, `stand` means `S`. The other keys are [expressions](../../expressions/in-controllers/#parameters), which
+the engine calculates when the character enters the state.
+
+If the engine can't read a value, it treats the key as missing and logs a warning. An unknown letter
+also gives the default and a warning.
+
+### Landing
+
+In a state with `physics = A`, a falling character lands when it reaches the ground: `Vel Y` is
+above 0 and `Pos Y` is 0 or more. The engine then sends it to state 52. State 105, the hop back, is
+an exception. It must handle its own landing.
+
+### Order of the parameters
+
+The engine applies the parameters in this order when the character enters a state.
+
+1. `type`, `movetype` and `physics`
+2. `hitcountpersist`, `movehitpersist` and `hitdefpersist`
+3. `sprpriority`, `facep2`, `juggle`, `velset`, `anim`, `ctrl` and `poweradd`
+
+Entering a state also restarts the `persistent` waits of its controllers.
+
+## Controllers
+
+A `[State N, label]` section is a controller of the `[Statedef]` above it. The engine doesn't check
+that its number matches the state's number. It uses the label only in warnings.
+
+These keys work in every controller. They come from M.U.G.E.N <Badge text="1.1" variant="note" />
+and have <Badge text="Full" variant="success" /> support.
+
+| Key | What it does | Default |
+|---|---|---|
+| `type` | **Required.** Sets which controller it is. | None |
+| `trigger1`, `trigger2`… | **At least `trigger1` is required.** Set the conditions for the controller to run. Lines with the same number form a group, and every line of one group must be true. | None |
+| `triggerall` | Sets a condition that must be true in addition to one trigger group. | None |
+| `persistent` | Sets how often the controller can run while its triggers are true. The value is a plain number. | `1` |
+| `ignorehitpause` | `1` also runs the controller during hit pause. The value is a plain number. | `0` |
+
+[Trigger lines](../../expressions/in-controllers/) explains how the engine reads triggers and what
+happens when it can't read one.
+
+### How often a controller runs
+
+| `persistent` | When the controller runs |
+|---|---|
+| `1` | On every tick its triggers are true. |
+| `0` or less | Once each time the character enters the state. |
+| `n`, from 2 to 128 | When its triggers are true. It then waits `n` ticks before it can run again. |
+| Above 128 | On every tick its triggers are true. |
+
+### Controllers the engine can't read
+
+The engine leaves a controller out of its state and logs a warning in these cases.
+
+- Its `type` is unknown.
+- It has no `trigger1`.
+- A trigger or parameter is not a valid expression.
+
+The rest of the state still loads.
+
+## The negative states
+
+States -3, -2 and -1 run in addition to the character's current state. On each tick, the engine runs
+the states in this order.
+
+1. State -3
+2. State -2
+3. State -1
+4. The state the character is in
+
+While the character is in another player's states, for example when an opponent throws it, only its
+state -2 keeps running.
+
+| State | What it is for | Runs in another player's states |
+|---|---|---|
+| `-3` | Actions to repeat on every tick, except while another player controls the character. | No |
+| `-2` | Actions to repeat on every tick. | Yes |
+| `-1` | Turning commands into moves with `ChangeState`. This state is usually in the [`.cmd` file](../commands/). | No |
+
+All three come from M.U.G.E.N <Badge text="1.1" variant="note" /> and have
+<Badge text="Full" variant="success" /> support.
+
+Negative states also follow these rules.
+
+- The engine ignores every parameter of a negative `[Statedef]`.
+- `persistent` has no effect. A controller runs on every tick its triggers are true.
+- A helper runs state -1 only if it has `keyctrl = 1`. It runs states -3 and -2 only if it has
+  `helpertype = player`.
+- A character can't enter a negative state. A `ChangeState` or `SelfState` to a negative number goes
+  to state 0.
+
+## Limit on state changes
+
+A character can change state up to 2500 times in one tick. After that, it stays in its current state
+until the next tick.
+
+:::note[Differs from M.U.G.E.N 1.1]
+- The 1.1 documentation says every state needs a controller. retro-mugen accepts a state with none.
+- The 1.1 documentation says `persistent = n` runs a controller every nth time its triggers are
+  true. retro-mugen waits `n` ticks after the controller runs, whether the triggers are true or not.
+:::
+
+**Source:** [`mugen-states/src/character_states.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-states/src/character_states.rs#L237-L560),
+[`mugen-states/src/persistence.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-states/src/persistence.rs#L1-L60),
+[`mugen-fight/src/state_machine.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/state_machine.rs#L46-L270),
+[`retro-mugen-game/src/loading/character_loader.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/loading/character_loader.rs#L405-L460)

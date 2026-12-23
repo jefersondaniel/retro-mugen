@@ -1,32 +1,30 @@
 ---
-title: Find a file or feature
+title: Find a file or setting
 description: Find the file that changes something in your M.U.G.E.N game, or look up a setting, state controller, trigger or expression.
-sidebar:
-  order: 0
 ---
 
 import { Badge } from '@astrojs/starlight/components';
 
 Use this page to find the file that controls the part of the game you want to change. To play a game
-first, see [Run your M.U.G.E.N game](../guides/run-your-game/).
+first, see [Run your M.U.G.E.N game](../play/).
 
 | What do you want to do? | Open |
 |---|---|
-| Change the game's size, difficulty, volume or controls | [`mugen.cfg`](engine/mugen-cfg/) |
-| Add or remove characters and stages | [`select.def`](screens/select-def/) |
-| Change the screenpack's fonts, sounds or music | [`system.def`](screens/files-and-music/) |
-| Change the title menu | [Title screen](screens/title/) |
-| Change how the character selection screen looks | [Character select screen](screens/select-screen/) |
-| Make rounds longer, or remove the time limit | [`Time` in `mugen.cfg`](engine/mugen-cfg/#options) |
-| Change the life bars, the timer's look or the round announcements | [`fight.def`](fight-and-stages/) |
-| Edit a stage or its camera | [Stage `.def` files](fight-and-stages/stages/) |
+| Change the game's size, difficulty, volume or controls | [`mugen.cfg`](game-files/mugen-cfg/) |
+| Add or remove characters and stages | [`select.def`](game-files/select-def/) |
+| Change the screenpack's fonts, sounds or music | [`system.def`](screenpacks/system-def/) |
+| Change the title menu | [Title screen](screenpacks/title-screen/) |
+| Change how the character selection screen looks | [Character select screen](screenpacks/character-select/) |
+| Make rounds longer, or remove the time limit | [`Time` in `mugen.cfg`](game-files/mugen-cfg/#options) |
+| Change the life bars, the timer's look or the round announcements | [`fight.def`](fight-screen/) |
+| Edit a stage or its camera | [Stage `.def` files](stages/) |
 | Edit a character's moves, appearance or sounds | [Character files](characters/) |
 | Look up what a state can do | [State controllers](state-controllers/) |
 | Look up what a state can check | [Triggers](triggers/) |
 | Write a condition or a calculation | [Expressions](expressions/) |
-| Prepare a game, keep its settings or start it with options | [Game settings and tools](engine/) |
-| Change any other menu or screen | [Screenpacks and menus](screens/) |
-| Host the service that pairs players online | [Online services](online/) |
+| Prepare a game, keep its settings or start it with options | [Game settings and tools](./) |
+| Change any other menu or screen | [Screenpacks and menus](screenpacks/) |
+| Host the service that pairs players online | [Online services](../host/) |
 
 If you know the name of a key, a file or a controller, press <kbd>Ctrl</kbd> <kbd>K</kbd>
 (<kbd>⌘</kbd> <kbd>K</kbd> on a Mac) and search for it.

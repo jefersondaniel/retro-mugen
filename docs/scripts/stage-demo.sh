@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Stages the browser demo into docs/public/play/game/, where the Play page loads it:
+# Stages the browser demo into docs/public/demo/game/, where the demo page loads it:
 # - the game's web page, crates/retro-mugen/web/index.html;
 # - its package, crates/retro-mugen/web/pkg, which crates/retro-mugen/web/build.sh makes first;
 # - a copy of a content folder (the one holding data/mugen.cfg), as the page's content/.
@@ -24,7 +24,7 @@ root="$(cd "$(dirname "$0")/../.." && pwd)"
 web="$root/crates/retro-mugen/web"
 [ -f "$web/pkg/retro_mugen.js" ] || die "no web package: run crates/retro-mugen/web/build.sh first"
 
-staged="$root/docs/public/play/game"
+staged="$root/docs/public/demo/game"
 case "$content/" in
   "$staged"/*) die "the content folder can't be inside $staged, which is replaced" ;;
 esac
@@ -52,4 +52,4 @@ else
   echo "stage-demo: no RETRO_MUGEN_ONLINE_SERVICE; the demo offers no online play"
 fi
 
-echo "stage-demo: staged into docs/public/play/game ($(du -sh "$staged" | cut -f1))"
+echo "stage-demo: staged into docs/public/demo/game ($(du -sh "$staged" | cut -f1))"

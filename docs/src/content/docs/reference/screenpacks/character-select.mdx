@@ -1,0 +1,256 @@
+---
+title: Character select and versus screens
+description: Change the character grid, cursors, portraits, names, stage choice and team menu in the [Select Info] section of system.def.
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+Edit `[Select Info]` in the screenpack's [`system.def`](../system-def/) to change how the
+character selection screen looks. To change which characters and stages appear, edit
+[`select.def`](../../game-files/select-def/).
+
+The screen shows a grid of characters, a cursor and a large portrait for each player, the stage
+choice and, in team modes, the team menu.
+
+If a character is missing, check what you see:
+
+- **An empty cell.** The engine couldn't load the character. See [If the change doesn't
+  work](../../game-files/select-def/#if-the-change-doesnt-work).
+- **No cell.** The [grid](#grid) may have too few rows or columns.
+- **A cell that works but shows no picture.** Check the character's
+  [portrait](#portraits-and-names).
+
+## Example
+
+This part of a `system.def` makes a grid with four rows and three columns.
+
+```ini
+[Select Info]
+rows = 4
+columns = 3
+pos = 480,128
+showemptyboxes = 1
+moveoveremptyboxes = 1
+cell.size = 100,100
+cell.spacing = 10
+cell.bg.spr = 150,0
+cell.random.spr = 151,0
+p1.cursor.active.anim = 160
+p1.cursor.done.spr = 161,0
+p1.face.offset = 0,0
+p1.face.window = 0,0, 739,959
+p1.name.offset = 50,620
+p1.name.font = 3,3,1
+```
+
+- **Grid.** The first cell's top-left corner is at `480,128`. Cells measure 100 × 100 with 10
+  between them, so the whole grid is 320 wide and 430 tall.
+- **Cells.** Sprite `150,0` appears behind every cell, even an empty one. Sprite `151,0` marks a
+  random cell.
+- **Cursor.** Player 1's cursor plays action 160 while the player chooses. It becomes sprite `161,0`
+  after the choice.
+- **Portrait and name.** Player 1's large portrait appears at `0,0`, and the character's name at
+  `50,620`.
+
+To make room for more characters, increase `rows` or `columns`. Reduce `cell.size` if the grid no
+longer fits.
+
+## Sections and keys
+
+All the keys on this page belong to `[Select Info]`. In their names, `pN` means `p1` or `p2`. A name
+that ends in `.*` is an [element](../layout/) and takes all the shared element keys, such as
+`anim`, `spr` and `offset`.
+
+Unless marked otherwise, the keys come from M.U.G.E.N <Badge text="1.1" variant="note" />. All of
+them have <Badge text="Full" variant="success" /> support.
+
+Times are in ticks. There are 60 ticks in a second.
+
+## Grid
+
+| Key | What it does | Default |
+|---|---|---|
+| `rows`, `columns` | Set the size of the grid. `select.def` fills it row by row. | `2`, `5` |
+| `pos` | Sets the top-left corner of the first cell. | `90, 170` |
+| `cell.size` | Sets the width and height of a cell. | `27, 27` |
+| `cell.spacing` | Sets the space between cells. | `2` |
+| `cell.bg.*` | Appears behind every cell that has a character. To draw it behind empty cells too, set `showemptyboxes = 1`. | Nothing |
+| `showemptyboxes` | `1` also draws `cell.bg` on cells without a character. | `0` |
+| `moveoveremptyboxes` | `1` lets a cursor stop on cells without a character. | `0` |
+| `wrapping` | `1` lets a cursor leave one edge of the grid and come in at the other. | `0` |
+| `cell.random.*` | Appears on a `randomselect` cell. | Nothing |
+| `cell.random.switchtime` | Sets how many ticks each random portrait shows while a cursor is on a `randomselect` cell. A value below 1 counts as 1. | `4` |
+| `random.move.snd.cancel` | `1` makes each random move sound stop the one before it. `0` lets the sounds overlap. | `0` |
+| `fadein.time`, `fadeout.time` | Set how many ticks the screen takes to fade in when it opens and to fade out when it closes. `0` or less means no fade. | `10` |
+
+## Cursors
+
+| Key | What it does | Default |
+|---|---|---|
+| `p1.cursor.startcell` | Sets the cell, `row, column`, where player 1's cursor starts. Rows and columns count from 0. | `0, 0` |
+| `p2.cursor.startcell` | Does the same for player 2. | `0, 4` |
+| `pN.cursor.active.*` | Shows the cursor while the player chooses. | Nothing |
+| `pN.cursor.done.*` | Shows the cursor after the player has chosen. | Nothing |
+| `p2.cursor.blink` | `1` makes player 2's cursor blink while it shares a cell with player 1's. | `1` |
+| `pN.cursor.move.snd` | Sets the sound of moving the cursor. | None |
+| `pN.cursor.done.snd` | Sets the sound of choosing a character. | None |
+| `pN.random.move.snd` | Sets the sound of the random portrait changing. | None |
+| `cancel.snd` | Sets the sound of going back to the title with Esc or the East button of a gamepad. | None |
+
+## Portraits and names
+
+Portraits are sprites from each character's own sprite file, not from the screenpack's.
+
+| Key | What it does | Default |
+|---|---|---|
+| `portrait.*` | Places the small portrait in each cell, with `offset`, `scale`, `facing` and the other element keys. | Sprite `9000, 0` |
+| `portrait.spr` with another sprite <Badge text="Ikemen-GO" variant="caution" /> | Shows that sprite of each character instead. A negative group shows no portrait. | `9000, 0` |
+| `pN.face.*` | Places the large portrait. It shows the character under the player's cursor, then the chosen one. `pN.face.spr` can name another sprite, in the same way as `portrait.spr`. | Sprite `9000, 1` |
+| `p2.face.facing` | Sets the direction player 2's large portrait faces. Without this key, the portrait is mirrored. | `-1` |
+| `portrait.loading.*`, `pN.face.loading.*` <Badge text="retro-mugen" variant="tip" /> | Appear in place of a portrait until it has loaded. | Nothing |
+| `pN.name.offset` | Sets where the chosen character's name appears. | `0, 0` |
+| `pN.name.font` | Sets the name's [font](../layout/#the-font-value). Without it, no name appears. | None |
+| `pN.name.spacing` | Sets the distance `x, y` from one team member's name to the next. | `0, 14` |
+
+A portrait can't be an animation or a text. If you set `anim` or `font` for one, the screen shows
+the character's default sprite, because the engine doesn't read a character's actions before this
+screen.
+
+## Title and stage choice
+
+The title is the name of the current mode, such as `Arcade`, `Versus Mode` or `Team Arcade`. The
+stage choice appears in modes that let players choose the stage.
+
+| Key | What it does | Default |
+|---|---|---|
+| `title.offset` | Sets where the mode's name appears. | `159, 19` |
+| `title.font` | Sets the font of the mode's name. With `-1`, no name appears. | None |
+| `stage.pos` | Sets where the stage choice appears. | `0, 0` |
+| `stage.active.font`, `stage.active2.font` | Set the two fonts the stage text blinks between while the player chooses. | None |
+| `stage.done.font` | Sets the font of the stage text after the choice. | None |
+| `stage.move.snd` | Sets the sound of changing the stage. | None |
+| `stage.done.snd` | Sets the sound of choosing the stage. | None |
+
+The engine writes the mode names and the stage text in English, as in `Stage 3: Training Room` or
+`Stage: Random`. No key changes these words.
+
+Left and right move through the stages and Random one at a time. Up and down move ten at a time.
+Both continue from the other end of the list.
+
+## Team menu
+
+In team modes, each side first chooses how it fights.
+
+- **Single** uses one character.
+- **Simul** uses two characters.
+- **Turns** uses two to four characters.
+
+The menu always offers these three items, in this order. No key changes their names.
+
+`pN.teammenu.pos` places the menu, and the positions of the other keys are relative to it.
+
+| Key | What it does | Default |
+|---|---|---|
+| `pN.teammenu.pos` | Sets where the menu appears. | `0, 0` |
+| `pN.teammenu.bg.*` | Appears behind the menu. | Nothing |
+| `pN.teammenu.selftitle.*` | Shows the menu's title when the side chooses its own team. Use `.text` to write it. | Nothing |
+| `pN.teammenu.enemytitle.*` | Shows the menu's title when someone else chooses the side's team, such as player 1 choosing the computer's team. Use `.text` to write it. | Nothing |
+| `pN.teammenu.item.offset` | Sets the position of the first item. | `0, 0` |
+| `pN.teammenu.item.spacing` | Sets the distance `x, y` from one item to the next. | `0, 0` |
+| `pN.teammenu.item.font` | Sets the font of the items that aren't selected. | None |
+| `pN.teammenu.item.active.font`, `pN.teammenu.item.active2.font` | Set the two fonts the selected item blinks between. | None |
+| `pN.teammenu.item.cursor.*` | Appears beside the selected item. | Nothing |
+| `pN.teammenu.value.icon.*` | Appears once for each character the team picks. | Nothing |
+| `pN.teammenu.value.empty.icon.*` | Appears once for each place the team could still fill. | Nothing |
+| `pN.teammenu.value.spacing` | Sets the distance `x, y` from one icon to the next. | `0, 0` |
+| `teammenu.move.wrapping` | `1` lets the cursor move from the first item to the last, and back. | `1` |
+| `pN.teammenu.move.snd` | Sets the sound of moving between items. | None |
+| `pN.teammenu.value.snd` | Sets the sound of changing the team's size. | None |
+| `pN.teammenu.done.snd` | Sets the sound of choosing. | None |
+
+## Background
+
+`[SelectBGdef]` and its `[SelectBG …]` elements draw the background. You write them in the same way
+as a stage's [backgrounds](../../formats/backgrounds/).
+
+The music is `select.bgm` in [`[Music]`](../system-def/#music).
+
+## Not read
+
+- The Tag team mode and its menu item. The team menu offers only Single, Simul and Turns.
+
+**Source:** [`mugen-screens/src/select/definition.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/select/definition.rs#L13-L246),
+[`mugen-screens/src/select/team_menu.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/select/team_menu.rs#L15-L151),
+[`mugen-screens/src/portrait_sprites.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/portrait_sprites.rs#L89-L100),
+[`mugen-screens/src/select/select_mode.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/select/select_mode.rs#L68-L82),
+[`mugen-screens/src/select/stage_select.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/select/stage_select.rs#L8-L80).
+
+## Versus screen
+
+The versus screen shows who fights whom while the fight loads. To change it, edit `[VS Screen]` in
+the screenpack's [`system.def`](../system-def/).
+
+`[VersusBGdef]` and its `[VersusBG …]` elements draw the background. You write them in the same way
+as a stage's [backgrounds](../../formats/backgrounds/). The music is `vs.bgm` in
+[`[Music]`](../system-def/#music).
+
+### Example
+
+```ini
+[VS Screen]
+time = 150
+fadein.time = 20
+fadeout.time = 25
+match.text = "Match %i"
+match.offset = 20, 709
+match.font = 2,0,1
+p1.spr = 9000, 1
+p1.offset = 60,30
+p1.window = 60,30, 539,589
+p2.spr = 9000, 1
+p2.offset = 1220,30
+p2.facing = -1
+p1.name.offset = 110,650
+p1.name.font = 3,3,1
+```
+
+The screen fades in for 20 ticks and stays for 150 ticks, which is two and a half seconds. The two
+portraits face each other, and player 1's name appears at `110,650`. In arcade modes, "Match 1"
+appears before the first match.
+
+### When the screen ends
+
+The screen lasts `time` ticks after its fade-in, then fades out.
+
+- A player can end it early with A, B, C, X, Y, Z or Start. The computer's side can't.
+- If the fight is still loading, the screen stays black until the fight is ready.
+- Esc fades the screen out and goes back instead of starting the fight.
+
+### `[VS Screen]`
+
+Unless marked otherwise, these keys come from M.U.G.E.N <Badge text="1.1" variant="note" />. All of
+them have <Badge text="Full" variant="success" /> support.
+
+In their names, `pN` means `p1` or `p2`. A name that ends in `.*` is an [element](../layout/) and
+takes all the shared element keys.
+
+| Key | What it does | Default |
+|---|---|---|
+| `time` | Sets how many ticks the screen shows after its fade-in. There are 60 ticks in a second. | `150` |
+| `fadein.time`, `fadeout.time` | Set how many ticks the screen takes to fade in when it opens and to fade out when it closes. | `15` |
+| `p1.*`, `p2.*` | Place each side's large portrait. `pN.spr` chooses the sprite from the character's own sprite file. A negative group shows no portrait. | Sprite `9000, 1` |
+| `p2.facing` | Sets the direction player 2's portrait faces. Without this key, the portrait is mirrored. | `-1` |
+| `pN.loading.*` <Badge text="retro-mugen" variant="tip" /> | Appears in place of a portrait until it has loaded. | Nothing |
+| `pN.name.offset` | Sets where the character's name appears. | `0, 0` |
+| `pN.name.font` | Sets the name's [font](../layout/#the-font-value). | None |
+| `pN.name.spacing` | Sets the distance `x, y` from one team member's name to the next. | `0, 14` |
+| `match.text` | Sets the text of the match number in arcade modes. The first `%i` or `%d` becomes the number. See [Values in texts](../layout/#values-in-texts). | None |
+| `match.font`, `match.offset` and the other element keys | Set the font and position of the match number. It is always a text, so `match.anim` and `match.spr` do nothing. | None |
+| `p1.pos`, `p2.pos` | Older keys for the portrait's position. The engine adds them to `pN.offset`. | `0, 0` |
+| `pN.name.pos` | Older key for the name's position. The engine adds it to `pN.name.offset`. | `0, 0` |
+
+Versions before M.U.G.E.N 1.0 used `p1.pos` and `p1.name.pos`. Version 1.0 renamed them to `offset`.
+You can use either name.
+
+**Source:** [`mugen-screens/src/versus.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/versus.rs#L20-L140),
+[`mugen-screens/src/portrait_sprites.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/portrait_sprites.rs#L43-L62).

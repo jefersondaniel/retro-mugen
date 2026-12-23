@@ -31,40 +31,136 @@ export default defineConfig({
 				'@fontsource-variable/inter/wght-italic.css',
 				'./src/styles/theme.css',
 			],
-			// Each Reference group lists its folder's pages, so a page only has to be added to its
-			// folder. state-controllers/ and triggers/ are written by generate-reference-docs from
-			// the code's comments, and are not committed (WRITING.md).
+			// Every page has its place here, in the order people read them, and shows its own title. A
+			// new page is added to this list. state-controllers/ and triggers/ are written by
+			// generate-reference-docs from the code's comments, and are not committed (WRITING.md).
 			sidebar: [
 				{
-					label: 'Start here',
+					label: 'Play',
 					items: [
-						{ label: 'Try the demo', slug: 'play' },
-						{ label: 'Controls', slug: 'controls' },
-						{ label: 'What it plays', slug: 'what-it-plays' },
+						'play',
+						'demo',
+						'play/online',
+						'play/controls',
+						'play/options',
+						'play/compatibility',
 					],
 				},
 				{
-					label: 'Guides',
+					label: 'Edit',
 					items: [
-						{ label: 'Run your M.U.G.E.N game', slug: 'guides/run-your-game' },
-						{ label: 'Play online', slug: 'guides/online-play' },
+						'edit',
+						'edit/title-screen',
+						'edit/add-a-character',
+						'edit/make-a-stage',
 					],
 				},
 				{
 					label: 'Reference',
 					items: [
-						{ label: 'Find a file or feature', slug: 'reference' },
-						{ label: 'Game settings and tools', collapsed: true, items: [{ autogenerate: { directory: 'reference/engine' } }] },
-						{ label: 'Screenpacks and menus', collapsed: true, items: [{ autogenerate: { directory: 'reference/screens' } }] },
-						{ label: 'Fight screen and stages', collapsed: true, items: [{ autogenerate: { directory: 'reference/fight-and-stages' } }] },
-						{ label: 'Characters and file formats', collapsed: true, items: [{ autogenerate: { directory: 'reference/characters' } }] },
-						{ label: 'Expressions', collapsed: true, items: [{ autogenerate: { directory: 'reference/expressions' } }] },
+						'reference',
+						{
+							label: 'Game files',
+							collapsed: true,
+							items: [
+								'reference/game-files/mugen-cfg',
+								'reference/game-files/select-def',
+								'reference/game-files/file-syntax',
+								'reference/game-files/input-names',
+								'reference/game-files/computer-players',
+							],
+						},
+						{
+							label: 'Screenpacks',
+							collapsed: true,
+							items: [
+								'reference/screenpacks',
+								'reference/screenpacks/system-def',
+								'reference/screenpacks/title-screen',
+								'reference/screenpacks/character-select',
+								'reference/screenpacks/after-a-fight',
+								'reference/screenpacks/options-screen',
+								'reference/screenpacks/layout',
+							],
+						},
+						{
+							label: 'Fight screen',
+							collapsed: true,
+							items: [
+								'reference/fight-screen',
+								'reference/fight-screen/bars-and-portraits',
+								'reference/fight-screen/rounds',
+							],
+						},
+						{
+							label: 'Stages',
+							collapsed: true,
+							items: [
+								'reference/stages',
+								'reference/stages/camera',
+							],
+						},
+						{
+							label: 'Characters',
+							collapsed: true,
+							items: [
+								'reference/characters',
+								'reference/characters/def-file',
+								'reference/characters/constants',
+								'reference/characters/commands',
+								'reference/characters/states',
+								'reference/characters/palettes',
+							],
+						},
+						{
+							label: 'Graphics and sound',
+							collapsed: true,
+							items: [
+								'reference/formats/sprites',
+								'reference/formats/animations',
+								'reference/formats/audio',
+								'reference/formats/fonts',
+								'reference/formats/storyboards',
+								'reference/formats/backgrounds',
+								'reference/formats/background-controllers',
+							],
+						},
+						{
+							label: 'Expressions',
+							collapsed: true,
+							items: [
+								'reference/expressions',
+								'reference/expressions/calculations',
+								'reference/expressions/in-controllers',
+								'reference/expressions/trigger-syntax',
+							],
+						},
 						{ label: 'State controllers', collapsed: true, items: [{ autogenerate: { directory: 'reference/state-controllers' } }] },
 						{ label: 'Triggers', collapsed: true, items: [{ autogenerate: { directory: 'reference/triggers' } }] },
-						{ label: 'Online services', collapsed: true, items: [{ autogenerate: { directory: 'reference/online' } }] },
+						{
+							label: 'Tools',
+							collapsed: true,
+							items: [
+								'reference/tools/packer',
+								'reference/tools/starting-the-engine',
+							],
+						},
 					],
 				},
-				{ label: 'About', items: [{ autogenerate: { directory: 'about' } }] },
+				{
+					label: 'Hosting and development',
+					collapsed: true,
+					items: [
+						'host',
+						'host/lobby',
+						'host/lobby-api',
+						'host/relay-api',
+						'host/protocol',
+						'host/bot',
+						'host/play-logs',
+					],
+				},
+				'credits',
 			],
 		}),
 	],

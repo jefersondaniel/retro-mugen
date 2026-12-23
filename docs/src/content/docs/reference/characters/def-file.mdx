@@ -1,8 +1,6 @@
 ---
-title: Character .def file
+title: Character definition (.def)
 description: Set a character's name, link its files, assign palettes to buttons and choose its arcade storyboards.
-sidebar:
-  order: 1
 ---
 
 import { Badge } from '@astrojs/starlight/components';
@@ -11,7 +9,7 @@ A character's `.def` file tells retro-mugen which files belong to that character
 character's name, the colours players can choose and the scenes that play in Arcade mode.
 
 The file is in the character's folder. For example, the `kfm` entry in
-[`select.def`](../../screens/select-def/) refers to `chars/kfm/kfm.def`.
+[`select.def`](../../game-files/select-def/) refers to `chars/kfm/kfm.def`.
 
 Write paths in the `.def` file relative to its folder. [Character file paths](../#paths) explains
 where the engine looks when a file is missing from that folder.
@@ -107,7 +105,7 @@ The value of `mugenversion` selects the rules for the character.
 
 If either dimension in `localcoord` is zero or negative, the engine uses `1` for that dimension.
 
-See [Older characters and localcoord](../older-characters/) for the differences between versions and
+See [Older characters and localcoord](../#older-characters-and-localcoord) for the differences between versions and
 how the engine scales characters.
 
 ### Palette order
@@ -117,7 +115,7 @@ length.
 
 If `pal.defaults` lists palettes above 6 that the character has, the engine also looks through them
 when two players choose the same character and one needs another palette. See [When two players
-choose the same character](../palettes-act/#when-two-players-choose-the-same-character).
+choose the same character](../palettes/#when-two-players-choose-the-same-character).
 
 ## `[Files]`
 
@@ -125,15 +123,15 @@ This section lists the files the character uses. None of these keys has a defaul
 
 | Key | File or purpose |
 |---|---|
-| `sprite` | **Required.** The [sprite file](../sff/) (`.sff`). |
-| `anim` | **Required.** The [animation file](../animations-air/) (`.air`). |
+| `sprite` | **Required.** The [sprite file](../../formats/sprites/) (`.sff`). |
+| `anim` | **Required.** The [animation file](../../formats/animations/) (`.air`). |
 | `cns` | **Required.** The [constants file](../constants/). |
-| `st` | The first [state file](../state-files/). |
+| `st` | The first [state file](../states/). |
 | `st0`, `st1`, `st2`… | Additional state files, read in numerical order after `st`. |
 | `stcommon` | The common states, usually `common1.cns`. |
-| `cmd` | The [command file](../commands-cmd/). Without a command file, the character has no commands. |
+| `cmd` | The [command file](../commands/). Without a command file, the character has no commands. |
 | `sound` | The sound file (`.snd`). A character with a missing sound file fights without sounds. |
-| `pal1` … `pal12` | The [palette files](../palettes-act/) (`.act`) that provide the character's selectable colours. |
+| `pal1` … `pal12` | The [palette files](../palettes/) (`.act`) that provide the character's selectable colours. |
 
 ### State file order
 
@@ -166,7 +164,7 @@ usual palette 4.
 
 ## `[Arcade]`
 
-A [storyboard](../../screens/storyboards/) is a file that describes a cutscene. These two keys
+A [storyboard](../../formats/storyboards/) is a file that describes a cutscene. These two keys
 choose the cutscenes that play for this character in Arcade mode.
 
 | Key | When the storyboard plays | Default |

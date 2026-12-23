@@ -4,19 +4,17 @@ import DefaultSocialIcons from '@astrojs/starlight/components/SocialIcons.astro'
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const links = [
-	{ label: 'Home', path: '/', section: '/' },
-	{ label: 'Demo', path: '/play/', section: '/play/' },
-	{ label: 'Features', path: '/what-it-plays/', section: '/what-it-plays/' },
-	{ label: 'Guides', path: '/guides/run-your-game/', section: '/guides/' },
-	{ label: 'Documentation', path: '/reference/', section: '/reference/' },
+	{ label: 'Play', path: '/play/', sections: ['/play/', '/demo/'] },
+	{ label: 'Edit', path: '/edit/', sections: ['/edit/'] },
+	{ label: 'Reference', path: '/reference/', sections: ['/reference/'] },
 ];
 const here = Astro.url.pathname.slice(base.length) || '/';
-const isIn = (section: string) => (section === '/' ? here === '/' : here.startsWith(section));
+const isIn = (sections: string[]) => sections.some((section) => here.startsWith(section));
 ---
 
 <nav class="header-links" aria-label="Sections">
-	{links.map(({ label, path, section }) => (
-		<a href={base + path} aria-current={isIn(section) ? 'true' : undefined}>{label}</a>
+	{links.map(({ label, path, sections }) => (
+		<a href={base + path} aria-current={isIn(sections) ? 'true' : undefined}>{label}</a>
 	))}
 </nav>
 <DefaultSocialIcons />
@@ -45,7 +43,7 @@ const isIn = (section: string) => (section === '/' ? here === '/' : here.startsW
 		border-color: var(--brand-ochre);
 	}
 
-	@media (min-width: 72rem) {
+	@media (min-width: 50rem) {
 		.header-links {
 			display: flex;
 		}

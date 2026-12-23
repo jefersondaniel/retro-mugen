@@ -8,7 +8,7 @@ docs/
 ├── astro.config.mjs        the site, its sidebar and theme
 ├── WRITING.md              how the pages are laid out and written
 ├── REFERENCE-COMMENTS.md   the comment format the generated pages are written from
-├── scripts/stage-demo.sh   copies the game and its content to public/play/game/
+├── scripts/stage-demo.sh   copies the game and its content to public/demo/game/
 └── src/
     ├── components/         PlayGame.astro, the Play page's game frame
     ├── content/docs/       the pages; reference/state-controllers/ and reference/triggers/

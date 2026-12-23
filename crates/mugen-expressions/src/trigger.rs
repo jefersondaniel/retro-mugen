@@ -122,7 +122,7 @@ pub enum Trigger {
     /// int, and a helper answers what its root does.
     ///
     /// A character's own computer code, the AI written in its files, never runs here: the engine's
-    /// [computer player](../../engine/computer-players/) plays instead. So `AILevel` answers 0 wherever
+    /// [computer player](../../game-files/computer-players/) plays instead. So `AILevel` answers 0 wherever
     /// it would start that code. It answers the true level, 0 for a player a person plays, only in a
     /// controller that asks it of an enemy, through `enemy` or `enemynear`, as a character does to pick
     /// a screen or keep a score against the computer. In such a controller every `AILevel` answers the

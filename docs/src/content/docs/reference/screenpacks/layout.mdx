@@ -1,0 +1,196 @@
+---
+title: Screen layout
+description: Look up the keys that place, size, colour and time every picture and text in system.def and fight.def, such as anim, spr, font and offset.
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+An **element** is one thing a screen draws, such as a cursor, a portrait, a name or a title. Use
+this page to look up the keys that choose what an element shows and where it appears.
+
+The same keys work in the screenpack's `system.def` and in `fight.def`. The page of each screen
+lists the elements that screen has.
+
+## Example
+
+This part of a `system.def` places the win quote on the victory screen.
+
+```ini
+[Victory Screen]
+winquote.text = "Winner!"
+winquote.offset = 40,615
+winquote.font = 5,0,1
+winquote.window = 38,521, 1241,708
+winquote.textwrap = w
+```
+
+All five keys start with `winquote`, the name of the element. This name is the **prefix**. A dot
+separates it from the key.
+
+- `font` writes the text with font 5. The last number, `1`, makes the text start at its position.
+- `offset` sets that position.
+- `window` hides anything outside the box from `38,521` to `1241,708`.
+- `textwrap = w` continues a long quote on a new line, between words, before it leaves the box.
+
+A picture uses the same keys. Here, `p1` is the winner's portrait, and the window hides the part of
+it below 500.
+
+```ini
+[Victory Screen]
+p1.offset = 400,-40
+p1.spr = 9000,2
+p1.window = 0,0, 1279,500
+```
+
+## How other pages name elements
+
+A prefix can have several parts. In `p1.cursor.active.anim`, the prefix is `p1.cursor.active` and
+the key is `anim`.
+
+When a page lists `p1.cursor.active.*`, that element takes every key in the first two tables below.
+The tables leave out the prefix.
+
+Unless marked otherwise, the keys on this page come from M.U.G.E.N
+<Badge text="1.1" variant="note" />. All of them have <Badge text="Full" variant="success" />
+support.
+
+## What an element draws
+
+| Key | What it does | Default |
+|---|---|---|
+| `anim` | Plays an action. `anim = 160` plays `[Begin Action 160]` from the same file. | None |
+| `spr` | Shows the sprite `group, image` from the file's sprite file. | None |
+| `font` | Writes a text with this font, colour and alignment. See [The `font` value](#the-font-value). | None |
+| `text` | Sets the text that `font` writes. `\n` starts a new line, with or without quotes around the text. | Empty |
+
+An element draws only one thing. If you give it several of these keys, the engine uses the first one
+in this order: `anim`, `spr`, then `font` with `text`.
+
+If the file doesn't contain the action that `anim` names, the engine shows `spr` instead.
+
+A few elements take only text and ignore `anim` and `spr`, such as the versus screen's `match` and
+the fight screen's names. Their pages say so.
+
+## Where and how it is drawn
+
+| Key | What it does | Default |
+|---|---|---|
+| `offset` | Sets the position `x, y`, in the file's coordinates. Most screens add it to another position, such as a section's `pos`. | `0, 0` |
+| `facing` | `-1` mirrors the element from left to right. | `1` |
+| `vfacing` | `-1` turns the element upside down. | `1` |
+| `scale` | Sets the size `x, y`. For example, `2, 2` doubles the width and height. | `1, 1` |
+| `layerno` | Chooses the layer the element is drawn on. See [Layers](#layers). | `0` |
+| `window` | Shows only the part of the element inside the rectangle `x1, y1, x2, y2`. | No window |
+| `displaytime` | Sets how many ticks the element shows. There are 60 ticks in a second. | Always shown |
+| `textwrap` | Chooses how a long text breaks into lines. See [Long texts](#long-texts). | No breaks |
+| `angle` | Turns the element by this many degrees. | `0` |
+| `xangle`, `yangle` <Badge text="Ikemen-GO" variant="caution" /> | Turn the element in depth, around the horizontal and the vertical axis. The engine applies them after `angle`. | `0` |
+
+- **Mirroring.** Any negative number in `facing` or `vfacing` works like `-1`.
+- **Text.** `facing`, `vfacing` and `scale` change text as well as pictures.
+- **Window.** The two corners can come in either order. A missing number counts as 0. Four zeros
+  mean no window.
+- **Display time.** With 0 or less, the element stays for as long as the screen lasts.
+- **Rotation.** A sprite turns around its axis. A text turns as a whole around the position where it
+  is written.
+
+:::note[Differs from M.U.G.E.N 1.1]
+The 1.1 notes in the stock `fight.def` say `facing`, `vfacing` and `scale` don't change `font`
+elements. retro-mugen mirrors, flips and scales text in the same way as sprites, as Ikemen-GO does.
+
+They also say an element without `displaytime` lasts one tick (`spr`, `font`) or one loop of its
+action (`anim`). In retro-mugen, it stays for as long as its screen shows it. The fight screen's
+round announcements have their own rule: see [Rounds](../../fight-screen/rounds/).
+:::
+
+### Long texts
+
+`textwrap` breaks a text at the right edge of the element's `window`. Without a window, it uses the
+right edge of the screen.
+
+| Value | Where a line can break |
+|---|---|
+| `w`, or any value not listed here | Between words |
+| `c` | At any letter |
+| `n` or `0` | Nowhere |
+
+## The `font` value
+
+Write this value as `font = font, bank, align, red, green, blue`. You can leave out any part.
+
+For example, `winquote.font = 5,0,1` uses font 5 in colour bank 0 and starts the text at its
+position.
+
+| Part | What it does | Default |
+|---|---|---|
+| `font` | Chooses a font by its number in `[Files]`, from `font0` to `font9`. With `-1`, or a number that has no font, the element writes nothing. | `-1` |
+| `bank` | Chooses the font's colour bank. If the font doesn't have that bank, the engine uses bank 0. See [Fonts](../../formats/fonts/). | `0` |
+| `align` | `1` starts the text at the position, `0` centres it there and `-1` ends it there. Any positive number works like `1`, and any negative number like `-1`. | `0` |
+| `red`, `green`, `blue` | Tint the text. | No tint |
+
+### Tint
+
+The engine multiplies each colour of the font by the matching part divided by 255.
+
+- `255` and `256` leave the colour as it is.
+- A smaller number makes it darker.
+- A larger number makes it brighter.
+
+The tint applies only if you write all three parts and none is negative.
+
+### Which file the font comes from
+
+`system.def` and `fight.def` each have their own list of fonts. A number in `system.def` refers to
+the `[Files]` section of `system.def`, and a number in `fight.def` to that of `fight.def`.
+
+The continue screen is an exception. See [Continue and game over](../after-a-fight/#continue-and-game-over-screens).
+
+## Layers
+
+On a screen of the screenpack, `layerno` places an element in front of or behind the parts of the
+background.
+
+| `layerno` | Where the element is drawn |
+|---|---|
+| Below 0 | Behind everything, including the background |
+| `0` | In front of the background's back layer (its elements with `layerno = 0`) and behind its front layer |
+| `1` | In front of the background's front layer |
+| `2` or more | In front of everything else on the screen |
+
+The fight screen uses `layerno` to draw behind or in front of the fighters. See [Fight
+screen](../../fight-screen/).
+
+## Sounds and fades
+
+Screens also share these keys for their sounds and fades. Each screen's page gives the defaults.
+
+| Key | What it does | Default |
+|---|---|---|
+| `*.snd` | Sets a sound, `group, number`, from the file's sound file. A negative group plays nothing. | Depends on the screen |
+| `fadein.time` | Sets how many ticks the screen takes to fade in when it opens. `0` means no fade. | Depends on the screen |
+| `fadeout.time` | Sets how many ticks the screen takes to fade out when it closes. `0` means no fade. | Depends on the screen |
+
+## Values in texts
+
+Some texts can include a number or a name from the game. For example, `match.text = "Match %i"` on
+the versus screen shows "Match 3" before the third match. On the survival results screen,
+`winstext.text` takes the number of rounds won.
+
+| Write | To show |
+|---|---|
+| `%i` or `%d` | The number |
+| `%02d` | The number with at least two digits, such as `07` |
+| `%s` | A name, in the fight screen's texts |
+| `%%` | A percent sign |
+
+The format is that of `printf` in the C language, with its flags, width and precision. If a
+conversion isn't valid or has no value, the screen shows it as you wrote it.
+
+The fight screen's round and winner texts work in the same way.
+
+**Source:** [`mugen-elements/src/element.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-elements/src/element.rs#L222-L304),
+[`mugen-elements/src/element_window.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-elements/src/element_window.rs#L28-L42),
+[`mugen-elements/src/element_state.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-elements/src/element_state.rs#L7-L26),
+[`mugen-fonts/src/selection.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fonts/src/selection.rs#L36-L143),
+[`retro-mugen-engine-host/src/views/element_layers.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/views/element_layers.rs#L36-L75),
+[`mugen-elements/src/text_format.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-elements/src/text_format.rs#L1-L10).

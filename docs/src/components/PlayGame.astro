@@ -1,10 +1,10 @@
 ---
-// The browser demo: retro-mugen's web page, staged into public/play/game/ by
+// The browser demo: retro-mugen's web page, staged into public/demo/game/ by
 // scripts/stage-demo.sh, shown in a frame once the visitor asks for it. The frame keeps the
 // game page's own full-window layout away from this page, and nothing is downloaded until Start.
 // The page's own name, not its folder's: Astro's dev server serves a folder's index.html only
 // for its pages, not for files in public/.
-const gameAddress = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/play/game/index.html`;
+const gameAddress = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/demo/game/index.html`;
 ---
 
 <div class="play" data-game={gameAddress}>

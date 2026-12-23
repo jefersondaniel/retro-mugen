@@ -1,0 +1,275 @@
+---
+title: Title screen
+description: Hide, rename and place the items of the main menu, change its cursor and sounds, and write the text of the F1 box.
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+The title screen shows the game's main menu. To change it, edit these sections of the screenpack's
+[`system.def`](../system-def/).
+
+- `[Title Info]` places the menu and names its items.
+- `[Infobox]` and `[Infobox Text]` set the font and text of the box that F1 opens.
+- `[TitleBGdef]` and its `[TitleBG …]` elements draw the [background](#background).
+
+The title music is `title.bgm` in [`[Music]`](../system-def/#music).
+
+## Hide or rename a menu item
+
+Find these keys in the `[Title Info]` section of `system.def` and change them. If a key is missing,
+add it to that section. Don't add a second `[Title Info]` heading, because the engine reads only the
+first.
+
+```ini
+[Title Info]
+menu.itemname.teamcoop = ""        ; hides Team Co-op
+menu.itemname.versus = "VERSUS"
+```
+
+The menu no longer shows Team Co-op, and the second item reads "VERSUS" instead of "VS MODE".
+
+## Example
+
+This larger part of a `system.def` places the menu and fills the F1 box.
+
+```ini
+[Title Info]
+menu.pos = 640,380
+menu.item.font = 4,0,0
+menu.item.active.font = 4,5,0, 224,240,240
+menu.item.spacing = 0, 54
+menu.window.margins.y = 40, 34
+menu.window.visibleitems = 5
+menu.boxcursor.coords = -298,-35,298,6
+
+[Infobox]
+text.font = 6,0,1
+
+[Infobox Text]
+Welcome to my game!
+```
+
+The first item is centred at `640,380`, and each item is 54 below the one before. Five items show at
+once. The selected item uses colour bank 5 of font 4, and a glowing box reaches 298 to each side of
+its centre.
+
+## Sections and keys
+
+Unless marked otherwise, the keys on this page come from M.U.G.E.N
+<Badge text="1.1" variant="note" />. All of them have <Badge text="Full" variant="success" />
+support.
+
+## `[Title Info]`
+
+### Menu position and appearance
+
+| Key | What it does | Default |
+|---|---|---|
+| `menu.pos` | Sets the position of the first item. The font's alignment applies at `x`, and `y` is the text's baseline. | `159, 158` |
+| `menu.item.font` | Sets the font of the items that aren't selected. Without it, the menu doesn't show them. See [The `font` value](../layout/#the-font-value). | None |
+| `menu.item.active.font` | Sets the font of the selected item. | None |
+| `menu.item.spacing` | Sets the distance `x, y` from one item to the next. `x` moves each item across, and `y` moves it down. | `0, 13` |
+| `menu.window.visibleitems` | Sets how many items show at once. The menu scrolls to keep the selected item in view. A value below 1 shows all the items. | `5` |
+| `menu.window.margins.y` | Sets the space `top, bottom` shown above the first visible item and below the last. The menu is hidden outside it. | `12, 8` |
+| `menu.boxcursor.visible` | `0` hides the glowing box behind the selected item. | `1` |
+| `menu.boxcursor.coords` | Sets the box's corners, `left, top, right, bottom`, relative to the selected item's position. | `-40, -10, 39, 2` |
+
+- **Margins.** With `0, 0`, nothing is hidden. If you write only one number, it sets the top margin
+  and the bottom margin is 0.
+- **Box corners.** If you write only some of the numbers, the missing ones are 0.
+- **Box colour.** The box glows white and pulses every 30 ticks. You can't change its colour or
+  pulse. There are 60 ticks in a second.
+
+### The menu items
+
+Each key sets the name of one item. The menu always shows the items in this order.
+
+| Key | Item | Default |
+|---|---|---|
+| `menu.itemname.arcade` | Arcade | `ARCADE` |
+| `menu.itemname.versus` | Versus | `VS MODE` |
+| `menu.itemname.teamarcade` | Team Arcade | `TEAM ARCADE` |
+| `menu.itemname.teamversus` | Team Versus | `TEAM VS` |
+| `menu.itemname.teamcoop` | Team Co-op | `TEAM CO-OP` |
+| `menu.itemname.survival` | Survival | `SURVIVAL` |
+| `menu.itemname.survivalcoop` | Survival Co-op | `SURVIVAL CO-OP` |
+| `menu.itemname.training` | Training | `TRAINING` |
+| `menu.itemname.watch` | Watch | `WATCH` |
+| `menu.itemname.online` <Badge text="retro-mugen" variant="tip" /> | Online. It shows only where the game offers [online play](#online-screens-and-device-prompts). | `ONLINE` |
+| `menu.itemname.options` | Options | `OPTIONS` |
+| `menu.itemname.exit` | Exit | `EXIT` |
+
+- If you leave out a key, the item keeps its default name.
+- If you give it a blank name, as in `menu.itemname.watch = ""`, the menu hides the item.
+- If you hide every item, the title goes straight to [demo mode](#demo-mode).
+
+The engine removes the quotes around a name and keeps the rest as you wrote it. `\n` in a name
+starts a new line.
+
+### Sounds, fades and loading
+
+| Key | What it does | Default |
+|---|---|---|
+| `fadein.time`, `fadeout.time` | Set how many ticks the screen takes to fade in when it opens and to fade out when it closes. `0` means no fade. | `10` |
+| `cursor.move.snd` | Sets the sound of moving between items. | `100, 0` |
+| `cursor.done.snd` | Sets the sound of choosing an item. | `100, 1` |
+| `cancel.snd` | Sets the sound of closing the F1 box. | `100, 2` |
+| `loading.wait.*` <Badge text="retro-mugen" variant="tip" /> | Sets an [element](../layout/) that shows between the title and the character selection screen, while `select.def` and its characters load. | Nothing |
+
+To make one of the sounds silent, give it a negative group.
+
+## `[Infobox]` and `[Infobox Text]`
+
+F1 on the title screen opens a box of text over the screen. Esc, or the East button of a gamepad,
+closes it.
+
+| Key or section | What it does | Default |
+|---|---|---|
+| `[Infobox] text.font` | Sets the font and colour of the box's text. | `font/f-6x9.def` |
+| `[Infobox Text]` | Contains the text. The box shows each line as you wrote it, even a line with only `_`. | The engine's credits |
+
+If `text.font` is missing, or names a font the screenpack doesn't have, the engine uses
+`font/f-6x9.def`. If the game doesn't have that file either, the engine uses a font of its own.
+
+Without `[Infobox Text]`, the box shows only what powers the game.
+
+A line at the bottom of the title screen shows the engine's version and how to open the box. The
+engine writes it with `font/f-4x6.def`, and no key changes it.
+
+## Background
+
+You write `[TitleBGdef]` and `[TitleBG …]` in the same way as a stage's
+[backgrounds](../../formats/backgrounds/).
+
+`[TitleBGdef] spr` can name a sprite file for this background alone. If the engine can't find that
+file, it uses the screenpack's `[Files] spr`.
+
+## Not read
+
+- `menu.boxcursor.col` and `menu.boxcursor.pulse`, Ikemen-GO's keys for the colour and pulse of the
+  box <Badge text="Ikemen-GO" variant="caution" />.
+
+**Source:** [`mugen-screens/src/title/definition.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/title/definition.rs#L33-L75),
+[`mugen-screens/src/title/menu.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/title/menu.rs#L19-L259),
+[`mugen-screens/src/title/box_cursor.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/title/box_cursor.rs#L7-L82),
+[`mugen-screens/src/title/information_box.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/title/information_box.rs#L8-L43),
+[`retro-mugen-engine-host/src/views/information_text_font.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/views/information_text_font.rs#L18-L26).
+
+## Demo mode
+
+When nobody touches the title screen for a while, the computer plays a fight against itself. This is
+a **demo**. Any button or direction ends it and brings the title back.
+
+Edit `[Demo Mode]` in the screenpack's [`system.def`](../system-def/) to set when demos start
+and what they show. A demo takes place on a stage, so it has no background of its own.
+
+If a screenpack doesn't have this section, demos are on and use the defaults below. To turn them
+off, write `enabled = 0`.
+
+### Example
+
+```ini
+[Demo Mode]
+enabled = 1
+title.waittime = 600
+fight.endtime = 1500
+fight.playbgm = 0
+fight.stopbgm = 1
+fight.bars.display = 0
+intro.waitcycles = 1
+```
+
+A demo starts after the title screen waits for 600 ticks, or 10 seconds. The fight lasts 25 seconds,
+without music or life bars.
+
+### `[Demo Mode]`
+
+These keys come from M.U.G.E.N <Badge text="1.1" variant="note" /> and have
+<Badge text="Full" variant="success" /> support. There are 60 ticks in a second.
+
+| Key | What it does | Default |
+|---|---|---|
+| `enabled` | `0` turns demos off. | `1` |
+| `select.enabled` | `1` shows the character selection screen first. Its cursors pick the demo's characters. | `0` |
+| `vsscreen.enabled` | `1` shows the versus screen before the demo fight. | `0` |
+| `title.waittime` | Sets how many ticks the title waits without a touch before a demo starts. A negative value starts the demo at once. | `600` |
+| `fight.endtime` | Sets how many ticks a demo fight lasts. With a negative value, only a touch ends it. | `1500` |
+| `fight.playbgm` | `1` plays the stage's music during the demo. | `0` |
+| `fight.stopbgm` | `1` stops the title's music during the demo when `fight.playbgm` is `0`. With `0`, the title's music continues. | `0` |
+| `fight.bars.display` | `1` shows the life bars and the rest of the fight screen. | `0` |
+| `intro.waitcycles` | Sets how many demos play before the next one brings back the `intro.storyboard`. | `1` |
+
+- **Waiting time.** The count starts again when the cursor moves. It pauses while the F1 box is
+  open.
+- **Fades.** A demo fades in and out over 50 ticks. No key changes that.
+- **Empty menu.** If the screenpack hides every item of the [title menu](#the-menu-items),
+  the title goes straight to a demo.
+
+### Not read
+
+- `debuginfo` <Badge text="1.1" variant="note" />, the debug display during demos.
+
+**Source:** [`mugen-screens/src/demo.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/demo.rs#L13-L114).
+
+## Online screens and device prompts
+
+<Badge text="retro-mugen" variant="tip" /> retro-mugen adds screens that M.U.G.E.N 1.1 doesn't have:
+the online play screens, and prompts about the device the game runs on.
+
+These screens have no section in `system.def`. A screenpack changes how the online screens look
+through the keys it already has for the [title screen](./). The words are the engine's own,
+in English, and no language section changes them.
+
+To learn how to play online, read the [online play guide](../../../play/online/).
+
+### Online screens
+
+Players open these screens with the Online item of the title menu (`menu.itemname.online`). That
+item, and the Online Statistics row of the [options screen](../options-screen/), appear only where the game
+offers online play.
+
+| Part of the screen | What sets it |
+|---|---|
+| Background | The title's background, `[TitleBGdef]` and `[TitleBG …]`. It doesn't move. |
+| Heading, and the selected item or digit | `[Title Info] menu.item.active.font`. |
+| Other items, and the other digits of the room code | `[Title Info] menu.item.font`. |
+| Space between items | `[Title Info] menu.item.spacing`. |
+| Box around the selected item or digit | The engine draws a box like the title's box cursor. It doesn't pulse. |
+| Body text | `[Infobox] text.font` and its colour, as in the title's F1 box. |
+| Panel behind the text | The engine's own. No key changes it. |
+
+If the screenpack sets only one of the two menu fonts, the engine uses it for both. If it sets
+neither, the engine uses a font of its own.
+
+If the screenpack has no `[Infobox] text.font`, the body text uses `font/f-6x9.def`. If that file is
+missing too, it uses a font of the engine's own.
+
+The online screens don't fade.
+
+#### During an online fight
+
+Two more things can appear. Both are the engine's own.
+
+- **A band across the screen** offers the choice to leave the match, or says that nothing has come
+  from the opponent for a moment. It uses the same fonts as the online screens.
+- **A statistics line** along the bottom shows the connection's numbers, in a small font of the
+  engine's own. It appears when Online Statistics is On in the options screen.
+
+### Device prompts
+
+In the browser of a phone or tablet, the engine may ask the player to do one of these things first.
+
+- **Tap the screen.** The browser doesn't start the sound until the player taps the screen or
+  presses a key.
+- **Connect a controller.** This prompt appears when no controller is connected. Once the player
+  presses a key on a keyboard, it doesn't appear again until the game restarts.
+
+A prompt appears over every screen, in a box that looks like the title's F1 box, with a large icon.
+It uses a font of the engine's own, and no screenpack key changes it.
+
+**Source:** [`retro-mugen-engine-host/src/views/online_screen_view.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/views/online_screen_view.rs#L1-L30),
+[`retro-mugen-engine-host/src/views/online_texts_view.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/views/online_texts_view.rs#L1-L20),
+[`retro-mugen-engine-host/src/views/online_overlay_view.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/views/online_overlay_view.rs#L1-L18),
+[`retro-mugen-engine-host/src/views/online_statistics_view.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/views/online_statistics_view.rs#L1-L31),
+[`retro-mugen-engine-host/src/views/host_prompt_view.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/views/host_prompt_view.rs#L1-L27),
+[`retro-mugen-game/src/online/online_texts.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/online/online_texts.rs#L1-L10).

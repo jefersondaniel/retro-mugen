@@ -1,30 +1,34 @@
 ---
-// The strip under the home page's banner: what the engine is for, one column each.
-const features = [
+// The strip under the home page's banner: the three parts of the site, one column each.
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const doors = [
 	{
-		title: 'Your own games',
-		text: 'Pack a game made for M.U.G.E.N 1.1 and run it on this engine.',
+		title: 'Play',
+		text: 'Try the demo, run a game you have, or fight someone online.',
+		path: '/play/',
 		icon: 'M7 6h10a6 6 0 0 1 1 11.9c-1.2.2-2-.5-2.8-1.4L14 15h-4l-1.2 1.5c-.8.9-1.6 1.6-2.8 1.4A6 6 0 0 1 7 6Zm0 3v2H5v2h2v2h2v-2h2v-2H9V9H7Zm8.5 3.5a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5ZM18 9a1.25 1.25 0 1 0 0 2.5A1.25 1.25 0 0 0 18 9Z',
 	},
 	{
-		title: 'Online play',
-		text: 'Fight another player from the desktop or from the browser.',
-		icon: 'M8 5a3 3 0 1 1 0 6 3 3 0 0 1 0-6Zm8 0a3 3 0 1 1 0 6 3 3 0 0 1 0-6ZM8 12.5c3.3 0 6 1.8 6 4V19H2v-2.5c0-2.2 2.7-4 6-4Zm8 0c3.3 0 6 1.8 6 4V19h-6v-2.5c0-1.5-.7-2.8-1.9-3.8.6-.1 1.2-.2 1.9-.2Z',
+		title: 'Edit',
+		text: 'Change the menus, add a character or make a stage.',
+		path: '/edit/',
+		icon: 'M4 16.8V20h3.2L17.6 9.6l-3.2-3.2L4 16.8ZM20 7.2a1 1 0 0 0 0-1.4L18.2 4a1 1 0 0 0-1.4 0l-1.4 1.4 3.2 3.2L20 7.2Z',
 	},
 	{
-		title: 'Every part documented',
-		text: 'Each controller, trigger and file key, and how much of it works.',
+		title: 'Reference',
+		text: 'Look up any file, setting, state controller or trigger.',
+		path: '/reference/',
 		icon: 'M3 5c3.5-1 6.5-.5 8.2 1v13c-1.7-1.3-4.7-1.7-8.2-.8V5Zm18 0c-3.5-1-6.5-.5-8.2 1v13c1.7-1.3 4.7-1.7 8.2-.8V5Z',
 	},
 ];
 ---
 
 <ul class="features not-content">
-	{features.map(({ title, text, icon }) => (
+	{doors.map(({ title, text, path, icon }) => (
 		<li>
 			<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d={icon} /></svg>
 			<div>
-				<strong>{title}</strong>
+				<a href={base + path}>{title}</a>
 				<span>{text}</span>
 			</div>
 		</li>
@@ -41,6 +45,7 @@ const features = [
 	}
 
 	li {
+		position: relative;
 		display: flex;
 		gap: 1rem;
 		align-items: flex-start;
@@ -55,12 +60,24 @@ const features = [
 		fill: var(--brand-off-white);
 	}
 
-	strong {
+	a {
 		display: block;
 		color: var(--sl-color-white);
 		font-family: var(--brand-font-heading);
 		font-size: var(--sl-text-lg);
 		line-height: 1.3;
+		text-decoration: none;
+	}
+
+	/* The whole column opens the page, not only its name. */
+	a::after {
+		position: absolute;
+		inset: 0;
+		content: '';
+	}
+
+	li:hover a {
+		text-decoration: underline;
 	}
 
 	span {

@@ -8,6 +8,7 @@
     "dev": "pnpm run generate && astro dev",
     "site": "pnpm run generate && astro build",
     "preview": "astro preview",
+    "draw-icons": "node scripts/draw-icons.mjs",
     "astro": "astro"
   },
   "dependencies": {

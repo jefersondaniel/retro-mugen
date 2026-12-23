@@ -4,7 +4,8 @@ name: Compile programs
 #
 # - the desktop programs, with the packer, for Linux, Windows and macOS;
 # - the Android app, with the free demo game inside;
-# - the libretro cores for desktops, Android and the ARM Linux handhelds;
+# - the libretro cores for the devices people play RetroArch on: Android and ARM Linux handhelds.
+#   Computers have the desktop programs instead;
 # - the program for Allwinner H133 devices, which have no RetroArch.
 #
 # publish-release.yml calls it with the release's tag. It also runs on pull requests that change
@@ -29,6 +30,11 @@ on:
       - scripts/package-*
       - crates/retro-mugen-h133/**
       - crates/retro-mugen/Cargo.toml
+      - crates/retro-mugen/icons/**
+      - crates/retro-mugen/macos/**
+      - crates/retro-mugen/src/main.rs
+      - crates/retro-mugen/src/macos_app.rs
+      - '**/build.rs'
       - crates/retro-mugen/libretro/**
       - Cargo.toml
       - Cargo.lock
@@ -91,36 +97,55 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           shared-key: programs-${{ matrix.platform }}
-      # The core apart from the program: both are the library of the same crate, with other features.
-      - name: Compile the program, the packer and the core
+      - name: Compile the program and the packer
         run: |
           for target in ${TARGETS//,/ }; do
             cargo build --locked --release --target "$target" -p retro-mugen --features native --bin retro-mugen
             cargo build --locked --release --target "$target" -p retro-mugen-packer
-            cargo build --locked --release --target "$target" -p retro-mugen --features libretro --lib
           done
       - name: Gather what was compiled
         run: |
           mkdir compiled
-          gather() { # <file cargo wrote> <name it gets>
+          gather() { # <program>
             local built=()
             for target in ${TARGETS//,/ }; do built+=("target/$target/release/$1"); done
             if [ "$RUNNER_OS" = macOS ]; then
-              lipo -create -output "compiled/$2" "${built[@]}"
+              lipo -create -output "compiled/$1" "${built[@]}"
               # Not a developer's signature: Apple silicon runs no program without one of some kind.
-              codesign --force --sign - "compiled/$2"
+              codesign --force --sign - "compiled/$1"
             else
-              cp "${built[0]}" "compiled/$2"
+              cp "${built[0]}" compiled/
             fi
           }
-          case "$RUNNER_OS" in
-            Linux) program= library=libretro_mugen.so ;;
-            macOS) program= library=libretro_mugen.dylib ;;
-            Windows) program=.exe library=retro_mugen.dll ;;
-          esac
-          gather "retro-mugen$program" "retro-mugen$program"
-          gather "retro-mugen-packer$program" "retro-mugen-packer$program"
-          gather "$library" "retro_mugen_libretro.${library##*.}"
+          case "$RUNNER_OS" in Windows) ending=.exe ;; *) ending= ;; esac
+          gather "retro-mugen$ending"
+          gather "retro-mugen-packer$ending"
+      - name: Make the macOS app
+        if: runner.os == 'macOS'
+        run: scripts/package-macos-app.sh compiled/retro-mugen compiled
+      # The Finder starts an app from /. This folder holds no game, so the program must stop and say
+      # that it looked here.
+      - name: Check the app looks for the game beside it
+        if: runner.os == 'macOS'
+        run: |
+          folder="$PWD/compiled"
+          (cd / && exec "$folder/retro-mugen.app/Contents/MacOS/retro-mugen") >started.txt 2>&1 &
+          for _ in {1..20}; do grep -qF "$folder" started.txt && break; sleep 1; done
+          kill %1 2>/dev/null || true
+          cat started.txt
+          grep -qF "$folder" started.txt
+      # The largest picture of the icon is in the program as it is in the file.
+      - name: Check the Windows programs have their icon
+        if: runner.os == 'Windows'
+        run: |
+          python - <<'EOF'
+          from pathlib import Path
+          icon = Path("crates/retro-mugen/icons/retro-mugen.ico").read_bytes()
+          largest = icon[icon.index(b"\x89PNG"):]
+          for program in ("retro-mugen.exe", "retro-mugen-packer.exe"):
+              if largest not in Path("compiled", program).read_bytes():
+                  raise SystemExit(f"::error::{program} has no icon.")
+          EOF
       - name: Check the Linux programs run on older systems
         if: runner.os == 'Linux'
         run: scripts/check-glibc-version.sh 2.35 compiled/*
@@ -133,11 +158,7 @@ jobs:
           version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)"
           python=python3; command -v python3 >/dev/null || python=python
           case "$RUNNER_OS" in Windows) ending=zip ;; *) ending=tar.gz ;; esac
-          core=(compiled/retro_mugen_libretro.*)
-          programs=(compiled/retro-mugen*)
-          "$python" scripts/package-download.py "dist/retro-mugen-v$version-$PLATFORM.$ending" "${programs[@]}"
-          "$python" scripts/package-download.py "dist/retro-mugen-v$version-retroarch-$PLATFORM.zip" \
-            "${core[@]}" crates/retro-mugen/libretro/retro_mugen_libretro.info
+          "$python" scripts/package-download.py "dist/retro-mugen-v$version-$PLATFORM.$ending" compiled/*
       - uses: actions/upload-artifact@v7
         with:
           name: download-${{ matrix.platform }}

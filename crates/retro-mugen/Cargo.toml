@@ -33,6 +33,10 @@ app-id = "com.jefersondaniel.retromugen"
 label = "retro-mugen"
 # Stored as they are, so that reading one sprite doesn't decompress the file from its start.
 no-compress = ["sff"]
+# Drawn by docs/scripts/draw-icons.mjs. The color is the outer ring's.
+icon = "icons/android.png"
+icon-foreground = "icons/android-foreground.png"
+icon-background = "#1e2933"
 
 [lib]
 crate-type = ["cdylib", "rlib"]
@@ -50,6 +54,10 @@ mugen-sprites.workspace = true
 retro-mugen-game.workspace = true
 retro-mugen-engine-host.workspace = true
 netplay-transport = { workspace = true, optional = true }
+
+[build-dependencies]
+# The icon and version details of the Windows program.
+winresource.workspace = true
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 # The page's `online` query parameter, which may name the online service, its `performance`

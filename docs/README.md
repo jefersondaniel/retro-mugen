@@ -9,6 +9,7 @@ docs/
 ├── WRITING.md              how the pages are laid out and written
 ├── REFERENCE-COMMENTS.md   the comment format the generated pages are written from
 ├── scripts/stage-demo.sh   copies the game and its content to public/demo/game/
+├── scripts/draw-icons.mjs  draws the programs' icons from public/favicon.svg
 └── src/
     ├── components/         PlayGame.astro, the demo page's game frame, and the header's and home's parts
     ├── content/docs/       the pages

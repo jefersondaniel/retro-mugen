@@ -20,7 +20,7 @@ You will use three folders.
 
 | Folder | How to recognise it |
 |---|---|
-| retro-mugen | You extract it from the download. It contains the programs `retro-mugen` and `retro-mugen-packer`. |
+| retro-mugen | You extract it from the download. It contains the programs `retro-mugen` and `retro-mugen-packer`, and on macOS also `retro-mugen.app`. |
 | Your original game | It contains `data/mugen.cfg`, and usually the `chars` and `stages` folders. You can also start from the game's archive. |
 | Your packed game | The packer creates it. This is the copy you play. |
 
@@ -104,6 +104,17 @@ On Windows, with the paths of the example above:
 you started it from.
 
 See [Starting the engine](../reference/tools/starting-the-engine/) for the other options.
+
+### Start it with a double-click
+
+On Windows and macOS, you can also start the game without a terminal:
+
+1. Copy `retro-mugen.exe`, or `retro-mugen.app` on macOS, into the packed game's folder, beside `data`
+   and `chars`.
+2. Double-click it.
+
+The program plays the game in the folder it is in. If its window closes at once, start it from a
+terminal instead, which shows the reason.
 
 ## 3. Check that the game works
 

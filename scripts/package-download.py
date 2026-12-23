@@ -5,7 +5,7 @@ Usage: scripts/package-download.py <archive> <file>[=<name in the archive>] ...
 
 The archive holds one folder, named after it, with the files and the licences that must go with
 every copy of the programs. Its ending chooses the format: `.zip`, or `.tar.gz`, which keeps a
-program executable on Linux and macOS.
+program executable on Linux and macOS, and can hold folders (a macOS app) and links.
 """
 
 import sys
@@ -21,14 +21,9 @@ LICENCES = [
     FONTS / "LiberationSans-LICENSE.txt",
     FONTS / "BIZUDGothic-LICENSE.txt",
 ]
-# Read by all; run by all when it is a program.
+# Read by all; run by all when it is a program, or opened by all when it is a folder.
 PLAIN_MODE = 0o644
 PROGRAM_MODE = 0o755
-
-
-def is_program(name):
-    """A file without an ending is a Linux or macOS program: the other files all have one."""
-    return "." not in name and name != "LICENSE"
 
 
 def write_zip(archive, folder, files):
@@ -41,7 +36,7 @@ def write_tar(archive, folder, files):
     def for_anyone(entry):
         entry.uid = entry.gid = 0
         entry.uname = entry.gname = ""
-        entry.mode = PROGRAM_MODE if is_program(Path(entry.name).name) else PLAIN_MODE
+        entry.mode = PROGRAM_MODE if entry.isdir() or entry.mode & 0o100 else PLAIN_MODE
         return entry
 
     with tarfile.open(archive, "w:gz") as out:
@@ -59,8 +54,10 @@ def main(arguments):
         files.append((Path(source), name or Path(source).name))
     files += [(licence, licence.name) for licence in LICENCES]
     for source, _ in files:
-        if not source.is_file():
-            sys.exit(f"package-download: no file at {source}")
+        if not source.exists():
+            sys.exit(f"package-download: nothing at {source}")
+        if source.is_dir() and not archive.name.endswith(".tar.gz"):
+            sys.exit(f"package-download: only a .tar.gz can hold the folder {source}")
 
     archive.parent.mkdir(parents=True, exist_ok=True)
     if archive.name.endswith(".zip"):

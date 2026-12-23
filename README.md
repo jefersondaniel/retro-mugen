@@ -38,7 +38,7 @@ or a `.zip`, `.7z` or `.rar` archive. The packer makes a copy and leaves your or
 unchanged.
 
 **[Download the latest release](https://github.com/jefersondaniel/retro-mugen/releases/latest)**
-for Linux, Windows, macOS, Android or RetroArch, then
+for Linux, Windows, macOS or Android, or as a RetroArch core for Android and ARM handhelds, then
 **[run your game](https://jefersondaniel.com/retro-mugen/play/)**. You can also play in a browser. [Check compatibility](https://jefersondaniel.com/retro-mugen/play/compatibility/)
 to see what each platform supports and where retro-mugen differs from M.U.G.E.N 1.1.
 You can also [change the controls](https://jefersondaniel.com/retro-mugen/play/controls/)

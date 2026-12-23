@@ -3,8 +3,8 @@ title: Play in RetroArch
 description: What RetroArch is, how to add retro-mugen to it as a core, and how to open a M.U.G.E.N game with an .rge file.
 ---
 
-You can play your M.U.G.E.N game inside RetroArch, on a computer, an Android phone or a small Linux
-handheld. You download retro-mugen as a RetroArch **core**, add an empty `.rge` file to your game, and
+You can play your M.U.G.E.N game inside RetroArch, on an Android phone or a small Linux handheld. On a
+computer, use the [desktop program](../) instead. You download retro-mugen as a RetroArch **core**, add an empty `.rge` file to your game, and
 open that file in RetroArch.
 
 ## What RetroArch is
@@ -43,31 +43,21 @@ file for the device that runs RetroArch, and extract it. `X.Y.Z` stands for the 
 
 | Device | File |
 |---|---|
-| Linux PC, 64-bit Intel or AMD | `retro-mugen-vX.Y.Z-retroarch-linux-x86_64.zip` |
-| Windows PC, 64-bit Intel or AMD | `retro-mugen-vX.Y.Z-retroarch-windows-x86_64.zip` |
-| Mac, Apple silicon or Intel | `retro-mugen-vX.Y.Z-retroarch-macos-universal.zip` |
 | Android, 64-bit | `retro-mugen-vX.Y.Z-retroarch-android-arm64.zip` |
 | Android, 32-bit | `retro-mugen-vX.Y.Z-retroarch-android-armv7.zip` |
 | Linux handheld, 64-bit ARM | `retro-mugen-vX.Y.Z-retroarch-linux-arm64.zip` |
 | Linux handheld, 32-bit ARM | `retro-mugen-vX.Y.Z-retroarch-linux-armv7.zip` |
 
-The core is the file `retro_mugen_libretro.so`. It ends in `.dll` on Windows and in `.dylib` on
-macOS, and it is `retro_mugen_libretro_android.so` on Android.
+The core is the file `retro_mugen_libretro.so`, or `retro_mugen_libretro_android.so` on Android.
 
-A core works only on the kind of device it was built for. For example, the core for a Linux PC
+A core works only on the kind of device it was built for. For example, the core for a Linux handheld
 doesn't load on a phone. On Android, choose the 32-bit or 64-bit file to match **RetroArch**, not the
 phone.
 
-On macOS, remove the mark that blocks downloaded files. Run this in a terminal, in the extracted
-folder:
+### Build a core for a computer
 
-```sh
-xattr -dr com.apple.quarantine .
-```
-
-### Build the core instead
-
-To build the core for your own computer, follow [Build it yourself](../#build-it-yourself) up to the
+Releases have no core for Linux, Windows or macOS computers, where the [desktop program](../) does
+more: it also has online play. If you want to use RetroArch there, build the core. Follow [Build it yourself](../#build-it-yourself) up to the
 fourth step. Then run:
 
 ```sh
@@ -75,7 +65,7 @@ cargo build -p retro-mugen --release --features libretro --lib
 ```
 
 The core is in the `target/release` folder: `libretro_mugen.so` on Linux, `libretro_mugen.dylib` on
-macOS and `retro_mugen.dll` on Windows. Rename it to the name above.
+macOS and `retro_mugen.dll` on Windows. Rename it to `retro_mugen_libretro`, and keep its ending.
 
 ## 2. Add the .rge file to your game
 

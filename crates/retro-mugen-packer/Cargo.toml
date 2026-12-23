@@ -22,6 +22,10 @@ zip = { version = "9.8", default-features = false, features = ["deflate-flate2-z
 sevenz-rust2 = { version = "0.25", default-features = false, features = ["bzip2", "deflate", "ppmd"] }
 rars = { version = "0.13", default-features = false }
 
+[build-dependencies]
+# The icon and version details of the Windows program.
+winresource.workspace = true
+
 [dev-dependencies]
 # The tests build a small RAR archive in memory with the same library's writer.
 rars = { version = "0.13", default-features = false, features = ["write"] }

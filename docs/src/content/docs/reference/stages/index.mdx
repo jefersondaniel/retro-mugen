@@ -1,26 +1,38 @@
 ---
 title: Stage definition (.def)
-description: Add a stage to the game, link its sprites and music, set its floor, start positions, limits, shadows and reflections, and check every key's default.
+description: Look up every key of a stage's .def file, with its default. The keys set the floor, start positions, limits, camera, shadows, reflections and music.
 ---
 
 import { Badge } from '@astrojs/starlight/components';
 
 Edit a stage's `.def` file to change its name, its music, where players stand and how far they can
-go. The same file holds the camera's limits and the background.
+go. The same file holds the camera's limits and the background. To make your first stage step by
+step, follow [Make a stage from one picture](../../edit/make-a-stage/).
 
 Stage files are usually in the `stages/` folder, with a sprite file beside each one. The game offers
 a stage when [`select.def`](../game-files/select-def/) names it, in `[ExtraStages]` or on a
 character's line.
+
+| Section | What it sets |
+|---|---|
+| [`[Info]`](#name-and-version-info) | The stage's name, author and version |
+| [`[Camera]`](#camera-limits-camera) | How far the camera goes and how it follows players |
+| [`[PlayerInfo]`](#where-players-start-playerinfo) | Where players start and how far they can go |
+| [`[Bound]`](#room-at-the-screens-edges-bound) | How near players can get to the screen's edges |
+| [`[StageInfo]`](#floor-and-size-stageinfo) | The floor, the stage's size and the background's scale |
+| [`[Shadow]`](#shadows-shadow), [`[Reflection]`](#reflections-reflection) | The players' shadows and reflections |
+| [`[Music]`](#music-music) | The music of the fight |
+| [`[BGdef]`](#background-bgdef) and the sections after it | The sprite file and the background |
 
 ## Required files
 
 A stage needs a sprite file (`.sff`), which `spr` names in `[BGdef]`. Without it, a fight on that
 stage can't load. Music is optional.
 
-## Example
+## A complete small stage
 
-This is a small stage with one picture as its background. Save it as `stages/dojo.def`. You also
-need `stages/dojo.sff`, a sprite file with the picture as sprite `0,0`. The music file is optional.
+This whole file, `stages/dojo.def`, is a stage with one picture as its background. The picture is
+sprite `0,0` of `stages/dojo.sff`.
 
 ```ini
 [Info]
@@ -53,34 +65,10 @@ start = 0,0
 delta = 1,1
 ```
 
-To offer it in the game, add this line to the existing `[ExtraStages]` section of `select.def`:
+Players stand 200 units below the top of the stage. The screen shows 320 units and the camera can
+move 150 units to each side, so the picture must be at least 620 units wide.
 
-```ini
-stages/dojo.def
-```
-
-The stage selection then shows "Dojo". These values decide what players see in a fight there.
-
-- **The floor.** Players stand 200 units below the top of the stage. If they seem to float over the
-  picture or sink into it, change `zoffset`.
-- **The width.** The screen shows 320 units, and the camera can move 150 units to each side. Make
-  the picture at least 620 units wide.
-- **The picture.** `start = 0,0` puts the sprite's axis at the middle of the screen's top edge. If
-  the picture appears off-centre, check where its axis is in the sprite file.
-- **The music.** Its path starts at the game folder, not at `stages/`.
-
-## Sections and keys
-
-| Section | What it sets |
-|---|---|
-| [`[Info]`](#info) | The stage's name, author and version |
-| [`[Camera]`](#camera) | How far the camera goes and how it follows players |
-| [`[PlayerInfo]`](#playerinfo) | Where players start and how far they can go |
-| [`[Bound]`](#bound) | How near players can get to the screen's edges |
-| [`[StageInfo]`](#stageinfo) | The floor, the stage's size and the background's scale |
-| [`[Shadow]`](#shadow), [`[Reflection]`](#reflection) | The players' shadows and reflections |
-| [`[Music]`](#music) | The music of the fight |
-| [`[BGdef]` and the background](#bgdef-and-the-background) | The sprite file and the background elements |
+## Units, defaults and support
 
 Unless marked otherwise, the keys on this page come from M.U.G.E.N
 <Badge text="1.1" variant="note" /> and have <Badge text="Full" variant="success" /> support.
@@ -89,7 +77,7 @@ Distances are in the stage's own units, which `localcoord` sets in `[StageInfo]`
 written for a stage 320 wide and grow with a wider one. The tables mark them with "at 320 wide". For
 example, a default of 15 at 320 wide is 60 in a stage 1280 wide.
 
-## `[Info]`
+## Name and version `[Info]`
 
 | Key | What it does | Default |
 |---|---|---|
@@ -108,13 +96,9 @@ The `StageVar` trigger reads `info.name`, `info.displayname` and `info.author` f
 | `1.0` or `1` | Smoothly | Used |
 | Any other value, such as `2002,02,14`, or none | By whole stage units only | Used |
 
-**Source:** [`definition.rs#L75-L130`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/definition.rs#L75-L130),
-[`background_rules.rs#L6-L34`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/background_rules.rs#L6-L34)
+## Camera limits `[Camera]`
 
-## `[Camera]`
-
-The [stage camera](camera/) page explains with an example what these keys do during a
-fight.
+[Stage camera](camera/) explains with an example what these keys do during a fight.
 
 | Key | What it does | Default |
 |---|---|---|
@@ -141,10 +125,7 @@ The notes in M.U.G.E.N 1.1's stock `stage0-720.def` say a missing `boundhigh` is
 uses 0, as Ikemen-GO does: a stage without `boundhigh` doesn't let the camera go up.
 :::
 
-**Source:** [`stage_camera.rs#L6-L126`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/stage_camera.rs#L6-L126),
-[`stage_camera.rs#L207-L215`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/stage_camera.rs#L207-L215)
-
-## `[PlayerInfo]`
+## Where players start `[PlayerInfo]`
 
 | Key | What it does | Default |
 |---|---|---|
@@ -156,23 +137,20 @@ uses 0, as Ikemen-GO does: a stage without `boundhigh` doesn't let the camera go
 | `p3facing`, `p4facing` | Set which way the partners face. | `1`, `-1` |
 | `leftbound`, `rightbound` | Set how far left and right players can go. | `-1000`, `1000` at 320 wide |
 
-**Source:** [`player.rs#L10-L83`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/player.rs#L10-L83),
-[`default_scale.rs#L5-L15`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/default_scale.rs#L5-L15)
-
-## `[Bound]`
+## Room at the screen's edges `[Bound]`
 
 | Key | What it does | Default |
 |---|---|---|
 | `screenleft`, `screenright` | Set how near players can get to the screen's left and right edges. The camera keeps this room even when it can zoom out no further. | `15` at 320 wide |
 
-## `[StageInfo]`
+## Floor and size `[StageInfo]`
 
 | Key | What it does | Default |
 |---|---|---|
 | `zoffset` | Sets the line of the floor, where players stand, measured from the top of the stage. | `0` |
 | `zoffsetlink` | Links the floor to a background element by its `id`, so players move up and down with it. | None |
 | `autoturn` | `1` turns players to face each other. `0` leaves them as they are. | `1` |
-| `resetBG` | `1` starts the background again each round: positions, controllers and animations. `0` lets it go on. | `1` |
+| `resetBG` | `1` starts the background again [each round](../formats/background-controllers/#when-a-new-round-starts). `0` lets it go on. | `1` |
 | `localcoord` | Sets the stage's width and height in its own units. The stage's width fills the game's width. | `320,240` |
 | `hires` | `1` says the background's sprites are drawn at twice the stage's size. `xscale` and `yscale` then default to `0.5`. | `0` |
 | `xscale`, `yscale` | Scale the background: its sprites, positions and motion. They don't scale players, the floor or the camera's keys. | `1`, or `0.5` with `hires` |
@@ -180,10 +158,7 @@ uses 0, as Ikemen-GO does: a stage without `boundhigh` doesn't let the camera go
 For a moving floor, such as the deck of a ship, link `zoffsetlink` to a `dummy` element with a
 `sin.y` motion. If several elements have that `id`, the engine uses the first.
 
-**Source:** [`definition.rs#L81-L130`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/definition.rs#L81-L130),
-[`definition.rs#L147-L159`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/definition.rs#L147-L159)
-
-## `[Shadow]`
+## Shadows `[Shadow]`
 
 | Key | What it does | Default |
 |---|---|---|
@@ -197,55 +172,46 @@ For a moving floor, such as the deck of a ship, link `zoffsetlink` to a `dummy` 
 `bottom`, it is whole. In between, it fades.
 
 :::note[Differs from M.U.G.E.N 1.1]
-The 1.1 documentation says `color` is ignored. The engine ignores it only on stages with
-`mugenversion = 1.1`, and uses it on older stages, as Ikemen-GO does.
+The 1.1 documentation says `color` is ignored. The engine uses it on every stage that doesn't have
+`mugenversion = 1.1`, as Ikemen-GO does.
 :::
 
-**Source:** [`shadow.rs#L8-L44`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/shadow.rs#L8-L44)
-
-## `[Reflection]`
+## Reflections `[Reflection]`
 
 | Key | What it does | Default |
 |---|---|---|
 | `intensity` | Sets how strong the players' reflections on the floor are, from 0 (none) to 256. | `0` |
 
-## `[Music]`
+## Music `[Music]`
 
 | Key | What it does | Default |
 |---|---|---|
 | `bgmusic` <Badge text="Partial" variant="caution" /> | Names the music file, from the game folder, such as `sound/kfm.mp3`. Only WAV, MP3 and OGG files play. Other formats, such as MIDI, MOD or CD tracks (`3.da`), play nothing. | None |
 | `bgmvolume` | Sets the volume, in percent of the music volume set in the options. | `100` |
+| `bgmloop` | `0` plays the music once. Any other value loops it. | `1` |
 | `bgmloopstart` | Sets where each loop starts, in samples. 0 or below is the start of the file. | The start of the file |
-| `bgmloopend` | Sets where each loop ends, in samples. 0 or below, or a value before `bgmloopstart`, is the end of the file. | The end of the file |
-
-The music loops. To play it once, set `bgmloop = 0`.
+| `bgmloopend` | Sets where each loop ends, in samples. 0 or below, or a value that isn't after `bgmloopstart`, is the end of the file. | The end of the file |
 
 See [music formats](../formats/audio/#music-formats) for the limits of each format.
 
-**Source:** [`music.rs#L43-L91`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-sounds/src/music.rs#L43-L91)
+## Background `[BGdef]`
 
-## `[BGdef]` and the background
-
-`spr` in `[BGdef]` names the stage's sprite file. The `[BG …]`, `[BGCtrlDef]` and `[BGCtrl]`
-sections after it make the background. The [backgrounds](../formats/backgrounds/) page describes all their
-keys.
-
-The engine looks for the sprite file in this order.
+`spr` in `[BGdef]` names the stage's sprite file. The engine looks for it in this order.
 
 1. Beside the stage's `.def` file.
 2. From the game folder, so `spr = stages/kfm.sff` works too.
 3. In `data/`.
 
-**Source:** [`definition.rs#L132-L145`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/definition.rs#L132-L145)
+These sections make the background.
 
-### In front of and behind the players
+- `[BG …]` sections are its pictures. [Backgrounds](../formats/backgrounds/) describes their keys
+  and the other keys of `[BGdef]`.
+- `[BGCtrlDef]` and `[BGCtrl]` sections move and change the pictures during the fight. See
+  [Background controllers](../formats/background-controllers/).
 
-Background elements with `layerno = 0` are drawn behind the players. Those with `layerno = 1` are
-drawn in front of them. The fight screen's layers go between and over them: see the [drawing order
-of a fight](../fight-screen/#layerno-on-the-fight-screen).
-
-A screen shake (`EnvShake`, a hit's `envshake` or `FallEnvShake`) moves the stage and everything on
-it. It doesn't move the fight screen.
+An element's `layerno` puts it behind or in front of the players. The [drawing order of a
+fight](../fight-screen/#layers-and-drawing-order) shows where these layers go among the fight
+screen's.
 
 ## If the stage doesn't work
 
@@ -253,7 +219,9 @@ it. It doesn't move the fight screen.
 |---|---|
 | The stage isn't offered. | `select.def` must name its `.def` file in `[ExtraStages]`, or on a character's line that doesn't have `includestage=0`. The path must use the same uppercase and lowercase letters as the file. |
 | The fight doesn't load. | `spr` in `[BGdef]` must name a sprite file that exists. |
-| There is no music. | The path in `bgmusic` must start at the game folder, and the file must be WAV, MP3 or OGG. |
+| Players float over the floor or sink into it. | `zoffset` must be the distance from the top of the stage to the floor in the picture. |
+| The picture is off-centre. | `start = 0,0` puts the sprite's axis at the middle of the screen's top edge. Check where the axis is in the sprite file. |
+| There is no music. | The path in `bgmusic` must start at the game folder, not at `stages/`, and the file must be WAV, MP3 or OGG. |
 | The camera doesn't move. | `boundleft`, `boundright` and `boundhigh` are 0 when they are missing. |
 
 ## Language sections
@@ -267,3 +235,14 @@ engine uses `[ja.Info]` in place of the whole `[Info]` section.
 - `[Info] versiondate`. It is for information only.
 - `[Reflection] reflect`, the switch in the 1.1 documentation. Use `intensity` instead.
 - `[Music] bgvolume`, the volume offset in the 1.1 documentation. Use `bgmvolume` instead.
+
+**Source:** [`definition.rs#L75-L130`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/definition.rs#L75-L130),
+[`background_rules.rs#L6-L34`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-backgrounds/src/background_rules.rs#L6-L34),
+[`stage_camera.rs#L6-L126`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/stage_camera.rs#L6-L126),
+[`stage_camera.rs#L207-L215`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/stage_camera.rs#L207-L215),
+[`player.rs#L10-L83`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/player.rs#L10-L83),
+[`default_scale.rs#L5-L15`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/default_scale.rs#L5-L15),
+[`definition.rs#L132-L145`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/definition.rs#L132-L145),
+[`definition.rs#L147-L159`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/definition.rs#L147-L159),
+[`shadow.rs#L8-L44`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-stages/src/shadow.rs#L8-L44),
+[`music.rs#L43-L91`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-sounds/src/music.rs#L43-L91)

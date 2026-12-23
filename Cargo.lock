@@ -870,9 +870,9 @@ dependencies = [
 
 [[package]]
 name = "cpal"
-version = "0.18.1"
+version = "0.18.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5f77b11176c37874be37e8d691c946e31b2b8c357abce9526f6a99eb469e1028"
+checksum = "6f02e8d0327b42d3e2e4ab2119af397344eb9fc54a34bf0ddeaa1277af8681f1"
 dependencies = [
  "alsa",
  "block2 0.6.2",
@@ -3519,9 +3519,9 @@ dependencies = [
 
 [[package]]
 name = "rge-audio"
-version = "0.12.0"
+version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8777041a0b25011350a6b3b91c1665dc25e834fdb72d23fb8b877b04de199e29"
+checksum = "f16f2e2da305c5e6eb295fd36378bb3f2d26a461a07d4bba22a3cb9909cf7140"
 dependencies = [
  "anyhow",
  "rge-core",
@@ -3530,9 +3530,9 @@ dependencies = [
 
 [[package]]
 name = "rge-core"
-version = "0.12.0"
+version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "240fd9ded0c1acc829645cb7f2c0b672446470776dbbbf181b1969b105b1128a"
+checksum = "743d49013b76e34698bac3424f6838b420a2605450ada6db1f649561e322b46f"
 dependencies = [
  "ab_glyph_rasterizer",
  "anyhow",
@@ -3550,9 +3550,9 @@ dependencies = [
 
 [[package]]
 name = "rge-engine"
-version = "0.12.0"
+version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "39499f3bdef7733a7e0737dbe321e60a8e82228fe27883a95add370bc23abba9"
+checksum = "5476abfbde22bace4bbb89cdd4c0fdfc5aaa24ac6060479a5684608c65342f9c"
 dependencies = [
  "anyhow",
  "rge-core",
@@ -3563,9 +3563,9 @@ dependencies = [
 
 [[package]]
 name = "rge-files"
-version = "0.12.0"
+version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6ef255e2e848847c75d6e754c02a731b7cfea70399f6ea40eca9dfe1d033eeb9"
+checksum = "7baaeebd03fde6ed068d002a7b76c7e7c23d5162c493717a0a7e484398ba650c"
 dependencies = [
  "memmap2",
  "rge-core",
@@ -3573,9 +3573,9 @@ dependencies = [
 
 [[package]]
 name = "rge-gl"
-version = "0.12.0"
+version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "70ada701d9ede354de9baae9789427830093d01c759e8d2c927ba5c2482a6f95"
+checksum = "de25c7e7dd00320af3395fd441e17c176c959144cf2eddb676c035fbf9367ca2"
 dependencies = [
  "anyhow",
  "rge-core",
@@ -3584,9 +3584,9 @@ dependencies = [
 
 [[package]]
 name = "rge-glow"
-version = "0.12.0"
+version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "58033e37a2bafe58c372314ed6c61bef5638d224aee0c8295dfc271060698306"
+checksum = "38e986449c62f817516221211a2917c218c45e80b78f4380af8d3e16d14644b3"
 dependencies = [
  "anyhow",
  "glow",
@@ -3597,9 +3597,9 @@ dependencies = [
 
 [[package]]
 name = "rge-libretro"
-version = "0.12.0"
+version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cb39129ba4784b363c10987521ec348e17422d5de16869f808f887873e70ad49"
+checksum = "e7225e0556f1d763b3051629de485c1faef7fecd2dc831fbcfdd42e359a9eb26"
 dependencies = [
  "anyhow",
  "glow",
@@ -3615,9 +3615,9 @@ dependencies = [
 
 [[package]]
 name = "rge-native"
-version = "0.12.0"
+version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "85478fbbfcb2d5b3b0383fdc9b7a79a7774d0557dd484673cdaa3864eb2c3c22"
+checksum = "a4b630a4a9e2e3d4482a6e7f46cab4bb3d52e5ddb58d049c7b57bc320707ff34"
 dependencies = [
  "anyhow",
  "cpal",
@@ -3644,9 +3644,9 @@ dependencies = [
 
 [[package]]
 name = "rge-soft"
-version = "0.12.0"
+version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7d26229d5cdd9f00764b562c1140e22f76a43f3b3a04a059e7eb1b27a8628088"
+checksum = "771ecc7c3302bcea9cfa06a72201467960c26efa7abdface22f19f8fe43d9491"
 dependencies = [
  "anyhow",
  "rge-core",
@@ -3654,9 +3654,9 @@ dependencies = [
 
 [[package]]
 name = "rge-sunxi"
-version = "0.12.0"
+version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "086e71d01a96714f290acab4cc57bec73067d86ed84128f249760a3b9a896bb7"
+checksum = "eb17c9390f36f513ea08e29d5bd4af4e6b5c8f94b546b6d7530fbaf6189ce893"
 dependencies = [
  "anyhow",
  "libc",
@@ -3668,9 +3668,9 @@ dependencies = [
 
 [[package]]
 name = "rge-wasm"
-version = "0.12.0"
+version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f8a8ffccfe5763484dcb1150bea4b0de2af4740eb84e48d3d3743cf14d8cc278"
+checksum = "969ab2f827cfa217c6f7aae8d7560452f68ca5b68568463e5c7071f32f9d76b9"
 dependencies = [
  "anyhow",
  "js-sys",

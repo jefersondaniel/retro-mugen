@@ -139,7 +139,7 @@ rustup target add \
   thumbv7neon-linux-androideabi \
   aarch64-linux-android
 cargo install rge-cli \
-  --version 0.12.0 --locked
+  --version 0.12.1 --locked
 ```
 
 ### Allwinner H133

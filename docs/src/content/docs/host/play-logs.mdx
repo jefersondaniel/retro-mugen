@@ -5,16 +5,15 @@ description: Record your matches on a desktop, find the files, and see what they
 
 import { Badge } from '@astrojs/starlight/components';
 
-You can record your matches to help tune the [computer players](../../reference/game-files/computer-players/). A **play
-log** <Badge text="retro-mugen" variant="tip" /> is the record of one match: who played, what each
-person pressed, what the computer players decided and how the match went.
+You can record your matches on a desktop to help tune the [computer
+players](../../reference/game-files/computer-players/). A **play log**
+<Badge text="retro-mugen" variant="tip" /> is the record of one match: who played, what each person
+pressed, what the computer players decided and how the match went.
 
 Play some matches, then send the files and say how the opponent felt. A log doesn't contain your
 name or your device's name. See [Privacy](#privacy) before you share one.
 
 M.U.G.E.N 1.1 has nothing like it.
-
-<a id="turning-them-on"></a>
 
 ## Record your matches
 
@@ -28,13 +27,10 @@ cargo run -p retro-mugen --release --features native -- --content /path/to/mugen
 Browsers, phones, libretro and other platforms record nothing, because you couldn't reach the files
 there. The game never records the title's demo fights.
 
-**Source:** [`play_logs.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/play_logs.rs#L1-L41)
-
-<a id="where-they-are"></a>
-
 ## Find the files
 
-The files are in the same folder as the game's [saved settings](../../play/options/).
+The files are in the same folder as the game's [saved
+settings](../../play/options/#where-settings-are-kept).
 
 | System | Folder |
 |---|---|
@@ -59,8 +55,6 @@ A log doesn't name you or your device. What it says about you and your game is:
 - the build of retro-mugen;
 - the names of the characters and the stage, as their files give them;
 - the buttons each person pressed.
-
-<a id="what-a-log-holds"></a>
 
 ## What a log contains
 
@@ -102,8 +96,6 @@ A log contains at most 960 KiB. In a longer match, the game writes `cut_short` a
 the fight, but it still writes the lines that end the log. A one-against-one match of two quick
 rounds uses about a fifth of that space.
 
-**Source:** [`play_log.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/play_log.rs#L1-L149)
-
 ## Format versions
 
 `format` on the `match` line tells you how to read the other lines. The current format is **4**.
@@ -118,3 +110,6 @@ rounds uses about a fifth of that space.
 The [`PlayLog`
 documentation](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/play_log.rs#L9-L105)
 describes every field.
+
+**Source:** [`play_logs.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/play_logs.rs#L1-L41),
+[`play_log.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/play_log.rs#L1-L149)

@@ -5,8 +5,15 @@ description: Choose the game to run, name an online service, record matches, and
 
 import { Badge } from '@astrojs/starlight/components';
 
-Use the command line to tell a desktop build which game to run. Environment variables and web page
-settings can also name an online service.
+Use the command line to tell a desktop build which game to run. An environment variable, or the web
+page's address, can also name an online service. If you haven't built retro-mugen yet, start with
+[Run your M.U.G.E.N game](../../../play/).
+
+- [Command-line flags](#command-line-flags)
+- [Online service](#online-service)
+- [The web page](#the-web-page)
+- [Build options](#build-options)
+- [Tests](#tests)
 
 Everything on this page is <Badge text="retro-mugen" variant="tip" />'s own and has
 <Badge text="Full" variant="success" /> support. M.U.G.E.N 1.1 is a Windows program that keeps its
@@ -48,9 +55,6 @@ retro-game-engine, the library retro-mugen runs on, reads `--content` and `RGE_C
 paths](https://jefersondaniel.com/retro-game-engine/advanced/host-integration/#asset-paths) in its
 documentation covers every platform.
 
-**Source:** [`retro-mugen/src/lib.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen/src/lib.rs#L1-L5),
-[`play_logs.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/play_logs.rs#L26-L41)
-
 ## Online service
 
 Online play needs the address of a service. A game usually sets it in `mugen.cfg`, with
@@ -68,8 +72,6 @@ If the value is missing or empty, the engine uses the address in `mugen.cfg`.
 
 Libretro builds have no online play, so they read neither.
 
-**Source:** [`online_carrier.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen/src/online_carrier.rs#L8-L13)
-
 ## The web page
 
 The web build has a page,
@@ -83,9 +85,9 @@ Two `meta` tags in it name the folders the game loads from. retro-game-engine re
 
 `online` is the only parameter retro-mugen reads from the page's address.
 
-## Build time
+## Build options
 
-These options matter only if you build retro-mugen yourself.
+These options choose what the build contains.
 
 ### Cargo features
 
@@ -104,9 +106,6 @@ follow that, so the core has no online play.
 
 The web build uses the Cargo profile `web`. It is the release profile with the whole program
 optimised as one unit. The program is smaller and faster, and the build takes longer.
-
-**Source:** [`retro-mugen/Cargo.toml`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen/Cargo.toml#L9-L23),
-[`Cargo.toml`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/Cargo.toml#L65-L72)
 
 ### RETRO_MUGEN_ENGINE_VERSION
 
@@ -129,10 +128,7 @@ You lose online play if you build from a plain copy of the source, such as a fol
 another computer without its `.git`. Use a git clone or an archive made by `git archive`.
 :::
 
-**Source:** [`retro-mugen-game/build.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/build.rs#L1-L36),
-[`engine_version.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/online/engine_version.rs#L8-L16)
-
-## Documentation site
+## The documentation site's demo
 
 `docs/scripts/stage-demo.sh` prepares the browser demo. It also reads `RETRO_MUGEN_ONLINE_SERVICE`.
 
@@ -140,8 +136,6 @@ another computer without its `.git`. Use a git clone or an archive made by `git 
   address must start with `wss://`, and the file must not already have an `[Online]` section.
   Otherwise, the script stops.
 - **Without one**, the demo has online play only if the game already names a service.
-
-**Source:** [`stage-demo.sh`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/docs/scripts/stage-demo.sh#L38-L53)
 
 ## Tests
 
@@ -162,11 +156,6 @@ RETRO_MUGEN_REQUIRE_CONTENT=1 RETRO_MUGEN_CONTENT=/path/to/mugen cargo test -p m
 The examples in each crate's `examples/` folder read other variables. The file of each example
 describes them.
 
-**Source:** [`mugen-ai/tests/support/test_content.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-ai/tests/support/test_content.rs),
-[`mugen-sprites/tests/partial_reads.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-sprites/tests/partial_reads.rs#L33-L39)
-
-<a id="not-configurable"></a>
-
 ## What you can't change
 
 - **Memory.** The game plans to use 200 MiB. A fight's sprites, the menu screens that aren't showing
@@ -176,5 +165,15 @@ describes them.
 - **Sound quality.** The game always mixes sound at 44,100 Hz in stereo, or at the device's own rate
   if it can't play that one.
 
-**Source:** [`memory_budget.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/memory_budget.rs#L13-L26),
+**Source:** [`retro-mugen/src/lib.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen/src/lib.rs#L1-L5),
+[`play_logs.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/play_logs.rs#L26-L41),
+[`online_carrier.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen/src/online_carrier.rs#L8-L13),
+[`retro-mugen/Cargo.toml`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen/Cargo.toml#L9-L23),
+[`Cargo.toml`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/Cargo.toml#L65-L72),
+[`retro-mugen-game/build.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/build.rs#L1-L36),
+[`engine_version.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/online/engine_version.rs#L8-L16),
+[`stage-demo.sh`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/docs/scripts/stage-demo.sh#L38-L53),
+[`mugen-ai/tests/support/test_content.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-ai/tests/support/test_content.rs),
+[`mugen-sprites/tests/partial_reads.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-sprites/tests/partial_reads.rs#L33-L39),
+[`memory_budget.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/memory_budget.rs#L13-L26),
 [`program.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen/src/program.rs#L76-L86)

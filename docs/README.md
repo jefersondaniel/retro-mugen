@@ -1,6 +1,6 @@
 # retro-mugen documentation
 
-The documentation site: a [Starlight](https://starlight.astro.build) site, with a Play page that
+The documentation site: a [Starlight](https://starlight.astro.build) site, with a demo page that
 runs the game in the browser on [godot-mugen-data](https://github.com/jefersondaniel/godot-mugen-data).
 
 ```
@@ -10,9 +10,14 @@ docs/
 ├── REFERENCE-COMMENTS.md   the comment format the generated pages are written from
 ├── scripts/stage-demo.sh   copies the game and its content to public/demo/game/
 └── src/
-    ├── components/         PlayGame.astro, the Play page's game frame
-    ├── content/docs/       the pages; reference/state-controllers/ and reference/triggers/
-    │                       are generated and not committed
+    ├── components/         PlayGame.astro, the demo page's game frame, and the header's and home's parts
+    ├── content/docs/       the pages
+    │   ├── demo.mdx        the game in the browser
+    │   ├── play/           running a game, online play, controls, options
+    │   ├── edit/           how a game's files fit together, and first lessons
+    │   ├── reference/      every file, setting, state controller and trigger;
+    │   │                   state-controllers/ and triggers/ are generated and not committed
+    │   └── host/           how online play works, hosting a lobby, the protocol, play logs
     └── styles/theme.css    colours and the pixel face
 ```
 
@@ -30,8 +35,8 @@ pnpm --dir docs dev
 ```
 
 Then open `http://localhost:4321/retro-mugen/`. The published site is at
-<https://jefersondaniel.com/retro-mugen/>. The pages work without the demo; only Play needs
-it staged. Set `RETRO_MUGEN_ONLINE_SERVICE` to a `wss://` address before `stage-demo.sh` to name an
+<https://jefersondaniel.com/retro-mugen/>. The pages work without the demo; only the demo page
+needs it staged. Set `RETRO_MUGEN_ONLINE_SERVICE` to a `wss://` address before `stage-demo.sh` to name an
 online service in the staged copy of the content's `mugen.cfg`, as the published site does.
 
 `pnpm --dir docs run site` writes the finished site to `docs/dist/`; `pnpm --dir docs preview`

@@ -1,12 +1,16 @@
 ---
 title: Run your M.U.G.E.N game
-description: Prepare a M.U.G.E.N game you already have with the packer, build retro-mugen from its source, and play the game on desktop, in the browser or in RetroArch.
+description: Build retro-mugen, prepare a M.U.G.E.N game you already have with the packer, and play it on desktop, in the browser or in RetroArch.
 ---
 
 This guide shows how to play a M.U.G.E.N 1.1 game you already have. There is no ready-made download
-of retro-mugen yet, so you build it from its source with a few commands.
+of retro-mugen yet: you build it from its source code, on your computer, with the commands below.
 
-To see the engine first without installing anything, [try the demo](../demo/) in your browser.
+You will build retro-mugen, make a **packed** copy of your game that it can read, and start that
+copy. The steps start the game on desktop. You can also play [in a browser](#play-in-a-browser) or
+[in RetroArch](#play-in-retroarch).
+
+To see the engine first without installing anything, [try the demo](../demo/).
 
 ## What you need
 
@@ -15,8 +19,9 @@ To see the engine first without installing anything, [try the demo](../demo/) in
   [repository](https://github.com/jefersondaniel/retro-mugen) and extract it. If you use git, you
   can clone the repository instead.
 - **Rust**, which builds the program. Install it with [rustup](https://rustup.rs).
-
-### How to recognise your game folder
+- **An internet connection** for the first build, which downloads the libraries retro-mugen uses.
+- **On Linux, the ALSA and udev development packages**, to play on desktop. On Debian and Ubuntu
+  they are `libasound2-dev` and `libudev-dev`.
 
 You will use three folders.
 
@@ -54,41 +59,49 @@ is called `hero.def`, although M.U.G.E.N finds it on Windows. Your original game
    retro-mugen-packer import "C:\Games\My Game.zip" "C:\Games\My Game-packed"
    ```
 
-3. Check the exit status right after the command. On Linux and macOS, enter `echo $?`. In
-   PowerShell, enter `$LASTEXITCODE`.
+3. Read what the packer prints when it finishes.
 
-| Exit status | What happened | What to do |
-|---|---|---|
-| `0` | The packed game is ready. | [Run the game](#2-run-it). |
-| `1` | The packer created the game but found problems. | You can still [run the game](#2-run-it). If something is missing in it, read [the report](#if-the-packer-reports-a-problem). This is common, because many games name music they don't include. |
-| `2` | The packer couldn't read the game or write the packed copy. | Read the error message, correct the problem and try again. |
+   - **A summary:** the packed game is ready. If the summary counts conflicts or missing files, you
+     can still run the game. This is common, because many games name music they don't include. If
+     something is missing when you play, see [If the packer reports a
+     problem](#if-the-packer-reports-a-problem).
+   - **An error message only:** the packer couldn't read the game or write the packed copy. Correct
+     the problem and try again.
 
-See [Game packer](../reference/tools/packer/) for every command and option.
+[Game packer](../reference/tools/packer/) explains the summary, and every command and option.
 
 ## 2. Run it
 
-Choose one platform. Each one uses the packed folder, `MyGame-packed`.
+Build retro-mugen and start the packed game:
 
-### Desktop
+```sh
+cargo run -p retro-mugen --features native --release -- --content ~/games/MyGame-packed
+```
 
-1. On Linux, install the ALSA and udev development packages. On Debian and Ubuntu they are
-   `libasound2-dev` and `libudev-dev`.
-2. Build retro-mugen and start the game:
+The first build takes the longest. `--release` builds the fast version of the program, which fights
+need. `--content` tells it where the game is. Without `--content`, the program looks in the folder
+you started it from.
 
-   ```sh
-   cargo run -p retro-mugen --features native --release -- --content ~/games/MyGame-packed
-   ```
+See [Starting the engine](../reference/tools/starting-the-engine/) for the other options.
 
-`--release` builds the fast version of the program, which fights need. `--content` tells it where
-the game is. Without `--content`, the program looks in the folder you started it from.
+## 3. Check that the game works
 
-See [Command line and environment variables](../reference/tools/starting-the-engine/)
-for the other options.
+Play the packed game once. The packer checks only the paths retro-mugen reads, so a short test finds
+the rest.
 
-### Web
+1. Open the title screen and the character select screen. Check that every character and stage you
+   expect is there.
+2. Play a fight. Check the sprites, the sounds and the music.
+3. Finish Arcade mode with one character to see an ending.
 
-You can play in a browser on your own computer, or publish the game on a web site. These commands
-are for a Linux or macOS terminal, and they need Python 3.
+See [Controls](controls/) for the buttons. You can change the difficulty, volume and controls in
+**Options**, and save them with **Options File → Save**. See [Game options](options/).
+
+## Play in a browser
+
+You can play in a browser on your own computer, or publish the game on a web site. [Pack the
+game](#1-pack-the-game) first. These commands are for a Linux or macOS terminal, and they need
+Python 3.
 
 1. Install the web target for Rust:
 
@@ -133,13 +146,13 @@ and put the packed game in its `content` folder. The web server must:
 - answer HTTP `Range` requests, as nginx, Apache and Caddy do;
 - send `.sff` and `.snd` files without compressing them.
 
-### RetroArch
-
-<a id="libretro"></a>
+## Play in RetroArch
 
 RetroArch and other libretro frontends load retro-mugen as a **core**, which is a library that runs
 inside the frontend. The frontend must use an OpenGL or OpenGL ES video driver. In RetroArch, that
-driver is `gl`. These commands are for Linux.
+driver is `gl`. Online play isn't available there.
+
+[Pack the game](#1-pack-the-game) first. These commands are for Linux.
 
 1. Build the core:
 
@@ -162,9 +175,9 @@ driver is `gl`. These commands are for Linux.
 
 RetroArch from Flatpak and RetroArch for Android need a few more settings. The
 [README](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/README.md#libretro)
-lists them. Online play isn't available in RetroArch.
+lists them.
 
-### Android
+## Play on Android
 
 There is no Android app to install yet, and no ready-made core to download. If you build the core
 for your device, you can play through RetroArch for Android.
@@ -174,22 +187,26 @@ If you are a developer, the
 explains how to build the program's library for Android. No tool puts that library and a game into
 an app yet.
 
-## 3. Check that the game works
+## If the packer reports a problem
 
-Play the packed game once. The packer checks only the paths retro-mugen reads, so a short test finds
-the rest.
+Open `retro-mugen-packer-report.txt` in the packed folder. For each path the packer changed or
+couldn't resolve, the report gives the file and the line that contains it. Start with these two
+results:
 
-1. Open the title screen and the character select screen. Check that every character and stage you
-   expect is there.
-2. Play a fight. Check the sprites, the sounds and the music.
-3. Finish Arcade mode with one character to see an ending.
+| Result | What it means | What to do |
+|---|---|---|
+| **conflict** | The packer can't make the path match its file. This happens, for example, when one folder contains both `A.sff` and `a.sff`. | Rename the file or edit the line in `MyGame`, then pack the game again. |
+| **missing** | No file with that name is where the game looks, with any capitalisation. If the file is in another folder, the report says where. | Usually nothing: games often name files they don't include, such as a stage's music. If the game should have the file, add it to `MyGame` and pack the game again. |
 
-You can change the difficulty, volume and controls in **Options**. To keep them, choose **Options
-File → Save**. The game saves them for this game on your device and never changes `mugen.cfg`. On
-Linux they are in `~/.local/share/mugen-engine/`. See [Saved
-settings](options/).
+If your game came with a `mugen.log` file, look for the missing file there. A file listed there was
+already missing in M.U.G.E.N.
 
-## If files are missing
+To pack the game again, choose a new folder, such as `~/games/MyGame-packed-2`, and run the game
+from there.
+
+[The report](../reference/tools/packer/#the-report) explains all the results.
+
+## If files are missing in the game
 
 If retro-mugen can't find a file, it usually continues without it and writes a **warning**. The
 warning names every place where it looked. In this example, the logo storyboard has no sound file:
@@ -211,68 +228,20 @@ Some files are essential, such as `select.def` and the screenpack's `system.def`
 missing, the game stops and writes the error in the same place. RetroArch also shows the error on
 the screen.
 
-[Source: missing-file
-warnings](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-file-system/src/missing_file.rs#L43-L62),
-[where the program logs
-them](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen/src/events.rs#L99-L100).
+<a id="after-editing-a-packed-game"></a>
 
-## If the packer reports a problem
+## If you change the packed game
 
-Open `retro-mugen-packer-report.txt` in the packed folder. For each path the packer changed or
-couldn't resolve, the report gives the file and the line that contains it. Start with these two
-results:
-
-| Result | What it means | What to do |
-|---|---|---|
-| **conflict** | The packer can't make the path match its file. This happens, for example, when one folder contains both `A.sff` and `a.sff`. | Rename the file or edit the line in `MyGame`, then pack the game again. |
-| **missing** | No file with that name is where the game looks, with any capitalisation. If the file is in another folder, the report says where. | Usually nothing: games often name files they don't include, such as a stage's music. If the game should have the file, add it to `MyGame` and pack the game again. |
-
-If your game came with a `mugen.log` file, look for the missing file there. A file listed there was
-already missing in M.U.G.E.N.
-
-If you correct a problem in `MyGame`, pack the game again into a new folder, such as
-`~/games/MyGame-packed-2`, and run the game from there.
-
-If you play in another language, also look for the result **absent in one language**. See [Game
-packer](../reference/tools/packer/) for all the results.
-
-## After editing a packed game
-
-If you change files in the packed folder, for example to add a character to `select.def`, update its
-select cache and its online manifest:
-
-```sh
-retro-mugen-packer select-cache ~/games/MyGame-packed
-```
-
-## What the summary shows
-
-The summary the packer prints looks like this, with your game's numbers:
-
-```text
-game folder: .
-references: 80 — 71 exact, 3 repaired, 0 conflicts, 2 missing, 0 naming no file, 4 optional and absent, 0 absent in one language
-changes: 2 renamed, 3 lines rewritten
-files: 54 copied (4 MB), 174 not copied, 0 entries skipped, 0 outside the game folder
-select cache: data/mugen1/select.cache written, 2 characters; `select.cache` added to data/mugen1/system.def's [Files]
-online manifest: data/online.manifest written, 7 entries, 0 of them for missing files
-report: /home/you/games/MyGame-packed/retro-mugen-packer-report.txt
-```
-
-The packed folder contains:
-
-- **The game's files.** The packer copies only the files the game uses. It never copies programs or
-  scripts.
-- **`select.cache`**, beside the screenpack's `system.def`. It holds every character portrait in one
-  file, so the select and versus screens open faster, especially on the web.
-- **`data/online.manifest`**. It describes the game's files, so [online play](online/) can
-  quickly check that two players have the same game.
-- **`retro-mugen-packer-report.txt`**, the full report.
-
-To see the report without creating a folder, run `retro-mugen-packer check ~/games/MyGame`.
+To add a character or edit a file, change the packed copy, then [update
+it](../reference/tools/packer/#update-a-packed-game) with one command.
 
 ## Next
 
-- [Play online](online/): enable online play for your game.
-- [What it plays](compatibility/): the modes and platforms retro-mugen supports.
-- [Find a file or feature](../reference/): change the game's settings, characters or screens.
+- [Play online](online/): play against someone over the internet with your own game.
+- [Edit a game](../edit/): see how a game's files fit together, then make a first change.
+- [Supported games and platforms](compatibility/): the modes and platforms retro-mugen supports.
+
+**Source:** [missing-file
+warnings](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-file-system/src/missing_file.rs#L43-L62),
+[where the program logs
+them](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen/src/events.rs#L99-L100)

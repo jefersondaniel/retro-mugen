@@ -1,31 +1,76 @@
 ---
 title: Game options
-description: Save the options and controls you change in the game, find where they are kept, and go back to the settings in mugen.cfg.
+description: Change the difficulty, round time, volume and controls in the Options menu, save them on your device, and go back to the game's original settings.
 ---
 
 import { Badge } from '@astrojs/starlight/components';
 
-You can change many settings from the **Options** menu and save them on your device. The game then
-starts with your saved settings instead of the ones in [`mugen.cfg`](../../reference/game-files/mugen-cfg/).
+Choose **Options** on the title menu to change the difficulty, life, round time, fight speed,
+volumes, team rules and controls.
 
-Saving never changes `mugen.cfg`. The game keeps your settings in the platform's own storage.
+Your changes last until you close the game. To keep them, [save your settings](#save-your-settings).
+The game then keeps them on your device and starts with them. It never changes the game's own
+settings file, [`mugen.cfg`](../../reference/game-files/mugen-cfg/).
 
-If you edit `mugen.cfg`, the game stops using your saved settings and starts with the ones in the
-edited file. See [What happens when you edit mugen.cfg](#what-happens-when-you-edit-mugencfg).
+- [What you can change](#what-you-can-change)
+- [Save your settings](#save-your-settings)
+- [Go back to earlier settings](#go-back-to-earlier-settings)
+- [Where settings are kept](#where-settings-are-kept)
 
-Everything on this page is <Badge text="retro-mugen" variant="tip" />'s own.
+## What you can change
 
-:::note[Differs from M.U.G.E.N 1.1]
-M.U.G.E.N 1.1 saves its options by writing to `mugen.cfg`. retro-mugen doesn't, because the game
-folder may be read-only, inside an app or on a web server.
-:::
+Press Up or Down to choose a row, and Left or Right to change its value. In the tables below, the
+key in parentheses is the setting's name in [`mugen.cfg`](../../reference/game-files/mugen-cfg/) and
+in the saved settings.
+
+### Main page
+
+| Row | What it changes |
+|---|---|
+| Difficulty Level | The computer's level, from 1 to 8 (`[Options] Difficulty`). See [Computer players](../../reference/game-files/computer-players/). |
+| Life | Every player's life, from 10% to 300%, in steps of 10 (`Life`). |
+| Time Limit | The round timer: None, or 0 to 1000 (`Time`). |
+| Game Speed | The speed of fights, from Slow 9 through Normal to Fast 9 (`GameSpeed`). |
+| Master Volume | The volume of everything, from 0% to 100% (`[Sound] MasterVolume`). |
+| SFX Volume | The volume of sound effects, from 0% to 100% (`WavVolume`). |
+| BGM Volume | The volume of music, from 0% to 100% (`BGMVolume`). |
+| Online Statistics <Badge text="retro-mugen" variant="tip" /> | On or Off. Shows a line of [connection numbers](../../host/#how-to-read-the-statistics) during online fights. The row appears only where the game offers online play. |
+| Input Config (F1) | Opens the [controls](#input-page). |
+| Team Config | Opens the [team rules](#team-page). |
+| Options File | [Saves](#save-your-settings) your settings, or [loads](#go-back-to-earlier-settings) the ones you saved. |
+| Default Values | [Resets this page](#go-back-to-earlier-settings). |
+| Return (Esc) | Goes back to the title. |
+
+### Team page
+
+| Row | What it changes |
+|---|---|
+| Single VS Team Life | The life of a lone player who faces a team, from 10% to 300% (`[Options] Team.1VS2Life`). |
+| Player KOed Lose | With Yes, a side loses the round when its player falls, even if the computer partner still stands. With No, the partner keeps fighting (`Team.LoseOnKO`). |
+| Default Values | Resets this page. |
+| Return (Esc) | Goes back to the main page. |
+
+### Input page
+
+This page has one column for each player. [Changing controls](../controls/#changing-controls)
+explains how to choose the buttons.
+
+| Row | What it changes |
+|---|---|
+| Key Config (F1) | Opens the keyboard's configuration. |
+| Joystick | Turns the player's gamepad on or off. |
+| Joystick Config (F2) | Opens the gamepads' configuration. |
+| Default Values | Turns the player's gamepad back on. It doesn't change the buttons. |
+| Return (Esc) | Goes back to the main page. |
+
+In RetroArch and other libretro frontends, the frontend sets up the gamepads. The Joystick row stays
+on, and the Joystick Config row is dimmed and doesn't open.
 
 ## Save your settings
 
-1. Open **Options** and change the settings you want.
-2. Select **Options File**.
-3. Press Right until **Save** appears, then confirm.
-4. Wait for the message.
+1. On the main Options page, select **Options File**.
+2. Press Right until **Save** appears, then confirm.
+3. Wait for the message.
 
 | Message | What it means |
 |---|---|
@@ -33,7 +78,7 @@ folder may be read-only, inside an app or on a web server.
 | `Options saved` | Your settings are saved. |
 | `Could not save mugen.cfg` | The storage refused or failed to write your settings. The game didn't touch `mugen.cfg`, although the message names it. |
 
-If you don't save, your changes stay only until you close the game.
+The game saves every option above and both players' controls, even those you didn't change.
 
 ## Go back to earlier settings
 
@@ -42,14 +87,14 @@ appears, then confirm. You lose the changes you made since then. If you never sa
 the settings in `mugen.cfg`. The message is `Options loaded`.
 
 **To return to the engine's defaults**, choose **Default Values**. It resets the current page to the
-values the engine uses when the settings are missing from `mugen.cfg`.
+values the engine uses when the settings are missing from `mugen.cfg`, which can differ from the
+ones in your game's file. The game doesn't save the result until you choose **Options File → Save**.
 
-On the main Options page, Default Values resets difficulty, life, round time, game speed and Online
-Statistics. The volumes stay unchanged. On the Input Config page, it turns the player's gamepad back
-on. Key Config and Joystick Config have a **Default** row for the buttons. The game doesn't save the
-result until you choose **Options File → Save**.
-
-<a id="starting-over"></a>
+| Page | What Default Values resets |
+|---|---|
+| Main | Difficulty, life, time limit, game speed and Online Statistics. The volumes stay unchanged. |
+| Team | Both team rules. |
+| Input | The player's gamepad, which it turns back on. For the buttons, use the **Default** row in Key Config and Joystick Config. |
 
 **To return to the settings in `mugen.cfg`**, remove the saved copy. The game has no menu option for
 this. Close the game first.
@@ -63,10 +108,6 @@ this. Close the game first.
 
 Then start the game. It uses the settings in `mugen.cfg`.
 
-**Source:** [`options/settings.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/options/settings.rs#L180-L218),
-[`options/state.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/options/state.rs#L79-L89),
-[`retro-mugen-game/src/saved_settings.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/saved_settings.rs#L10-L43)
-
 ## What happens when you edit mugen.cfg
 
 Saved settings belong to the exact contents of one `mugen.cfg`. This has two effects.
@@ -75,29 +116,11 @@ Saved settings belong to the exact contents of one `mugen.cfg`. This has two eff
   settings stay in storage, unused.
 - **Two games with different `mugen.cfg` files keep separate settings.**
 
-## What is saved
-
-The game saves all of these settings each time, even those you didn't change.
-
-| Section | Keys |
-|---|---|
-| `[Options]` | `Difficulty`, `Life`, `Time`, `GameSpeed`, `Team.1VS2Life`, `Team.LoseOnKO` |
-| `[Sound]` | `MasterVolume`, `WavVolume`, `BGMVolume` |
-| `[Input]` | `P1.UseKeyboard`, `P2.UseKeyboard`, `P1.Joystick.type`, `P2.Joystick.type` |
-| `[P1 Keys]`, `[P2 Keys]` | Each button's key, by name |
-| `[P1 Joystick]`, `[P2 Joystick]` | Each button's gamepad input, by name |
-| `[Online]` | `NoticeAccepted`, `ShowStatistics` |
-
-Every other setting always comes from `mugen.cfg`. Examples are `[Sound] Sound`, the stereo
-settings, `[Config]` and `motif`.
-
-`P1.Joystick.type` and `P2.Joystick.type` work only in the saved settings. The engine doesn't read
-them from [`mugen.cfg`](../../reference/game-files/mugen-cfg/#input).
-
-When you accept the online notice, the game saves `NoticeAccepted = 1` at once. It doesn't save your
-other unsaved changes at the same time.
-
-<a id="where-it-is-kept"></a>
+:::note[Differs from M.U.G.E.N 1.1]
+M.U.G.E.N 1.1 saves its options by writing to `mugen.cfg`. retro-mugen doesn't, because the game
+folder may be read-only, inside an app or on a web server. Saved settings are
+<Badge text="retro-mugen" variant="tip" />'s own.
+:::
 
 ## Where settings are kept
 
@@ -118,25 +141,33 @@ retro-game-engine, the library retro-mugen runs on, chooses these places. [Where
 it](https://jefersondaniel.com/retro-game-engine/concepts/saving-data/#where-each-host-keeps-it)
 gives the details.
 
-### File names
-
 Each game's settings have a name of their own: `settings-` and 16 hexadecimal digits, such as
 `settings-3f1c0a9e2b7d4c55`. The engine calculates the digits from the contents of `mugen.cfg` (a
-hash).
-
-On platforms that store files, the file has that name with `.bin` at the end, such as
+hash). On platforms that store files, the file has that name with `.bin` at the end, such as
 `settings-3f1c0a9e2b7d4c55.bin`.
-
-**Source:** [`settings_key.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/settings_key.rs#L13-L31),
-[`program.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen/src/program.rs#L99-L102),
-[`engine-host/src/saved_settings.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/saved_settings.rs#L1-L102)
-
-<a id="the-saved-text"></a>
 
 ## Inside a saved settings file
 
-The file is plain text, in spite of its `.bin` name. It uses the same [syntax](../../reference/game-files/file-syntax/),
-sections and keys as `mugen.cfg`, and the engine applies the same ranges to its values.
+You don't need this section to play. The file is plain text, in spite of its `.bin` name. It uses
+the same [syntax](../../reference/game-files/file-syntax/), sections and keys as `mugen.cfg`, and
+the engine applies the same ranges to its values.
+
+| Section | Keys |
+|---|---|
+| `[Settings]` | `Version`. See [Versions](#versions). |
+| `[Options]` | `Difficulty`, `Life`, `Time`, `GameSpeed`, `Team.1VS2Life`, `Team.LoseOnKO` |
+| `[Sound]` | `MasterVolume`, `WavVolume`, `BGMVolume` |
+| `[Input]` | `P1.UseKeyboard`, `P2.UseKeyboard`, `P1.Joystick.type`, `P2.Joystick.type` |
+| `[P1 Keys]`, `[P2 Keys]` | Each button's key, by name |
+| `[P1 Joystick]`, `[P2 Joystick]` | Each button's gamepad input, by name |
+| `[Online]` | `NoticeAccepted`, `ShowStatistics` |
+
+- Every other setting always comes from `mugen.cfg`. Examples are `[Sound] Sound`, the stereo
+  settings, `[Config]` and `motif`.
+- `P1.Joystick.type` and `P2.Joystick.type` work only in the saved settings. The engine doesn't read
+  them from [`mugen.cfg`](../../reference/game-files/mugen-cfg/#input).
+- When you accept the online notice, the game saves `NoticeAccepted = 1` at once. It doesn't save
+  your other unsaved changes at the same time.
 
 This is the first part of a file. The `[P2 Keys]`, `[P1 Joystick]`, `[P2 Joystick]` and `[Online]`
 sections follow.
@@ -195,4 +226,11 @@ A button without a key or gamepad input has nothing after `=`.
 If the version is missing or unknown, or the file isn't valid UTF-8 text, the engine ignores the
 whole file. It logs a warning and starts with the settings in `mugen.cfg`.
 
-**Source:** [`mugen-config/src/saved_settings.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/saved_settings.rs#L12-L127)
+**Source:** [`options/rows.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/options/rows.rs#L1-L120),
+[`options/settings.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/options/settings.rs#L66-L218),
+[`options/state.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/options/state.rs#L79-L89),
+[`retro-mugen-game/src/saved_settings.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/saved_settings.rs#L10-L43),
+[`settings_key.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/settings_key.rs#L13-L31),
+[`program.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen/src/program.rs#L99-L102),
+[`engine-host/src/saved_settings.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-engine-host/src/saved_settings.rs#L1-L102),
+[`mugen-config/src/saved_settings.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/saved_settings.rs#L12-L127)

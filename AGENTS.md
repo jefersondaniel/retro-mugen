@@ -58,8 +58,10 @@ players or content authors see changes its page in the same pull request.
   or crate. A new one needs a section.
   [`docs/REFERENCE-COMMENTS.md`](docs/REFERENCE-COMMENTS.md) says where each
   section goes and its format. Never edit the generated pages.
-- **Everything else** (guides, configuration, file formats, screens) is written by
-  hand in `docs/src/content/docs/`. [`docs/WRITING.md`](docs/WRITING.md) says how.
+- **Everything else** is written by hand in `docs/src/content/docs/`: `play/` for
+  players, `edit/` for lessons, `reference/` for files, settings and screens, and
+  `host/` for online services. [`docs/WRITING.md`](docs/WRITING.md) says what goes
+  where and how to write it.
 
 `cargo test -p generate-reference-docs`, which also runs on every pull request,
 fails when a name has no section, a section is out of format or a state example

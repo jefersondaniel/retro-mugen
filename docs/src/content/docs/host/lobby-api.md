@@ -3,24 +3,27 @@ title: Lobby API
 description: The lobby's routes and replies, its limits and request limits, its close codes and what it logs.
 ---
 
-The lobby pairs two players, by an invite code or from a queue, and passes the WebRTC signalling
-that lets their games connect. Once they are connected it is out of the way. Deploying your own is
-in [Hosting a lobby](../lobby/).
+Use this page to write a client for the lobby, or to check what a lobby you run answers. The lobby
+pairs two players, by an invite code or from a queue, and passes the WebRTC signalling that lets
+their games connect. Once they are connected it is out of the way. To deploy your own, see [Host a
+lobby](../lobby/).
+
+- [Routes](#routes) and [replies](#replies)
+- [The queue](#the-queue) and [the signal socket](#the-signal-socket)
+- [Limits](#limits) and [request limits](#request-limits)
+- [Close codes](#close-codes)
+- [What it logs](#what-it-logs)
 
 It is one Cloudflare Worker with two kinds of Durable Object, each a small server with its own
 storage:
 
-- **`Room`**, one per invite code. It holds the match key, the two seats' tokens, whether the
-  queue made it, and the two seats' signal sockets. It deletes itself two hours after it was made.
-- **`Matchmaker`**, one per match key, named by the key's SHA-256. It holds the players waiting
-  for a quick match.
+- **`Room`**, one per invite code. It holds the match key, the two seats' tokens, whether the queue
+  made it, and the two seats' signal sockets. It deletes itself two hours after it was made.
+- **`Matchmaker`**, one per match key, named by the key's SHA-256. It holds the players waiting for
+  a quick match.
 
 Both hold their sockets through Cloudflare's hibernation API, so an idle room or queue costs
 nothing.
-
-Source: [`lib.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/lib.rs#L1-L38),
-[`room.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/room.rs#L1-L44),
-[`matchmaker.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/matchmaker.rs#L1-L13).
 
 ## Routes
 
@@ -34,8 +37,8 @@ Every path is under `/v1`. Any other path gets `404`.
 | WebSocket `/v1/queue?<key>` | `QUEUE_ENTRY_LIMIT` | `"Queued"`, and later, when someone is found, `{"Seated":{…,"quick_match":true}}`, then the socket closes. Closing the socket leaves the queue. |
 | WebSocket `/v1/rooms/<code>/signal?token=<token>` | Nothing | The room's signalling, in the protocol of `matchbox_socket` 0.15. See [The signal socket](#the-signal-socket). |
 
-A request to one of the four WebSocket paths that is not a WebSocket gets `426` (upgrade
-required). The game never calls `/v1/info`: it is there for people and tools that check a lobby.
+A request to one of the four WebSocket paths that is not a WebSocket gets `426` (upgrade required).
+The game never calls `/v1/info`: it is there for people and tools that check a lobby.
 
 A request for a seat (`rooms/new`, `join` and `queue`) is checked in this order:
 
@@ -46,12 +49,10 @@ A request for a seat (`rooms/new`, `join` and `queue`) is checked in this order:
    refusal; none could read a seat of a newer lobby.
 4. That its match key and its room code are well formed: `BadRequest` if not.
 
-Source: [`routes.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/routes.rs#L40-L137).
-
 ### The match key in the query
 
-`<key>` is the match key, what two players must have in common to meet, then the lobby protocol
-the client reads:
+`<key>` is the match key, what two players must have in common to meet, then the lobby protocol the
+client reads:
 
 ```text
 protocol=3&engine=0.1.0%2B3cd1ecb2&data=<64 hexadecimal digits>&lobby=3
@@ -66,8 +67,6 @@ protocol=3&engine=0.1.0%2B3cd1ecb2&data=<64 hexadecimal digits>&lobby=3
 
 Each of the three key fields must appear once. Other fields are ignored. What the versions and the
 digest cover is in [Online protocol](../protocol/#versions-and-the-match-key).
-
-Source: [`match_key.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay-protocol/src/match_key.rs#L20-L105).
 
 ## Replies
 
@@ -104,10 +103,6 @@ A join compares the key's parts in the order `protocol`, `engine`, `data`, and n
 differs. So a player is told to update before they are told their game differs. The queue never
 compares: everyone in one queue has the same key.
 
-Source: [`lobby_reply.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay-protocol/src/lobby_reply.rs#L29-L78),
-[`ice_servers.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/ice_servers.rs#L70-L83),
-[`room.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/room.rs#L147-L169).
-
 ## The queue
 
 The client opens `/v1/queue`, gets `"Queued"`, and then keeps the socket open and says nothing. The
@@ -119,12 +114,9 @@ matchmaker decides who meets whom, by its own clock:
 - A player whose continent is unknown accepts anyone from the start.
 - Of two players who meet, the one who waited longer gets seat 0.
 - A queue holds at most 512 players. The next one is refused with `Busy`.
-- When no room can be made for a newcomer and the waiter it would meet, the newcomer is refused
-  with `Busy` and queues again. For a pair already waiting, the matchmaker tries again after a
-  second, doubling the wait up to 30 seconds.
-
-Source: [`queue_pairing.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/queue_pairing.rs#L1-L18),
-[`matchmaker.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/matchmaker.rs#L69-L151).
+- When no room can be made for a newcomer and the waiter it would meet, the newcomer is refused with
+  `Busy` and queues again. For a pair already waiting, the matchmaker tries again after a second,
+  doubling the wait up to 30 seconds.
 
 ## The signal socket
 
@@ -149,9 +141,6 @@ A signal socket is refused before it opens:
 | `404` | No room has that code, or the code is malformed. |
 | `409` | That seat has a signal socket open already. |
 
-Source: [`signalling.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/signalling.rs#L1-L28),
-[`room.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/room.rs#L171-L210).
-
 ## Limits
 
 | Limit | Value | What happens past it |
@@ -162,12 +151,10 @@ Source: [`signalling.rs`](https://github.com/jefersondaniel/retro-mugen/blob/168
 | `ROOM_CODE_ATTEMPTS` | 8 random codes | A new room that found no free code in 8 tries is refused with `Busy`. |
 | Seats | 2 per room, one signal socket each | A second socket for a seat is refused with `409`. |
 
-Source: [`limits.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/limits.rs#L1-L17).
-
 ## Request limits
 
-One address may enter the queue, make a room and join one only so often. Each has its own
-Cloudflare [rate limiting binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)
+One address may enter the queue, make a room and join one only so often. Each has its own Cloudflare
+[rate limiting binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)
 in `wrangler.jsonc`, and every period is one minute:
 
 | Request | Binding | Per address, per minute |
@@ -176,25 +163,22 @@ in `wrangler.jsonc`, and every period is one minute:
 | `rooms/new` | `INVITE_LIMIT` | 10 |
 | `rooms/<code>/join` | `JOIN_LIMIT` | 20 |
 
-Each is about three times what one eager player asks for, so a few players behind one shared
-address still fit. An address is counted by its `CF-Connecting-IP` header: an IPv4 address alone,
-an IPv6 address together with the rest of its /64 network. Cloudflare keeps the count, per
-location and only roughly; the lobby keeps nothing of it.
+Each is about three times what one eager player asks for, so a few players behind one shared address
+still fit. An address is counted by its `CF-Connecting-IP` header: an IPv4 address alone, an IPv6
+address together with the rest of its /64 network. Cloudflare keeps the count, per location and only
+roughly; the lobby keeps nothing of it.
 
-A request over its limit is answered before any room or queue is woken, and before a relay
-provider is asked:
+A request over its limit is answered before any room or queue is woken, and before a relay provider
+is asked:
 
 - **A WebSocket request**, as the game's are, gets a socket that says `{"Refused":"Busy"}` and
   closes with 1000. A game can't read the status of a refused WebSocket upgrade, so this is how it
   learns.
 - **Any other request** gets `429`, with `Retry-After: 60` and the body `{"Refused":"Busy"}`.
 
-The limits are a safeguard, never a reason to fail. Without the binding, the request runs
-unlimited. A binding that is not a rate limiter, or fails to answer, lets the request through too,
-and the lobby logs it once.
-
-Source: [`request_limits.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/request_limits.rs#L1-L157),
-[`address_key.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/address_key.rs#L11-L24).
+The limits are a safeguard, never a reason to fail. Without the binding, the request runs unlimited.
+A binding that is not a rate limiter, or fails to answer, lets the request through too, and the
+lobby logs it once.
 
 ## Close codes
 
@@ -211,12 +195,6 @@ The WebSocket close codes the lobby sends (RFC 6455, section 7.4.1):
 
 The game doesn't reconnect by itself. When its lobby socket closes before its reply, it says the
 service closed the connection, and the player tries again.
-
-Source: [`close_codes.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/close_codes.rs#L1-L15),
-[`room.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/room.rs#L65-L100),
-[`room.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/room.rs#L234-L257),
-[`matchmaker.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/matchmaker.rs#L153-L212),
-[`lobby_watch.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay-transport/src/lobby_watch.rs#L66-L91).
 
 ## What it logs
 
@@ -238,12 +216,6 @@ request, and never quotes the value:
 `wrangler.jsonc` turns Cloudflare's own logs off. `wrangler dev` prints these lines; for a deployed
 lobby, watch them live with `wrangler tail`.
 
-Source: [`configuration_faults.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/configuration_faults.rs#L1-L18),
-[`ice_servers.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/ice_servers.rs#L54-L68),
-[`request_limits.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/request_limits.rs#L79-L99),
-[`relay_provider.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/relay_provider.rs#L76-L98),
-[`relay_provider.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/relay_provider.rs#L195-L216).
-
 ## Random values
 
 | Value | Form |
@@ -253,11 +225,36 @@ Source: [`configuration_faults.rs`](https://github.com/jefersondaniel/retro-muge
 | Signalling peer id | A random UUID (version 4). |
 | Queue entry identifier | 128 random bits, as hexadecimal. It ties a relay to the waiter it was asked for. |
 
-Source: [`secrets.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/secrets.rs#L1-L28).
-
 ## Relays
 
 When a relay provider is configured, the lobby asks it for each seat's relay once the room has
 answered. A seat that gets none, for any reason, carries the STUN servers alone. The calls and what
-the lobby accepts are in [Relay-provider contract](../relay-api/); how to configure a
-provider is in [Hosting a lobby](../lobby/#stun-and-relays).
+the lobby accepts are in [Relay provider API](../relay-api/); how to configure a provider is in
+[Host a lobby](../lobby/#stun-and-relays).
+
+**Source:** [`lib.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/lib.rs#L1-L38),
+[`room.rs`, lines 1–44](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/room.rs#L1-L44),
+[`matchmaker.rs`, lines 1–13](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/matchmaker.rs#L1-L13),
+[`routes.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/routes.rs#L40-L137),
+[`match_key.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay-protocol/src/match_key.rs#L20-L105),
+[`lobby_reply.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay-protocol/src/lobby_reply.rs#L29-L78),
+[`ice_servers.rs`, lines 70–83](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/ice_servers.rs#L70-L83),
+[`room.rs`, lines 147–169](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/room.rs#L147-L169),
+[`queue_pairing.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/queue_pairing.rs#L1-L18),
+[`matchmaker.rs`, lines 69–151](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/matchmaker.rs#L69-L151),
+[`signalling.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/signalling.rs#L1-L28),
+[`room.rs`, lines 171–210](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/room.rs#L171-L210),
+[`limits.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/limits.rs#L1-L17),
+[`request_limits.rs`, lines 1–157](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/request_limits.rs#L1-L157),
+[`address_key.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/address_key.rs#L11-L24),
+[`close_codes.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/close_codes.rs#L1-L15),
+[`room.rs`, lines 65–100](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/room.rs#L65-L100),
+[`room.rs`, lines 234–257](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/room.rs#L234-L257),
+[`matchmaker.rs`, lines 153–212](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/matchmaker.rs#L153-L212),
+[`lobby_watch.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay-transport/src/lobby_watch.rs#L66-L91),
+[`configuration_faults.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/configuration_faults.rs#L1-L18),
+[`ice_servers.rs`, lines 54–68](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/ice_servers.rs#L54-L68),
+[`request_limits.rs`, lines 79–99](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/request_limits.rs#L79-L99),
+[`relay_provider.rs`, lines 76–98](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/relay_provider.rs#L76-L98),
+[`relay_provider.rs`, lines 195–216](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/relay_provider.rs#L195-L216),
+[`secrets.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/secrets.rs#L1-L28)

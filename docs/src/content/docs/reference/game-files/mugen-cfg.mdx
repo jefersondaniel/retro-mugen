@@ -9,11 +9,14 @@ Edit `mugen.cfg` to change the game's settings. You can adjust the difficulty, r
 size, volume levels and controls for each player.
 
 The file is always `data/mugen.cfg` in the game folder you use to start retro-mugen. If you packed
-the game, edit the packed copy. The engine reads the file when the game starts, so restart the game
-after you edit it.
+the game, edit the packed copy, and [update it](../../tools/packer/#update-a-packed-game) if you
+play online or change the language. The engine reads the file when the game starts, so restart the
+game after you edit it.
 
-After an edit, the game starts with the settings in the file. If you had saved other settings from
-the Options menu, it stops using them. See [Saved settings](../../../play/options/).
+You can also change many of these settings from the game's **Options** menu. It never writes to
+`mugen.cfg`: **Options File → Save** keeps your changes on your device. After you edit `mugen.cfg`,
+the game stops using the settings you saved and starts with the ones in the file. See [Game
+options](../../../play/options/#what-happens-when-you-edit-mugencfg).
 
 ## Find the setting you need
 
@@ -60,53 +63,6 @@ Language = "en"
 A = KeyZ
 B = KeyX
 ```
-
-## Saving settings in the game
-
-You can also change many settings from the **Options** menu.
-
-retro-mugen never writes to `mugen.cfg`. The Options menu changes a copy of the settings. Choose
-**Options File → Save** to keep that copy in your device's storage.
-
-See [Saved settings](../../../play/options/) for what the game saves, where it saves it and how to start
-again.
-
-## How the file is read
-
-If `mugen.cfg` is missing, the game starts with the defaults listed on this page. A missing file
-does not cause an error.
-
-The usual [M.U.G.E.N file syntax](../file-syntax/) applies.
-
-- Section names and keys ignore differences between uppercase and lowercase letters.
-- If a key appears twice in a section, the engine uses the first occurrence.
-- A semicolon (`;`) starts a comment.
-
-### Missing and invalid values
-
-A setting keeps its default if you leave it out or leave the value blank (`Life =`). A numeric
-setting also keeps its default if the value contains no number (`Life = lots`).
-
-If a value starts with a number, the engine reads that number and ignores any following letters. For
-example, in `[Config]`, it reads `GameSpeed = 70fps` as `70`.
-
-These rules follow Ikemen-GO. There are three exceptions.
-
-- `P1.UseKeyboard` and `P2.UseKeyboard` treat a value without a number as `0`.
-- The `AIramp` keys in [`[Arcade]`](#arcade) contain two numbers. A missing or blank number keeps
-  its default. A part without a number, such as `lots`, counts as `0`.
-- The [keyboard](#p1-keys-and-p2-keys) and [gamepad](#p1-joystick-and-p2-joystick) sections have
-  their own rules.
-
-### File paths
-
-The `motif` and `StartStage` settings accept Windows-style paths. The engine reads
-`data\mugen1\system.def` as `data/mugen1/system.def`.
-
-It also resolves `.` and `..` in these paths.
-
-**Source:** [`mugen-config/src/config.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/config.rs#L190-L278),
-[`mugen-config/src/game_settings.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/game_settings.rs#L85-L126)
 
 ## Sections and keys
 
@@ -258,9 +214,6 @@ Many devices don't count gamepad input as activity, so their screen can turn off
 victory screen. The device can still turn it off in menus, on the character selection screen and
 during the title's demo fights.
 
-**Source:** [`window_scale_mode.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/window_scale_mode.rs),
-[`shown_screen.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/shown_screen.rs#L74-L92)
-
 ## `[Sound]`
 
 Volumes go from 0 to 100. A value outside that range becomes 0 or 100. Where a setting also appears
@@ -280,9 +233,6 @@ With `StereoEffects` on, a sound follows the player it comes from as that player
 even a sound that `SndPan` moves stays in the middle.
 
 The Options menu doesn't change the three stereo settings.
-
-**Source:** [`volumes.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/volumes.rs#L39-L56),
-[`stereo.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/stereo.rs#L12-L48)
 
 ## `[Misc]`
 
@@ -334,8 +284,6 @@ The mode and the opponent decide which keys the engine uses.
 | `team.AIramp` | In Team Arcade and Team Co-op against teams of two or more. |
 | `survival.AIramp` | In Survival and Survival Co-op. Each opponent beaten counts as a match won. This follows Ikemen-GO. |
 
-**Source:** [`ai_ramp.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/ai_ramp.rs#L13-L86)
-
 ## `[Input]`
 
 | Key | What it does | Default |
@@ -386,8 +334,6 @@ The stock file contains numbers here, such as `Jump = 9`. They identify the inpu
 driver, and no documentation explains them. retro-mugen uses the default layout instead.
 :::
 
-**Source:** [`player_controls.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/player_controls.rs#L150-L226)
-
 ## `[Online]`
 
 This section enables [online play](../../../play/online/) for your game. It is
@@ -409,12 +355,43 @@ The title menu shows **Online** only when all three conditions are met.
 - The build knows which commit it was made from. See
   [`RETRO_MUGEN_ENGINE_VERSION`](../../tools/starting-the-engine/#retro_mugen_engine_version).
 
-The [saved settings](../../../play/options/) also have an `[Online]` section, with `NoticeAccepted` (the
-player accepted the online notice) and `ShowStatistics` (Online Statistics). These two keys have no
-effect in `mugen.cfg`.
+The [saved settings](../../../play/options/#inside-a-saved-settings-file) also have an `[Online]`
+section, with `NoticeAccepted` (the player accepted the online notice) and `ShowStatistics` (Online
+Statistics). These two keys have no effect in `mugen.cfg`.
 
-**Source:** [`config.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/config.rs#L270-L276),
-[`game.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/game.rs#L438-L452)
+## How the file is read
+
+If `mugen.cfg` is missing, the game starts with the defaults listed on this page. A missing file
+does not cause an error.
+
+The usual [M.U.G.E.N file syntax](../file-syntax/) applies.
+
+- Section names and keys ignore differences between uppercase and lowercase letters.
+- If a key appears twice in a section, the engine uses the first occurrence.
+- A semicolon (`;`) starts a comment.
+
+### Missing and invalid values
+
+A setting keeps its default if you leave it out or leave the value blank (`Life =`). A numeric
+setting also keeps its default if the value contains no number (`Life = lots`).
+
+If a value starts with a number, the engine reads that number and ignores any following letters. For
+example, in `[Config]`, it reads `GameSpeed = 70fps` as `70`.
+
+These rules follow Ikemen-GO. There are three exceptions.
+
+- `P1.UseKeyboard` and `P2.UseKeyboard` treat a value without a number as `0`.
+- The `AIramp` keys in [`[Arcade]`](#arcade) contain two numbers. A missing or blank number keeps
+  its default. A part without a number, such as `lots`, counts as `0`.
+- The [keyboard](#p1-keys-and-p2-keys) and [gamepad](#p1-joystick-and-p2-joystick) sections have
+  their own rules.
+
+### File paths
+
+The `motif` and `StartStage` settings accept Windows-style paths. The engine reads
+`data\mugen1\system.def` as `data/mugen1/system.def`.
+
+It also resolves `.` and `..` in these paths.
 
 ## If a change has no effect
 
@@ -447,3 +424,14 @@ except the sections for players 3 and 4, which come from Ikemen-GO.
 | `[Input]` | `P1.Joystick.type`, `P2.Joystick.type` | A connected gamepad always works. See [`[Input]`](#input). |
 | `[Input]` | `InputDirMode` | |
 | `[P3 Keys]`, `[P4 Keys]`, `[P3 Joystick]`, `[P4 Joystick]` | The whole sections | At most two people can play at the same time. |
+
+**Source:** [`mugen-config/src/config.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/config.rs#L190-L278),
+[`mugen-config/src/game_settings.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/game_settings.rs#L85-L126),
+[`window_scale_mode.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/window_scale_mode.rs),
+[`shown_screen.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/shown_screen.rs#L74-L92),
+[`volumes.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/volumes.rs#L39-L56),
+[`stereo.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/stereo.rs#L12-L48),
+[`ai_ramp.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/ai_ramp.rs#L13-L86),
+[`player_controls.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/player_controls.rs#L150-L226),
+[`config.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-config/src/config.rs#L270-L276),
+[`game.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/game.rs#L438-L452)

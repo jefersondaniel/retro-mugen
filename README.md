@@ -26,7 +26,8 @@ It runs on retro-game-engine, fetched from crates.io as
 ## Documentation
 
 The documentation site, with a demo that plays in the browser, is at
-<https://jefersondaniel.com/retro-mugen/>. Its source is in [`docs/`](docs/README.md).
+<https://jefersondaniel.com/retro-mugen/>. It shows how to run a game, how to edit one, and what
+every file and setting does. Its source is in [`docs/`](docs/README.md).
 
 ## M.U.G.E.N content
 

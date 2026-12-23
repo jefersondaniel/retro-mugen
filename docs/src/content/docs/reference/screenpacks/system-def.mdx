@@ -12,7 +12,7 @@ the section that controls a screen, and to change the files and the music the sc
 - [Find a section in system.def](#find-a-section-in-systemdef)
 - [Where the engine looks for files](#where-the-engine-looks-for-files)
 - [Sprites, sounds, fonts and other files](#files)
-- [Music of the menus](#music)
+- [Menu music](#music)
 - [Language sections](#language-sections)
 
 ## Find the active system.def
@@ -55,12 +55,14 @@ same on every screen. See [Screen layout](../layout/).
 
 ### Order of the screens
 
-1. When the game starts, `logo.storyboard` plays, then `intro.storyboard`.
-2. The title screen opens. If nobody touches it for a while, a demo fight starts.
+1. When the game starts, `logo.storyboard` plays, then `intro.storyboard`, if the screenpack has
+   them.
+2. The title screen opens. If nobody touches it for a while, a demo fight starts, if demos are on.
 3. The character select screen comes next, then the versus screen, then the fight.
 4. After a fight comes the victory screen, the continue screen or the next match.
 5. An Arcade run ends with an ending or the win screen and then the credits, or with the game over
-   storyboard. See [Screens after a fight](../after-a-fight/).
+   storyboard. Each one appears only if it is there and on. See [Screens after a
+   fight](../after-a-fight/).
 
 ## Where the engine looks for files
 
@@ -126,7 +128,7 @@ file keys too.
 
 <a id="music"></a>
 
-## Music of the menus `[Music]`
+## Menu music `[Music]`
 
 This part of a `system.def` sets the music of two screens. The title screen repeats its track at 80%
 of the music volume. The versus screen plays its track once.
@@ -164,7 +166,7 @@ In these keys, replace `<screen>` with `title`, `select`, `vs` or `victory`.
 | `<screen>.bgm.volume` | Sets the volume, as a percentage of the music volume. A negative value is silent. | `100` |
 | `<screen>.bgm.loop` | `0` plays the music once. Any other value repeats it. | Repeats |
 | `<screen>.bgm.loopstart` | Sets where the repeated part starts, in sample frames. A value of 0 or less means the start of the file. | Start of the file |
-| `<screen>.bgm.loopend` | Sets where the repeated part ends, in sample frames. A value of 0 or less, or a point before `loopstart`, means the end of the file. | End of the file |
+| `<screen>.bgm.loopend` | Sets where the repeated part ends, in sample frames. A value of 0 or less, or one that isn't after `loopstart`, means the end of the file. | End of the file |
 
 ### When the music continues
 

@@ -30,7 +30,8 @@ version the character follows and what screen size it was drawn for.
 | The character's sprites | `.sff` | [Sprites](../formats/sprites/) |
 | Which sprites appear in an animation and where its collision boxes are | `.air` | [Animations](../formats/animations/) |
 | The character's sounds | `.snd` | [Sounds](../formats/audio/#snd-files-snd) |
-| The intro and ending of Arcade mode | A storyboard's `.def` | [Storyboards](../formats/storyboards/) |
+| Which intro and ending the character has in Arcade mode | `.def` | [Character definition](def-file/#arcade) |
+| What happens in the intro or the ending | A storyboard's `.def` | [Storyboards](../formats/storyboards/) |
 
 A single `.cns` file can contain both constants and states. The `.cmd` file usually also contains
 state -1, which turns commands into moves.
@@ -112,14 +113,8 @@ For example, this warning reports an unknown trigger called `tme`.
 chars/kfm/kfm.def: left out of its states: [State 200, 1]: tme = 3: invalid trigger: tme (at byte 3)
 ```
 
-You can find warnings in the following places.
-
-| Platform | Where to look |
-|---|---|
-| Desktop | The terminal you started retro-mugen from, on standard error |
-| Web | The browser's developer console |
-| Android | `adb logcat`, under the tag `engine` |
-| Libretro | The frontend's log |
+To find the warnings, see [If files are missing in the
+game](../../play/#if-files-are-missing-in-the-game). It says where each platform writes them.
 
 :::note[Differs from M.U.G.E.N 1.1]
 M.U.G.E.N 1.1 stops when it encounters a syntax error in a state file. retro-mugen reports a warning
@@ -151,7 +146,7 @@ This character follows the M.U.G.E.N 1.0 rules and was drawn for a screen of 320
 | `1.0`, `1`, or a longer number such as `1.0.1` | M.U.G.E.N 1.0 |
 | Any other value, including a date, or a missing key | WinMUGEN |
 
-The engine compares only the numbers before and after the first point, and both must contain only
+The engine reads only the first two numbers, so `1.1.5` counts as 1.1. Both must contain only
 digits.
 
 - `1.10` is not 1.1, and a date such as `04,14,2002` is not a version. Both select the WinMUGEN

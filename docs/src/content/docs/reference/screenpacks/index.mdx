@@ -24,20 +24,22 @@ is missing, the engine uses `data/mugen1/system.def`. If the file can't be found
 
 ## Find the screen you want to change
 
-`system.def` has a section for each screen, such as `[Title Info]` for the main menu.
+Most screens have a section in `system.def`, such as `[Title Info]` for the main menu. The online
+menus use the settings of the title screen, and the display during a fight has its own file,
+`fight.def`.
 
 | What players see | Page |
 |---|---|
 | The main menu, its background, the F1 box, the automatic demo fights and the online menus | [Title screen](title-screen/) |
 | The grid of characters, the portraits, the choice of team and stage, and the versus screen | [Screens before a fight](character-select/) |
 | The victory screen, continue, game over, the results of Survival, endings and credits | [Screens after a fight](after-a-fight/) |
-| The look and the sounds of the Options menu | [Options screen](options-screen/) |
+| The look and the sounds of the Options menu | [Options screen layout](options-screen/) |
 | The life bars, the timer and the round announcements | [Fight screen (fight.def)](../fight-screen/) |
 
-Every screen places its pictures and texts with the same keys. To move or resize one, see [Screen
-layout](layout/). For the pictures behind a menu, see [Backgrounds](../formats/backgrounds/).
+To move or resize a picture or a text, see [Screen layout](layout/). To change the pictures behind a
+menu, see [Backgrounds](../formats/backgrounds/).
 
-To find a section by its name, use the [list of every section in
+If you know the name of the section, [find it in
 system.def](system-def/#find-a-section-in-systemdef).
 
 ## Files of a screenpack
@@ -58,17 +60,11 @@ fight = fight.def
 - **`fight`** is the [fight screen](../fight-screen/).
 
 The same section names the fonts, the logo and the intro. The `[Music]` section names the music of
-each menu. [Files used by system.def](system-def/) has every key, and the folders where the engine
-looks for the files.
+the title, character select, versus and victory screens. [Files used by system.def](system-def/) has
+every key, and the folders where the engine looks for the files.
 
-## How the screens follow each other
-
-A game can open with a logo and an intro, which are [storyboards](../formats/storyboards/), a kind
-of cutscene. Then comes the title screen.
-
-After choosing a mode, players see the character select screen, the versus screen and the fight.
-What comes next depends on the mode and on who won: another opponent, the continue screen or the
-character's ending. See [the complete order](system-def/#order-of-the-screens).
+For the order of the logo, the intro, the menus, the fights and the endings, see [Order of the
+screens](system-def/#order-of-the-screens).
 
 :::tip[Changing the game's options]
 To change the difficulty, the volume or the controls while you play, you don't need to edit any

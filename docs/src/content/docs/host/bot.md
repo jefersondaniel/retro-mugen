@@ -3,14 +3,14 @@ title: Online test bot
 description: retro-mugen-bot, a peer without a window that plays online matches, and how to run it.
 ---
 
-`retro-mugen-bot` is a retro-mugen peer without a window. It reads a game from disk, meets an
-opponent through a lobby, and plays online matches as a person would: a computer player watches the
-fight and holds the buttons. It is in
+`retro-mugen-bot` plays online matches without a game window. It reads a game from disk and meets an
+opponent through a lobby. A computer player then watches the fight and presses the buttons, as a
+person would. It is in
 [`crates/retro-mugen-bot`](https://github.com/jefersondaniel/retro-mugen/tree/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-bot).
 
 Use it to:
 
-- check that a lobby you host works, from the seat to the result;
+- check that a lobby you host works, from joining a room to the end of a match;
 - have an opponent when you test online play alone;
 - try a match over a slower network than the one you are on.
 

@@ -12,29 +12,32 @@ is the packed copy. Make a copy of a file before you change it for the first tim
 
 ## Look inside the game folder
 
-These are some of the files of a game with one character and one extra stage.
+Here is part of a game with one character and one extra stage.
 
 ```text
 MyGame/
 ├── data/
-│   ├── mugen.cfg          the game's settings
-│   ├── select.def         the list of characters and stages
+│   ├── mugen.cfg
+│   ├── select.def
 │   └── mugen1/
-│       ├── system.def     the menus and screens
-│       └── fight.def      the life bars and the timer
+│       ├── system.def
+│       └── fight.def
 ├── chars/
-│   └── kfm/               one folder for each character
+│   └── kfm/
 │       ├── kfm.def
 │       └── …
 ├── stages/
-│   ├── dojo.def           two files for each stage
+│   ├── dojo.def
 │   └── dojo.sff
-├── sound/                 music
-└── font/                  fonts
+├── sound/
+└── font/
 ```
 
-Your game can use other names and folders. To find the files it really uses, follow the names
-written inside its files, starting with `mugen.cfg`.
+The `data/` folder holds the settings and the menus. Each character has a folder in `chars/`. The
+stages are in `stages/`, the music in `sound/` and the fonts in `font/`.
+
+Your game can use other names and folders. To find the files it really uses, start with
+`data/mugen.cfg` and follow the names written inside each file.
 
 ## Start with mugen.cfg
 
@@ -52,7 +55,7 @@ motif = data/mugen1/system.def
 `[Options]` is a **section**, a group of related settings. `motif` is a **key**, the name of one
 setting. The text after `=` is its **value**. Here, the value is the next file to open.
 
-## Follow the screenpack
+## Find the roster and the fight screen
 
 `data/mugen1/system.def` is the screenpack's main file. It describes the title menu, the character
 select screen and the other screens. Its `[Files]` section names more files:
@@ -67,8 +70,9 @@ fight = fight.def
 - **`fight.def`** describes the **fight screen**: the life bars, the timer and the announcements of
   each round.
 
-These names have no folder. The engine looks beside `system.def` first, then in the game folder,
-then in `data/`. In this example it finds `fight.def` in `data/mugen1/` and `select.def` in `data/`.
+Neither name includes a folder. The engine looks for each file beside `system.def` first, then at
+the root of the game folder, then in `data/`. In this example it finds `fight.def` in `data/mugen1/`
+and `select.def` in `data/`.
 
 So to add a fighter, you edit `select.def`. To move the boxes that show the fighters, you edit
 `system.def`. [How screenpacks work](../reference/screenpacks/) shows which section belongs to each
@@ -81,28 +85,29 @@ Each character has a folder in `chars/`. The line `kfm` in `select.def` points t
 
 | File | What it contains |
 |---|---|
-| `.cns` | Settings such as life and speed, and what each action does |
+| `.cns` | Settings such as life and speed, and often what the character does in each move |
+| `.st` | More files that describe moves |
 | `.cmd` | The button combinations and the moves they start |
 | `.air` | The animations, which show pictures one after another |
 | `.sff` | The **sprites**, the pictures themselves |
 | `.act` | A set of colours for the sprites |
 | `.snd` | The sound effects |
 
-Some characters use several files for their actions, or keep their colours inside the sprite file.
+Not every character has all of them. Some keep their colours inside the sprite file, for example.
 [How characters load](../reference/characters/) lists every file and what it is for.
 
 ## Find a stage
 
 A **stage** is the place where the fighters stand and move. `stages/dojo.def` describes its floor,
-camera and background, and names `dojo.sff`, which contains the pictures. The game offers the stage
-when `select.def` lists it.
+camera and background, and names `dojo.sff`, which contains the pictures. To let players choose it,
+add `stages/dojo.def` to `[ExtraStages]` in `select.def`.
 
 ## Make your first change
 
 Each lesson takes one change from start to finish. You can do them in any order.
 
-1. [Change the title screen](title-screen/): rename a menu item and give the menu new music.
-2. [Add a character](add-a-character/): put a fighter you downloaded into the game.
-3. [Make a stage from one picture](make-a-stage/): with a picture we give you.
+- [Change the title screen](title-screen/): rename a menu item and give the menu new music.
+- [Add a character](add-a-character/): put a fighter you downloaded into the game.
+- [Make a stage from one picture](make-a-stage/): with a picture we give you.
 
 If you already know what you want to edit, [find the file or setting](../reference/).

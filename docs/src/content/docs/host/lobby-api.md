@@ -3,9 +3,9 @@ title: Lobby API
 description: The lobby's routes and replies, its limits and request limits, its close codes and what it logs.
 ---
 
-Use this page to write a client for the lobby, or to check what a lobby you run answers. The lobby
-pairs two players, by an invite code or from a queue, and passes the WebRTC signalling that lets
-their games connect. Once they are connected it is out of the way. To deploy your own, see [Host a
+Use this page to write a client for the lobby, or to check the replies of a lobby you run. The lobby
+pairs two players, by an invite code or from a queue, and passes the WebRTC messages their games
+need to connect. After that, the games no longer use it. To deploy your own, see [Host a
 lobby](../lobby/).
 
 - [Routes](#routes) and [replies](#replies)

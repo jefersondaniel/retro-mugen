@@ -43,9 +43,10 @@ While helper 1000 exists, this puts the character 20 units to the right of it.
 | `enemynear`, `enemynear(n)` | The nearest opponent along the stage, or number `n` from the nearest, counted from 0, knocked out or not. If two are equally near, the one with the lower player `ID` comes first. A negative `n` is nobody. |
 | `playerid(id)` | The player or helper whose `ID` trigger gives `id`. |
 
-The number in parentheses can be any expression. A float is cut toward zero, and bottom is nobody.
-`parent` and `root` don't accept a number, and `playerid` needs one: written otherwise, the
-expression doesn't load.
+The number in parentheses can be any expression. The engine drops its fractional part: `2.8` becomes
+2 and `-2.8` becomes -2. If the expression gives bottom, the redirection finds nobody. `parent` and
+`root` don't accept a number, and `playerid` needs one: written otherwise, the expression doesn't
+load.
 
 ### What a redirection applies to
 

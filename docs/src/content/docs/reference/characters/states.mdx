@@ -9,20 +9,7 @@ Edit a character's state files to change what it does: how an attack moves, when
 happens next.
 
 A *state* is one thing the character does, such as standing, jumping or punching. While a state
-runs, its *state controllers* perform its actions. This controller is part of a punch:
-
-```ini
-[State 200, Hit]
-type = HitDef
-trigger1 = AnimElem = 3
-attr = S, NA
-damage = 30
-```
-
-[`HitDef`](../../state-controllers/hitdef/) is the controller that defines the hit.
-[`AnimElem`](../../triggers/animelem/) is a *trigger*, a piece of information the controller can
-check. The *expression* `AnimElem = 3` makes the controller run when the third element of the
-animation starts.
+runs, its *state controllers* perform its actions.
 
 The character's [`.def` file](../def-file/) lists its state files under `st`, `st0`, `st1` and so
 on. A character needs at least one. It can also have states in its `.cmd` file and in the common
@@ -30,8 +17,8 @@ states file, `stcommon`.
 
 ## A complete state: a light punch
 
-A state starts with a `[Statedef N]` section. The `[State N, ...]` sections after it are its
-controllers. This is the whole state of the punch above.
+A state starts with a `[Statedef N]` section. Each `[State N, ...]` section after it is one
+controller. This punch has two: the first defines the hit, and the second ends the move.
 
 ```ini
 [Statedef 200]
@@ -60,6 +47,14 @@ ctrl = 1
 When the character enters state 200, it stops, plays action 200 and gains 20 power. The player can't
 control it during the punch. When the animation ends, the `ChangeState` returns the character to
 state 0, standing, and gives control back.
+
+In the first controller:
+
+- [`HitDef`](../../state-controllers/hitdef/) is the controller that defines the hit.
+- [`AnimElem`](../../triggers/animelem/) is a *trigger*, a piece of information the controller can
+  check.
+- The *expression* `AnimElem = 3` makes the controller run when the third element of the animation
+  starts.
 
 To make the punch stronger, raise `damage`.
 
@@ -161,8 +156,8 @@ and have <Badge text="Full" variant="success" /> support.
 | `persistent` | Sets how often the controller can run while its triggers are true. The value is a plain number. | `1` |
 | `ignorehitpause` | `1` also runs the controller during hit pause. The value is a plain number. | `0` |
 
-[Trigger lines](../../expressions/in-controllers/) explains how the engine reads triggers and what
-happens when it can't read one.
+[How trigger lines work](../../expressions/in-controllers/#trigger-lines) explains how the engine
+reads triggers and what happens when it can't read one.
 
 ### How often a controller runs
 

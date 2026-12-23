@@ -1,5 +1,5 @@
 ---
-title: Character palettes (.act)
+title: Character palettes
 description: Add colours to a character, choose the palettes the computer uses, and find out why a chosen palette doesn't show.
 ---
 
@@ -28,17 +28,24 @@ Each palette comes from one of two places.
 
    If the character's sprite file is SFF v2 and already contains palette `1,2`, you don't need this
    step or a separate file.
-3. Choose the button that selects it. By default, palette 2 belongs to the character's B button.
-   That is the `.` key on player 1's keyboard. **On a gamepad, B is the button that goes back** from
-   the character select screen, so assign the palette to another button too, such as Y:
+3. Choose the button that selects it. By default, the character's B button selects palette 2. On
+   player 1's keyboard, this is the period key (`.`). On a gamepad, B is the right face button,
+   which **goes back** from the character select screen. So give palette 2 another button as well,
+   such as Y:
 
    ```ini
    [Palette Keymap]
    y = 2
    ```
 
-   Now the `;` key on the keyboard, or the top face button of a gamepad, also chooses the character
-   with palette 2.
+4. Save the character's `.def` file.
+5. If you packed the game, [update the packed copy](../../tools/packer/#update-a-packed-game).
+   Otherwise, the character select screen may still show the old palettes.
+6. Start the game again. On the character select screen, choose the character with the `;` key on
+   player 1's keyboard, or the top face button of a gamepad. The character wears palette 2.
+
+If the portrait changes colour but the fighter doesn't, see [How the chosen palette reaches the
+sprites](#how-the-chosen-palette-reaches-the-sprites).
 
 To add more palettes, use `pal3` to `pal12`.
 
@@ -62,7 +69,7 @@ The button that confirms the character selects the palette.
 | A, B, C, X, Y, Z | 1 to 6 |
 | Start + A, B, C, X, Y, Z | 7 to 12 |
 
-On a gamepad, B goes back instead of choosing the character. See
+On a gamepad, the right face button, B, goes back instead of choosing the character. See
 [Controls](../../../play/controls/).
 
 The character can change these numbers in [`[Palette Keymap]`](../def-file/#palette-keymap).

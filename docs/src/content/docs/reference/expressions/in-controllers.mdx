@@ -52,8 +52,8 @@ Each trigger line is one expression, which is [true or false](../#true-and-false
 1. The engine checks the `triggerall` lines first, wherever they are written.
 2. It then checks the groups in number order, and the lines of each group in the order written.
 
-The first false line ends its group, and the engine doesn't work out the lines after it. This
-matters for a line with an [assignment](../calculations/#assignment).
+When a line is false, the engine stops checking its group. It skips the lines after it, including
+any [assignment](../calculations/#assignment) in them.
 
 The engine doesn't check a controller while its player is in a hit pause, unless the controller has
 `ignorehitpause = 1`. A `persistent` value can also hold it back. See [Character

@@ -3,14 +3,15 @@ title: Run your M.U.G.E.N game
 description: Build retro-mugen, prepare a M.U.G.E.N game you already have with the packer, and play it on desktop, in the browser or in RetroArch.
 ---
 
-This guide shows how to play a M.U.G.E.N 1.1 game you already have. There is no ready-made download
-of retro-mugen yet: you build it from its source code, on your computer, with the commands below.
+You can play a M.U.G.E.N 1.1 game you already have. There is no ready-made download of retro-mugen
+yet, so you build it on your computer, with commands in a terminal.
 
-You will build retro-mugen, make a **packed** copy of your game that it can read, and start that
-copy. The steps start the game on desktop. You can also play [in a browser](#play-in-a-browser) or
-[in RetroArch](#play-in-retroarch).
+First, you make a **packed copy** of your game. Then you build retro-mugen and start that copy. Your
+original game stays unchanged.
 
-To see the engine first without installing anything, [try the demo](../demo/).
+The steps below are for desktop. You can also play [in a browser](#play-in-a-browser) or [in
+RetroArch](#play-in-retroarch). To try a fight without installing anything, [open the
+demo](../demo/).
 
 ## What you need
 
@@ -27,12 +28,16 @@ You will use three folders.
 
 | Folder | How to recognise it |
 |---|---|
-| retro-mugen's source | It contains `Cargo.toml` and the `crates` folder. Open a terminal here, and run every command below from here. |
+| retro-mugen's source | It contains `Cargo.toml` and the `crates` folder. |
 | Your original game | It contains `data/mugen.cfg`, and usually the `chars` and `stages` folders. You can also start from the game's archive. |
 | Your packed game | The packer creates it. This is the copy you play. |
 
 This guide uses `~/games/MyGame` for the original game and `~/games/MyGame-packed` for the packed
-one. Replace both paths with yours. Put quotation marks around a path that contains spaces.
+one. Replace both paths with yours. If a path contains spaces, put it in quotation marks. On Linux
+and macOS, start it with `$HOME` instead of `~`, as in `"$HOME/games/My Game-packed"`. On Windows,
+write it like `"C:\Games\My Game-packed"`.
+
+**Open a terminal in the folder of retro-mugen's source**, and run every command below from there.
 
 ## 1. Pack the game
 
@@ -61,9 +66,9 @@ is called `hero.def`, although M.U.G.E.N finds it on Windows. Your original game
 
 3. Read what the packer prints when it finishes.
 
-   - **A summary:** the packed game is ready. If the summary counts conflicts or missing files, you
-     can still run the game. This is common, because many games name music they don't include. If
-     something is missing when you play, see [If the packer reports a
+   - **A summary:** the packer made the copy, and you can try it now. The summary may count
+     conflicts or missing files. This is common, because many games name music they don't include.
+     If something is missing when you play, see [If the packer reports a
      problem](#if-the-packer-reports-a-problem).
    - **An error message only:** the packer couldn't read the game or write the packed copy. Correct
      the problem and try again.
@@ -78,6 +83,12 @@ Build retro-mugen and start the packed game:
 cargo run -p retro-mugen --features native --release -- --content ~/games/MyGame-packed
 ```
 
+On Windows, with the paths of the example above:
+
+```powershell
+cargo run -p retro-mugen --features native --release -- --content "C:\Games\My Game-packed"
+```
+
 The first build takes the longest. `--release` builds the fast version of the program, which fights
 need. `--content` tells it where the game is. Without `--content`, the program looks in the folder
 you started it from.
@@ -86,13 +97,12 @@ See [Starting the engine](../reference/tools/starting-the-engine/) for the other
 
 ## 3. Check that the game works
 
-Play the packed game once. The packer checks only the paths retro-mugen reads, so a short test finds
-the rest.
+The packer checks only the paths of files, so try the packed game before you rely on it.
 
-1. Open the title screen and the character select screen. Check that every character and stage you
-   expect is there.
-2. Play a fight. Check the sprites, the sounds and the music.
-3. Finish Arcade mode with one character to see an ending.
+1. Open the character select screen. Check that the characters you expect are there.
+2. Choose a mode that lets you choose the stage, such as Training, and look through the stages.
+3. Play a fight. Check the pictures, the sounds and the music.
+4. To see an ending, finish Arcade mode with a character that has one.
 
 See [Controls](controls/) for the buttons. You can change the difficulty, volume and controls in
 **Options**, and save them with **Options File → Save**. See [Game options](options/).
@@ -201,10 +211,12 @@ results:
 If your game came with a `mugen.log` file, look for the missing file there. A file listed there was
 already missing in M.U.G.E.N.
 
-To pack the game again, choose a new folder, such as `~/games/MyGame-packed-2`, and run the game
-from there.
+If you play in another language, also look for **absent in one language**. The missing file may
+belong to the language you use. [The report](../reference/tools/packer/#the-report) explains every
+result.
 
-[The report](../reference/tools/packer/#the-report) explains all the results.
+To pack the game again, choose a new folder, such as `~/games/MyGame-packed-2`. Then use the command
+in [Run it](#2-run-it) with the new folder after `--content`.
 
 ## If files are missing in the game
 

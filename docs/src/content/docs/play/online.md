@@ -3,10 +3,14 @@ title: Play online
 description: Play a one-on-one match over the internet, enable online play for your own game, and find out what to do when a match doesn't connect or stops.
 ---
 
-You can play a one-on-one match over the internet, with a friend or with someone who is waiting.
+**To play a friend,** the easiest way is for both of you to open [the demo](../../demo/) and choose
+**Online**. One of you creates a room and sends the other its code. Follow [Play a
+match](#play-a-match).
 
-Open [the demo](../../demo/), or start your own game. If the title menu shows **Online**, go
-straight to [Play a match](#play-a-match). If it doesn't, see [If Online is
+**To play anyone who is waiting,** open the demo and choose **Quick match**.
+
+You can also play your own game online. First check [what both players
+need](#what-both-players-need). If the title menu has no **Online** item, see [If Online is
 missing](#if-online-is-missing).
 
 If something goes wrong, see [If you cannot connect](#if-you-cannot-connect) or [If the match stops

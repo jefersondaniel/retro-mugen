@@ -9,7 +9,8 @@ how to find the screenpack your game uses, change a setting and add a file.
 ![The title screen of a M.U.G.E.N game. The second item of the menu now says
 VERSUS.](../../../assets/lessons/title-screen.webp)
 
-You need a game that [runs in retro-mugen](../../play/) and a music file in MP3 format.
+You need a game that [runs in retro-mugen](../../play/) and a music file in MP3 format. If you
+packed the game, work in the packed copy. Make a copy of `system.def` before you edit it.
 
 ## 1. Find the right system.def
 
@@ -23,6 +24,9 @@ A game can contain several screenpacks, but it uses only one.
    ```
 
 3. Open the file it names. The rest of this lesson changes that file.
+
+If `motif` is missing, open `data/mugen1/system.def`. If the file doesn't exist, the game uses
+`data/system.def`.
 
 ## 2. Rename the menu item
 
@@ -38,15 +42,19 @@ If the key isn't there, add the line inside the section. Don't write a second `[
 
 ## 3. Change the music
 
-1. Copy your music file to the `sound` folder of the game, with the name `title.mp3`. Create the
-   folder if there is none.
+1. Copy your music file to the `sound` folder of the game. Create the folder if there is none. Use a
+   name that no other file there has. This lesson uses `my-title.mp3`.
 2. In `system.def`, find the section `[Music]` and its key `title.bgm`. Write the path of your file:
 
    ```ini
-   title.bgm = sound/title.mp3
+   title.bgm = sound/my-title.mp3
    ```
 
-The path starts at the game folder, not at the folder of `system.def`.
+   If the key isn't there, add it. If the section isn't there, add `[Music]` above it.
+3. Save `system.def`.
+
+The path starts at the game folder, not at the folder of `system.def`. The Options menu and the
+online menus play this music too.
 
 ## 4. Check the title screen
 
@@ -55,13 +63,14 @@ music plays.
 
 ## If nothing changes
 
-- **You edited another copy.** If you packed the game, change the packed copy, which is the one you
-  run.
+- **You edited another copy.** Change the files in the folder you run. If you packed the game, that
+  is the packed copy.
 - **You edited another screenpack.** Check `motif` in `data/mugen.cfg` again.
 - **The game uses another language.** If `Language` in `mugen.cfg` is `ja`, for example, a section
-  called `[ja.Title Info]` replaces `[Title Info]`. Change it there.
+  called `[ja.Title Info]` replaces `[Title Info]`, and `[ja.Music]` replaces `[Music]`. Make the
+  change there.
 - **Only the music is missing.** The name in `title.bgm` must match the file, including uppercase
-  and lowercase letters. `Title.mp3` and `title.mp3` are different files.
+  and lowercase letters. `My-Title.mp3` and `my-title.mp3` are different files.
 
 ## What to change next
 

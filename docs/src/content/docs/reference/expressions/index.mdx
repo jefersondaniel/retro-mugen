@@ -22,9 +22,9 @@ damage = 30 + (var(10) * 2)
 `AnimElem`, `P2BodyDist X` and `var(10)` are **triggers**: each one asks the engine for a piece of
 information. Every trigger has a page under [Triggers](../triggers/).
 
-If the engine can't read an expression, the expression doesn't **load**. The engine then leaves its
-controller out of the state and logs a warning. See [When an expression can't be
-read](in-controllers/#when-an-expression-cant-be-read).
+If the engine can't read an expression, the expression doesn't **load**. The engine usually skips
+its controller and logs a warning, and the rest of the character still loads. See [When an
+expression can't be read](in-controllers/#when-an-expression-cant-be-read) for the exceptions.
 
 These pages explain the language, in reading order:
 

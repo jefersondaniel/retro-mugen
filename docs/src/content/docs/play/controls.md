@@ -14,7 +14,7 @@ keyboard column is for player 1. You can [change them](#changing-controls) in th
 | Start | Enter | Select (Back, View, Share) | Select |
 | Pause | Pause | Start, or a remote's Menu | Start or R3 |
 | Confirm, in menus | Enter, or any of the six keys above | South | B |
-| Choose a character | Any of the six keys above, not Enter | A, C, X, Y or Z | A, C, X, Y or Z |
+| Choose a character | Any of the six keys above, not Enter | South, West, North or a shoulder button | B, Y, X, L or R |
 | Back, in menus | Esc | East, or Back on Android | A, or L3 |
 | Leave a fight, when not online | Esc | Start, then East; or Back on Android | L3, or Start then A |
 | Exit, on the title | Esc | Back, on Android | L3 |
@@ -42,8 +42,8 @@ The button layout follows Street Fighter II on the Super NES and leaves the trig
 
 - **In menus**, South confirms and East goes back. On the title screen, East does nothing, so you
   can't quit by accident.
-- **On the character select screen**, the buttons for A, C, X, Y and Z choose the character, each
-  with its own palette. East, the B button, goes back.
+- **On the character select screen**, East goes back. The other five attack buttons choose the
+  character, each with its own palette.
 - **In a fight**, East is the B button. To leave the fight, press Start to pause, then East. Only
   the gamepad that paused can leave. An online fight can't pause: press Esc on the keyboard, or Back
   on Android, and choose **Leave**.

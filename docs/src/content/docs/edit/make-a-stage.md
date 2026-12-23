@@ -59,14 +59,15 @@ delta = 1,1
 - **`[StageInfo]`** sets the size of the view, 320 × 240 units, and the height of the floor.
 - **`[BGdef]`** names the sprite file.
 - **`[BG Floor]`** shows sprite `0,0`. `start = 0,0` puts its axis in the middle of the screen's top
-  edge. `delta = 1,1` makes it move with the camera, like something at the fighters' distance.
+  edge. With `delta = 1,1`, it moves with the camera at the same rate as the floor.
 
 ## 3. Add the stage to the game
 
-1. Open the game's `select.def`. It is usually `data/select.def`, or in the folder of your
-   screenpack's `system.def`.
-2. Find the section `[ExtraStages]`.
-3. Add this line to it:
+1. [Find the roster your game uses](../../reference/game-files/select-def/#find-the-file), the list
+   of characters and stages, and open it in a text editor. In many games it is `data/select.def`.
+2. Find the section `[ExtraStages]`. If the game has one for its language, such as
+   `[ja.ExtraStages]`, edit that one instead.
+3. Add this line, then save the file:
 
    ```ini
    stages/dojo.def
@@ -81,17 +82,20 @@ delta = 1,1
 ## 4. Fight in it
 
 1. Start the game again, or reload the page in a browser.
-2. Choose **Training** on the title menu, then choose two characters.
-3. Press Right or Left until the stage's name is **Dojo**, then press an attack button, such as `,`
-   on the keyboard.
+2. Choose **Training** on the title menu, then choose two characters with the comma key, or with the
+   bottom face button of a gamepad. Enter doesn't choose characters.
+3. Press Right or Left until the stage's name is **Dojo**, then press the same button.
 
 Walk to both sides and jump. The camera follows you, and the picture always fills the screen.
 
 ## 5. Change the floor
 
-Players stand `zoffset` units below the top of the view. In `dojo.def`, change it from `200` to
-`180` and start the fight again. The fighters now stand farther back on the wooden floor. Then set
-it to `200` again.
+`zoffset` sets how far below the top of the view the fighters stand. In `dojo.def`, change it from
+`200` to `180`, save the file and start the game again. The fighters now stand 20 units higher,
+nearer to the back wall. Then set it to `200` again.
+
+If you change a stage's `.def` file in a packed game and play online, [update the packed
+game](../../reference/tools/packer/#update-a-packed-game) before your next match.
 
 ## If something looks wrong
 
@@ -105,10 +109,11 @@ it to `200` again.
 
 ## Make it your own
 
-- **Use your own picture.** Make it at least 620 pixels wide and 262 high. Put it in an `.sff` file
-  as sprite `0,0`, with a sprite editor such as Fighter Factory. Set the axis to the middle of its
-  width and at least 22 pixels below its top. [Sprite files](../../reference/formats/sprites/) lists
-  the kinds of `.sff` file that work.
+- **Use your own picture.** With the camera of this lesson, the picture must reach at least 310
+  pixels to each side of its axis, 22 above it and 240 below it. The easiest way is to copy
+  `dojo.sff`: a picture 640 pixels wide and 300 high, with its axis 320 pixels from the left and 40
+  from the top. Save it as sprite `0,0` of an `.sff` file, with a sprite editor such as Fighter
+  Factory. [Sprites (.sff)](../../reference/formats/sprites/) lists the kinds of file that work.
 - **Add music.** Put a file in `sound` and name it in the [`[Music]`
   section](../../reference/stages/#music-music) of the stage.
 - **Add depth or movement.** [Backgrounds](../../reference/formats/backgrounds/) shows how to add

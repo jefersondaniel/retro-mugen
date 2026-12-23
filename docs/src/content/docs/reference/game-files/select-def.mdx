@@ -19,9 +19,16 @@ before a fight](../../screenpacks/character-select/).
 
 ## Find the file
 
-Open your screenpack's [`system.def`](../../screenpacks/system-def/) and look for `select` in
-`[Files]`. If the key is missing, the file is called `select.def`. The engine looks for it beside
-`system.def`, then at the root of the game folder, then in `data/`.
+1. [Find the screenpack your game uses](../../screenpacks/#find-your-screenpack) and open its
+   `system.def`.
+2. Find `select` in `[Files]`. If the game uses a section for its language, such as `[ja.Files]`,
+   look there instead. If `select` is missing, the file is called `select.def`.
+3. Look for that file in these folders, in this order:
+   - the folder of `system.def`;
+   - the root of the game folder;
+   - the game's `data/` folder.
+
+Edit the first one you find. In a stock M.U.G.E.N 1.1 game, it is `data/select.def`.
 
 ## Add a character
 
@@ -41,8 +48,8 @@ choose that stage in the modes that offer a choice of stage.
 checking the result. If the character doesn't appear, see [If the change doesn't
 work](#if-the-change-doesnt-work).
 
-If you packed the game, [update the packed game](../../tools/packer/#update-a-packed-game) after
-you edit `select.def`. This updates the [select cache](#the-select-cache) and the list of files that
+If you packed the game, [update the packed game](../../tools/packer/#update-a-packed-game) after you
+edit `select.def`. This updates the [select cache](#the-select-cache) and the list of files that
 online play compares.
 
 Unless marked otherwise, everything on this page comes from M.U.G.E.N

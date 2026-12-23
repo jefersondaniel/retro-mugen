@@ -7,24 +7,14 @@ import { Badge } from '@astrojs/starlight/components';
 
 A M.U.G.E.N game keeps its sound effects and its music in different places.
 
-- **Music** is in ordinary audio files: [Ogg Vorbis](#ogg-vorbis-ogg), [MP3](#mp3-mp3) or
+- **Music** is in ordinary audio files: [Ogg Vorbis and MP3](#ogg-vorbis-ogg-and-mp3-mp3) or
   [WAV](#wav-wav-wave). A screenpack, a storyboard, `select.def` or a stage names the file to play.
 - **Sound effects** are inside [SND files](#snd-files-snd). Characters, screenpacks, the fight
   screen and storyboards each have their own.
 
-## Change the title screen's music
-
-To change the music of the title screen, edit the `[Music]` section of the screenpack's
-[`system.def`](../../screenpacks/system-def/#music).
-
-```ini
-[Music]
-title.bgm = sound/title.ogg
-title.bgm.volume = 80
-```
-
-The title screen plays `sound/title.ogg` from the game folder at 80% of the music volume set in the
-options. The music loops, because `title.bgm.loop` is missing.
+To change the title music step by step, follow [Change the title
+screen](../../../edit/title-screen/#3-change-the-music). For the music of the other menus, see [Menu
+music](../../screenpacks/system-def/#music).
 
 ## Music formats
 
@@ -34,13 +24,9 @@ platform.
 They all come from M.U.G.E.N <Badge text="1.1" variant="note" />. Unless marked otherwise, they have
 <Badge text="Full" variant="success" /> support.
 
-### Ogg Vorbis (`.ogg`)
+### Ogg Vorbis (`.ogg`) and MP3 (`.mp3`)
 
-The engine reads long files while they play.
-
-### MP3 (`.mp3`)
-
-The engine reads long files while they play.
+The engine reads long Ogg Vorbis and MP3 files while they play.
 
 ### WAV (`.wav`, `.wave`)
 

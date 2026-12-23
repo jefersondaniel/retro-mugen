@@ -9,10 +9,10 @@ provider**, a separate service that runs relays or rents them, for each player's
 credential for it. This page is the contract between the two, version 1: enough to write a provider.
 To point a lobby at one, see [Host a lobby](../lobby/#stun-and-relays).
 
-The contract names a "caller", a trusted service such as the lobby, and a provider. The caller first
-**registers** a player, with their address and place, for an opaque token. When the player needs a
-relay, the caller hands the token back and gets a **credential**. It never keeps the player's
-address and never sends it twice.
+The contract names a "caller", a trusted service such as the lobby, and a provider. First, the
+caller **registers** a player: it sends the player's address and place, and gets a token. When the
+player needs a relay, the caller sends the token and gets a **credential**. The caller never keeps
+the player's address and never sends it twice.
 
 ## Every call
 

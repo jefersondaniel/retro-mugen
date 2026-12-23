@@ -9,9 +9,10 @@ Edit a stage's `.def` file to change its name, its music, where players stand an
 go. The same file holds the camera's limits and the background. To make your first stage step by
 step, follow [Make a stage from one picture](../../edit/make-a-stage/).
 
-Stage files are usually in the `stages/` folder, with a sprite file beside each one. The game offers
-a stage when [`select.def`](../game-files/select-def/) names it, in `[ExtraStages]` or on a
-character's line.
+Stage files are usually in the `stages/` folder, with a sprite file beside each one. To let players
+choose a stage, add it to `[ExtraStages]` in [`select.def`](../game-files/select-def/#extrastages).
+A character's line there can also add one. See [Order and names of the
+stages](../game-files/select-def/#order-and-names-of-the-stages).
 
 | Section | What it sets |
 |---|---|
@@ -29,44 +30,20 @@ character's line.
 A stage needs a sprite file (`.sff`), which `spr` names in `[BGdef]`. Without it, a fight on that
 stage can't load. Music is optional.
 
-## A complete small stage
+## A complete stage to start from
 
-This whole file, `stages/dojo.def`, is a stage with one picture as its background. The picture is
-sprite `0,0` of `stages/dojo.sff`.
+[Make a stage from one picture](../../edit/make-a-stage/) has a complete `dojo.def` and its sprite
+file. You can download both and try the stage in your game.
+
+To add music to that stage, put `dojo.mp3` in the game's `sound` folder and add this section to
+`dojo.def`:
 
 ```ini
-[Info]
-name = "Dojo"
-displayname = "Dojo"
-mugenversion = 1.1
-author = "Your name"
-
-[Camera]
-boundleft = -150
-boundright = 150
-boundhigh = -22
-boundlow = 0
-tension = 60
-
-[StageInfo]
-zoffset = 200
-localcoord = 320, 240
-
 [Music]
 bgmusic = sound/dojo.mp3
-
-[BGdef]
-spr = dojo.sff
-
-[BG Floor]
-type = normal
-spriteno = 0,0
-start = 0,0
-delta = 1,1
 ```
 
-Players stand 200 units below the top of the stage. The screen shows 320 units and the camera can
-move 150 units to each side, so the picture must be at least 620 units wide.
+See [Music](#music-music) for its volume and its loop.
 
 ## Units, defaults and support
 

@@ -38,11 +38,11 @@ Install the packer once, from the folder of retro-mugen's source.
 cargo install --path crates/retro-mugen-packer --locked
 ```
 
-This command packs a game from an archive into the folder `mugen-game`. The folder must be new or
-empty, and it can't be inside the game's folder.
+This command packs a game from an archive into the folder `~/games/MyGame-packed`. The folder must
+be new or empty, and it can't be inside the game's folder.
 
 ```sh
-retro-mugen-packer import "MUGEN 1.1.zip" mugen-game
+retro-mugen-packer import "MUGEN 1.1.zip" ~/games/MyGame-packed
 ```
 
 To run the packer without installing it, write `cargo run -p retro-mugen-packer --release --` in

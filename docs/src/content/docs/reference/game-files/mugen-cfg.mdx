@@ -30,7 +30,8 @@ options](../../../play/options/#what-happens-when-you-edit-mugencfg).
 
 ## Change the game's size
 
-Change `GameWidth` in `[Config]`. For example, to make the game 960 pixels wide instead of 1280:
+In `data/mugen.cfg`, change `GameWidth` in `[Config]`, then restart the game. For example, to make
+the game 960 pixels wide instead of 1280:
 
 ```ini
 [Config]
@@ -41,6 +42,8 @@ The engine scales the screenpack to this width and uses its proportions to work 
 4:3 screenpack now appears at 960 × 720 pixels, and a 16:9 one at 960 × 540.
 
 The engine reads `GameHeight`, but the screenpack's proportions determine the height it draws.
+
+After you edit this file, the game no longer uses the options you saved in it before.
 
 See [`[Config]`](#config) for the complete settings and [`[Video]`](#video) for how the game fits
 the window.

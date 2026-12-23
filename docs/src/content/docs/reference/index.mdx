@@ -5,21 +5,26 @@ description: Find the file that changes something in your M.U.G.E.N game, or loo
 
 import { Badge } from '@astrojs/starlight/components';
 
-Choose what you want to change. If you already know the name of a file, a key or a controller, press
-<kbd>Ctrl</kbd> <kbd>K</kbd> (<kbd>⌘</kbd> <kbd>K</kbd> on a Mac) and search for it.
+Choose what you want to change.
+
+If you know a name, such as `select.def`, `GameWidth` or `HitDef`, search for it: tap the magnifying
+glass on a phone, or press <kbd>Ctrl</kbd> <kbd>K</kbd> (<kbd>⌘</kbd> <kbd>K</kbd> on a Mac).
 
 If you have never edited a game, read [How a M.U.G.E.N game fits together](../edit/) first.
 
 ## Game settings
 
-- [Change the game's size](game-files/mugen-cfg/#change-the-games-size)
-- [Make rounds longer, or remove the time limit](game-files/mugen-cfg/#options)
+- [Change the game's width](game-files/mugen-cfg/#change-the-games-size)
+- [Make rounds longer, or remove the time limit](fight-screen/rounds/#give-players-more-time)
 - [Change the difficulty, the volume or the controls](../play/options/)
+
+To change a setting for yourself, use the **Options** menu of the game. To change what the game
+starts with, edit [`mugen.cfg`](game-files/mugen-cfg/).
 
 ## Characters and stages
 
 - [Add or remove a character or a stage](game-files/select-def/)
-- [Find out why a character is missing](characters/#what-stops-a-character-from-loading)
+- [Find out why a character is missing](screenpacks/character-select/#if-a-character-is-missing)
 - [Change a character's life, speed or jump](characters/constants/)
 - [Give a character more colours](characters/palettes/)
 - [Edit a stage's floor, limits or music](stages/)
@@ -28,15 +33,17 @@ If you have never edited a game, read [How a M.U.G.E.N game fits together](../ed
 
 - [Change the main menu](screenpacks/title-screen/) or [its music](screenpacks/system-def/#music)
 - [Change the grid of characters](screenpacks/character-select/#grid)
-- [Move or resize a picture or a text](screenpacks/layout/)
+- [Move or resize pictures and texts](screenpacks/layout/)
 - [Edit the life bars](fight-screen/bars-and-portraits/), [the timer](fight-screen/#timer-time) or
   [the round announcements](fight-screen/rounds/)
 
 ## Moves and behaviour
 
 - [Read or write a move](characters/states/), and [the buttons that start it](characters/commands/)
-- [Look up what a state can do](state-controllers/): the state controllers, such as `HitDef`
-- [Look up what a state can check](triggers/): the triggers, such as `AnimElem`
+- [Look up what a character can do](state-controllers/): the **state controllers**, such as
+  [`HitDef`](state-controllers/hitdef/), which defines a hit
+- [Look up what a character can check](triggers/): the **triggers**, such as
+  [`AnimElem`](triggers/animelem/), which checks the animation
 - [Write a condition or a calculation](expressions/)
 
 ## Find a file by its name
@@ -45,13 +52,14 @@ If you have never edited a game, read [How a M.U.G.E.N game fits together](../ed
 |---|---|---|
 | `mugen.cfg` | The game's settings | [Game settings](game-files/mugen-cfg/) |
 | `select.def` | The list of characters and stages | [Roster](game-files/select-def/) |
-| `system.def` | The menus and screens | [How screenpacks work](screenpacks/) |
+| `system.def` | The menus and screens | [Screenpacks](screenpacks/), [list of sections](screenpacks/system-def/#find-a-section-in-systemdef) |
 | `fight.def` | The life bars, the timer and the announcements | [Fight screen](fight-screen/) |
 | A stage's `.def` | The floor, the camera and the background | [Stage definition](stages/) |
 | A character's `.def` | The character's name and its other files | [Character definition](characters/def-file/) |
-| `.cns`, `.st` | A character's constants and states | [Constants](characters/constants/), [states](characters/states/) |
+| `.cns` | A character's settings and behaviour | [Constants](characters/constants/), [states](characters/states/) |
+| `.st` | A character's behaviour | [States](characters/states/) |
 | `.cmd` | A character's commands | [Commands](characters/commands/) |
-| `.act` | A character's colours | [Palettes](characters/palettes/) |
+| `.act` | A character's colours, which can also be in an SFF v2 file | [Palettes](characters/palettes/) |
 | `.air` | Animations | [Animations](formats/animations/) |
 | `.sff` | Sprites | [Sprites](formats/sprites/) |
 | `.snd`, `.mp3`, `.ogg`, `.wav` | Sounds and music | [Game audio](formats/audio/) |

@@ -1,59 +1,25 @@
 ---
-title: Timer and combo counter
-description: The Time and Combo sections of fight.def.
+title: Timer and combo counter in fight.def
+description: Move the round timer, change how fast it counts, and set how the combo counter looks, slides in and stays on screen.
 sidebar:
+  label: Timer and combo counter
   order: 4
 ---
 
 import { Badge } from '@astrojs/starlight/components';
 
-`[Time]` draws the round's timer and `[Combo]` the count of hits in a row, both in `fight.def`.
-Every element named here takes the [shared element keys](../../screens/elements/).
+Edit `[Time]` in the screenpack's [`fight.def`](../#find-fightdef) to change the round timer. Edit
+`[Combo]` in the same file to change the counter that shows hits in a row.
 
-## `[Time]`
+The number of counts in a round is not in `fight.def`. Set it with `Time` in
+[`mugen.cfg`](../../engine/mugen-cfg/#options).
 
-The timer counts down from `mugen.cfg`'s round time. Each count lasts `framespercount` ticks. A
-round lasts its counts plus `framespercount - 1` ticks, so the first count shows for its full time
-and 0 shows before the time is over, as in M.U.G.E.N.
-
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `pos` | Where the timer's elements are drawn from, in motif pixels. | `0,0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `bg` | Element behind the count. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `counter` | The count, written with `counter.font`. A round without a time limit shows `o`. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `framespercount` | Ticks per count. A value of 0 ends the round as soon as the fight starts; a value below 0 gives the round no limit. Both show `o`. | `60` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-
-**Source:** [`time.rs#L8-L90`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/time.rs#L8-L90)
-
-## `[Combo]`
-
-When a side lands two hits or more in a row, its counter slides in from the screen's edge. It
-stays while the combo goes on, then `displaytime` ticks after the last hit it slides back out. The
-keys of side 1 start with `team1.` and those of side 2 with `team2.`.
-
-| Key | What it does | Default | Origin | Support |
-|---|---|---|---|---|
-| `teamN.pos` | Where the counter rests, in motif pixels. | `0,0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `teamN.start.x` | Where the counter slides in from and back out to. Side 1 writes an x left of the screen (`-240`), side 2 an x past the motif's right edge (`1520` in a motif 1280 wide). The counter starts twice that far beyond the edge, as in Ikemen-GO. `0` doesn't slide. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `teamN.counter` | The number of hits. A `counter.text` with `%i` writes the number in its first `%i`. Drawn on layer 2 unless it writes its own `layerno`. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `teamN.counter.shake` | `1` makes the counter pulse each time the hits change: it grows to 1.35 times its size and settles over 8 ticks. | `0` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `teamN.text` | Text after the number. Side 1 is laid out from the left: the number starts at `pos` and the text follows. Side 2 is laid out from the right: the text is at `pos` and the number goes before it. Its first `%i` is the number of hits (`"%i Hits!"`). Layer 2 unless it writes its own `layerno`. | none | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-| `teamN.displaytime` | Ticks the counter stays after the last hit before it slides out. | `90` | <Badge text="1.1" variant="note" /> | <Badge text="Full" variant="success" /> |
-
-The counter slides in an eighth of the remaining way each tick, and out at 4 pixels of a 320-wide
-motif each tick. These speeds are fixed, as Ikemen-GO's defaults.
-
-A `[Combo]` without `team1.pos` is read from keys without the prefix (`pos`, `start.x`,
-`counter`, `text`, `displaytime`), the layout of older motifs. Both sides then use them: side 2
-rests at `pos` mirrored across the motif's width, its texts aligned right.
-
-**Source:** [`combo.rs#L13-L57`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/combo.rs#L13-L57),
-[`combo.rs#L102-L188`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/combo.rs#L102-L188)
+The pictures and texts here are elements and take the [shared element
+keys](../../screens/elements/).
 
 ## Example
 
-Side 1's counter in M.U.G.E.N 1.1's stock `fight.def`: it rests at 30,260 and writes `COMBO`
-after the number.
+This is side 1's combo counter in M.U.G.E.N 1.1's stock `fight.def`:
 
 ```ini
 [Combo]
@@ -66,3 +32,85 @@ team1.text.font = 1,4,1
 team1.text.offset = 12,0
 team1.displaytime = 90
 ```
+
+After two hits in a row, the number slides in from the left with `COMBO` after it. It stops at
+30,260 and slides back out 90 ticks after the last hit. A tick is 1/60 of a second at the normal
+game speed.
+
+Unless marked otherwise, all keys on this page come from M.U.G.E.N
+<Badge text="1.1" variant="note" /> and have <Badge text="Full" variant="success" /> support.
+Positions are in the screenpack's pixels.
+
+## `[Time]`
+
+| Key | What it does | Default |
+|---|---|---|
+| `pos` | Sets the position that the timer's elements are drawn from. | `0,0` |
+| `bg` | An element behind the count. | None |
+| `counter` | Shows the count, written with `counter.font`. A round without a time limit shows `o`. | None |
+| `framespercount` | Sets how many ticks each count lasts. | `60` |
+
+### How long a round lasts
+
+The timer starts at the number `Time` sets in `mugen.cfg` and counts down. A round lasts its counts
+plus `framespercount - 1` ticks. The first count then shows for its full time, and 0 shows before
+the time is over, as in M.U.G.E.N.
+
+For example, with `Time = 99` and `framespercount = 60`, a round lasts 99 × 60 + 59 = 5999 ticks,
+which is about 100 seconds.
+
+Two values of `framespercount` are special. With both, the timer shows `o`.
+
+- `0` ends the round as soon as the fight starts.
+- A value below 0 gives the round no time limit.
+
+**Source:** [`time.rs#L8-L90`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/time.rs#L8-L90)
+
+## `[Combo]`
+
+The counter appears when a side lands two hits or more in a row. The keys of side 1 start with
+`team1.` and those of side 2 with `team2.`. The table writes `teamN` for either.
+
+| Key | What it does | Default |
+|---|---|---|
+| `teamN.pos` | Sets where the counter stops after it slides in. | `0,0` |
+| `teamN.start.x` | Sets how far away the counter starts before it slides in. It slides back out to the same place. With `0`, the counter doesn't slide. | `0` |
+| `teamN.counter` | Shows the number of hits. If it has a `counter.text`, the number replaces the first `%i`. | None |
+| `teamN.counter.shake` | `1` makes the counter pulse each time the number of hits changes: it grows to 1.35 times its size and settles over 8 ticks. | `0` |
+| `teamN.text` | A text shown beside the number. The number of hits replaces its first `%i`, as in `"%i Hits!"`. | None |
+| `teamN.displaytime` | Sets how many ticks the counter stays after the last hit. | `90` |
+
+`counter` and `text` are drawn on [layer 2](../#layerno-on-the-fight-screen) unless they set their
+own `layerno`.
+
+### Where the number and the text go
+
+- **Side 1** is laid out from the left. The number starts at `pos` and the text follows it.
+- **Side 2** is laid out from the right. The text is at `pos` and the number goes before it.
+
+### How the counter slides
+
+For side 1, set `start.x` to a position left of the screen, such as `-240`. For side 2, set it to a
+position past the right edge, such as `1520` in a screenpack 1280 wide. Both are 240 pixels outside
+the screen.
+
+The counter starts at twice that distance from the place where it stops, as in Ikemen-GO. In this
+example, it starts 480 pixels away from `pos`.
+
+- If `team2.start.x` is inside the screen, the distance is counted from `team2.pos`.
+- If `start.x` is on the wrong side, the counter doesn't slide.
+
+Each tick, the counter covers an eighth of the remaining distance as it slides in. It slides out by
+4 pixels each tick in a screenpack 320 wide, and by proportionally more in a wider one. These speeds
+are fixed. They are Ikemen-GO's defaults.
+
+### Keys without `team1.` and `team2.`
+
+Older screenpacks write the keys without a prefix: `pos`, `start.x`, `counter`, `counter.shake`,
+`text` and `displaytime`. A side uses these keys if `[Combo]` has no `teamN.pos` for it.
+
+Side 2 then stops at the mirror image of `pos` across the screenpack's width. The texts are aligned
+left for side 1 and right for side 2, unless their font sets an alignment.
+
+**Source:** [`combo.rs#L13-L57`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/combo.rs#L13-L57),
+[`combo.rs#L102-L188`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-fight/src/fight_screen/combo.rs#L102-L188)

@@ -7,6 +7,8 @@ use mugen_input::{ButtonSet, FrameInput, PlayerButton};
 use super::*;
 use mugen_screens::MainMenuOption;
 
+mod online_leave;
+
 /// Stands in for the host's background workers: each job the game left at its desk is done on
 /// the spot and brought back, which nothing in the game does.
 fn work_out_jobs(game: &mut RetroMugenGame) {

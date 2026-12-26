@@ -17,6 +17,7 @@ keyboard column is for player 1. You can [change them](#changing-controls) in th
 | Choose a character | Any of the six keys above, not Enter | South, West, North or a shoulder button | B, Y, X, L or R |
 | Back, in menus | Esc | East, or Back on Android | A, or L3 |
 | Leave a fight, when not online | Esc | Start, then East; or Back on Android | L3, or Start then A |
+| Ask to leave an online fight | Esc | Hold Start for one second, or press Back on Android | No online play |
 | Exit, on the title | Esc | Back, on Android | L3 |
 
 South, East, West and North are the bottom, right, left and top buttons on the right side of a
@@ -51,9 +52,11 @@ The button layout follows Street Fighter II on the Super NES and leaves the trig
   can't quit by accident.
 - **On the character select screen**, East goes back. The other five attack buttons choose the
   character, each with its own palette.
-- **In a fight**, East is the B button. To leave the fight, press Start to pause, then East. Only
-  the gamepad that paused can leave. An online fight can't pause: press Esc on the keyboard, or Back
-  on Android, and choose **Leave**.
+- **In a fight**, East is the B button. Offline, press Start to pause, then East to leave. Only
+  the gamepad that paused can leave.
+- **In an online fight**, hold Start on player 1's gamepad for one second, whichever side you play.
+  Release Start, then choose **Leave** or **Keep playing**. Esc on the keyboard or Back on Android
+  opens the same question. The fight continues while you decide.
 - **In Team Co-op and Survival Co-op**, player 1 leads, whoever chose the mode. Only player 1's
   gamepad can use East to go back from the select and versus screens or to answer the continue
   screen.

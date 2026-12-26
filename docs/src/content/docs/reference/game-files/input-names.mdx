@@ -169,7 +169,7 @@ The keys are the ones in the stock `mugen.cfg`.
 The gamepad layout follows Street Fighter II on the Super NES. Kicks are on the bottom face buttons
 and the right shoulder. Punches are on the top face buttons and the left shoulder. The triggers have
 no button, because some gamepads don't have triggers. M.U.G.E.N's Start is on the gamepad's Select,
-because the gamepad's Start pauses the fight.
+because the game reserves the gamepad's Start.
 
 ## How keyboards and gamepads work in the game
 
@@ -191,8 +191,9 @@ Config**. The [saved settings](../../../play/options/) can keep that choice.
 | Fights | Each input presses the button assigned to it. |
 
 - The left stick always moves, whichever inputs you assign to the directions.
-- The gamepad's Start always pauses. If you assign a button to `Start` on the gamepad, that button
-  does nothing.
+- The gamepad's Start pauses an offline fight. In an online fight, hold Start on player 1's
+  gamepad for one second to open the leave question. If you assign a button to `Start` on the
+  gamepad, that button does nothing.
 
 ### When two buttons share a key
 
@@ -218,7 +219,7 @@ use on a device without a keyboard.
 | Key | What it does | Without a keyboard |
 |---|---|---|
 | `Esc` | Goes back, leaves a fight, or quits from the title menu. | A gamepad's East in menus, Android's Back, the RetroPad's L3 |
-| `Pause` | Pauses and resumes a fight. | A gamepad's Start, a remote's Menu, the RetroPad's R3 |
+| `Pause` | Pauses and resumes an offline fight. | A gamepad's Start, a remote's Menu, the RetroPad's R3 |
 | `F1`, `F2` | Open pages and start **Config all**. See the list below. | None |
 | `Ctrl`+`D` | Shows the debug display in a fight, if [`[Debug]`](../mugen-cfg/#debug) allows it. | None |
 | `Scroll Lock` | Advances a paused fight by one tick. | None |

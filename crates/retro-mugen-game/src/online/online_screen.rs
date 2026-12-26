@@ -35,7 +35,7 @@ pub const MENU_JOIN_ROOM: usize = 2;
 pub const AFTER_ITEMS: [&str; 3] = [REMATCH_ITEM, CHANGE_CHARACTERS_ITEM, LEAVE_ITEM];
 pub const AFTER_REMATCH: usize = 0;
 pub const AFTER_CHANGE_CHARACTERS: usize = 1;
-/// The choice over a fight that Esc opens.
+/// The choice over a fight that Esc or a hold of Start opens.
 pub const LEAVE_MATCH_ITEMS: [&str; 2] = [KEEP_PLAYING_ITEM, LEAVE_ITEM];
 pub const LEAVE_MATCH_LEAVE: usize = 1;
 
@@ -263,7 +263,7 @@ pub fn fight_overlay<'view>(
     leave_choice.or(opponent_quiet).or(bot_notice)
 }
 
-/// The choice over a fight that Esc opens.
+/// The choice over a fight that Esc or a hold of Start opens.
 pub fn leave_match_view() -> OnlineView {
     OnlineView::of_lines(LEAVE_MATCH_HEADING, &[]).with_items(&LEAVE_MATCH_ITEMS)
 }

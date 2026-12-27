@@ -4,6 +4,7 @@
 #![cfg_attr(doctest, doc = include_str!("../README.md"))]
 
 pub mod audio;
+pub mod available_memory;
 pub mod files;
 pub mod images;
 pub mod input;

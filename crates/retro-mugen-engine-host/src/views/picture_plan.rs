@@ -120,6 +120,9 @@ pub(crate) struct PlanProgress {
     /// The plan's files, bound in the screen's images in the plan's order.
     files: Vec<BoundSpriteFile>,
     made: usize,
+    /// Whether it stopped because the screen's images had no room for more: what is left is made
+    /// as it shows.
+    out_of_room: bool,
 }
 
 impl PlanProgress {
@@ -128,11 +131,12 @@ impl PlanProgress {
         Self {
             files: plan.files.iter().map(|file| images.bind(file)).collect(),
             made: 0,
+            out_of_room: false,
         }
     }
 
-    /// Makes the next of the plan's images into `images` that `budget` allows. Whether all are
-    /// made.
+    /// Makes the next of the plan's images into `images` that `budget` allows. Whether nothing is
+    /// left to make ahead: all are made, or `images` has no room for more.
     pub(crate) fn make(
         &mut self,
         renderer: &mut Renderer,
@@ -142,7 +146,11 @@ impl PlanProgress {
     ) -> anyhow::Result<bool> {
         let mut looked = 0;
         let mut pixels = 0;
-        while self.made < plan.pictures.len() && looked < budget.pictures && pixels < budget.pixels {
+        while !self.is_finished(plan) && looked < budget.pictures && pixels < budget.pixels {
+            if !images.has_room(renderer) {
+                self.out_of_room = true;
+                break;
+            }
             let picture = plan.pictures[self.made];
             self.made += 1;
             looked += 1;
@@ -152,12 +160,17 @@ impl PlanProgress {
                 pixels += (texture.size.x * texture.size.y) as u64;
             }
         }
-        Ok(self.is_made(plan))
+        Ok(self.is_finished(plan))
     }
 
-    /// Whether every image of `plan` is made.
-    pub(crate) fn is_made(&self, plan: &PicturePlan) -> bool {
-        self.made == plan.pictures.len()
+    /// Whether every image of `plan` is made, or as many as there was room for.
+    pub(crate) fn is_finished(&self, plan: &PicturePlan) -> bool {
+        self.out_of_room || self.made == plan.pictures.len()
+    }
+
+    /// Whether it stopped for lack of room.
+    pub(crate) fn is_out_of_room(&self) -> bool {
+        self.out_of_room
     }
 
     /// How many images of its plan are made.
@@ -195,7 +208,7 @@ mod tests {
         assert_eq!(progress.made(), 4);
         assert!(!progress.make(&mut renderer, &mut images, &plan, four).unwrap());
         assert!(progress.make(&mut renderer, &mut images, &plan, four).unwrap());
-        assert!(progress.is_made(&plan));
+        assert!(progress.is_finished(&plan));
         images.destroy(&mut renderer).unwrap();
     }
 }

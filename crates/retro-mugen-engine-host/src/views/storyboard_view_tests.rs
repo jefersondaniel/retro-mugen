@@ -115,7 +115,7 @@ fn view_of(renderer: &mut Renderer, storyboard: &Storyboard) -> StoryboardView {
         &SharedFonts::default(),
         space,
         storyboard,
-        retro_mugen_game::MemoryBudget::DEFAULT.storyboard_scenes(),
+        retro_mugen_game::MemoryBudget::DEFAULT,
     )
     .unwrap()
 }

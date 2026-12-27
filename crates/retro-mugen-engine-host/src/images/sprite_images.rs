@@ -16,13 +16,41 @@ use mugen_sprites::{SpriteFile, SpriteId, SpritePixels};
 use crate::images::palette_cache::{variant, PaletteCache};
 use crate::images::sprite_texture::{ItemSource, SpriteTexture};
 use crate::images::true_color::true_color_image;
+use crate::images::warm_up::WarmUp;
 use crate::images::{indexed_image_view, DecodeBuffer};
+
+/// Bytes per pixel of a true-colour image.
+const RGBA_BYTES: usize = 4;
 
 /// What the engine holds for one sprite.
 struct SpriteImages {
     image: EngineImage,
     size: Vec2,
     axis: Vec2,
+    /// When it was last asked for, counted in the sprites its screen asked for.
+    last_asked: u64,
+}
+
+impl SpriteImages {
+    /// What its pixels take.
+    fn bytes(&self) -> u64 {
+        let pixels = self.size.x as u64 * self.size.y as u64;
+        match self.image {
+            EngineImage::Indexed { .. } => pixels,
+            EngineImage::TrueColor(_) => pixels * RGBA_BYTES as u64,
+        }
+    }
+}
+
+/// An image a screen could let go of.
+#[derive(Clone, Copy)]
+pub(crate) struct HeldSprite {
+    /// Which of the screen's files it is from.
+    pub(crate) file: usize,
+    pub(crate) sprite: SpriteId,
+    pub(crate) last_asked: u64,
+    /// What its pixels take.
+    pub(crate) bytes: u64,
 }
 
 enum EngineImage {
@@ -68,13 +96,14 @@ impl SpriteFileImages {
 
     /// A sprite ready to draw with `mask`. The sprite is decoded, into `buffer`, and its
     /// image made the first time; the variant for a mask the first time
-    /// that mask is asked for.
+    /// that mask is asked for. `asked` counts the sprites its screen asked for.
     pub(crate) fn texture(
         &mut self,
         renderer: &mut Renderer,
         id: SpriteId,
         mask: MaskPolicy,
         buffer: &mut DecodeBuffer,
+        asked: u64,
     ) -> anyhow::Result<Option<FoundTexture>> {
         let mut made_now = false;
         let images = match self.sprites.entry(id) {
@@ -92,6 +121,7 @@ impl SpriteFileImages {
             }
         };
         let Some(images) = images else { return Ok(None) };
+        images.last_asked = asked;
         let source = match &mut images.image {
             EngineImage::Indexed {
                 image,
@@ -118,6 +148,51 @@ impl SpriteFileImages {
             },
             made_now,
         }))
+    }
+
+    /// Adds every image it holds to `held`, as those of the screen's file `file`.
+    pub(crate) fn list_held(&self, file: usize, held: &mut Vec<HeldSprite>) {
+        held.extend(self.sprites.iter().filter_map(|(&sprite, images)| {
+            images.as_ref().map(|images| HeldSprite {
+                file,
+                sprite,
+                last_asked: images.last_asked,
+                bytes: images.bytes(),
+            })
+        }));
+    }
+
+    /// Lets go of the image of `id` unless an item draws it, shown or hidden: it is made again
+    /// when it is next asked for.
+    pub(crate) fn let_go_if_unused(
+        &mut self,
+        renderer: &mut Renderer,
+        id: SpriteId,
+        warm_up: &mut WarmUp,
+    ) -> anyhow::Result<()> {
+        let Some(Some(images)) = self.sprites.get(&id) else {
+            return Ok(());
+        };
+        match images.image {
+            EngineImage::Indexed {
+                image, masked, opaque, ..
+            } => {
+                if !renderer.unload_indexed_image_if_unused(image)? {
+                    return Ok(());
+                }
+                for variant in [masked, opaque].into_iter().flatten() {
+                    warm_up.forget(ItemSource::PaletteVariant(variant));
+                }
+            }
+            EngineImage::TrueColor(image) => {
+                if !renderer.unload_image_if_unused(image)? {
+                    return Ok(());
+                }
+                warm_up.forget(ItemSource::Image(image));
+            }
+        }
+        self.sprites.remove(&id);
+        Ok(())
     }
 }
 
@@ -168,5 +243,6 @@ fn make_images(
         image: engine_image,
         size,
         axis,
+        last_asked: 0,
     }))
 }

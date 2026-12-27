@@ -8,6 +8,7 @@
 use engine::prelude::*;
 use engine::Renderer;
 use mugen_backgrounds::{tile_grid, BackgroundElement, ElementLook, TileGrid};
+use mugen_sprites::SpriteId;
 
 use crate::images::{blend_mode, BoundSpriteFile, ScreenImages, SpriteTexture};
 use crate::views::background::copy_plan::{element_mask, element_window, CopyPlan, LayerWindow};
@@ -25,7 +26,11 @@ pub(crate) struct MovingSprite {
     /// when more are needed.
     copies: Vec<ItemId>,
     shown: usize,
+    /// The picture last asked for while the element was shown. While no copy shows it only its
+    /// size and axis are good: its image may have been let go of.
     texture: Option<SpriteTexture>,
+    /// The sprite `texture` was asked for, which its file may lack.
+    texture_sprite: Option<SpriteId>,
     applied: Option<ElementLook>,
     applied_grid: Option<TileGrid>,
     /// Where the element puts its copies, in output pixels, and how far the whole background is
@@ -64,6 +69,7 @@ impl MovingSprite {
             copies: Vec::new(),
             shown: 0,
             texture: None,
+            texture_sprite: None,
             applied: None,
             applied_grid: None,
             placed_at: Vec2::ZERO,
@@ -91,10 +97,12 @@ impl MovingSprite {
             return Ok(());
         }
         let before = self.applied.replace(look);
-        if before.map(|applied| applied.picture.sprite) != Some(look.picture.sprite) {
-            self.texture = images.bound_sprite(renderer, self.sprites, look.picture.sprite, element_mask(element))?;
+        let sprite = look.picture.sprite;
+        if look.shown && self.texture_sprite != Some(sprite) {
+            self.texture = images.bound_sprite(renderer, self.sprites, sprite, element_mask(element))?;
+            self.texture_sprite = Some(sprite);
         }
-        let Some(texture) = self.texture.filter(|_| look.shown) else {
+        let Some(mut texture) = self.texture.filter(|_| look.shown) else {
             return self.show_copies(renderer, 0);
         };
         let plan = CopyPlan::new(element, &look, &texture, source);
@@ -107,6 +115,15 @@ impl MovingSprite {
         let picture_changed = before.map(|applied| applied.picture) != Some(look.picture);
         let was_hidden = !before.is_some_and(|applied| applied.shown);
         if layout_changed || picture_changed || was_hidden {
+            if self.shown == 0 && grid.count() > 0 {
+                // No copy has shown it since it was asked for: its image may have been let go of,
+                // though its size and axis, which placed the copies, stay.
+                let Some(made) = images.bound_sprite(renderer, self.sprites, sprite, element_mask(element))? else {
+                    return self.show_copies(renderer, 0);
+                };
+                texture = made;
+                self.texture = Some(made);
+            }
             self.apply_picture(renderer, &look, &texture, &plan, grid)?;
         }
         self.applied_grid = Some(grid);

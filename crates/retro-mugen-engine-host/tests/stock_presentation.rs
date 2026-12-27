@@ -5,11 +5,15 @@
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 use std::collections::HashMap;
+use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use engine::prelude::*;
-use engine::{RenderPrimitive, RenderQuad, RenderStats, RenderTexture, Renderer, WorkerRegistry, Workers};
+use engine::{
+    RenderMesh, RenderPrimitive, RenderQuad, RenderStats, RenderTexture, Renderer, SpriteRegionRect, WorkerRegistry,
+    Workers,
+};
 use mugen_animations::AnimationState;
 use mugen_expressions::{cell, MoveType};
 use mugen_fight::{
@@ -2473,4 +2477,130 @@ fn screens_without_a_clear_colour_clear_to_black(content: &Path, render_mode: &s
         "{render_mode}: a fight clears"
     );
     assert_eq!(running.renderer.frame_image(), FrameImage::WhenNeeded);
+}
+
+/// Red, green, blue and alpha.
+const RGBA_BYTES: usize = 4;
+/// How many palettes a palette page has, and how many colours each: its texture is square.
+const PALETTE_COLORS: usize = 256;
+
+/// The texels of `region` in a texture `width` texels wide, `bytes` each.
+fn texels(pixels: &[u8], width: u32, bytes: usize, region: SpriteRegionRect) -> Vec<u8> {
+    let columns = region.x as usize * bytes..(region.x + region.width) as usize * bytes;
+    pixels
+        .chunks_exact(width as usize * bytes)
+        .skip(region.y as usize)
+        .take(region.height as usize)
+        .flat_map(|row| &row[columns.clone()])
+        .copied()
+        .collect()
+}
+
+/// What a primitive samples from `region` of `texture`: its texels, with the palette they are
+/// drawn through. Not where they are, as the same picture can be anywhere in an atlas.
+fn sampled(texture: &RenderTexture, region: SpriteRegionRect) -> Vec<u8> {
+    match texture {
+        RenderTexture::Image { snapshot, .. } => texels(&snapshot.pixels, snapshot.width, RGBA_BYTES, region),
+        RenderTexture::Indexed {
+            indices,
+            palette,
+            palette_row,
+        } => {
+            let palette_bytes = PALETTE_COLORS * RGBA_BYTES;
+            let row = *palette_row as usize * palette_bytes;
+            let mut sampled = texels(&indices.indices, indices.width, 1, region);
+            sampled.extend_from_slice(&palette.pixels[row..row + palette_bytes]);
+            sampled
+        }
+        RenderTexture::BitmapFontPage { page, .. } => {
+            let bytes = page.pixels.len() / (page.width * page.height) as usize;
+            texels(&page.pixels, page.width, bytes, region)
+        }
+        RenderTexture::GlyphAtlas { .. } => Vec::new(),
+    }
+}
+
+/// The texels a mesh's texture coordinates span.
+fn mesh_region(mesh: &RenderMesh) -> SpriteRegionRect {
+    let (width, height) = match &mesh.texture {
+        RenderTexture::Image { snapshot, .. } => (snapshot.width, snapshot.height),
+        RenderTexture::Indexed { indices, .. } => (indices.width, indices.height),
+        RenderTexture::BitmapFontPage { page, .. } => (page.width, page.height),
+        RenderTexture::GlyphAtlas { .. } => (1, 1),
+    };
+    let texel = |at: f32, side: u32| (at * side as f32).round() as u32;
+    SpriteRegionRect {
+        x: texel(mesh.uv_rect.x, width),
+        y: texel(mesh.uv_rect.y, height),
+        width: texel(mesh.uv_rect.width, width),
+        height: texel(mesh.uv_rect.height, height),
+    }
+}
+
+/// A number for everything the frame shows: what is drawn, in order, where, how, and its texels.
+fn drawing(running: &mut Running) -> u64 {
+    let mut primitives = Vec::new();
+    running.renderer.render_primitives_into(&mut primitives);
+    let mut hasher = std::hash::DefaultHasher::new();
+    for primitive in &primitives {
+        match primitive {
+            RenderPrimitive::Quad(quad) => {
+                format!(
+                    "{:?} {:?} {:?} {:?}",
+                    quad.positions, quad.color_mod, quad.color_transform, quad.state
+                )
+                .hash(&mut hasher);
+                sampled(&quad.texture, quad.source_rect).hash(&mut hasher);
+            }
+            RenderPrimitive::Mesh(mesh) => {
+                format!(
+                    "{:?} {:?} {:?} {:?} {:?} {:?}",
+                    mesh.geometry.vertices(),
+                    mesh.geometry.indices(),
+                    mesh.transform,
+                    mesh.color_mod,
+                    mesh.color_transform,
+                    mesh.state
+                )
+                .hash(&mut hasher);
+                sampled(&mesh.texture, mesh_region(mesh)).hash(&mut hasher);
+            }
+        }
+    }
+    hasher.finish()
+}
+
+/// What `count` ticks from now draw, [`TICKS_BETWEEN_DRAWINGS`] apart.
+fn drawings(running: &mut Running, count: usize) -> Vec<u64> {
+    (0..count)
+        .map(|_| {
+            running.idle(TICKS_BETWEEN_DRAWINGS);
+            drawing(running)
+        })
+        .collect()
+}
+
+/// Few enough that no picture of an animation that shows for a few ticks is missed for long.
+const TICKS_BETWEEN_DRAWINGS: u32 = 7;
+
+#[test]
+fn a_device_with_no_memory_to_spare_draws_what_one_with_plenty_does() {
+    /// Long enough for the title's background and for a round to be announced and start.
+    const TITLE_DRAWINGS: usize = 20;
+    const FIGHT_DRAWINGS: usize = 40;
+    let Some(content) = content() else { return };
+    let motif = "data/mugen1/system.def";
+    let [plenty, none] = [MemoryBudget::DEFAULT, MemoryBudget::for_available(0)].map(|budget| {
+        let mut running = Running::with_budget(&content, motif, budget);
+        running.reach_settled_title();
+        let title = drawings(&mut running, TITLE_DRAWINGS);
+        reach_fight(&mut running);
+        let fight = drawings(&mut running, FIGHT_DRAWINGS);
+        let held = running.presentation.held_memory(&running.renderer).shown_screen;
+        (title, fight, held)
+    });
+    let differs = |plenty: &[u64], none: &[u64]| plenty.iter().zip(none).position(|(plenty, none)| plenty != none);
+    assert_eq!(differs(&plenty.0, &none.0), None, "a tick of the title");
+    assert_eq!(differs(&plenty.1, &none.1), None, "a tick of the fight");
+    assert!(none.2 < plenty.2, "what isn't drawn is let go of");
 }

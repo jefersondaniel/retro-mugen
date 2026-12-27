@@ -415,7 +415,7 @@ impl RetroMugenGame {
     }
 
     /// Plans the game's memory from `budget`, as the program's views do: a fight's characters
-    /// are checked against its sprites' share.
+    /// are checked against what their largest sprites may take.
     pub fn set_memory_budget(&mut self, budget: MemoryBudget) {
         self.memory_budget = budget;
     }
@@ -611,7 +611,7 @@ impl RetroMugenGame {
             &session.data,
             &parameters,
             survival,
-            self.memory_budget.fight_sprites(),
+            self.memory_budget.largest_fight_sprites(),
             forced_stage_zoom_out,
         ));
     }

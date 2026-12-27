@@ -122,7 +122,7 @@ pub(crate) struct PackedGlyphs {
     pub(crate) left_out: Vec<char>,
 }
 
-/// The pixels a glyph draws: its rectangle within the glyph.
+/// The pixels a glyph draws: their rectangle within the part of it its font holds.
 struct DrawnPart {
     offset: UVec2,
     size: UVec2,
@@ -204,7 +204,8 @@ fn mirrored_offset(trim: i32, axis: i32, size: u32, mirrored: bool) -> i32 {
     }
 }
 
-/// The part of a glyph its page keeps, from the part it draws: that part, and for a true-colour
+/// The part of a glyph its page keeps, from the part it draws, both within the part its font holds,
+/// which is `glyph_size`: that part, and for a true-colour
 /// glyph one more pixel each way the glyph has one. A true-colour glyph is drawn as its whole
 /// sprite, sampled linearly, so the transparent pixel beside a drawn one still shows half of the
 /// drawn one when the glyph lands between output pixels.
@@ -256,7 +257,7 @@ pub(crate) fn pack_glyphs(
     let mut shelf = 0;
     for (character, glyph) in glyphs.glyphs() {
         let drawn = if GlyphKind::of(&glyph.pixels) == kind {
-            drawn_part(&glyph.pixels, glyph.size.width)
+            drawn_part(&glyph.pixels, glyph.held.size.width)
         } else {
             None
         };
@@ -271,7 +272,7 @@ pub(crate) fn pack_glyphs(
             });
             continue;
         };
-        let kept = kept_part(drawn, kind, UVec2::new(glyph.size.width, glyph.size.height));
+        let kept = kept_part(drawn, kind, UVec2::new(glyph.held.size.width, glyph.held.size.height));
         let size = kept.size;
         // What it takes on its page: the part kept, and its ring.
         let space = size + ring * 2;
@@ -301,7 +302,7 @@ pub(crate) fn pack_glyphs(
             open.used = open.used.max(corner + space);
             (shelf, corner)
         };
-        let trim = kept.offset.as_ivec2();
+        let trim = glyph.held.corner + kept.offset.as_ivec2();
         packed.glyphs.push(PackedGlyph {
             character,
             page: page as u32,
@@ -328,7 +329,7 @@ pub(crate) fn pack_glyphs(
         let Some(glyph) = glyphs.glyph(character) else {
             continue;
         };
-        let glyph_size = UVec2::new(glyph.size.width, glyph.size.height);
+        let glyph_size = UVec2::new(glyph.held.size.width, glyph.held.size.height);
         let source_pixels = match &glyph.pixels {
             GlyphPixels::Indexed { indices } => std::borrow::Cow::Borrowed(&indices[..]),
             GlyphPixels::TrueColor { rgba } => std::borrow::Cow::Owned(premultiplied(rgba)),

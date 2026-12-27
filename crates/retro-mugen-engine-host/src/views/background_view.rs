@@ -231,7 +231,7 @@ pub(crate) fn prepare_background(
     animations: &AnimationFile,
 ) -> anyhow::Result<()> {
     background_pictures(definition, animations, |sprite, mask| {
-        images.sprite(renderer, sprites, sprite, mask).map(drop)
+        images.prepare(renderer, sprites, sprite, mask)
     })
 }
 
@@ -272,7 +272,7 @@ fn element_pictures(
     }
 }
 
-/// Makes the image of every frame of an animation.
+/// Makes the image of every frame of an animation, all there is room for.
 pub(crate) fn prepare_animation(
     renderer: &mut Renderer,
     images: &mut ScreenImages,
@@ -280,7 +280,7 @@ pub(crate) fn prepare_animation(
     animation: &Animation,
 ) -> anyhow::Result<()> {
     animation_pictures(animation, &mut |sprite, mask| {
-        images.sprite(renderer, sprites, sprite, mask).map(drop)
+        images.prepare(renderer, sprites, sprite, mask)
     })
 }
 

@@ -10,6 +10,7 @@ use engine::prelude::*;
 use engine::HostEffect;
 use mugen_config::{DEFAULT_GAME_SIZE, DEFAULT_SAMPLE_RATE};
 use retro_mugen_engine_host::audio::AudioPlayer;
+use retro_mugen_engine_host::available_memory::available_memory;
 use retro_mugen_engine_host::files::FileFetcher;
 use retro_mugen_engine_host::input::{input_config, InputReader};
 use retro_mugen_engine_host::move_catalogs::{MoveCatalogCourier, MoveCatalogWorker, WorkersWanted, WORKER_COUNT};
@@ -93,6 +94,25 @@ const MIX_FORMAT: AudioConfig = AudioConfig {
 /// Left and right: the mix is always stereo.
 const STEREO_CHANNELS: u16 = 2;
 
+/// The game's memory budget: planned from what the device has free, where the system says, and the
+/// default elsewhere.
+fn memory_budget() -> MemoryBudget {
+    let Some(available) = available_memory() else {
+        return MemoryBudget::DEFAULT;
+    };
+    let budget = MemoryBudget::for_available(available);
+    engine::log::info!(
+        "the device has {} MiB of memory free: the game plans to use {} MiB, and {} MiB for the images of the \
+         screen showing",
+        available / BYTES_PER_MEBIBYTE,
+        budget.total() / BYTES_PER_MEBIBYTE,
+        budget.showing_screen() / BYTES_PER_MEBIBYTE
+    );
+    budget
+}
+
+const BYTES_PER_MEBIBYTE: u64 = 1024 * 1024;
+
 impl Game for RetroMugen {
     fn config() -> GameConfig {
         GameConfig {
@@ -129,7 +149,7 @@ impl Game for RetroMugen {
         let mut game = Box::new(RetroMugenGame::new(context.time.unix_time().as_nanos() as i32));
         game.play_log.set_recording(keeps_play_logs());
         // One budget, which the game checks a fight against and the views keep their images in.
-        let budget = MemoryBudget::DEFAULT;
+        let budget = memory_budget();
         game.set_memory_budget(budget);
         let online = OnlineCarrier::new(&mut game);
         Ok(Self {

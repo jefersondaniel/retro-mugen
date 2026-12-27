@@ -55,6 +55,12 @@ impl WarmUp {
         }
     }
 
+    /// Stops following `source`, whose image has gone.
+    pub(crate) fn forget(&mut self, source: ItemSource) {
+        self.sources.retain(|followed| *followed != source);
+        self.meshes.retain(|(followed, _)| *followed != source);
+    }
+
     /// Stops following images: those asked for from now on upload when they arrive, as after a
     /// warm-up that has finished. For images made when a screen has nothing to wait for.
     pub(crate) fn finish(&mut self) {

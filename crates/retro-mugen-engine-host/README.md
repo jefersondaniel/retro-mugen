@@ -75,6 +75,7 @@ Each module does one part of the job. A host for another engine needs an answer 
 | [`views`](src/views.rs) | The screen the game shows to layers, sprites and text in the engine. `Presentation` is the entry point. |
 | [`images`](src/images.rs) | Decoded sprites, palettes and fonts to engine images. `views` uses it, and each screen has an atlas of its own. |
 | [`audio`](src/audio.rs) | Requests to play, pan and stop sounds and music to engine playback. It unloads sounds no longer needed. |
+| [`available_memory`](src/available_memory.rs) | How much memory the device has free, on Linux and Android, to plan the game's memory from. |
 | [`rumble`](src/rumble.rs) | A fight's rumble request to the pad of the player it names. |
 | [`saved_settings`](src/saved_settings.rs) | The player's options to and from the engine's storage, and whether each save succeeded. |
 | [`move_catalogs`](src/move_catalogs.rs) | The work a fight needs done on its characters' moves to background workers, and the results back. |

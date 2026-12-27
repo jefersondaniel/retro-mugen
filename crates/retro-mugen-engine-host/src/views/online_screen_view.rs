@@ -45,20 +45,27 @@ impl OnlineScreenView {
         self.images.held_bytes(renderer)
     }
 
+    /// Lets go of images it doesn't draw while they take more than they may, once it has shown.
+    pub(crate) fn fit_images(&mut self, renderer: &mut Renderer) -> anyhow::Result<()> {
+        self.images.fit(renderer)
+    }
+
     /// Frees its images and items.
     pub(crate) fn destroy(self, renderer: &mut Renderer) -> anyhow::Result<()> {
         self.view_layers.destroy(renderer)?;
         self.images.destroy(renderer)
     }
 
-    /// Makes the background and the panel, hidden.
+    /// Makes the background and the panel, hidden, their images within `allowance` beyond what
+    /// they draw.
     pub(crate) fn create(
         renderer: &mut Renderer,
         shared_fonts: &SharedFonts,
         priorities: &mut LayerPriorities,
         resources: &MotifResources,
+        allowance: u64,
     ) -> anyhow::Result<Self> {
-        let mut images = ScreenImages::new(renderer, shared_fonts)?;
+        let mut images = ScreenImages::new(renderer, shared_fonts)?.with_allowance(allowance);
         let mut view_layers = ViewLayers::new();
         let source = background_source(resources);
         prepare_background(

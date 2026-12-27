@@ -74,6 +74,11 @@ impl WaitingView {
         self.images.held_bytes(renderer)
     }
 
+    /// Lets go of images it doesn't draw while they take more than they may, once it has shown.
+    pub(crate) fn fit_images(&mut self, renderer: &mut Renderer) -> anyhow::Result<()> {
+        self.images.fit(renderer)
+    }
+
     pub(crate) fn hide(&mut self, renderer: &mut Renderer) -> anyhow::Result<()> {
         self.shown = false;
         self.view_layers.set_visible(renderer, false)

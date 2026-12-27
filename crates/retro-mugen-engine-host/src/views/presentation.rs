@@ -194,7 +194,7 @@ impl Presentation {
                 &self.shared_fonts,
                 resources,
                 storyboard,
-                self.budget.storyboard_scenes(),
+                self.budget,
             )?);
         }
         Ok(())
@@ -281,7 +281,8 @@ impl Presentation {
         let making = match &mut self.making {
             Some(making) => making,
             None => {
-                let mut images = ScreenImages::new(renderer, &self.shared_fonts)?;
+                let allowance = self.budget.showing_screen();
+                let mut images = ScreenImages::new(renderer, &self.shared_fonts)?.with_allowance(allowance);
                 let plan = menu.plan(resources)?;
                 let progress = PlanProgress::new(&mut images, &plan);
                 self.making.insert(MenuMaking {
@@ -487,8 +488,9 @@ impl Presentation {
         let Some(next) = next else {
             return Ok(());
         };
-        let started = self.menu_made(next) || self.making.as_ref().is_some_and(|making| making.menu == next);
-        if !started {
+        // One half made stops where the room ends too, and goes on from there if the game waits
+        // for it: a large one made whole first would take memory a small device doesn't have.
+        if !self.menu_made(next) {
             if self.no_room_ahead {
                 return Ok(());
             }
@@ -691,6 +693,7 @@ impl Presentation {
             }
         }
         self.show_views(renderer, screen)?;
+        self.fit_showing_screen(renderer, screen)?;
         self.holding = false;
         self.drawn = Drawn::of(screen);
         // Once the screen has changed and the new one is drawn, the one before may go.
@@ -700,6 +703,24 @@ impl Presentation {
             self.fit_resting_screens(renderer, MenuScreen::can_follow(screen))?;
         }
         self.make_ahead(renderer, screen)
+    }
+
+    /// Lets go of the images `screen`'s view, just shown, doesn't draw, while they take more than
+    /// their share of the budget. A storyboard's view does it itself, a scene at a time.
+    fn fit_showing_screen(&mut self, renderer: &mut Renderer, screen: &ShownScreen) -> anyhow::Result<()> {
+        match Drawn::of(screen) {
+            Some(Drawn::Menu(menu)) => match menu {
+                MenuScreen::Title => self.title.as_mut().map_or(Ok(()), |view| view.fit_images(renderer)),
+                MenuScreen::Options => self.options.as_mut().map_or(Ok(()), |view| view.fit_images(renderer)),
+                MenuScreen::Waiting => self.waiting.as_mut().map_or(Ok(()), |view| view.fit_images(renderer)),
+                MenuScreen::Select => self.select.as_mut().map_or(Ok(()), |view| view.fit_images(renderer)),
+                MenuScreen::Versus => self.versus.as_mut().map_or(Ok(()), |view| view.fit_images(renderer)),
+                MenuScreen::Victory => self.victory.as_mut().map_or(Ok(()), |view| view.fit_images(renderer)),
+            },
+            Some(Drawn::Fight) => self.fight.as_mut().map_or(Ok(()), |view| view.fit_images(renderer)),
+            Some(Drawn::Online) => self.online.as_mut().map_or(Ok(()), |view| view.fit_images(renderer)),
+            Some(Drawn::Logo | Drawn::Storyboard) | None => Ok(()),
+        }
     }
 
     /// Shows `screen`'s view and hides the others.
@@ -834,6 +855,7 @@ impl Presentation {
                         &self.shared_fonts,
                         &mut self.priorities,
                         resources,
+                        self.budget.showing_screen(),
                     )?);
                     renderer.repeat_frame();
                 }
@@ -992,7 +1014,7 @@ impl Presentation {
             resources,
             fight,
             sprites,
-            self.budget.fight_sprites(),
+            self.budget,
         )?);
         match retry {
             Some(sprites) if self.shared_fonts.japanese_face.waits() != waits => {
@@ -1057,7 +1079,7 @@ impl Presentation {
             &self.shared_fonts,
             resources,
             storyboard,
-            self.budget.storyboard_scenes(),
+            self.budget,
         )?);
         if self.shared_fonts.japanese_face.waits() == waits {
             return Ok(Prepared::Done);

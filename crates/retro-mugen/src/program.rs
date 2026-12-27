@@ -26,9 +26,10 @@ use crate::screen_making_report::ScreenMakingReport;
 
 /// The program: the game and the adapters that connect it to the engine.
 pub struct RetroMugen {
-    pub(crate) game: RetroMugenGame,
+    /// Boxed, as is the presentation: see [`MOST_BYTES_BY_VALUE`].
+    pub(crate) game: Box<RetroMugenGame>,
     pub(crate) files: FileFetcher,
-    pub(crate) presentation: Presentation,
+    pub(crate) presentation: Box<Presentation>,
     pub(crate) audio: AudioPlayer,
     pub(crate) input: InputReader,
     /// Takes what a fight needs worked out of its characters, their move catalogs and their
@@ -58,6 +59,13 @@ pub struct RetroMugen {
     #[cfg(feature = "measurement-window")]
     pub(crate) measurement_window: crate::measurement_window::MeasurementWindow,
 }
+
+/// The most the program itself may take. The engine hands it on by value several times while it
+/// starts, each a copy on the main thread's stack: at 128 KiB those copies took nearly 1 MiB,
+/// all the stack some systems give, and the program ended before its first frame. What is large
+/// goes in a box.
+const MOST_BYTES_BY_VALUE: usize = 8 * 1024;
+const _: () = assert!(size_of::<RetroMugen>() <= MOST_BYTES_BY_VALUE);
 
 /// The window size before `mugen.cfg` is read, the default game size. The
 /// real size is set once the configuration has loaded.
@@ -118,7 +126,7 @@ impl Game for RetroMugen {
         // The clock is read for the game here and nowhere else: from now on, what happens
         // depends only on input. (A match's log is dated when the host keeps it, which the
         // game never sees.)
-        let mut game = RetroMugenGame::new(context.time.unix_time().as_nanos() as i32);
+        let mut game = Box::new(RetroMugenGame::new(context.time.unix_time().as_nanos() as i32));
         game.play_log.set_recording(keeps_play_logs());
         // One budget, which the game checks a fight against and the views keep their images in.
         let budget = MemoryBudget::DEFAULT;
@@ -127,7 +135,7 @@ impl Game for RetroMugen {
         Ok(Self {
             game,
             files: FileFetcher::default(),
-            presentation: Presentation::with_budget(budget),
+            presentation: Box::new(Presentation::with_budget(budget)),
             audio: AudioPlayer::new(context.audio)?,
             input: InputReader::new(context.input_bindings)?,
             // The game is never run with workers on its own thread: a host that has no others

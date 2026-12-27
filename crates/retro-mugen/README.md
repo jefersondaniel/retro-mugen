@@ -30,7 +30,7 @@ The game is the same on every platform. Each one starts it differently and finds
 
 | Platform | Cargo feature | Where the game folder comes from | Files for it |
 |---|---|---|---|
-| Linux, Windows, macOS | `native` | `--content`, then the `RGE_CONTENT_DIR` variable, then the current folder | [src/main.rs](src/main.rs), and [build.rs](build.rs) for the Windows icon |
+| Linux, Windows, macOS | `native` | `--content`, then the `RGE_CONTENT_DIR` variable, then the current folder | [src/main.rs](src/main.rs), and [build.rs](build.rs) for the Windows icon and stack size |
 | macOS app | `native` | The folder that holds `retro-mugen.app`, when opened from the Finder | [macos/Info.plist](macos/Info.plist), packaged by [package-macos-app.sh](../../scripts/package-macos-app.sh) |
 | Web | `netplay` | `web/content/`, named in the page | [web/](web/): `build.sh` writes `pkg/`, `index.html` is the page and `serve.py` is a local server |
 | Android | `native` | Inside the app | `[package.metadata.rge]` in [Cargo.toml](Cargo.toml), packaged by [package-android-app.sh](../../scripts/package-android-app.sh) |

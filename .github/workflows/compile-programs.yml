@@ -153,6 +153,22 @@ jobs:
               if largest not in Path("compiled", program).read_bytes():
                   raise SystemExit(f"::error::{program} has no icon.")
           EOF
+      # At the 1 MiB Windows gives unless told otherwise, the game could end where it doesn't on
+      # other systems. The size is 72 bytes into the optional header, which follows the PE
+      # signature and the file header, 24 bytes.
+      - name: Check the Windows program has the stack it asks for
+        if: runner.os == 'Windows'
+        run: |
+          python - <<'EOF'
+          import struct
+          from pathlib import Path
+          program = Path("compiled/retro-mugen.exe").read_bytes()
+          (signature,) = struct.unpack_from("<I", program, 0x3C)
+          (stack,) = struct.unpack_from("<Q", program, signature + 24 + 72)
+          print(f"stack: {stack} bytes")
+          if stack != 8 * 1024 * 1024:
+              raise SystemExit("::error::retro-mugen.exe doesn't have an 8 MiB stack.")
+          EOF
       - name: Check the Linux programs run on older systems
         if: runner.os == 'Linux'
         run: scripts/check-glibc-version.sh 2.35 compiled/*

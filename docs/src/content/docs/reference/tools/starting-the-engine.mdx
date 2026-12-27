@@ -166,9 +166,14 @@ describes them.
 ## What you can't change
 
 - **Memory.** The game plans to use 200 MiB. A fight's sprites, the menu screens that aren't showing
-  and a storyboard's scenes get 32 MiB each. If a fight's characters need more than their share, the
-  fight doesn't load and the game says so. The engine doesn't read the `[Misc]` cache keys of
-  M.U.G.E.N 1.1.
+  and a storyboard's scenes get 32 MiB each. On Linux and Android, including handhelds and
+  RetroArch, the game reads how much memory the device has free when it starts. With less than about
+  270 MiB free, it plans for three quarters of what is free and makes those shares smaller. It also
+  limits the pictures the showing screen keeps ready: a picture beyond the limit is decoded when it
+  appears, so a large one can take a moment. The program's log says how much memory was free and what
+  the game plans to use. If the largest sprites of a fight's characters need more than 32 MiB
+  together, the fight doesn't load and the game says so. The engine doesn't read the `[Misc]` cache
+  keys of M.U.G.E.N 1.1.
 - **Sound quality.** The game always mixes sound at 44,100 Hz in stereo, or at the device's own rate
   if it can't play that one.
 
@@ -182,5 +187,5 @@ describes them.
 [`stage-demo.sh`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/docs/scripts/stage-demo.sh#L38-L53),
 [`mugen-ai/tests/support/test_content.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-ai/tests/support/test_content.rs),
 [`mugen-sprites/tests/partial_reads.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-sprites/tests/partial_reads.rs#L33-L39),
-[`memory_budget.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen-game/src/memory_budget.rs#L13-L26),
-[`program.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/retro-mugen/src/program.rs#L76-L86)
+[`memory_budget.rs`](https://github.com/jefersondaniel/retro-mugen/blob/185428e2aeda8db658606d32c4bfb7e3cbaa43d1/crates/retro-mugen-game/src/memory_budget.rs#L20-L79),
+[`program.rs`](https://github.com/jefersondaniel/retro-mugen/blob/185428e2aeda8db658606d32c4bfb7e3cbaa43d1/crates/retro-mugen/src/program.rs#L97-L112)

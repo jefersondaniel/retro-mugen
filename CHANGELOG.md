@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.2](https://github.com/jefersondaniel/retro-mugen/compare/v0.1.1...v0.1.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* let a gamepad open the leave question in an online fight ([#25](https://github.com/jefersondaniel/retro-mugen/issues/25)) ([3c47034](https://github.com/jefersondaniel/retro-mugen/commit/3c470341ff3a262189ad6e5bea072d7691f47a48))
+* start on systems that give the program a small stack ([#26](https://github.com/jefersondaniel/retro-mugen/issues/26)) ([034e1d4](https://github.com/jefersondaniel/retro-mugen/commit/034e1d4bf13e465b6cf3fff2d2dd37325ffcb093))
+
 ## [0.1.1](https://github.com/jefersondaniel/retro-mugen/compare/v0.1.0...v0.1.1) (2026-12-23)
 
 

@@ -136,7 +136,7 @@ impl ScreenImages {
     /// atlas takes what it may. Called between frames of the screen, when every texture given out
     /// is on an item: one kept anywhere else is asked for again before it is drawn.
     pub(crate) fn fit(&mut self, renderer: &mut Renderer) -> anyhow::Result<()> {
-        if !std::mem::take(&mut self.made_since_fit) || self.has_room(renderer) {
+        if !std::mem::take(&mut self.made_since_fit) || self.atlas_bytes(renderer) <= self.allowance {
             return Ok(());
         }
         self.held.clear();
@@ -154,10 +154,7 @@ impl ScreenImages {
         }
         for held in &self.held {
             self.sprite_files[held.file].let_go_if_unused(renderer, held.sprite, &mut self.warm_up)?;
-            let taken = renderer
-                .atlas_memory(self.atlas)
-                .map_or(0, |memory| memory.total_bytes());
-            if taken <= self.allowance {
+            if self.atlas_bytes(renderer) <= self.allowance {
                 break;
             }
         }
@@ -476,6 +473,22 @@ mod tests {
         // One that went is made again.
         assert!(images.sprite(&mut renderer, &file, sprite(1), mask).unwrap().is_some());
         assert_eq!(images.atlas_bytes(&renderer), 3 * LARGE_BYTES);
+    }
+
+    #[test]
+    fn a_screen_that_takes_all_it_may_and_no_more_lets_go_of_nothing() {
+        let mut renderer = renderer();
+        let mut images = ScreenImages::new(&mut renderer, &SharedFonts::default())
+            .unwrap()
+            .with_allowance(2 * LARGE_BYTES);
+        let file = large_sprites(2);
+        for image in 0..2 {
+            images
+                .prepare(&mut renderer, &file, sprite(image), MaskPolicy::Index0Transparent)
+                .unwrap();
+        }
+        images.fit(&mut renderer).unwrap();
+        assert_eq!(images.atlas_bytes(&renderer), 2 * LARGE_BYTES);
     }
 
     #[test]

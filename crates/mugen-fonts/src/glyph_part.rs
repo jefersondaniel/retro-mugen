@@ -7,6 +7,8 @@ use mugen_geometry::{IVec2, Size};
 
 use crate::GlyphPixels;
 
+/// A palette index.
+const INDEXED_BYTES: usize = 1;
 /// Red, green, blue and alpha.
 const TRUE_COLOR_BYTES: usize = 4;
 /// Where a true-colour pixel's alpha is among its bytes.
@@ -45,7 +47,7 @@ pub(crate) struct TrimmedGlyph {
 /// The palette indices of a glyph of `size`, without the rows and columns around it that draw
 /// nothing.
 pub(crate) fn trimmed_indices(size: Size, indices: Vec<u8>) -> TrimmedGlyph {
-    let trimmed = trimmed(size, indices, 1, |pixel| pixel[0] != TRANSPARENT);
+    let trimmed = trimmed(size, indices, INDEXED_BYTES, |pixel| pixel[0] != TRANSPARENT);
     TrimmedGlyph {
         part: trimmed.part,
         pixels: GlyphPixels::Indexed {

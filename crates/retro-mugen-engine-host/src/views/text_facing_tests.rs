@@ -97,13 +97,14 @@ const ONE: Glyph = Glyph {
     axis: IVec2::new(1, -1),
     inked: &[(0, 0), (1, 0), (2, 0), (0, 1), (0, 2), (0, 3), (0, 4), (0, 5)],
 };
-/// "2": 5 wide, its axis 2 left and 2 down of its top-left; a stair that leaves its last column
-/// and last row transparent, so it is trimmed before it is packed.
+/// "2": 5 wide, its axis 2 left and 2 down of its top-left; a corner that leaves columns and rows
+/// transparent on every side, so the font keeps a part of it that starts inside its corner, and
+/// that part is trimmed before it is packed.
 const TWO: Glyph = Glyph {
     character: '2',
     width: 5,
     axis: IVec2::new(-2, 2),
-    inked: &[(0, 0), (1, 0), (2, 0), (3, 0), (1, 1), (2, 2), (3, 3), (3, 4)],
+    inked: &[(2, 2), (3, 2), (3, 4)],
 };
 const GLYPHS: [&Glyph; 2] = [&ONE, &TWO];
 /// A space with a sprite of its own, fully inked: it still only moves the pen.
@@ -326,11 +327,16 @@ pub(super) fn assert_same_pixels(actual: &[Vec2], expected: &[Vec2], case: &str)
         expected.len(),
         "{case}: {actual:?}, expected {expected:?}"
     );
-    for (one, expected_one) in actual.iter().zip(expected) {
-        assert!(
-            (*one - *expected_one).abs().max_element() < SAME_POSITION,
-            "{case}: {actual:?}, expected {expected:?}"
-        );
+    // Each has one of its own: pixels in one column can sort either way, by what rounding left.
+    let mut unmatched = actual.to_vec();
+    for expected_one in expected {
+        let found = unmatched
+            .iter()
+            .position(|one| (*one - *expected_one).abs().max_element() < SAME_POSITION);
+        let Some(found) = found else {
+            panic!("{case}: {actual:?}, expected {expected:?}");
+        };
+        unmatched.swap_remove(found);
     }
 }
 

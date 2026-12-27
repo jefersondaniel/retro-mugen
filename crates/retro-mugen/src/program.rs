@@ -6,6 +6,8 @@
 //! `retro_mugen_engine_host::files`, input in `…::input`, sound in `…::audio`
 //! and drawing in `…::views`. Event handling is in `events.rs`.
 
+use std::sync::OnceLock;
+
 use engine::prelude::*;
 use engine::HostEffect;
 use mugen_config::{DEFAULT_GAME_SIZE, DEFAULT_SAMPLE_RATE};
@@ -95,9 +97,11 @@ const MIX_FORMAT: AudioConfig = AudioConfig {
 const STEREO_CHANNELS: u16 = 2;
 
 /// The game's memory budget: planned from what the device has free, where the system says, and the
-/// default elsewhere.
+/// default elsewhere. The system is asked once: a game RetroArch starts over is made while the one
+/// before still holds its memory.
 fn memory_budget() -> MemoryBudget {
-    let Some(available) = available_memory() else {
+    static AVAILABLE_BEFORE_THE_FIRST_GAME: OnceLock<Option<u64>> = OnceLock::new();
+    let Some(available) = *AVAILABLE_BEFORE_THE_FIRST_GAME.get_or_init(available_memory) else {
         return MemoryBudget::DEFAULT;
     };
     let budget = MemoryBudget::for_available(available);

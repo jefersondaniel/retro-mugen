@@ -36,13 +36,15 @@ use super::out_of_sync_report::out_of_sync_report;
 use super::play_clock::{OnlineClock, PlayClock};
 use super::{
     engine_version, match_key, GameLayout, GameManifest, GameManifestLoader, MatchEntries, MatchEntriesLoader,
-    OnlineChange, OnlineCombat, OnlineFight, OnlineRules, OnlineSeating, OnlineView,
+    OnlineChange, OnlineCombat, OnlineFight, OnlineRules, OnlineSeating, OnlineView, LOCAL_DEVICE,
 };
 use crate::game_state::play_or_stop;
 use crate::loading::{LoadStep, Progress};
 use crate::saved_settings::settings_with_saved;
 use crate::{GameEvent, RetroMugenGame, Screen, SessionChange};
 
+/// Our rule for an online fight, where Start can't pause: hold it for a second to ask to leave.
+const START_HOLD_TIME: Duration = Duration::from_secs(1);
 /// The first match of a connection is 1; each later one is one more.
 const FIRST_MATCH_SEQUENCE: u32 = 1;
 /// How long a farewell to the peer, a leave or a refusal, is waited for to leave the desk before
@@ -93,7 +95,7 @@ pub(crate) struct OnlinePlay {
     /// farewell to go.
     flow: Option<MatchFlow>,
     online_match: Option<OnlineMatch>,
-    /// Over the fight: the choice Esc opens.
+    /// Over the fight: the choice Esc or a hold of Start opens.
     leave_choice: Option<OnlineView>,
     /// Over the fight: the other player has gone quiet.
     opponent_quiet: Option<OnlineView>,
@@ -143,6 +145,8 @@ struct AgreedMatch {
     started: bool,
     /// When the fight's first tick ran, on online play's clock.
     fight_began: Option<Duration>,
+    /// A press on the local pad during this fight, kept until Start is let go.
+    start_pressed_at: Option<Duration>,
     replay: Option<ReplayRecord>,
     result_sent: bool,
     /// The peer's result came and is the same: the fight goes once one more tick's report has
@@ -1075,6 +1079,7 @@ impl RetroMugenGame {
             last_word_taken: false,
             started: false,
             fight_began: None,
+            start_pressed_at: None,
             replay: Some(replay),
             result_sent: false,
             peer_result_equal: false,
@@ -1216,7 +1221,7 @@ impl RetroMugenGame {
 
     /// After a tick of the online fight: its datagram goes, its confirmed buttons into the
     /// replay, what its session reported is followed, the result goes once the end is settled,
-    /// and Esc's choice opens or answers.
+    /// and the person here can ask to leave or answer the question.
     fn after_online_fight_tick(&mut self, events: &mut Vec<GameEvent>) {
         self.keep_fight_statistics();
         let Screen::Fight(state) = &mut self.state.screen else {
@@ -1278,7 +1283,24 @@ impl RetroMugenGame {
             self.finish_online_fight(events);
             return;
         }
-        self.follow_leave_choice(leave_pressed, events);
+
+        // The first device plays either seat. Only its pad's Start counts here. Pause can
+        // come from any pad or the keyboard, and the fighter's Start is Select by default.
+        let start = self.state.menu_input.pad_pause[LOCAL_DEVICE];
+        let now = self.online_play.clock.elapsed();
+        if !start.held || leave_pressed {
+            agreed.start_pressed_at = None;
+        } else if start.pressed && self.online_play.leave_choice.is_none() {
+            agreed.start_pressed_at = Some(now);
+        }
+        let held_long_enough = agreed
+            .start_pressed_at
+            .is_some_and(|pressed| now - pressed >= START_HOLD_TIME);
+        if held_long_enough && self.online_play.leave_choice.is_some() {
+            // The fight ran, but the menu waits for the Start that opened it to be let go.
+            return;
+        }
+        self.follow_leave_choice(leave_pressed || held_long_enough, events);
     }
 
     /// What the session reported ends the match: the peer is told, the out-of-sync report goes
@@ -1349,7 +1371,7 @@ impl RetroMugenGame {
         true
     }
 
-    /// Esc over an online fight asks first; the fight goes on meanwhile.
+    /// Esc and the local pad's Start ask first. The fight goes on meanwhile.
     fn follow_leave_choice(&mut self, leave_pressed: bool, events: &mut Vec<GameEvent>) {
         let mut leaves = false;
         match &mut self.online_play.leave_choice {

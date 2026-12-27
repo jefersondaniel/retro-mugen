@@ -71,13 +71,18 @@ Use a room to play with a friend.
 The player who created the room chooses the stage. The match uses the life, round time and game
 speed from that player's Options.
 
+### Leave during a fight
+
+Hold Start on player 1's gamepad for one second, then release it. You can also press Esc on the
+keyboard or Back on Android. The game asks "Leave the match?" with **Keep playing** selected.
+
+On a gamepad, press Down to select **Leave**, then South to confirm. Press East to go back to
+the fight. The fight continues while you decide, and your character doesn't respond to your
+buttons. You can't pause an online fight because your opponent's game can't stop.
+
 ### After the match
 
 Choose **Rematch**, **Change characters** or **Leave**.
-
-To leave during a fight, press Esc, or Back on Android, and choose **Leave**. The fight continues
-while you decide, and your character doesn't respond to your buttons. Pause does nothing in an
-online fight, because your opponent's game can't stop.
 
 ## Privacy
 

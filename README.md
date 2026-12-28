@@ -19,7 +19,6 @@
 
 <p align="center">
   <a href="https://jefersondaniel.com/retro-mugen/play/">Download</a> ·
-  <a href="https://jefersondaniel.com/retro-mugen/play/retroarch/">Play in RetroArch</a> ·
   <a href="https://jefersondaniel.com/retro-mugen/edit/">Edit a game</a> ·
   <a href="https://jefersondaniel.com/retro-mugen/reference/">Reference</a>
 </p>

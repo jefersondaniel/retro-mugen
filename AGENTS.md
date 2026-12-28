@@ -1,7 +1,10 @@
 # AGENTS.md
 
-retro-mugen is a M.U.G.E.N 1.1–compatible engine built as Rust crates. Read
-[`README.md`](README.md) first.
+retro-mugen is a M.U.G.E.N 1.1–compatible engine built as Rust crates.
+[`README.md`](README.md) is for people who play or edit games, and
+[`CONTRIBUTING.md`](CONTRIBUTING.md) for people who work with the code: how to
+build and test it, and what each crate does. Read both first, and keep each to
+its reader.
 
 ## Behaviour
 

@@ -1,0 +1,34 @@
+---
+title: Play on an H133 device
+description: Play your M.U.G.E.N game on a game stick or handheld with an Allwinner H133 chip, such as the SJGAM M22 Pro.
+---
+
+import Download from '../../../components/Download.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+Some HDMI game sticks and handhelds, such as the SJGAM M22 Pro, have an Allwinner H133 chip. They run
+Linux, but don't have RetroArch, so retro-mugen has a program for them.
+
+You need a computer, to prepare the game and copy it to the device's memory card.
+
+<Steps>
+
+1. Download the program and extract it.
+
+   <Download file="h133.tar.gz" label="Download for H133" />
+
+2. [Pack your game](../pack/) on the computer.
+
+3. Copy `retro-mugen-h133` and the packed folder to the memory card.
+
+4. Have the device's menu run the program with the game's folder. How to add a program to the menu depends
+   on the device.
+
+   ```sh
+   ./retro-mugen-h133 /path/to/MyGame-packed
+   ```
+
+</Steps>
+
+The program takes the whole screen. To quit, hold **Select** and **Start** for a second. It has no online
+play.

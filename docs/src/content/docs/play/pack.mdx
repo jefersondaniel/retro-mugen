@@ -1,0 +1,124 @@
+---
+title: Pack a game
+description: Make a copy of a M.U.G.E.N game that works on Linux, Android and handhelds, with corrected file names, and find out which files it lacks.
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+The **packer** makes a copy of your game with corrected file names. It comes with retro-mugen's download
+for computers, and never changes the original game.
+
+## When you need it
+
+- **To play on Linux, on Android, on a handheld or on a web page.** There, `Hero.def` and `hero.def` are
+  different files. Games made on Windows often mix them, and lose characters or sounds.
+- **To find out which files are missing** from a game, on any computer.
+- **If some characters are `.zip` files.** The packer unpacks them.
+
+On Windows and macOS, you can usually play without packing.
+
+## Pack the game
+
+First [download retro-mugen for your computer](../#download) and extract it. On macOS, also [allow it to
+run](../macos/). Then open a terminal in the extracted folder:
+
+<Tabs syncKey="computer">
+<TabItem label="Windows">
+
+Open the folder that contains `retro-mugen-packer.exe`, click the address bar at the top, type `powershell`
+and press **Enter**.
+
+Write your game's folder or file, then a new folder for the copy:
+
+```powershell
+.\retro-mugen-packer.exe import "C:\Games\MyGame" "C:\Games\MyGame-packed"
+```
+
+</TabItem>
+<TabItem label="macOS">
+
+Open the **Terminal** app, type `cd` and a space, drag the extracted folder into the window and press
+**Return**.
+
+Write your game's folder or file, then a new folder for the copy:
+
+```sh
+./retro-mugen-packer import ~/Games/MyGame ~/Games/MyGame-packed
+```
+
+</TabItem>
+<TabItem label="Linux">
+
+Open the extracted folder in a terminal.
+
+Write your game's folder or file, then a new folder for the copy:
+
+```sh
+./retro-mugen-packer import ~/games/MyGame ~/games/MyGame-packed
+```
+
+</TabItem>
+</Tabs>
+
+The game can be a folder or a `.zip`, `.7z` or `.rar` file. The folder for the copy must be new or empty,
+and outside the game's own folder. The copy contains only the files the game uses, so it can be smaller.
+
+If the packer prints a **summary**, it made the copy. If it prints **only an error**, it couldn't read the
+game or write the copy: correct what it says and try again.
+
+## What the packer reports
+
+The summary can count conflicts and missing files. This is common, so try the game first. If something is
+missing when you play, open `retro-mugen-packer-report.txt` in the packed folder. It gives the file and the
+line of each problem.
+
+| Result | What it means | What to do |
+|---|---|---|
+| **conflict** | The packer can't make the path match its file. This happens, for example, when one folder contains both `A.sff` and `a.sff`. | Rename the file or edit the line in the original game, then pack it again. |
+| **missing** | No file with that name is where the game looks, with any capitalisation. If the file is in another folder, the report says where. | Usually nothing: games often name files they don't include, such as a stage's music. If the game should have the file, add it to the original and pack it again. |
+
+If your game came with a `mugen.log` file, look for the missing file there. A file listed there was already
+missing in M.U.G.E.N.
+
+If you play in another language, also look for **absent in one language**. The missing file may belong to
+the language you use.
+
+To pack the game again, choose a new folder, such as `MyGame-packed-2`.
+
+## Add an .rge file for RetroArch
+
+You need this only for RetroArch, on Android or a handheld. RetroArch opens a file, not a folder, so create
+an empty file that ends in `.rge` in the packed folder, beside `data` and `chars`:
+
+<Tabs syncKey="computer">
+<TabItem label="Windows">
+
+```powershell
+New-Item "C:\Games\MyGame-packed\MyGame.rge"
+```
+
+</TabItem>
+<TabItem label="macOS">
+
+```sh
+touch ~/Games/MyGame-packed/MyGame.rge
+```
+
+</TabItem>
+<TabItem label="Linux">
+
+```sh
+touch ~/games/MyGame-packed/MyGame.rge
+```
+
+</TabItem>
+</Tabs>
+
+Use your game's name before `.rge`: RetroArch shows it in **History**. The ending must be `.rge`.
+
+## If you change the packed game
+
+To add a character or edit a file, change the packed copy, then [update
+it](../../reference/tools/packer/#update-a-packed-game) with one command.
+
+[Game packer](../../reference/tools/packer/) explains the summary, and every command and option.

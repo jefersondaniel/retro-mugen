@@ -1,0 +1,144 @@
+---
+title: Play in RetroArch
+description: Add retro-mugen to RetroArch on an Android device or a Linux handheld, from the download to the first fight, and learn how the core works.
+---
+
+import Download from '../../../components/Download.astro';
+import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+
+Play your M.U.G.E.N game in RetroArch, on an Android phone, tablet or TV or on a small Linux handheld.
+Download retro-mugen's **core**, copy your game to the device and open it from RetroArch's menu.
+
+On a computer, use the program for [Windows](../windows/), [macOS](../macos/) or [Linux](../linux/)
+instead. A device with an Allwinner H133 chip has no RetroArch and uses [its own program](../h133/).
+
+## How it works
+
+[RetroArch](https://www.retroarch.com) is a free app with one menu for many games and consoles. It can't
+run a game alone: each kind of game needs a **core**. retro-mugen is the core for M.U.G.E.N games.
+
+Three things work together:
+
+| Part | What it does | Where you get it |
+|---|---|---|
+| **RetroArch** | Shows the menu, the picture and the sound, and reads your gamepad. | You install it, or your handheld already has it. |
+| **The retro-mugen core** | Runs M.U.G.E.N games inside RetroArch. It is one file. | You download it here. |
+| **Your game's folder** | Contains the characters, the stages and the screens. An empty file that ends in `.rge` marks it. | You prepare it on a computer. |
+
+RetroArch opens files, not folders. You choose the `.rge` file, RetroArch gives it to the core, and the
+core plays the game from the folder that contains it:
+
+```text
+MyGame-packed/
+├── MyGame.rge      ← you open this file
+├── chars/
+├── data/
+└── stages/
+```
+
+## 1. Download the core
+
+| Your device | Core |
+|---|---|
+| Android | <Download file="retroarch-android-arm64.zip" label="Android 64-bit" /> <Download file="retroarch-android-armv7.zip" label="Android 32-bit" /> |
+| Linux handheld | <Download file="retroarch-linux-arm64.zip" label="Handheld 64-bit" /> <Download file="retroarch-linux-armv7.zip" label="Handheld 32-bit" /> |
+
+Choose 64-bit or 32-bit to match **RetroArch**, not the device: a 64-bit phone can have the 32-bit
+RetroArch. If you don't know which one you have, start with 64-bit. RetroArch doesn't load the wrong one.
+
+Extract the file. The core is `retro_mugen_libretro_android.so` for Android and `retro_mugen_libretro.so`
+for a handheld. RetroArch's own list of cores doesn't include retro-mugen.
+
+<a id="2-add-the-rge-file-to-your-game"></a>
+
+## 2. Prepare your game
+
+Do this once for each game, on a computer:
+
+1. [Pack the game](../pack/). The packer makes a copy with file names that work on Android and Linux.
+2. [Add the `.rge` file](../pack/#add-an-rge-file-for-retroarch) to the packed copy.
+
+You now have a folder such as `MyGame-packed`, with `MyGame.rge` in it.
+
+## 3. Copy the core and the game, and play
+
+<Tabs syncKey="device">
+<TabItem label="Android">
+
+<Steps>
+
+1. If the device doesn't have RetroArch, install it from [its
+   site](https://www.retroarch.com/?page=platforms).
+
+2. Connect the device to the computer with a USB cable. Copy the packed folder to a place you can find
+   again, and the core to RetroArch's `downloads` folder. **Settings → Directory** in RetroArch shows where
+   that folder is.
+
+3. In RetroArch, choose **Load Core → Install or Restore a Core**, then the core's file. You do this once.
+
+4. Choose **Load Core** again, then the core. It appears with its file name.
+
+5. Choose **Load Content**, open your packed folder and choose the `.rge` file.
+
+</Steps>
+
+On an upright phone, the fight can appear only [at the top of the
+screen](../retroarch-settings/#if-the-game-fills-only-the-top-of-the-screen). One setting corrects it.
+
+</TabItem>
+<TabItem label="Linux handheld">
+
+<Steps>
+
+1. Put the handheld's memory card in the computer, or connect the handheld as its maker describes.
+
+2. Copy the packed folder to the memory card, where the handheld keeps its games.
+
+3. Copy the core to the `cores` folder of the handheld's RetroArch. On ArkOS, the folder of the 64-bit
+   cores is `/home/ark/.config/retroarch/cores`.
+
+4. In RetroArch, choose **Load Core**, then the core. It appears with its file name, or as **M.U.G.E.N
+   (retro-mugen)** if you [add its information
+   file](../retroarch-settings/#show-the-cores-name-in-retroarch).
+
+5. Choose **Load Content**, open your packed folder and choose the `.rge` file.
+
+</Steps>
+
+If the handheld starts games from its own menu instead of RetroArch's, add the core to that menu. How to
+do it depends on the handheld's system.
+
+</TabItem>
+</Tabs>
+
+If you don't see the `.rge` file, turn on **Load Content → File Browser → Filter by Current Core**.
+
+After the first time, open the game from **History**. Don't use **Start Core**: it starts the core without
+your game.
+
+## What works in RetroArch
+
+| Feature | In RetroArch |
+|---|---|
+| All the game's menus, modes and fights | Yes, except online play. |
+| Gamepads | Yes, and they can rumble. Port 1 is player 1 and port 2 is player 2. [Controls](../controls/) lists what each button does, and you change them in RetroArch. |
+| Options you save in the game | Yes, kept in RetroArch's save folder. |
+| [Online play](../online/) | No. Use a computer or [the demo in your browser](../../demo/). |
+| Save states and rewind | No. |
+| A keyboard | Only as a gamepad, with the keys you set in RetroArch. |
+
+## Devices it was tested on
+
+| Core | Tested on | Needs |
+|---|---|---|
+| Handheld, 64-bit | An R36S clone with a Rockchip RK3326 and ArkOS, RetroArch 1.19.1 | glibc 2.30 or newer |
+| Handheld, 32-bit | A handheld with a Rockchip RK3126 and its maker's RetroArch 1.7.4 | glibc 2.29 or newer, and a processor with NEON |
+
+The Android steps were checked in RetroArch 1.22.2. Other devices may work too.
+
+## If something doesn't work
+
+[RetroArch settings and problems](../retroarch-settings/) explains what to do if the core doesn't load, the
+game doesn't start or it is slow.
+
+**Source:** [the libretro part of retro-game-engine](https://github.com/jefersondaniel/retro-game-engine/blob/acad71781c12ce0087774de9eba640c6beae6517/crates/engine-libretro/src/core.rs#L353-L415)

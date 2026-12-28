@@ -1,0 +1,52 @@
+---
+title: Play on Linux
+description: Download retro-mugen for Linux, make a copy of your M.U.G.E.N game that works on Linux, and start it.
+---
+
+import Download from '../../../components/Download.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+Make a copy of your game that works on Linux, then start it. Both programs are in the download. You need
+a 64-bit Intel or AMD computer with glibc 2.35 or newer, which Ubuntu 22.04 and Debian 12 have, and a
+M.U.G.E.N game, as a [folder](../#what-you-need) or as a `.zip`, `.7z` or `.rar` file.
+
+<Steps>
+
+1. Download retro-mugen.
+
+   <Download file="linux-x86_64.tar.gz" label="Download for Linux" />
+
+2. Extract the file and open a terminal in the extracted folder.
+
+3. **Pack** the game. The packer makes a copy with corrected file names: on Linux, `Hero.def` and
+   `hero.def` are different files, but games made on Windows often mix them.
+
+   Write your game's folder or file first, then a new folder for the copy:
+
+   ```sh
+   ./retro-mugen-packer import ~/games/MyGame ~/games/MyGame-packed
+   ```
+
+   Your original game stays unchanged. If a path contains spaces, put it in quotation marks and start it
+   with `$HOME` instead of `~`, as in `"$HOME/games/My Game"`.
+
+4. Start the packed copy:
+
+   ```sh
+   ./retro-mugen --content ~/games/MyGame-packed
+   ```
+
+</Steps>
+
+Next time, only step 4 is needed. See [Controls](../controls/) for the buttons.
+
+## If it doesn't work
+
+- **The packer says that files are missing.** Try the game anyway: many games name files they don't
+  include. See [What the packer reports](../pack/#what-the-packer-reports).
+- **The program doesn't start.** The terminal says why. `GLIBC_… not found` means that your system is
+  older than the ones above.
+- **Something else.** See [If something goes wrong](../problems/).
+
+For another kind of computer, such as one with an ARM processor, you have to [build
+retro-mugen](https://github.com/jefersondaniel/retro-mugen/blob/main/CONTRIBUTING.md#build-from-source).

@@ -66,5 +66,5 @@ Stages, screenpacks (a game's menus) and storyboards keep actions in their `.def
 
 - Open the Rust API from the checkout with `cargo doc -p mugen-animations --open`. [Public exports](src/lib.rs)
 - Read how to write actions, loops, blending and collision boxes. [Animations (.air)](https://jefersondaniel.com/retro-mugen/reference/formats/animations/)
-- Load the pictures, or find another part of the engine. [mugen-sprites](../mugen-sprites/) · [Workspace crate map](../../README.md#explore-the-code)
+- Load the pictures, or find another part of the engine. [mugen-sprites](../mugen-sprites/) · [Workspace crate map](../../CONTRIBUTING.md#explore-the-code)
 - Check the terms for reuse. [MIT licence](../../LICENSE) · [Third-party notices](../../THIRD-PARTY-NOTICES.md)

@@ -67,5 +67,5 @@ Your host reads the file and passes its bytes to `TextFile::from_bytes`. Read th
 
 - Open the Rust API from the checkout with `cargo doc -p mugen-text --open`. [Public exports](src/lib.rs)
 - Learn every rule of the format, including language sections and quoted values. [File syntax](https://jefersondaniel.com/retro-mugen/reference/game-files/file-syntax/)
-- Read a whole `mugen.cfg` with its defaults, or find another part of the engine. [mugen-config](../mugen-config/) · [Workspace crate map](../../README.md#explore-the-code)
+- Read a whole `mugen.cfg` with its defaults, or find another part of the engine. [mugen-config](../mugen-config/) · [Workspace crate map](../../CONTRIBUTING.md#explore-the-code)
 - Check the terms for reuse. [MIT licence](../../LICENSE) · [Third-party notices](../../THIRD-PARTY-NOTICES.md)

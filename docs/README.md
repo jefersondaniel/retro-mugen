@@ -11,14 +11,15 @@ docs/
 ├── scripts/stage-demo.sh   copies the game and its content to public/demo/game/
 ├── scripts/draw-icons.mjs  draws the programs' icons from public/favicon.svg
 └── src/
-    ├── components/         PlayGame.astro, the demo page's game frame, and the header's and home's parts
+    ├── components/         PlayGame.astro, the demo page's game frame, Download.astro, a link to a file
+    │                       of the latest release, and the header's and home's parts
     ├── content/docs/       the pages
     │   ├── demo.mdx        the game in the browser
-    │   ├── play/           running a game, online play, controls, options
+    │   ├── play/           downloading and running a game, RetroArch, online play, controls, options
     │   ├── edit/           how a game's files fit together, and first lessons
     │   ├── reference/      every file, setting, state controller and trigger;
     │   │                   state-controllers/ and triggers/ are generated and not committed
-    │   └── host/           how online play works, hosting a lobby, the protocol, play logs
+    │   └── host/           publishing a game, how online play works, hosting a lobby, the protocol, play logs
     └── styles/theme.css    colours and the pixel face
 ```
 

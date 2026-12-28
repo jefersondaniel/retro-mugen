@@ -108,5 +108,5 @@ The transport writes each step of a connection through the `log` crate, on lines
 
 - Open the Rust API from the checkout with `cargo doc -p netplay-transport --open`. [Public exports](src/lib.rs) · [Two transports in one program](examples/two_transports.rs) · [The game's own host code](../retro-mugen/src/online_carrier.rs)
 - Read what the game, the lobby and the two peers say to each other. [Online protocol](https://jefersondaniel.com/retro-mugen/host/protocol/) · [How rollback works](../netplay/online-play.md) · [Relays](https://jefersondaniel.com/retro-mugen/host/lobby/#stun-and-relays)
-- Test your game without a network, run a match with rollback, or find another part of the engine. [netplay](../netplay/) · [netplay-protocol](../netplay-protocol/) · [Workspace crate map](../../README.md#explore-the-code)
+- Test your game without a network, run a match with rollback, or find another part of the engine. [netplay](../netplay/) · [netplay-protocol](../netplay-protocol/) · [Workspace crate map](../../CONTRIBUTING.md#explore-the-code)
 - Check the terms for reuse. [MIT licence](../../LICENSE) · [Third-party notices](../../THIRD-PARTY-NOTICES.md)

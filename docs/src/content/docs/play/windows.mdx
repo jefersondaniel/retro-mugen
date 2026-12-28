@@ -1,0 +1,63 @@
+---
+title: Play on Windows
+description: Download retro-mugen for Windows, copy it into your M.U.G.E.N game's folder and start it with a double-click.
+---
+
+import Download from '../../../components/Download.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+Copy one file into your game's folder and double-click it. You need 64-bit Windows on an Intel or AMD
+computer, and a [game folder](../#what-you-need).
+
+<Steps>
+
+1. Download retro-mugen.
+
+   <Download file="windows-x86_64.zip" label="Download for Windows" />
+
+2. Right-click the file you downloaded and choose **Extract All**.
+
+3. Open the extracted folder and copy **`retro-mugen.exe`** into your game's folder, beside the folders
+   `data` and `chars`.
+
+4. Double-click the copy of `retro-mugen.exe` in your game's folder.
+
+   Windows may show **Windows protected your PC**, because the program isn't signed. Choose **More
+   info → Run anyway**.
+
+</Steps>
+
+The game opens. retro-mugen doesn't change your game's files, so you can still play it with
+M.U.G.E.N. See [Controls](../controls/) for the buttons.
+
+## If it doesn't work
+
+| What you see | What to do |
+|---|---|
+| A window closes at once | Check that `retro-mugen.exe` is beside the `data` folder, not inside it. If it is, [read the error message](#read-the-error-message). |
+| Characters, stages or sounds are missing | [Pack the game](../pack/), then play the packed copy. The packer also says which files the game doesn't have. |
+| Something else | See [If something goes wrong](../problems/). |
+
+### Read the error message
+
+1. Open your game's folder in File Explorer.
+2. Click the address bar at the top, type `powershell` and press **Enter**. A window with a blue or black
+   background opens.
+3. Type this and press **Enter**:
+
+   ```powershell
+   .\retro-mugen.exe
+   ```
+
+The game starts as before, and the messages stay in that window.
+
+## Keep retro-mugen in one place
+
+If you have several games, you don't need a copy in each. In PowerShell, in the folder you extracted,
+say where the game is:
+
+```powershell
+.\retro-mugen.exe --content "C:\Games\MyGame"
+```
+
+[Starting the engine](../../reference/tools/starting-the-engine/) lists the other options.

@@ -1,0 +1,60 @@
+---
+title: Play on macOS
+description: Download retro-mugen for macOS, allow it to run, copy it into your M.U.G.E.N game's folder and start it with a double-click.
+---
+
+import Download from '../../../components/Download.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+Copy the app into your game's folder and double-click it. The same download works on Macs with Apple
+silicon and with Intel. You need a [game folder](../#what-you-need).
+
+<Steps>
+
+1. Download retro-mugen.
+
+   <Download file="macos-universal.tar.gz" label="Download for macOS" />
+
+2. Double-click the file you downloaded, to extract it.
+
+3. Allow the app to run. It isn't signed by an Apple developer, so macOS blocks it. You do this once for
+   each download.
+
+   Open the **Terminal** app and type this, with a space at the end:
+
+   ```sh
+   xattr -dr com.apple.quarantine 
+   ```
+
+   Then drag the extracted folder into the Terminal window, which writes its place for you, and press
+   **Return**.
+
+4. Copy **`retro-mugen.app`** from the extracted folder into your game's folder, beside the folders
+   `data` and `chars`.
+
+5. Double-click the copy of `retro-mugen.app` in your game's folder.
+
+</Steps>
+
+retro-mugen doesn't change your game's files. See [Controls](../controls/) for the buttons.
+
+## If it doesn't work
+
+| What you see | What to do |
+|---|---|
+| macOS says it can't check or open the app | Do step 3 again on the extracted folder, delete the copy in your game's folder and copy the app again. |
+| The app closes at once | Check that `retro-mugen.app` is beside the `data` folder, not inside it, and that you did step 3 before you copied it. If you did, [read the error message](#read-the-error-message). |
+| Characters, stages or sounds are missing | [Pack the game](../pack/), then play the packed copy. The packer also says which files the game doesn't have. |
+| Something else | See [If something goes wrong](../problems/). |
+
+### Read the error message
+
+Start the game from Terminal. Type `cd` and a space, drag the extracted folder into the window and press
+**Return**. Then run this, with your game's folder in place of `~/Games/MyGame`:
+
+```sh
+./retro-mugen --content ~/Games/MyGame
+```
+
+The messages appear in that window. You can always start games this way, without copying the app.
+[Starting the engine](../../reference/tools/starting-the-engine/) lists the other options.

@@ -19,7 +19,7 @@ No option is needed. `import` prints a summary and writes the full report to `re
 
 ## First example
 
-retro-mugen treats uppercase and lowercase letters in paths as different on every platform, as Linux, Android and web servers do. M.U.G.E.N on Windows doesn't. A game that relies on this runs there, and loses characters, stages, sounds or music in retro-mugen.
+Linux, Android and web servers treat uppercase and lowercase letters in paths as different. Windows doesn't. A game that relies on this runs on Windows, and loses characters, stages, sounds or music in retro-mugen on the other platforms.
 
 This example makes a tiny game with that problem, beside your checkout. Its select list, the file that names the playable characters, asks for `Hero/Hero.def`. The file is stored as `Chars/hero/HERO.DEF`. The commands are for a Linux or macOS terminal, in the repository's root:
 
@@ -232,5 +232,5 @@ No file is made executable, and no file is overwritten.
 - See the commands from the checkout with `cargo run --locked -p retro-mugen-packer -- --help`. [Command definitions](src/command_line.rs) · [Map of the source](src/main.rs)
 - Pack a game step by step, or update one you packed. [Game packer guide](https://jefersondaniel.com/retro-mugen/reference/tools/packer/)
 - Write the select list the packer follows. [`select.def` reference](https://jefersondaniel.com/retro-mugen/reference/game-files/select-def/)
-- Load a game's files in your own program, or find another part of the engine. [mugen-file-system](../mugen-file-system/) · [Workspace crate map](../../README.md#explore-the-code)
+- Load a game's files in your own program, or find another part of the engine. [mugen-file-system](../mugen-file-system/) · [Workspace crate map](../../CONTRIBUTING.md#explore-the-code)
 - Check the terms for reuse. [MIT licence](../../LICENSE) · [Third-party notices](../../THIRD-PARTY-NOTICES.md)

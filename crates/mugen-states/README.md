@@ -82,5 +82,5 @@ The move analysis comes from the text alone. A value that depends on the fight, 
 
 - Open the Rust API from the checkout with `cargo doc -p mugen-states --open`. [Public exports](src/lib.rs)
 - Read how states and controllers are written. [States reference](https://jefersondaniel.com/retro-mugen/reference/characters/states/)
-- Read a character's button commands, or find another part of the engine. [mugen-commands](../mugen-commands/) · [Workspace crate map](../../README.md#explore-the-code)
+- Read a character's button commands, or find another part of the engine. [mugen-commands](../mugen-commands/) · [Workspace crate map](../../CONTRIBUTING.md#explore-the-code)
 - Check the terms for reuse. [MIT licence](../../LICENSE) · [Third-party notices](../../THIRD-PARTY-NOTICES.md)

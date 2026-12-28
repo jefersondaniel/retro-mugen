@@ -105,5 +105,5 @@ Bitmap fonts cover only character codes 1 to 127. Any other character takes the 
 
 - Open the Rust API from the checkout with `cargo doc -p mugen-fonts --open`. [Public exports](src/lib.rs)
 - Read how to make a font and what each key does. [Fonts reference](https://jefersondaniel.com/retro-mugen/reference/formats/fonts/)
-- See how to read the sprite file, or find another part of the engine. [mugen-sprites](../mugen-sprites/) · [Workspace crate map](../../README.md#explore-the-code)
+- See how to read the sprite file, or find another part of the engine. [mugen-sprites](../mugen-sprites/) · [Workspace crate map](../../CONTRIBUTING.md#explore-the-code)
 - Check the terms for reuse. [MIT licence](../../LICENSE) · [Third-party notices](../../THIRD-PARTY-NOTICES.md)

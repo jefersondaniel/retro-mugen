@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.3](https://github.com/jefersondaniel/retro-mugen/compare/v0.1.2...v0.1.3) (2026-12-28)
+
+
+### Documentation
+
+* guide players by platform and move development to CONTRIBUTING ([#29](https://github.com/jefersondaniel/retro-mugen/issues/29)) ([d54a763](https://github.com/jefersondaniel/retro-mugen/commit/d54a76352a4846cd80710b13a5ba0ab063cf59ab))
+
 ## [0.1.2](https://github.com/jefersondaniel/retro-mugen/compare/v0.1.1...v0.1.2) (2026-12-27)
 
 

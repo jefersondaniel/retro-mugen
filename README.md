@@ -57,7 +57,7 @@ handhelds.
    device.
 2. **[Prepare your
    game](https://jefersondaniel.com/retro-mugen/play/retroarch/#2-prepare-your-game)** on a
-   computer. This makes a copy with corrected file names and an empty `.rge` file, such as
+   computer: make a copy with corrected file names, then add an empty `.rge` file to it, such as
    `MyGame.rge`.
 3. **[Copy both to the
    device](https://jefersondaniel.com/retro-mugen/play/retroarch/#3-copy-the-core-and-the-game-and-play)**.
@@ -88,6 +88,9 @@ Start by [adding a character](https://jefersondaniel.com/retro-mugen/edit/add-a-
 
 **[Open the reference](https://jefersondaniel.com/retro-mugen/reference/)** to look up a file,
 setting, state controller or trigger.
+
+**[Publish a game](https://jefersondaniel.com/retro-mugen/host/publish-a-game/)** you made as a web
+page or an Android app.
 
 ## Licence
 

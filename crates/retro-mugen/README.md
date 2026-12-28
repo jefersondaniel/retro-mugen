@@ -51,7 +51,7 @@ Two more features help compare builds on a device. `measurement-window` logs the
 ## Further reading
 
 - Look up the command-line flags, the online service setting and the build options. [Starting the engine](https://jefersondaniel.com/retro-mugen/reference/tools/starting-the-engine/)
-- Prepare and play your own game on each platform. [Run your M.U.G.E.N game](https://jefersondaniel.com/retro-mugen/play/) · [Controls](https://jefersondaniel.com/retro-mugen/play/controls/)
+- Prepare and play your own game on each platform. [Download and play](https://jefersondaniel.com/retro-mugen/play/) · [Controls](https://jefersondaniel.com/retro-mugen/play/controls/)
 - Open the Rust API from the checkout with `cargo doc -p retro-mugen --lib --open`. [Public exports](src/lib.rs)
 - See the adapters between the game and the engine, or find another part of the project. [retro-mugen-engine-host](../retro-mugen-engine-host/) · [Workspace crate map](../../CONTRIBUTING.md#explore-the-code)
 - Check the terms for reuse. [MIT licence](../../LICENSE) · [Third-party notices](../../THIRD-PARTY-NOTICES.md)

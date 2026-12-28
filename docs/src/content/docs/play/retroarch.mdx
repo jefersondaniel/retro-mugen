@@ -17,7 +17,7 @@ instead. A device with an Allwinner H133 chip has no RetroArch and uses [its own
 [RetroArch](https://www.retroarch.com) is a free app with one menu for many games and consoles. It can't
 run a game alone: each kind of game needs a **core**. retro-mugen is the core for M.U.G.E.N games.
 
-Three things work together:
+RetroArch's menu calls the game you open **content**. Three things work together:
 
 | Part | What it does | Where you get it |
 |---|---|---|
@@ -38,13 +38,16 @@ MyGame-packed/
 
 ## 1. Download the core
 
+Download it on the computer where you will prepare the game.
+
 | Your device | Core |
 |---|---|
 | Android | <Download file="retroarch-android-arm64.zip" label="Android 64-bit" /> <Download file="retroarch-android-armv7.zip" label="Android 32-bit" /> |
 | Linux handheld | <Download file="retroarch-linux-arm64.zip" label="Handheld 64-bit" /> <Download file="retroarch-linux-armv7.zip" label="Handheld 32-bit" /> |
 
 Choose 64-bit or 32-bit to match **RetroArch**, not the device: a 64-bit phone can have the 32-bit
-RetroArch. If you don't know which one you have, start with 64-bit. RetroArch doesn't load the wrong one.
+RetroArch. If you don't know which one you have, start with 64-bit. RetroArch doesn't load the wrong one,
+so you can then try the other.
 
 Extract the file. The core is `retro_mugen_libretro_android.so` for Android and `retro_mugen_libretro.so`
 for a handheld. RetroArch's own list of cores doesn't include retro-mugen.
@@ -67,18 +70,23 @@ You now have a folder such as `MyGame-packed`, with `MyGame.rge` in it.
 
 <Steps>
 
-1. If the device doesn't have RetroArch, install it from [its
-   site](https://www.retroarch.com/?page=platforms).
+1. If the device doesn't have RetroArch, open [RetroArch's
+   site](https://www.retroarch.com/?page=platforms) on it and find **Android**. **Download (64bit)** goes with
+   the 64-bit core, and **Download (32bit)** with the 32-bit core. The site says that the version on Google
+   Play is outdated.
 
-2. Connect the device to the computer with a USB cable. Copy the packed folder to a place you can find
-   again, and the core to RetroArch's `downloads` folder. **Settings → Directory** in RetroArch shows where
-   that folder is.
+2. Open RetroArch once, and let it use the device's files if it asks.
 
-3. In RetroArch, choose **Load Core → Install or Restore a Core**, then the core's file. You do this once.
+3. Connect the device to the computer with a USB cable. If the computer doesn't show the device's files,
+   open the USB notification on the device and choose **File transfer**. Copy the packed folder to a place
+   you can find again, and the core to RetroArch's `downloads` folder. **Settings → Directory** in RetroArch
+   shows where that folder is. RetroArch calls the device's internal storage `/storage/emulated/0`.
 
-4. Choose **Load Core** again, then the core. It appears with its file name.
+4. In RetroArch, choose **Load Core → Install or Restore a Core**, then the core's file. You do this once.
 
-5. Choose **Load Content**, open your packed folder and choose the `.rge` file.
+5. Choose **Load Core** again, then the core. It appears with its file name.
+
+6. Choose **Load Content**, open your packed folder and choose the `.rge` file.
 
 </Steps>
 
@@ -90,20 +98,28 @@ screen](../retroarch-settings/#if-the-game-fills-only-the-top-of-the-screen). On
 
 <Steps>
 
-1. Put the handheld's memory card in the computer, or connect the handheld as its maker describes.
+1. Turn the handheld off and put its memory card in the computer.
 
-2. Copy the packed folder to the memory card, where the handheld keeps its games.
+2. Copy the packed folder and the core to the part of the card that has the games. On ArkOS and dArkOS, the
+   computer shows it as **EASYROMS**. Don't delete the folders that are already there.
 
-3. Copy the core to the `cores` folder of the handheld's RetroArch. On ArkOS, the folder of the 64-bit
-   cores is `/home/ark/.config/retroarch/cores`.
+3. Put the card back and open RetroArch itself, not a game. On ArkOS and dArkOS, choose **Retroarch** in the
+   main menu.
 
-4. In RetroArch, choose **Load Core**, then the core. It appears with its file name, or as **M.U.G.E.N
+4. Choose **Load Core → Install or Restore a Core**, then the core's file. On ArkOS and dArkOS, the games are
+   in the folder `/roms`. You do this once.
+
+5. Choose **Load Core** again, then the core. It appears with its file name, or as **M.U.G.E.N
    (retro-mugen)** if you [add its information
    file](../retroarch-settings/#show-the-cores-name-in-retroarch).
 
-5. Choose **Load Content**, open your packed folder and choose the `.rge` file.
+6. Choose **Load Content**, open your packed folder and choose the `.rge` file.
 
 </Steps>
+
+If your RetroArch doesn't have **Install or Restore a Core**, copy the core to its `cores` folder with the
+handheld's file manager. **Settings → Directory** shows where that folder is. For the 64-bit cores of ArkOS,
+it is `/home/ark/.config/retroarch/cores`. A computer with Windows or macOS doesn't show that part of the card.
 
 If the handheld starts games from its own menu instead of RetroArch's, add the core to that menu. How to
 do it depends on the handheld's system.
@@ -112,6 +128,7 @@ do it depends on the handheld's system.
 </Tabs>
 
 If you don't see the `.rge` file, turn on **Load Content → File Browser → Filter by Current Core**.
+RetroArch remembers this setting.
 
 After the first time, open the game from **History**. Don't use **Start Core**: it starts the core without
 your game.

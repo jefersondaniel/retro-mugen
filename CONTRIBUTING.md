@@ -12,14 +12,20 @@ This guide is for people who work with the code. To play a game, you only need t
 
 ## Build from source
 
-Install [Rust](https://rustup.rs/) and open a terminal in the repository's root.
-A regular clone is enough. Cargo downloads the host engine, retro-game-engine, from
+Install [Rust](https://rustup.rs/), then clone the repository and open its folder:
+
+```sh
+git clone https://github.com/jefersondaniel/retro-mugen.git
+cd retro-mugen
+```
+
+Run every command below from there. Cargo downloads the host engine, retro-game-engine, from
 crates.io as [`rge-engine`](https://crates.io/crates/rge-engine).
 
 ### Desktop
 
 The desktop version runs on Linux, Windows and macOS. On Linux, install the ALSA and udev
-development packages first.
+development packages first. On Debian and Ubuntu, they are `libasound2-dev` and `libudev-dev`.
 
 **1. Pack your game.** Replace `~/games/MyGame` with your game folder or archive.
 Choose a new folder for the packed copy.
@@ -79,14 +85,31 @@ The core is in `target/release`: `libretro_mugen.so` on Linux, `libretro_mugen.d
 [retro_mugen_libretro.info](crates/retro-mugen/libretro/retro_mugen_libretro.info) to RetroArch's core
 information folder to show the core's name.
 
-Start a packed game that has an `.rge` file, without installing the core:
+Start a packed game that has an `.rge` file, without installing the core. Run the command for your
+system in `target/release`.
+
+On Linux:
 
 ```sh
 retroarch -L ./retro_mugen_libretro.so \
   ~/games/MyGame-packed/MyGame.rge
 ```
 
-RetroArch from Flatpak also needs access to both folders:
+On macOS, with RetroArch in the Applications folder:
+
+```sh
+/Applications/RetroArch.app/Contents/MacOS/RetroArch \
+  -L ./retro_mugen_libretro.dylib \
+  ~/games/MyGame-packed/MyGame.rge
+```
+
+On Windows, in PowerShell, with the folder where you installed RetroArch:
+
+```powershell
+& "C:\RetroArch-Win64\retroarch.exe" -L .\retro_mugen_libretro.dll "C:\Games\MyGame-packed\MyGame.rge"
+```
+
+RetroArch from Flatpak on Linux also needs access to both folders:
 
 ```sh
 flatpak run --filesystem="$HOME/games/MyGame-packed" --filesystem="$PWD" \
@@ -130,7 +153,9 @@ which have no graphics processor. The
 
 ## Test
 
-Run `cargo fmt` to format the code and `cargo test --workspace` to run the tests.
+Run `cargo fmt` to format the code and `cargo test --workspace` to run the tests, which include the
+examples in the documentation. If you changed the comments of a state controller or a trigger, `cargo
+test -p generate-reference-docs` checks them alone.
 
 Unit tests create small files in memory. The repository also includes
 [test content](test-content/README.md), such as a screenpack with animated backgrounds.

@@ -3,6 +3,7 @@ title: Pack a game
 description: Make a copy of a M.U.G.E.N game that works on Linux, Android and handhelds, with corrected file names, and find out which files it lacks.
 ---
 
+import Download from '../../../components/Download.astro';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 The **packer** makes a copy of your game with corrected file names. It comes with retro-mugen's download
@@ -19,14 +20,18 @@ On Windows and macOS, you can usually play without packing.
 
 ## Pack the game
 
-First [download retro-mugen for your computer](../#download) and extract it. On macOS, also [allow it to
-run](../macos/). Then open a terminal in the extracted folder:
+First download retro-mugen for your computer and extract it. If you already have it, use the folder you
+extracted.
+
+<Download file="windows-x86_64.zip" label="Windows" /> <Download file="macos-universal.tar.gz" label="macOS" /> <Download file="linux-x86_64.tar.gz" label="Linux" />
+
+Then open a terminal in the extracted folder:
 
 <Tabs syncKey="computer">
 <TabItem label="Windows">
 
-Open the folder that contains `retro-mugen-packer.exe`, click the address bar at the top, type `powershell`
-and press **Enter**.
+Open the extracted folder, and the folder inside it, which contains `retro-mugen-packer`. Click the address
+bar at the top, type `powershell` and press **Enter**.
 
 Write your game's folder or file, then a new folder for the copy:
 
@@ -34,8 +39,12 @@ Write your game's folder or file, then a new folder for the copy:
 .\retro-mugen-packer.exe import "C:\Games\MyGame" "C:\Games\MyGame-packed"
 ```
 
+To write a path, you can drag the folder or file into the PowerShell window.
+
 </TabItem>
 <TabItem label="macOS">
+
+If this is a new download, [allow it to run](../macos/) first, as in step 3 of that guide.
 
 Open the **Terminal** app, type `cd` and a space, drag the extracted folder into the window and press
 **Return**.
@@ -45,6 +54,8 @@ Write your game's folder or file, then a new folder for the copy:
 ```sh
 ./retro-mugen-packer import ~/Games/MyGame ~/Games/MyGame-packed
 ```
+
+To write a path, you can drag the folder or file into the window, which also takes care of spaces.
 
 </TabItem>
 <TabItem label="Linux">
@@ -57,6 +68,9 @@ Write your game's folder or file, then a new folder for the copy:
 ./retro-mugen-packer import ~/games/MyGame ~/games/MyGame-packed
 ```
 
+If a path contains spaces, put it in quotation marks and start it with `$HOME` instead of `~`, as in
+`"$HOME/games/My Game"`.
+
 </TabItem>
 </Tabs>
 
@@ -65,6 +79,22 @@ and outside the game's own folder. The copy contains only the files the game use
 
 If the packer prints a **summary**, it made the copy. If it prints **only an error**, it couldn't read the
 game or write the copy: correct what it says and try again.
+
+## Play the packed copy
+
+- **On Windows and macOS**, copy the program with the fighter's icon into the packed folder, beside `data`,
+  and double-click it, as in the guide for [Windows](../windows/) or [macOS](../macos/).
+- **On Linux**, [start it from the terminal](../linux/).
+- **In RetroArch**, first [add an `.rge` file](#add-an-rge-file-for-retroarch).
+- **On an H133 device**, [copy the folder to the memory card](../h133/).
+
+The packer checks only whether files are there. Before you rely on the copy, for example to give it to
+someone:
+
+1. Open the character select screen and check that the characters you expect are there.
+2. Choose a mode that lets you choose the stage, such as Training, and look through the stages.
+3. Play a fight. Check the pictures, the sounds and the music.
+4. To see an ending, finish Arcade with a character that has one.
 
 ## What the packer reports
 

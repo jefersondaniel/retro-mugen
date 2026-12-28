@@ -1,11 +1,11 @@
 ---
-// A link that downloads one file of the latest release.
+// A link that downloads one file of the newest release that has it, and shows that release's version.
 //
-// The page is written with the version in Cargo.toml, which is the last one released, so the link
-// works without scripts. The script then points it at the newest release that has the file: the site
-// can be older than that release, and a release can lack a platform's file.
+// The link works without scripts: it is written with the newest file when the site is written. The
+// script then looks again, because the site can be older than a release.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { newestFile, readReleases, type ReleaseFile } from '../releases';
 
 interface Props {
 	/** The file's name after `retro-mugen-vX.Y.Z-`. */
@@ -14,47 +14,47 @@ interface Props {
 	label: string;
 }
 
+/** The file in the release that Cargo.toml names, which is the last one, for when GitHub doesn't answer. */
+function lastReleasedFile(file: string): ReleaseFile {
+	// Both commands that write the site run in docs/.
+	const manifest = readFileSync(resolve('../Cargo.toml'), 'utf8');
+	const version = manifest.match(/^version = "(.+)"$/m)?.[1];
+	if (!version) throw new Error('Cargo.toml has no version');
+	const address = `https://github.com/jefersondaniel/retro-mugen/releases/download/v${version}/retro-mugen-v${version}-${file}`;
+	return { address, version };
+}
+
 const { file, label } = Astro.props;
-// Both commands that write the site run in docs/.
-const manifest = readFileSync(resolve('../Cargo.toml'), 'utf8');
-const version = manifest.match(/^version = "(.+)"$/m)?.[1];
-if (!version) throw new Error('Cargo.toml has no version');
-const address = `https://github.com/jefersondaniel/retro-mugen/releases/download/v${version}/retro-mugen-v${version}-${file}`;
+// One answer serves every link of the site.
+const shared = globalThis as { retroMugenReleases?: ReturnType<typeof readReleases> };
+shared.retroMugenReleases ??= readReleases();
+const { address, version } =
+	newestFile(await shared.retroMugenReleases, file) ?? lastReleasedFile(file);
 ---
 
-<a class="download" href={address} data-file={file}>{label}</a>
+<a class="download" href={address} data-file={file}>{label} <span class="version">{version}</span></a>
 
 <script>
-	interface Release {
-		draft: boolean;
-		prerelease: boolean;
-		assets: { name: string; browser_download_url: string }[];
-	}
-
-	const RELEASES = 'https://api.github.com/repos/jefersondaniel/retro-mugen/releases?per_page=10';
+	import { newestFile, readReleases } from '../releases';
 
 	const links = document.querySelectorAll<HTMLAnchorElement>('a.download');
 	if (links.length > 0) {
-		// Without an answer, the links stay as they were written.
-		fetch(RELEASES)
-			.then((answer) => (answer.ok ? answer.json() : []))
-			.then((releases: Release[]) => {
-				const files = releases
-					.filter((release) => !release.draft && !release.prerelease)
-					.flatMap((release) => release.assets);
-				for (const link of links) {
-					const newest = files.find((file) => file.name.endsWith(`-${link.dataset.file}`));
-					if (newest) link.href = newest.browser_download_url;
-				}
-			})
-			.catch(() => {});
+		readReleases().then((releases) => {
+			for (const link of links) {
+				const newest = newestFile(releases, link.dataset.file ?? '');
+				// Without an answer, the link stays as it was written.
+				if (!newest) continue;
+				link.href = newest.address;
+				link.querySelector('.version')!.textContent = newest.version;
+			}
+		});
 	}
 </script>
 
 <style>
 	.download {
 		display: inline-block;
-		margin-block: 0.2rem;
+		margin-block: 0.75rem;
 		white-space: nowrap;
 		padding: 0.5rem 1rem;
 		border-radius: 0.25rem;
@@ -62,6 +62,14 @@ const address = `https://github.com/jefersondaniel/retro-mugen/releases/download
 		color: var(--brand-ink);
 		font-weight: 600;
 		text-decoration: none;
+	}
+
+	:global(td) .download {
+		margin-block: 0.2rem;
+	}
+
+	.version {
+		font-weight: 400;
 	}
 
 	.download:hover {

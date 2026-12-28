@@ -17,8 +17,9 @@ computer, and a [game folder](../#what-you-need).
 
 2. Right-click the file you downloaded and choose **Extract All**.
 
-3. Open the extracted folder and copy **`retro-mugen.exe`** into your game's folder, beside the folders
-   `data` and `chars`.
+3. Open the extracted folder, and the folder inside it. Copy **`retro-mugen.exe`**, the file with the
+   fighter's icon, into your game's folder, beside the folders `data` and `chars`. Windows may show its
+   name without `.exe`.
 
 4. Double-click the copy of `retro-mugen.exe` in your game's folder.
 
@@ -34,8 +35,8 @@ M.U.G.E.N. See [Controls](../controls/) for the buttons.
 
 | What you see | What to do |
 |---|---|
-| A window closes at once | Check that `retro-mugen.exe` is beside the `data` folder, not inside it. If it is, [read the error message](#read-the-error-message). |
-| Characters, stages or sounds are missing | [Pack the game](../pack/), then play the packed copy. The packer also says which files the game doesn't have. |
+| A window closes at once | Check that `retro-mugen.exe` is beside the `data` folder, not inside it. If it is in the right place, [read the error message](#read-the-error-message). |
+| Characters, stages, sounds or music are missing | [Pack the game](../pack/), then play the packed copy. The packer also says which files the game doesn't have. |
 | Something else | See [If something goes wrong](../problems/). |
 
 ### Read the error message
@@ -53,11 +54,13 @@ The game starts as before, and the messages stay in that window.
 
 ## Keep retro-mugen in one place
 
-If you have several games, you don't need a copy in each. In PowerShell, in the folder you extracted,
-say where the game is:
+If you have several games, you don't need a copy in each. Open PowerShell [as
+above](#read-the-error-message), but in the folder that you extracted. Then say where the game is:
 
 ```powershell
 .\retro-mugen.exe --content "C:\Games\MyGame"
 ```
+
+To write the path, you can drag the game's folder into the PowerShell window.
 
 [Starting the engine](../../reference/tools/starting-the-engine/) lists the other options.

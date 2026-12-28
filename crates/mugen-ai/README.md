@@ -131,5 +131,5 @@ fn tick(
 - Compare every number of [the eight levels](computer-players.md#the-eight-levels), or see [what is fair and what isn't](computer-players.md#what-is-fair-and-what-isnt).
 - Open the Rust API from the checkout with `cargo doc -p mugen-ai --open`. [Public exports](src/lib.rs)
 - Change the difficulty as a player. [Computer players](https://jefersondaniel.com/retro-mugen/reference/game-files/computer-players/)
-- Find another part of the engine. [Workspace crate map](../../README.md#explore-the-code)
+- Find another part of the engine. [Workspace crate map](../../CONTRIBUTING.md#explore-the-code)
 - Check the terms for reuse. [MIT licence](../../LICENSE) · [Third-party notices](../../THIRD-PARTY-NOTICES.md)

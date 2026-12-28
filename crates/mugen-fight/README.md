@@ -203,5 +203,5 @@ fn draw_fighters(fight: &FightState, data: &FightData, mut draw: impl FnMut(&Pla
 - Open the Rust API from the checkout with `cargo doc -p mugen-fight --open`. [Public exports](src/lib.rs)
 - Learn what goes in the files. [Characters](https://jefersondaniel.com/retro-mugen/reference/characters/) · [Stages](https://jefersondaniel.com/retro-mugen/reference/stages/) · [Fight screen](https://jefersondaniel.com/retro-mugen/reference/fight-screen/)
 - See a host draw everything in a fight. [Fight sprites in retro-mugen-engine-host](../retro-mugen-engine-host/src/views/fight_sprites_view.rs)
-- Run the whole game, menus included, or find another part of the engine. [retro-mugen-game](../retro-mugen-game/) · [Workspace crate map](../../README.md#explore-the-code)
+- Run the whole game, menus included, or find another part of the engine. [retro-mugen-game](../retro-mugen-game/) · [Workspace crate map](../../CONTRIBUTING.md#explore-the-code)
 - Check the terms for reuse. [MIT licence](../../LICENSE) · [Third-party notices](../../THIRD-PARTY-NOTICES.md)

@@ -12,7 +12,7 @@ need to look up.
 
 | Folder | What it holds | Written |
 |---|---|---|
-| `play/`, `demo.mdx` | Running a game, RetroArch, the demo, online play, controls, game options, what is supported | by hand |
+| `play/`, `demo.mdx` | Downloading and running a game in RetroArch and on each platform, the demo, online play, controls, game options, what is supported | by hand |
 | `edit/` | How a game's files fit together, and lessons that each make one visible change | by hand |
 | `reference/game-files/` | `mugen.cfg`, `select.def`, file syntax, input names, computer players | by hand |
 | `reference/screenpacks/` | `system.def` and its screens | by hand |
@@ -24,7 +24,7 @@ need to look up.
 | `reference/state-controllers/` | One page per controller | **generated** from the code |
 | `reference/triggers/` | One page per trigger, plus `Const`, `GetHitVar` and the other key tables | **generated** from the code |
 | `reference/tools/` | The packer, starting the engine | by hand |
-| `host/` | How online play works, hosting a lobby, the services and the protocol, the test bot, play logs | by hand |
+| `host/` | Publishing a game as a web page or an app, how online play works, hosting a lobby, the services and the protocol, the test bot, play logs | by hand |
 | `credits.md` | Credits and licences | by hand |
 
 `astro.config.mjs` lists every hand-written page in reading order, so a new page must be added
@@ -45,6 +45,19 @@ leaves the complete list of settings to the reference.
 `generate-reference-docs` writes them from the doc comments of the code that implements each
 controller and trigger, so a change to a controller changes its page. Never edit them by hand.
 [REFERENCE-COMMENTS.md](REFERENCE-COMMENTS.md) gives the format of those comments.
+
+## The player's pages
+
+`play/` is for someone who has a game and wants to play it now. They may never have used a terminal and
+don't have Rust.
+
+- **Use only what a release has.** Whatever must be compiled goes in `host/` or in
+  [CONTRIBUTING.md](../CONTRIBUTING.md).
+- **Link to the file itself**, with `src/components/Download.astro`. Don't send the reader to a release to
+  look for a name. The component finds the newest release that has the file.
+- **Computers and RetroArch weigh the same.** A page that lists where to play names both.
+- **A device's page is complete.** It has every step from the download to the game, and its own problems. It
+  links to `play/pack` for the packer.
 
 ## Badges
 

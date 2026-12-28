@@ -5,7 +5,7 @@ Use it to build the program you copy to one of these devices.
 
 You supply the game, packed for retro-mugen, and a way to start a program on the device. The program takes the whole screen and reads the gamepads itself. It draws with the processor, so it needs no graphics chip and no window system.
 
-If you only want to play, download the ready-made program instead. [Play on an H133 device](https://jefersondaniel.com/retro-mugen/play/#play-on-a-device-with-an-allwinner-h133)
+If you only want to play, download the ready-made program instead. [Play on an H133 device](https://jefersondaniel.com/retro-mugen/play/h133/)
 
 ## Run from the checkout
 
@@ -73,5 +73,5 @@ The host saves settings in `save/mugen-engine/` inside the game's folder, so tha
 
 - See the whole program, and the build that releases use. [src/main.rs](src/main.rs) · [`h133` job](../../.github/workflows/compile-programs.yml)
 - Look up the gamepad buttons, or what each platform supports. [Controls](https://jefersondaniel.com/retro-mugen/play/controls/) · [Supported platforms](https://jefersondaniel.com/retro-mugen/play/compatibility/)
-- Build for another platform, or find another part of the engine. [Build from source](../../README.md#build-from-source) · [Workspace crate map](../../README.md#explore-the-code)
+- Build for another platform, or find another part of the engine. [Build from source](../../CONTRIBUTING.md#build-from-source) · [Workspace crate map](../../CONTRIBUTING.md#explore-the-code)
 - Check the terms for reuse. [MIT licence](../../LICENSE) · [Third-party notices](../../THIRD-PARTY-NOTICES.md)

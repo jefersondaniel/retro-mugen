@@ -65,9 +65,10 @@ The engine searches for each file in this order.
 3. The screenpack's folder, for `cns`, state files and `stcommon` only.
 4. The game's `data/` folder.
 
-Paths are case-sensitive on every platform. For example, a path written as `KFM.sff` does not match
-a file named `kfm.sff`. Games made on Windows often contain paths like these. The packer's `import`
-command repairs them when it prepares the game. See [Pack the game](../../play/#1-pack-the-game).
+On Linux, on Android, on handhelds and on the web, paths are case-sensitive. For example, a path written
+as `KFM.sff` doesn't match a file named `kfm.sff`. Windows and macOS usually open the file anyway, so
+games made there often contain paths like these. The packer's `import` command repairs them. See [Pack a
+game](../../play/pack/).
 
 ## What stops a character from loading
 
@@ -113,8 +114,8 @@ For example, this warning reports an unknown trigger called `tme`.
 chars/kfm/kfm.def: left out of its states: [State 200, 1]: tme = 3: invalid trigger: tme (at byte 3)
 ```
 
-To find the warnings, see [If files are missing in the
-game](../../play/#if-files-are-missing-in-the-game). It says where each platform writes them.
+To find the warnings, see [Read the
+messages](../../play/problems/#read-the-messages). It says where each platform writes them.
 
 :::note[Differs from M.U.G.E.N 1.1]
 M.U.G.E.N 1.1 stops when it encounters a syntax error in a state file. retro-mugen reports a warning

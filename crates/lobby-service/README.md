@@ -65,5 +65,5 @@ To put the service online, you supply a Cloudflare account, and the free Workers
 - Follow the same steps on the documentation site, or look up a route or a reply. [Host a lobby](https://jefersondaniel.com/retro-mugen/host/lobby/) · [Lobby API](https://jefersondaniel.com/retro-mugen/host/lobby-api/)
 - Find your way in the code, starting from its list of modules. [Crate root](src/lib.rs)
 - Use the message types in a Rust client, or read how a whole online match works. [netplay-protocol](../netplay-protocol/) · [How online play works](../netplay/online-play.md)
-- Find another part of the engine. [Workspace crate map](../../README.md#explore-the-code)
+- Find another part of the engine. [Workspace crate map](../../CONTRIBUTING.md#explore-the-code)
 - Check the terms for reuse. [MIT licence](../../LICENSE) · [Third-party notices](../../THIRD-PARTY-NOTICES.md)

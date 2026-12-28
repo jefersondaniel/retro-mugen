@@ -17,27 +17,26 @@ It is <Badge text="retro-mugen" variant="tip" />'s own tool.
 - [Understand the report](#the-report)
 - [Commands and options](#commands)
 
-If this is your first time, follow [Run your M.U.G.E.N game](../../../play/). It explains what to
-install first.
+If this is your first time, follow [Pack a game](../../../play/pack/). It explains each step.
 
 ## Why some games need packing
 
-retro-mugen treats uppercase and lowercase letters in file paths as different, on every platform.
-Linux, Android and web servers do this too.
+Linux, Android and web servers treat uppercase and lowercase letters in file names as different, and so
+does retro-mugen there. Windows and macOS usually don't, so a game often runs on them without packing.
 
 A Windows game might refer to `chars/Hero/Hero.def` although the file is stored as
-`Chars/hero/HERO.DEF`. M.U.G.E.N finds the file on Windows. retro-mugen doesn't, so the character is
-missing from the game. The packer checks every file the game refers to and corrects these
+`Chars/hero/HERO.DEF`. Windows finds the file. Linux doesn't, so the character is
+missing from the game there. The packer checks every file the game refers to and corrects these
 differences where it can.
 
 ## Pack a game
 
 The packer comes with the desktop [download of
-retro-mugen](../../../play/#download-retro-mugen). The commands on this page call it
+retro-mugen](../../../play/#download). The commands on this page call it
 `retro-mugen-packer`. In a terminal in the downloaded folder, write `./retro-mugen-packer`, or
 `.\retro-mugen-packer.exe` on Windows.
 
-To install it from [retro-mugen's source](../../../play/#build-it-yourself) instead, so that it works
+To install it from [retro-mugen's source](https://github.com/jefersondaniel/retro-mugen/blob/main/CONTRIBUTING.md#build-from-source) instead, so that it works
 in every folder, run this in the folder of the source:
 
 ```sh

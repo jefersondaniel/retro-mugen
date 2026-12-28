@@ -72,5 +72,5 @@ If the text changes often, `TextFormat::write_into` reuses a `String` you keep.
 - Open the Rust API from the checkout with `cargo doc -p mugen-elements --open`. [Public exports](src/lib.rs)
 - Look up every key an element can have, with its default. [Screen layout](https://jefersondaniel.com/retro-mugen/reference/screenpacks/layout/)
 - Read the actions that animated elements play, or whole menu screens built from elements. [mugen-animations](../mugen-animations/) · [mugen-screens](../mugen-screens/)
-- Find another part of the engine. [Workspace crate map](../../README.md#explore-the-code)
+- Find another part of the engine. [Workspace crate map](../../CONTRIBUTING.md#explore-the-code)
 - Check the terms for reuse. [MIT licence](../../LICENSE) · [Third-party notices](../../THIRD-PARTY-NOTICES.md)

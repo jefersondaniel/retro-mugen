@@ -13,10 +13,9 @@ or [run a game you already have](../).
 
 You need the game's folder, the one that contains `data/mugen.cfg`.
 
-Games made on Windows usually need some preparation. retro-mugen treats uppercase and lowercase
-letters in file paths as different. For example, `Hero.def` and `hero.def` are different filenames.
-The **packer** prepares a copy of your game and fixes these differences where it can. [Run your
-M.U.G.E.N game](../#1-pack-the-game) shows how to use it.
+On Windows and macOS, you can usually play the game as it is. Everywhere else, `Hero.def` and `hero.def`
+are different files, and games made on Windows often mix them. The **packer** makes a copy of your game and
+corrects these differences where it can. [Pack a game](../pack/) shows how to use it.
 
 ## Where it runs
 
@@ -31,15 +30,13 @@ M.U.G.E.N game](../#1-pack-the-game) shows how to use it.
 The Android row refers to the Android app. The one you can download contains the demo's game. To play
 your own game on Android, use RetroArch. There is no version for iPhone or iPad.
 
-Every platform except the browser has a [ready-made
-download](https://github.com/jefersondaniel/retro-mugen/releases/latest). The RetroArch downloads are
-for Android and ARM Linux handhelds.
+Every platform except the browser has a [ready-made download](../#download). The RetroArch downloads are for
+Android and ARM Linux handhelds.
 
 [Play logs](../../host/play-logs/) are records of your matches that help tune the computer players.
 
-See how to run the game [on desktop](../#2-run-it), [in a browser](../#play-in-a-browser), [in
-RetroArch](../retroarch/), [on Android](../#play-on-android) and [on H133
-devices](../#play-on-a-device-with-an-allwinner-h133).
+[Download and play](../) has a guide for each platform. To put your game on a web page or in an Android app,
+see [Publish a game](../../host/publish-a-game/).
 
 ## Screens, modes and fights
 

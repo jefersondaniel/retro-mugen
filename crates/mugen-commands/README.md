@@ -81,5 +81,5 @@ Two other entry points answer different needs:
 - Open the Rust API from the checkout with `cargo doc -p mugen-commands --open`. [Public exports](src/lib.rs)
 - Read how to write motions, charge moves and timing in a `.cmd` file. [Command reference](https://jefersondaniel.com/retro-mugen/reference/characters/commands/)
 - Collect the held buttons from your devices, or load the states that check these commands. [mugen-input](../mugen-input/) · [mugen-states](../mugen-states/)
-- Find another part of the engine. [Workspace crate map](../../README.md#explore-the-code)
+- Find another part of the engine. [Workspace crate map](../../CONTRIBUTING.md#explore-the-code)
 - Check the terms for reuse. [MIT licence](../../LICENSE) · [Third-party notices](../../THIRD-PARTY-NOTICES.md)

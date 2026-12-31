@@ -14,8 +14,8 @@ use retro_mugen_game::PortraitKind;
 
 use crate::images::engine_values::engine_palette;
 use crate::images::indexed_image_view;
-use crate::images::sprite_texture::{ItemSource, SpriteTexture};
-use crate::images::true_color::true_color_image;
+use crate::images::sprite_texture::{HeldPart, ItemSource, SpriteTexture};
+use crate::images::true_color::drawn_true_color_image;
 
 /// Portraits show with the first colour of their palette transparent.
 const PORTRAIT_MASK: MaskPolicy = MaskPolicy::Index0Transparent;
@@ -187,17 +187,18 @@ fn free_large(renderer: &mut Renderer, portrait: LargePortrait) -> anyhow::Resul
     Ok(())
 }
 
-/// A sprite's size and axis, as an item needs them.
-fn texture_of(sprite: &Sprite, source: ItemSource) -> SpriteTexture {
+/// A sprite's size and axis and the part of it its image holds, as an item needs them.
+fn texture_of(sprite: &Sprite, held: HeldPart, source: ItemSource) -> SpriteTexture {
     SpriteTexture {
         source,
         size: Vec2::new(sprite.size.width as f32, sprite.size.height as f32),
         axis: Vec2::new(sprite.axis.x as f32, sprite.axis.y as f32),
+        held,
     }
 }
 
 fn make_small(renderer: &mut Renderer, atlas: Atlas, mut sprite: Sprite) -> anyhow::Result<SpriteTexture> {
-    let (width, height) = (sprite.size.width, sprite.size.height);
+    let mut held = HeldPart::whole(sprite.size.as_vec2());
     let source = match &mut sprite.pixels {
         SpritePixels::Indexed {
             indices,
@@ -209,15 +210,16 @@ fn make_small(renderer: &mut Renderer, atlas: Atlas, mut sprite: Sprite) -> anyh
             ItemSource::PaletteVariant(renderer.palette_variant(image, engine_palette(palette)?, PORTRAIT_MASK)?)
         }
         SpritePixels::TrueColor { rgba } => {
-            let data = true_color_image(width, height, std::mem::take(rgba))?;
+            let (part, data) = drawn_true_color_image(sprite.size, std::mem::take(rgba))?;
+            held = part;
             ItemSource::Image(renderer.create_image_in(atlas, data)?)
         }
     };
-    Ok(texture_of(&sprite, source))
+    Ok(texture_of(&sprite, held, source))
 }
 
 fn make_large(renderer: &mut Renderer, mut sprite: Sprite) -> anyhow::Result<LargePortrait> {
-    let (width, height) = (sprite.size.width, sprite.size.height);
+    let mut held = HeldPart::whole(sprite.size.as_vec2());
     let (source, image) = match &mut sprite.pixels {
         SpritePixels::Indexed {
             indices,
@@ -230,12 +232,14 @@ fn make_large(renderer: &mut Renderer, mut sprite: Sprite) -> anyhow::Result<Lar
             (ItemSource::PaletteVariant(variant), LargeImage::Indexed(image))
         }
         SpritePixels::TrueColor { rgba } => {
-            let image = renderer.create_image(true_color_image(width, height, std::mem::take(rgba))?)?;
+            let (part, data) = drawn_true_color_image(sprite.size, std::mem::take(rgba))?;
+            held = part;
+            let image = renderer.create_image(data)?;
             (ItemSource::Image(image), LargeImage::TrueColor(image))
         }
     };
     Ok(LargePortrait {
-        texture: texture_of(&sprite, source),
+        texture: texture_of(&sprite, held, source),
         image,
     })
 }

@@ -193,10 +193,10 @@ pub(crate) fn placed_turned_corners(
         * Transform2D::rotation(turn_radians(placement.angle))
         * Transform2D::skew(Vec2::new(placement.shear, 0.0))
         * Transform2D::scale(placement.scale * Vec2::new(sign(flip.horizontal), sign(flip.vertical)))
-        * Transform2D::translation(-texture.axis);
+        * Transform2D::translation(-texture.origin());
     turned_corners(
         flat,
-        texture.size,
+        texture.drawn_size(),
         pivot,
         placement.depth_angles,
         placement.scale_after_turn,

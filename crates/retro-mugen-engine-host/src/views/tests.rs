@@ -18,7 +18,7 @@ use mugen_text::TextFile;
 
 use crate::images::ScreenImages;
 use crate::views::background::copy_plan::{element_mask, element_window, ANIMATION_MASK};
-use crate::views::background_view::{viewport, BackgroundSource, BackgroundView};
+use crate::views::background_view::{background_pictures, viewport, BackgroundSource, BackgroundView};
 use crate::views::layer_priorities::LayerPriorities;
 use crate::views::view_layers::ViewLayers;
 
@@ -308,10 +308,10 @@ fn png_of(width: u16, height: u16, color: png::ColorType, pixels: &[u8]) -> Vec<
     bytes
 }
 
-const SCREEN: Size = Size::new(320, 240);
+pub(super) const SCREEN: Size = Size::new(320, 240);
 
 /// A background running on the real renderer.
-struct Running {
+pub(super) struct Running {
     renderer: Renderer,
     images: ScreenImages,
     view_layers: ViewLayers,
@@ -333,7 +333,7 @@ impl Running {
         Self::with_sprites(source_text, sprite_file(sizes))
     }
 
-    fn with_sprites(source_text: &str, sprites: Arc<SpriteFile>) -> Self {
+    pub(super) fn with_sprites(source_text: &str, sprites: Arc<SpriteFile>) -> Self {
         Self::with_camera(source_text, sprites, mugen_backgrounds::CameraMotion::STILL)
     }
 
@@ -426,7 +426,7 @@ impl Running {
     }
 
     /// Runs a tick and updates the view.
-    fn step(&mut self) {
+    pub(super) fn step(&mut self) {
         self.state.step(&self.definition, &self.animations);
         let source = BackgroundSource {
             definition: &self.definition,
@@ -445,7 +445,7 @@ impl Running {
     }
 
     /// What the engine would draw now.
-    fn quads(&mut self) -> Vec<RenderQuad> {
+    pub(super) fn quads(&mut self) -> Vec<RenderQuad> {
         let mut primitives = Vec::new();
         self.renderer.render_primitives_into(&mut primitives);
         primitives
@@ -1328,6 +1328,35 @@ fn a_moving_sprite_parallax_makes_room_for_the_action_a_controller_gives_it() {
 }
 
 #[test]
+fn the_frames_a_controller_gives_a_parallax_are_made_ahead_as_it_draws_them() {
+    // Action 10 goes to a parallax, which needs all of a sprite, and to a sprite, which needs only
+    // what draws.
+    let text = TextFile::parse(
+        "[BGdef]\n[BG floor]\ntype = parallax\nspriteno = 1,0\nwidth = 1,2\nid = 1\n\
+         [BG sky]\ntype = normal\nspriteno = 1,0\nid = 2\n\
+         [BGCtrlDef]\n[BGCtrl Floor]\ntype = Anim\nvalue = 10\ntime = 0\nctrlid = 1\n\
+         [BGCtrl Sky]\ntype = Anim\nvalue = 11\ntime = 0\nctrlid = 2\n\
+         [Begin Action 10]\n1,1, 0,0, 2\n[Begin Action 11]\n1,2, 0,0, 2\n",
+    );
+    let definition = BackgroundDefinition::from_text(&text, "BG", "en", SCREEN);
+    let animations = AnimationFile::from_text(&text);
+    let mut listed = Vec::new();
+    background_pictures(&definition, &animations, |sprite, drawn| {
+        listed.push((sprite, drawn.whole));
+        Ok(())
+    })
+    .unwrap();
+    let frame = |image| {
+        listed
+            .iter()
+            .filter(|(sprite, _)| *sprite == SpriteId::new(1, image))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(frame(1), [&(SpriteId::new(1, 1), true)]);
+    assert_eq!(frame(2), [&(SpriteId::new(1, 2), false)]);
+}
+
+#[test]
 fn a_flipped_parallax_tiled_across_the_screen_still_covers_its_edges() {
     let meshes = animated_floor("tile = 1,0\n", "1,0, 0,0, 2\n1,0, 0,0, 2, H\n", 3);
     for mesh in [&meshes[0], &meshes[2]] {
@@ -1356,7 +1385,7 @@ fn sprite_ids_in_the_test_file_are_the_ones_asked_for() {
 }
 
 /// The only mesh the engine would draw, whole.
-fn the_mesh(running: &mut Running) -> engine::RenderMesh {
+pub(super) fn the_mesh(running: &mut Running) -> engine::RenderMesh {
     let mut primitives = Vec::new();
     running.renderer.render_primitives_into(&mut primitives);
     let meshes = primitives
@@ -1399,7 +1428,8 @@ fn a_true_color_parallax_repeats_across_only_when_tiled_and_never_down() {
         panic!("true colour: {:?}", tiled.texture);
     };
     assert_eq!((snapshot.width, snapshot.height), (4, 2));
-    let row = |y: usize| &snapshot.pixels[y * 16..(y + 1) * 16];
+    let pixels = snapshot.pixels.read();
+    let row = |y: usize| &pixels[y * 16..(y + 1) * 16];
     assert_eq!(row(0)[..4], row(0)[8..12], "left of the first column, the last");
     assert_eq!(row(0)[12..], row(0)[4..8], "right of the last column, the first");
 
@@ -1536,7 +1566,7 @@ fn a_true_color_background_sprite_is_premultiplied_and_sampled_linearly_and_a_pa
     let start = ((rect.y * snapshot.width + rect.x) * 4) as usize;
     // 200 × 128 / 255 = 100.4, 100 × 128 / 255 = 50.2, 51 × 128 / 255 = 25.6: rounded down.
     // The transparent pixel is nothing, whatever colour it held.
-    assert_eq!(snapshot.pixels[start..start + 8], [100, 50, 25, 128, 0, 0, 0, 0]);
+    assert_eq!(snapshot.pixels.read()[start..start + 8], [100, 50, 25, 128, 0, 0, 0, 0]);
     assert!(
         matches!(quads[1].texture, RenderTexture::Indexed { .. }),
         "paletted, so nearest through its palette: {:?}",

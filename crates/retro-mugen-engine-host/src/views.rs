@@ -100,6 +100,8 @@ pub(crate) mod tests;
 #[cfg(test)]
 mod text_tests;
 #[cfg(test)]
+mod trimmed_sprite_tests;
+#[cfg(test)]
 mod true_color_glyph_tests;
 #[cfg(test)]
 mod true_color_pixel_tests;

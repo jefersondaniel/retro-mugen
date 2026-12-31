@@ -91,6 +91,8 @@ Load each font once:
 2. Otherwise, read the bytes as a `.def` file. Load the file it names from the same folder.
 3. For `FontVersion2Kind::Bitmap`, build the font as in the example. For `FontVersion2Kind::TrueType`, pass `TrueTypeFont::new` the definition and the file's bytes, or `None` if the file is missing.
 
+Ask each glyph for its `pixels` once, while you load: for a font whose letters are sprites, every call reads them from the sprite file again.
+
 To draw a bitmap letter, subtract the glyph's `axis`, multiplied by the scale, from the pen position. That gives its top-left corner. `pixels` leaves out the empty space around the letter: `held` says which part of the glyph it covers, so add `held.corner`, multiplied by the scale too. `GlyphPixels::Indexed` holds palette indices. Colour them with `FontFile::glyph_palette` and leave index 0 transparent. `GlyphPixels::TrueColor` already holds RGBA bytes.
 
 For TrueType text, measure each line with your own library, then pass its width and ascent to `place_truetype_line`. There, the text's `y` is the baseline of the first line.

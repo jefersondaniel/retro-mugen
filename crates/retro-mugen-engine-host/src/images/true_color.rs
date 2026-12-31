@@ -7,7 +7,13 @@
 //! Each colour is multiplied by its alpha once, as the image is made, the way Ikemen-GO does it
 //! for every true-colour sprite: stage, screen elements, fighters, portraits and glyphs alike.
 
+use std::sync::Arc;
+
 use engine::prelude::*;
+use mugen_geometry::Size;
+use mugen_sprites::{trim_true_color, SpriteFile, SpriteId, SpritePart, SpritePixels};
+
+use crate::images::sprite_texture::HeldPart;
 
 /// Red, green, blue and alpha.
 const RGBA_BYTES: usize = 4;
@@ -39,6 +45,42 @@ fn premultiplied_level(level: u8, alpha: u32) -> u8 {
     let spread = u32::from(level) * SIXTEEN_BIT_SPREAD;
     // At most 65535: a byte once shifted back.
     ((spread * alpha / FULL_LEVEL) >> BACK_TO_EIGHT_BITS) as u8
+}
+
+/// The engine image of the part of a true-colour sprite of `size` that draws, from its straight
+/// `rgba` pixels, and which part that is. A sprite that draws nothing keeps its first pixel, so
+/// that it is still a sprite, with its size and axis.
+pub(crate) fn drawn_true_color_image(size: Size, rgba: Vec<u8>) -> anyhow::Result<(HeldPart, ImageData)> {
+    let (part, held) = trim_true_color(size, rgba);
+    if held.is_empty() {
+        let pixel = Size::new(1, 1);
+        let image = true_color_image(pixel.width, pixel.height, vec![0; RGBA_BYTES])?;
+        return Ok((SpritePart::whole(pixel).into(), image));
+    }
+    Ok((part.into(), true_color_image(part.size.width, part.size.height, held)?))
+}
+
+/// `image`, made from the true-colour sprite `id` of `file`, of all of it when `whole`, else of what
+/// it draws: the engine needn't keep its pixels, as they are read from the file again if the GPU
+/// loses them. On a device with little memory the pictures of a title screen would otherwise be
+/// held twice, by the program and by the GPU.
+pub(crate) fn read_again_from(image: ImageData, file: &Arc<SpriteFile>, id: SpriteId, whole: bool) -> ImageData {
+    let file = Arc::clone(file);
+    image.made_again_by(move || {
+        let sprite = file.decode(id).ok()?;
+        let SpritePixels::TrueColor { rgba } = sprite.pixels else {
+            return None;
+        };
+        let mut rgba = match whole {
+            true => rgba,
+            false => trim_true_color(sprite.size, rgba).1,
+        };
+        if rgba.is_empty() {
+            rgba = vec![0; RGBA_BYTES];
+        }
+        premultiply(&mut rgba);
+        Some(rgba)
+    })
 }
 
 /// The engine image of a true-colour sprite's straight `rgba` pixels: premultiplied and

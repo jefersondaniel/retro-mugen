@@ -23,7 +23,7 @@
 
 use engine::prelude::UVec2;
 use mugen_animations::Flip;
-use mugen_fonts::{GlyphPixels, GlyphSet};
+use mugen_fonts::{Glyph, GlyphPixels, GlyphSet};
 use mugen_geometry::IVec2;
 
 use crate::images::true_color::premultiply;
@@ -55,10 +55,11 @@ pub(crate) enum GlyphKind {
 }
 
 impl GlyphKind {
-    fn of(pixels: &GlyphPixels) -> Self {
-        match pixels {
-            GlyphPixels::Indexed { .. } => Self::Indexed,
-            GlyphPixels::TrueColor { .. } => Self::TrueColor,
+    pub(crate) fn of(glyph: &Glyph) -> Self {
+        if glyph.is_true_color() {
+            Self::TrueColor
+        } else {
+            Self::Indexed
         }
     }
 
@@ -130,11 +131,10 @@ struct DrawnPart {
 
 /// The smallest rectangle holding every pixel `pixels` draws; `None` when it draws none. An
 /// indexed pixel draws unless it is index 0, a true-colour one unless its alpha is 0.
-fn drawn_part(pixels: &GlyphPixels, width: u32) -> Option<DrawnPart> {
+fn drawn_part(pixels: &GlyphPixels, kind: GlyphKind, width: u32) -> Option<DrawnPart> {
     if width == 0 {
         return None;
     }
-    let kind = GlyphKind::of(pixels);
     let pixel_bytes = kind.bytes_per_pixel();
     let mut lowest = UVec2::MAX;
     let mut highest = UVec2::ZERO;
@@ -224,8 +224,8 @@ fn kept_part(drawn: DrawnPart, kind: GlyphKind, glyph_size: UVec2) -> DrawnPart 
 }
 
 /// A true-colour glyph's pixels as they are sampled: each colour multiplied by its alpha, as a
-/// true-colour sprite's are, since a glyph of an FNT v2 font is a sprite. Made once, as the font
-/// is packed.
+/// true-colour sprite's are, since a glyph of an FNT v2 font is a sprite. Made as the font is
+/// packed.
 fn premultiplied(rgba: &[u8]) -> Vec<u8> {
     let mut pixels = rgba.to_vec();
     premultiply(&mut pixels);
@@ -250,18 +250,16 @@ pub(crate) fn pack_glyphs(
         left_out: Vec::new(),
     };
     let ring = UVec2::splat(kind.sampling_ring());
-    // Glyph pixels to copy, by glyph: the part of it kept, and its page.
-    let mut copies: Vec<(usize, DrawnPart, u32)> = Vec::new();
+    // Glyph pixels to copy, by glyph: the pixels, read once, the part of them kept, and their page.
+    let mut copies: Vec<(usize, GlyphPixels, DrawnPart, u32)> = Vec::new();
     let mut pages: Vec<OpenPage> = vec![OpenPage::first()];
     // The page glyphs are being packed on; pages of one big glyph are never it.
     let mut shelf = 0;
     for (character, glyph) in glyphs.glyphs() {
-        let drawn = if GlyphKind::of(&glyph.pixels) == kind {
-            drawn_part(&glyph.pixels, glyph.held.size.width)
-        } else {
-            None
-        };
-        let Some(drawn) = drawn else {
+        let drawn = (GlyphKind::of(glyph) == kind)
+            .then(|| glyph.pixels())
+            .and_then(|pixels| drawn_part(&pixels, kind, glyph.held.size.width).map(|drawn| (pixels, drawn)));
+        let Some((pixels, drawn)) = drawn else {
             packed.glyphs.push(PackedGlyph {
                 character,
                 page: 0,
@@ -314,7 +312,7 @@ pub(crate) fn pack_glyphs(
             ),
             width: glyph.size.width,
         });
-        copies.push((packed.glyphs.len() - 1, kept, page as u32));
+        copies.push((packed.glyphs.len() - 1, pixels, kept, page as u32));
     }
     let pixel_bytes = kind.bytes_per_pixel();
     packed.pages = pages
@@ -324,13 +322,13 @@ pub(crate) fn pack_glyphs(
             pixels: vec![TRANSPARENT; (page.used.x * page.used.y) as usize * pixel_bytes],
         })
         .collect();
-    for (glyph_index, kept, page) in copies {
+    for (glyph_index, glyph_pixels, kept, page) in copies {
         let PackedGlyph { character, corner, .. } = packed.glyphs[glyph_index];
         let Some(glyph) = glyphs.glyph(character) else {
             continue;
         };
         let glyph_size = UVec2::new(glyph.held.size.width, glyph.held.size.height);
-        let source_pixels = match &glyph.pixels {
+        let source_pixels = match &glyph_pixels {
             GlyphPixels::Indexed { indices } => std::borrow::Cow::Borrowed(&indices[..]),
             GlyphPixels::TrueColor { rgba } => std::borrow::Cow::Owned(premultiplied(rgba)),
         };

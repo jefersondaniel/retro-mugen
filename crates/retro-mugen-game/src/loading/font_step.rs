@@ -202,9 +202,17 @@ impl LoadStep for FontStep {
                 }
                 Err(failure) => Err(failure),
             },
-            FontPart::Sprites(step) => step
-                .poll(files)
-                .map(|progress| progress.map(|font| font.map(|font| Arc::new(Font::Bitmap(font))))),
+            FontPart::Sprites(step) => {
+                let polled = step.poll(files);
+                if !matches!(polled, Ok(Progress::Waiting)) {
+                    // A font reads its glyphs from the file as long as it is used, and holds it
+                    // itself: whoever lets go of the font needn't know of the file.
+                    for path in step.candidates() {
+                        files.release(path);
+                    }
+                }
+                polled.map(|progress| progress.map(|font| font.map(|font| Arc::new(Font::Bitmap(font)))))
+            }
             FontPart::TrueType { step, definition } => step.poll(files).map(|progress| {
                 progress.map(|file| TrueTypeFont::new(definition, file).map(|font| Arc::new(Font::TrueType(font))))
             }),
@@ -324,6 +332,21 @@ mod tests {
                 "data/label.sff"
             ]
         );
+    }
+
+    #[test]
+    fn the_cache_holds_no_file_of_a_font_once_it_is_read() {
+        let files = HashMap::from([
+            ("data/label.def", bitmap_definition(10)),
+            ("data/label.sff", empty_sprite_file()),
+        ]);
+        let mut cache = FileCache::new();
+        let place = || vec!["data/label.def".to_string()];
+        for _ in 0..2 {
+            let (font, asked) = load_in(&mut cache, place(), WhenMissing::Fail, &files, &[]);
+            drop(font);
+            assert_eq!(asked, ["data/label.def", "data/label.sff"], "each asked for again");
+        }
     }
 
     #[test]

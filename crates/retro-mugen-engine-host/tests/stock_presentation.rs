@@ -2500,7 +2500,7 @@ fn texels(pixels: &[u8], width: u32, bytes: usize, region: SpriteRegionRect) -> 
 /// drawn through. Not where they are, as the same picture can be anywhere in an atlas.
 fn sampled(texture: &RenderTexture, region: SpriteRegionRect) -> Vec<u8> {
     match texture {
-        RenderTexture::Image { snapshot, .. } => texels(&snapshot.pixels, snapshot.width, RGBA_BYTES, region),
+        RenderTexture::Image { snapshot, .. } => texels(&snapshot.pixels.read(), snapshot.width, RGBA_BYTES, region),
         RenderTexture::Indexed {
             indices,
             palette,
@@ -2508,7 +2508,7 @@ fn sampled(texture: &RenderTexture, region: SpriteRegionRect) -> Vec<u8> {
         } => {
             let palette_bytes = PALETTE_COLORS * RGBA_BYTES;
             let row = *palette_row as usize * palette_bytes;
-            let mut sampled = texels(&indices.indices, indices.width, 1, region);
+            let mut sampled = texels(&indices.indices.read(), indices.width, 1, region);
             sampled.extend_from_slice(&palette.pixels[row..row + palette_bytes]);
             sampled
         }

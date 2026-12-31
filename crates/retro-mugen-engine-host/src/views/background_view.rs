@@ -17,8 +17,8 @@ use mugen_backgrounds::{
 use mugen_geometry::{CoordinateSpace, Rectangle, Vec2};
 use mugen_sprites::{SpriteFile, SpriteId};
 
-use crate::images::ScreenImages;
-use crate::views::background::copy_plan::{element_mask, ANIMATION_MASK};
+use crate::images::{ScreenImages, SpriteUse};
+use crate::views::background::copy_plan::{element_use, ANIMATION_MASK};
 use crate::views::background::moving_sprite::MovingSprite;
 use crate::views::background::parallax::MovingParallax;
 use crate::views::background::still_layer::StillLayer;
@@ -230,17 +230,17 @@ pub(crate) fn prepare_background(
     sprites: &Arc<SpriteFile>,
     animations: &AnimationFile,
 ) -> anyhow::Result<()> {
-    background_pictures(definition, animations, |sprite, mask| {
-        images.prepare(renderer, sprites, sprite, mask)
+    background_pictures(definition, animations, |sprite, drawn| {
+        images.prepare(renderer, sprites, sprite, drawn)
     })
 }
 
 /// Calls `each` with every sprite a background can show, its sprites and every frame of its
-/// animations, and the mask it is drawn with. A sprite can come more than once.
+/// animations, and how it is drawn. A sprite can come more than once.
 pub(crate) fn background_pictures(
     definition: &BackgroundDefinition,
     animations: &AnimationFile,
-    mut each: impl FnMut(SpriteId, MaskPolicy) -> anyhow::Result<()>,
+    mut each: impl FnMut(SpriteId, SpriteUse) -> anyhow::Result<()>,
 ) -> anyhow::Result<()> {
     for element in &definition.elements {
         element_pictures(element, animations, &mut each)?;
@@ -250,8 +250,22 @@ pub(crate) fn background_pictures(
         let BackgroundControllerKind::Animation(action) = controller.kind else {
             continue;
         };
-        if let Some(animation) = animations.get(action) {
-            animation_pictures(animation, &mut each)?;
+        let Some(animation) = animations.get(action) else {
+            continue;
+        };
+        for target in controller
+            .targets
+            .iter()
+            .filter_map(|&target| definition.elements.get(target))
+        {
+            match target.kind {
+                BackgroundKind::Parallax { .. } => {
+                    for sprite in animation.sprites() {
+                        each(sprite, element_use(target))?;
+                    }
+                }
+                _ => animation_pictures(animation, &mut each)?,
+            }
         }
     }
     Ok(())
@@ -260,14 +274,16 @@ pub(crate) fn background_pictures(
 fn element_pictures(
     element: &BackgroundElement,
     animations: &AnimationFile,
-    each: &mut impl FnMut(SpriteId, MaskPolicy) -> anyhow::Result<()>,
+    each: &mut impl FnMut(SpriteId, SpriteUse) -> anyhow::Result<()>,
 ) -> anyhow::Result<()> {
     if let Some(sprite) = element.kind.still_sprite() {
-        return each(sprite, element_mask(element));
+        return each(sprite, element_use(element));
     }
     // An animated parallax's frames leave colour 0 out as any animation's do.
     match element.kind.action().and_then(|action| animations.get(action)) {
-        Some(animation) => animation_pictures(animation, each),
+        Some(animation) => animation
+            .sprites()
+            .try_for_each(|sprite| each(sprite, element_use(element))),
         None => Ok(()),
     }
 }
@@ -279,19 +295,18 @@ pub(crate) fn prepare_animation(
     sprites: &Arc<SpriteFile>,
     animation: &Animation,
 ) -> anyhow::Result<()> {
-    animation_pictures(animation, &mut |sprite, mask| {
-        images.prepare(renderer, sprites, sprite, mask)
+    animation_pictures(animation, &mut |sprite, drawn| {
+        images.prepare(renderer, sprites, sprite, drawn)
     })
 }
 
-/// Calls `each` with the sprite of every frame of an animation, and the mask frames are drawn
-/// with.
+/// Calls `each` with the sprite of every frame of an animation, drawn as an item of its own.
 pub(crate) fn animation_pictures(
     animation: &Animation,
-    each: &mut impl FnMut(SpriteId, MaskPolicy) -> anyhow::Result<()>,
+    each: &mut impl FnMut(SpriteId, SpriteUse) -> anyhow::Result<()>,
 ) -> anyhow::Result<()> {
     for sprite in animation.sprites() {
-        each(sprite, ANIMATION_MASK)?;
+        each(sprite, ANIMATION_MASK.into())?;
     }
     Ok(())
 }

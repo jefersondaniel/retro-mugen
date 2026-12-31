@@ -7,11 +7,11 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
 use mugen_geometry::{IVec2, Size};
-use mugen_sprites::{Palette, PaletteId, SpriteFile, SpritePixels};
+use mugen_sprites::{trim_indices, trim_true_color, Palette, PaletteId, SpriteFile, SpritePixels};
 use mugen_text::{TextFile, TextSection, ValueSource};
 
 use crate::font_file::HIGHEST_ASCII_CODE;
-use crate::glyph_part::{trimmed_indices, trimmed_true_color};
+use crate::glyph_pixels::{GlyphSource, SpriteGlyph};
 use crate::glyph_set::{PaletteBank, SpriteBank};
 use crate::{BankType, FontError, FontFile, Glyph, GlyphSet, SpritePalette};
 
@@ -168,8 +168,9 @@ struct GlyphGroups {
 }
 
 /// The glyph sets of the font's sprite groups. A sprite numbered 1 to 127 is the glyph of that
-/// character code; others are no glyph. Every glyph is decoded now, and what it draws is kept:
-/// its file isn't.
+/// character code; others are no glyph. Every glyph is decoded now, so that a file with a broken
+/// one is no font, and to find the part of it that draws; its pixels are then let go, and read
+/// again from the file, which the glyphs share, when something is drawn with them.
 fn read_glyph_groups(bank_type: BankType, sprites: &SpriteFile) -> Result<GlyphGroups, FontError> {
     let mut groups: BTreeMap<i32, GroupBeingRead> = BTreeMap::new();
     // The palette of the first indexed glyph, in file order: the font's palette in a file that
@@ -178,6 +179,7 @@ fn read_glyph_groups(bank_type: BankType, sprites: &SpriteFile) -> Result<GlyphG
     // Only a file that lists palettes has banks that can differ from a glyph's own: in one that
     // lists none, every bank draws every glyph. Follows Ikemen-GO.
     let lists_palettes = !sprites.palettes().is_empty();
+    let file = Arc::new(sprites.clone());
     for id in sprites.ids() {
         let wanted_group = id.group == GLYPH_GROUP || bank_type == BankType::Sprite;
         let Ok(code) = u8::try_from(id.image) else {
@@ -197,22 +199,28 @@ fn read_glyph_groups(bank_type: BankType, sprites: &SpriteFile) -> Result<GlyphG
             .map_or(mugen_sprites::NO_COLOR_DEPTH, |info| info.color_depth);
         // A glyph is drawn as the sprite it is: through the font's banks when it is indexed,
         // as its own colours and alpha when it is true-colour.
-        let (trimmed, sprite_palette) = match image.pixels {
+        let true_color = matches!(image.pixels, SpritePixels::TrueColor { .. });
+        let (held, sprite_palette) = match image.pixels {
             SpritePixels::Indexed { indices, palette, .. } => {
                 first_glyph_palette.get_or_insert(palette.clone());
                 let sprite_palette = lists_palettes.then_some(SpritePalette { palette, color_depth });
-                (trimmed_indices(image.size, indices), sprite_palette)
+                (trim_indices(image.size, indices).0, sprite_palette)
             }
-            SpritePixels::TrueColor { rgba } => (trimmed_true_color(image.size, rgba), None),
+            SpritePixels::TrueColor { rgba } => (trim_true_color(image.size, rgba).0, None),
         };
         group.glyphs.insert(
             code,
             Glyph {
                 size: image.size,
                 axis: image.axis,
-                held: trimmed.part,
-                pixels: trimmed.pixels,
+                held,
+                source: GlyphSource::Sprite(SpriteGlyph {
+                    file: Arc::clone(&file),
+                    id,
+                    true_color,
+                }),
                 sprite_palette,
+                drawn_in_own_palette: false,
             },
         );
     }
@@ -451,7 +459,8 @@ mod tests {
         );
         // Drawn in its own palette, a glyph is that palette's colours, index 0 left transparent.
         let drawn = font.glyphs.with_own_palettes_drawn(font.own_palette_glyphs(1));
-        match &drawn.glyph('A').unwrap().pixels {
+        assert!(drawn.glyph('A').unwrap().is_true_color());
+        match drawn.glyph('A').unwrap().pixels() {
             GlyphPixels::TrueColor { rgba } => assert_eq!(rgba[..4], [5, 5, 5, u8::MAX]),
             GlyphPixels::Indexed { .. } => panic!("drawn in its own colours"),
         }

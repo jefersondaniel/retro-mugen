@@ -201,7 +201,7 @@ impl SpritePool {
                 .position(placement.position)
                 .scale(placement.scale)
                 .rotation(turn_radians(placement.angle))
-                .origin(shown.texture.axis)
+                .origin(shown.texture.origin())
                 .flip_h(flip.horizontal)
                 .flip_v(flip.vertical)
                 .blend(blend_mode(placement.blending))
@@ -285,7 +285,7 @@ mod tests {
     use mugen_sprites::Blending;
 
     use super::*;
-    use crate::images::ScreenImages;
+    use crate::images::{HeldPart, ScreenImages};
     use crate::views::item_colors::grey_weights;
 
     const SIZES: PoolSizes = PoolSizes {
@@ -322,6 +322,7 @@ mod tests {
                 source: white,
                 size: Vec2::ONE,
                 axis: Vec2::ZERO,
+                held: HeldPart::whole(Vec2::ONE),
             };
             Self {
                 renderer,
@@ -423,6 +424,7 @@ mod tests {
     fn drawn_as(placement: SpritePlacement, size: Vec2, axis: Vec2) -> Vec<RenderPrimitive> {
         let mut showing = Showing::new();
         showing.texture.size = size;
+        showing.texture.held = HeldPart::whole(size);
         showing.texture.axis = axis;
         showing.pool.begin();
         let shown = ShownSprite {
@@ -622,6 +624,7 @@ mod tests {
                 capacity: 8,
             });
             showing.texture.size = SHADOWED_SIZE;
+            showing.texture.held = HeldPart::whole(SHADOWED_SIZE);
             showing.texture.axis = SHADOWED_AXIS;
             showing.pool.prepare_turned(&mut showing.renderer, players).unwrap();
             assert_eq!(showing.pool.turned_len(), players);

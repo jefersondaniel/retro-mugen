@@ -30,6 +30,7 @@ mod palette_table;
 mod sprite;
 mod sprite_file;
 mod sprite_file_reader;
+mod sprite_part;
 
 pub use blending::{Blending, FULL_WEIGHT};
 pub use color::Color;
@@ -44,3 +45,4 @@ pub use sprite_file::SpriteFile;
 pub use sprite_file_reader::{
     ListedPalette, PaletteSource, ReadPalette, ReadSprite, ReadStep, SpriteFileReader, SpriteLookup,
 };
+pub use sprite_part::{trim_indices, trim_true_color, SpritePart};

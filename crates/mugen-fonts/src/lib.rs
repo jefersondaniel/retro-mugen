@@ -37,7 +37,7 @@ pub const FONT_COUNT: usize = 10;
 
 pub use error::FontError;
 pub use font::{Font, FontReference};
-pub use font_file::{FontFile, Glyph, SpritePalette};
+pub use font_file::{FontFile, Glyph, GlyphPicture, SpritePalette};
 pub use glyph_codes::GlyphCodes;
 pub use glyph_pixels::GlyphPixels;
 pub use glyph_set::{BankType, GlyphSet};

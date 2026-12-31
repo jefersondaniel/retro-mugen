@@ -41,7 +41,7 @@ pub use ids::{PaletteId, SpriteId};
 pub use palette::{IdentifiedPalette, Palette};
 pub use palette_listing::{listed_palette_ids, PaletteListing, PALETTE_LISTING_START_LENGTH};
 pub use sprite::{Sprite, SpriteInfo, SpritePixels, NO_COLOR_DEPTH, PCX_COLOR_DEPTH};
-pub use sprite_file::SpriteFile;
+pub use sprite_file::{PictureId, SpriteFile};
 pub use sprite_file_reader::{
     ListedPalette, PaletteSource, ReadPalette, ReadSprite, ReadStep, SpriteFileReader, SpriteLookup,
 };

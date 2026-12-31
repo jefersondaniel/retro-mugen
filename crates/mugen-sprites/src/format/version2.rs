@@ -588,6 +588,19 @@ mod tests {
     }
 
     #[test]
+    fn sprites_linked_to_one_image_in_one_palette_show_the_same_picture() {
+        let bytes = palettes_file_bytes(
+            &[listed(0, 0, Palette::COLOR_COUNT, 10)],
+            &[on(0), on(0), linked_sprite(1, 0)],
+        );
+        let file = SpriteFile::parse(bytes.as_slice().into()).unwrap();
+        let picture = |image| file.picture(SpriteId::new(0, image));
+        assert_eq!(picture(1), picture(2));
+        assert_ne!(picture(0), picture(1), "alike, but not linked");
+        assert_eq!(picture(9), None, "a sprite the file lacks");
+    }
+
+    #[test]
     fn a_sprites_colour_depth_and_a_palettes_colour_count_are_kept_as_written() {
         let bytes = palettes_file_bytes(
             &[listed(0, 0, Palette::COLOR_COUNT, 10), listed(0, 1, 32, 20)],
@@ -597,6 +610,8 @@ mod tests {
         let depth = |image| file.info(SpriteId::new(0, image)).unwrap().color_depth;
         assert_eq!([depth(0), depth(1)], [8, 5]);
         assert_eq!(depth(2), 5, "a linked sprite's is the image's it shows");
+        let picture = |image| file.picture(SpriteId::new(0, image)).unwrap();
+        assert_ne!(picture(1), picture(2), "linked, but drawn in another palette");
         let counts: Vec<_> = file.palettes().iter().map(|listed| listed.color_count).collect();
         assert_eq!(counts, [Palette::COLOR_COUNT, 32]);
     }

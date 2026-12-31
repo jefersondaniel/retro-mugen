@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use engine::prelude::*;
-use engine::Renderer;
+use engine::{AtlasConfig, Renderer};
 use mugen_fonts::Font as MugenFont;
 use mugen_sprites::{Palette as SpritePalette, Sprite, SpriteFile, SpriteId, SpritePixels};
 
@@ -12,7 +12,7 @@ use crate::images::illustrations::Illustration;
 use crate::images::letter_sprites::{LetterImages, LetterSprites};
 use crate::images::palette_cache::PaletteCache;
 use crate::images::screen_fonts::ScreenFonts;
-use crate::images::sprite_images::SpriteFileImages;
+use crate::images::sprite_images::{HeldSprite, SpriteFileImages};
 use crate::images::sprite_texture::{ItemSource, SpriteTexture};
 use crate::images::true_color::true_color_image;
 use crate::images::warm_up::WarmUp;
@@ -25,13 +25,32 @@ const WHITE_CHANNEL: u8 = u8::MAX;
 /// Bytes per pixel of an RGBA image.
 const RGBA_BYTES: usize = 4;
 
-/// The images of one screen: its sprites and a plain white image, all in
+/// Texels on a side of the atlas's pages: the smallest there are. A larger image has a texture of
+/// its own, of its size alone, and so has a sprite of more than a quarter of a side
+/// ([`SpriteFileImages`]): on a page of 2048 texels, a true-colour picture of 1280 by 720 took
+/// 8 MiB or more for its 3.5. Images let go of also give their memory back sooner from smaller
+/// pages.
+pub(crate) const SCREEN_PAGE_SIZE: u32 = AtlasConfig::SMALLEST_PAGE_SIZE;
+
+/// The part of what a screen may keep that the images asked for last always have, one in this
+/// many, however much the screen draws: a counter's digits or a short animation aren't read again
+/// from their file each time they change.
+const LATELY_ASKED_PART: u64 = 8;
+
+/// The images of one screen: its sprites and a plain white image, the small ones in
 /// one engine atlas so they draw in few batches, and the fonts it writes with. Every image is
-/// made the first time it is asked for and uploaded by [`warm_up`]; ask for
-/// all of them before the screen first shows. [`destroy`] frees them all
+/// made the first time it is asked for and uploaded by [`warm_up`]; [`prepare`] all of them
+/// before the screen first shows. [`destroy`] frees them all
 /// at once, with every item still showing them.
 ///
+/// A screen that may keep only so much ([`with_allowance`]) prepares what fits, and makes the rest
+/// when it shows. Then [`fit`], once a frame, lets go of the sprites asked for longest ago that no
+/// item draws. What it draws is never left out.
+///
 /// [`warm_up`]: ScreenImages::warm_up
+/// [`prepare`]: ScreenImages::prepare
+/// [`with_allowance`]: ScreenImages::with_allowance
+/// [`fit`]: ScreenImages::fit
 /// [`destroy`]: ScreenImages::destroy
 pub struct ScreenImages {
     atlas: Atlas,
@@ -49,6 +68,17 @@ pub struct ScreenImages {
     warm_up: WarmUp,
     /// What the screen's sprites are decoded into, one after another.
     decode_buffer: DecodeBuffer,
+    /// What its atlas may take before it stops preparing sprites and lets go of some.
+    allowance: u64,
+    /// How many sprites have been asked for: what says which was asked for longest ago.
+    asked: u64,
+    /// How many had been when it last [`fit`](Self::fit).
+    asked_at_fit: u64,
+    /// Whether it has had to let go of sprites: what it prepared from then on would push out what
+    /// it prepared before, which shows sooner.
+    lets_go: bool,
+    /// The sprites it holds, listed again each time some are to go: kept for its room.
+    held: Vec<HeldSprite>,
     #[cfg(test)]
     file_searches: usize,
 }
@@ -62,7 +92,9 @@ impl ScreenImages {
     /// The images of a new screen. What is told of its fonts goes to `shared_fonts`, the run's.
     pub fn new(renderer: &mut Renderer, shared_fonts: &SharedFonts) -> anyhow::Result<Self> {
         Ok(Self {
-            atlas: renderer.create_atlas()?,
+            atlas: renderer.create_atlas_with(AtlasConfig {
+                page_size: SCREEN_PAGE_SIZE,
+            })?,
             sprite_files: Vec::new(),
             fonts: ScreenFonts::new(shared_fonts.clone()),
             letters: LetterSprites::default(),
@@ -70,9 +102,72 @@ impl ScreenImages {
             palettes: PaletteCache::default(),
             warm_up: WarmUp::default(),
             decode_buffer: DecodeBuffer::default(),
+            allowance: u64::MAX,
+            asked: 0,
+            asked_at_fit: 0,
+            lets_go: false,
+            held: Vec::new(),
             #[cfg(test)]
             file_searches: 0,
         })
+    }
+
+    /// The same images, whose atlas may take `allowance` bytes beyond what the screen draws.
+    pub(crate) fn with_allowance(mut self, allowance: u64) -> Self {
+        self.allowance = allowance;
+        self
+    }
+
+    /// Whether to prepare another sprite: its atlas takes less than it may, and always has.
+    pub(crate) fn has_room(&self, renderer: &Renderer) -> bool {
+        self.allowance == u64::MAX || !self.lets_go && self.atlas_bytes(renderer) < self.allowance
+    }
+
+    /// Makes a sprite ahead, so that no frame does, unless there is no room to keep it: it is then
+    /// made when it is first asked for.
+    pub(crate) fn prepare(
+        &mut self,
+        renderer: &mut Renderer,
+        file: &Arc<SpriteFile>,
+        id: SpriteId,
+        mask: MaskPolicy,
+    ) -> anyhow::Result<()> {
+        if self.has_room(renderer) {
+            self.sprite(renderer, file, id, mask)?;
+        }
+        Ok(())
+    }
+
+    /// Lets go of the sprites asked for longest ago that no item draws, shown or hidden, until the
+    /// atlas takes what it may. Called between frames of the screen, when every texture given out
+    /// is on an item: one kept anywhere else is asked for again before it is drawn.
+    pub(crate) fn fit(&mut self, renderer: &mut Renderer) -> anyhow::Result<()> {
+        // An item that shows another sprite asks for it, made now or before, and leaves its last.
+        let unchanged = std::mem::replace(&mut self.asked_at_fit, self.asked) == self.asked;
+        if unchanged || self.atlas_bytes(renderer) <= self.allowance {
+            return Ok(());
+        }
+        self.lets_go = true;
+        self.held.clear();
+        for (file, images) in self.sprite_files.iter().enumerate() {
+            images.list_held(file, &mut self.held);
+        }
+        self.held.sort_unstable_by_key(|held| held.last_asked);
+        let mut lately_asked = 0;
+        while let Some(last) = self.held.last() {
+            lately_asked += last.bytes;
+            if lately_asked > self.allowance / LATELY_ASKED_PART {
+                break;
+            }
+            self.held.pop();
+        }
+        for held in &self.held {
+            self.sprite_files[held.file].let_go_if_unused(renderer, held.sprite, &mut self.warm_up)?;
+            if self.atlas_bytes(renderer) <= self.allowance {
+                break;
+            }
+        }
+        Ok(())
     }
 
     /// A sprite ready to draw with `mask`, made the first time. Absent when
@@ -113,7 +208,8 @@ impl ScreenImages {
         id: SpriteId,
         mask: MaskPolicy,
     ) -> anyhow::Result<Option<SpriteTexture>> {
-        let found = self.sprite_files[bound.0].texture(renderer, id, mask, &mut self.decode_buffer)?;
+        self.asked += 1;
+        let found = self.sprite_files[bound.0].texture(renderer, id, mask, &mut self.decode_buffer, self.asked)?;
         // Each texture is added once, when it is made: no search through those made before.
         Ok(found.map(|found| {
             if found.made_now {
@@ -255,11 +351,13 @@ impl ScreenImages {
         self.warm_up.finish();
     }
 
-    /// What the screen's atlas takes, pages and images too large for one.
+    /// What the screen's images take: its atlas, and the sprites with a texture of their own.
     pub(crate) fn atlas_bytes(&self, renderer: &Renderer) -> u64 {
-        renderer
+        let atlas = renderer
             .atlas_memory(self.atlas)
-            .map_or(0, |memory| memory.total_bytes())
+            .map_or(0, |memory| memory.total_bytes());
+        let own_textures: u64 = self.sprite_files.iter().map(SpriteFileImages::own_texture_bytes).sum();
+        atlas + own_textures
     }
 
     /// What the engine holds for the screen: its atlas, and its fonts' pages and faces.
@@ -270,6 +368,9 @@ impl ScreenImages {
     /// Frees every image and font, with the palette variants and items showing them.
     pub fn destroy(self, renderer: &mut Renderer) -> anyhow::Result<()> {
         self.fonts.destroy(renderer)?;
+        for images in self.sprite_files {
+            images.destroy_own_textures(renderer)?;
+        }
         renderer.destroy_atlas(self.atlas)?;
         Ok(())
     }
@@ -314,5 +415,199 @@ mod tests {
                 .is_none());
             assert_eq!(images.decode_buffer.held().as_ptr(), kept, "{absent_or_empty:?}");
         }
+    }
+
+    fn renderer() -> Renderer {
+        engine::host::RuntimeBuilder::new()
+            .unwrap()
+            .take_renderer(RendererConfig::default())
+            .unwrap()
+    }
+
+    /// A side no atlas page takes, so that each image has a texture of its own and its bytes are
+    /// the atlas's.
+    const LARGE_SIDE: u16 = SCREEN_PAGE_SIZE as u16;
+    const LARGE_BYTES: u64 = LARGE_SIDE as u64 * LARGE_SIDE as u64;
+
+    /// A file of `count` sprites, each [`LARGE_SIDE`] square.
+    fn large_sprites(count: i32) -> Arc<SpriteFile> {
+        let sizes: Vec<_> = (0..count)
+            .map(|image| (sprite(image), LARGE_SIDE, LARGE_SIDE))
+            .collect();
+        Arc::new(SpriteFile::parse(sprite_file_bytes_of_sizes(&sizes).into()).unwrap())
+    }
+
+    /// Sprites too large to share a page take their own size alone, are let go of as the others,
+    /// and are gone with the screen, which an item may still show.
+    #[test]
+    fn a_sprite_few_of_which_fit_on_a_page_takes_its_own_size_alone() {
+        const SIDE: u16 = 100;
+        const SHARED_SIDE: u16 = SCREEN_PAGE_SIZE as u16 / 4;
+        const BYTES: u64 = SIDE as u64 * SIDE as u64;
+        let mut renderer = renderer();
+        let mut images = ScreenImages::new(&mut renderer, &SharedFonts::default())
+            .unwrap()
+            .with_allowance(2 * BYTES);
+        // The last two share a page.
+        let sizes = [
+            (sprite(0), SIDE, SIDE),
+            (sprite(1), SIDE, SIDE),
+            (sprite(2), SIDE, SIDE),
+            (sprite(3), SHARED_SIDE, SHARED_SIDE),
+            (sprite(4), SHARED_SIDE, SHARED_SIDE),
+        ];
+        let file = Arc::new(SpriteFile::parse(sprite_file_bytes_of_sizes(&sizes).into()).unwrap());
+        let mask = MaskPolicy::Index0Transparent;
+        for image in 0..3 {
+            images.sprite(&mut renderer, &file, sprite(image), mask).unwrap();
+        }
+        assert_eq!(images.atlas_bytes(&renderer), 3 * BYTES);
+        images.fit(&mut renderer).unwrap();
+        assert_eq!(images.atlas_bytes(&renderer), 2 * BYTES);
+
+        for image in [3, 4] {
+            images.sprite(&mut renderer, &file, sprite(image), mask).unwrap();
+        }
+        // A page starts half as tall as it can grow.
+        let page = u64::from(SCREEN_PAGE_SIZE) * u64::from(SCREEN_PAGE_SIZE) / 2;
+        assert_eq!(images.atlas_bytes(&renderer), 2 * BYTES + page);
+
+        let layer = renderer.create_layer(LayerConfig::default()).unwrap();
+        let shown = images.sprite(&mut renderer, &file, sprite(2), mask).unwrap().unwrap();
+        let item = renderer
+            .create_sprite(shown.source.sprite(), SpriteInit::new(layer))
+            .unwrap();
+        images.destroy(&mut renderer).unwrap();
+        assert!(renderer.update_sprite(item, SpriteMutation::new()).is_err());
+    }
+
+    #[test]
+    fn preparing_stops_where_the_room_ends_and_the_rest_is_made_when_asked_for() {
+        let mut renderer = renderer();
+        let allowance = 2 * LARGE_BYTES;
+        let mut images = ScreenImages::new(&mut renderer, &SharedFonts::default())
+            .unwrap()
+            .with_allowance(allowance);
+        let file = large_sprites(4);
+        let mask = MaskPolicy::Index0Transparent;
+        for image in 0..4 {
+            images.prepare(&mut renderer, &file, sprite(image), mask).unwrap();
+        }
+        assert_eq!(images.atlas_bytes(&renderer), allowance);
+        assert!(images.sprite(&mut renderer, &file, sprite(3), mask).unwrap().is_some());
+        assert_eq!(images.atlas_bytes(&renderer), allowance + LARGE_BYTES);
+    }
+
+    #[test]
+    fn the_sprites_asked_for_longest_ago_go_and_never_one_an_item_draws() {
+        let mut renderer = renderer();
+        let mut images = ScreenImages::new(&mut renderer, &SharedFonts::default())
+            .unwrap()
+            .with_allowance(2 * LARGE_BYTES);
+        let file = large_sprites(4);
+        let mask = MaskPolicy::Index0Transparent;
+        let layer = renderer.create_layer(LayerConfig::default()).unwrap();
+        let drawn = images.sprite(&mut renderer, &file, sprite(0), mask).unwrap().unwrap();
+        // Hidden: it could show again with nothing asking for its picture.
+        let item = renderer
+            .create_sprite(drawn.source.sprite(), SpriteInit::new(layer).visible(false))
+            .unwrap();
+        for image in [1, 2, 3] {
+            images.sprite(&mut renderer, &file, sprite(image), mask).unwrap();
+        }
+        images.fit(&mut renderer).unwrap();
+        assert_eq!(images.atlas_bytes(&renderer), 2 * LARGE_BYTES);
+
+        // The one drawn and the last asked for are still made: asking for them makes nothing.
+        for image in [0, 3] {
+            images.sprite(&mut renderer, &file, sprite(image), mask).unwrap();
+        }
+        assert_eq!(images.atlas_bytes(&renderer), 2 * LARGE_BYTES);
+        renderer
+            .update_sprite(item, SpriteMutation::new().visible(true))
+            .unwrap();
+
+        // One that went is made again.
+        assert!(images.sprite(&mut renderer, &file, sprite(1), mask).unwrap().is_some());
+        assert_eq!(images.atlas_bytes(&renderer), 3 * LARGE_BYTES);
+    }
+
+    #[test]
+    fn a_sprite_goes_once_its_item_shows_one_made_before() {
+        let mut renderer = renderer();
+        let mut images = ScreenImages::new(&mut renderer, &SharedFonts::default())
+            .unwrap()
+            .with_allowance(LARGE_BYTES);
+        let file = large_sprites(2);
+        let mask = MaskPolicy::Index0Transparent;
+        let layer = renderer.create_layer(LayerConfig::default()).unwrap();
+        let items = [0, 1].map(|image| {
+            let drawn = images
+                .sprite(&mut renderer, &file, sprite(image), mask)
+                .unwrap()
+                .unwrap();
+            renderer
+                .create_sprite(drawn.source.sprite(), SpriteInit::new(layer))
+                .unwrap()
+        });
+        images.fit(&mut renderer).unwrap();
+        assert_eq!(images.atlas_bytes(&renderer), 2 * LARGE_BYTES, "both are drawn");
+
+        let other = images.sprite(&mut renderer, &file, sprite(1), mask).unwrap().unwrap();
+        renderer
+            .update_sprite(items[0], SpriteMutation::new().source(other.source.sprite()))
+            .unwrap();
+        images.fit(&mut renderer).unwrap();
+        assert_eq!(images.atlas_bytes(&renderer), LARGE_BYTES);
+    }
+
+    #[test]
+    fn a_screen_that_has_let_go_of_a_sprite_prepares_no_more() {
+        let mut renderer = renderer();
+        let mut images = ScreenImages::new(&mut renderer, &SharedFonts::default())
+            .unwrap()
+            .with_allowance(LARGE_BYTES * 5 / 2);
+        let file = large_sprites(5);
+        let mask = MaskPolicy::Index0Transparent;
+        for image in 0..3 {
+            images.prepare(&mut renderer, &file, sprite(image), mask).unwrap();
+        }
+        images.fit(&mut renderer).unwrap();
+        // Room for a part of another, which would push out the next to show.
+        assert_eq!(images.atlas_bytes(&renderer), 2 * LARGE_BYTES);
+        images.prepare(&mut renderer, &file, sprite(3), mask).unwrap();
+        assert_eq!(images.atlas_bytes(&renderer), 2 * LARGE_BYTES);
+        assert!(images.sprite(&mut renderer, &file, sprite(4), mask).unwrap().is_some());
+        assert_eq!(images.atlas_bytes(&renderer), 3 * LARGE_BYTES);
+    }
+
+    #[test]
+    fn a_screen_that_takes_all_it_may_and_no_more_lets_go_of_nothing() {
+        let mut renderer = renderer();
+        let mut images = ScreenImages::new(&mut renderer, &SharedFonts::default())
+            .unwrap()
+            .with_allowance(2 * LARGE_BYTES);
+        let file = large_sprites(2);
+        for image in 0..2 {
+            images
+                .prepare(&mut renderer, &file, sprite(image), MaskPolicy::Index0Transparent)
+                .unwrap();
+        }
+        images.fit(&mut renderer).unwrap();
+        assert_eq!(images.atlas_bytes(&renderer), 2 * LARGE_BYTES);
+    }
+
+    #[test]
+    fn a_screen_without_an_allowance_keeps_everything() {
+        let mut renderer = renderer();
+        let mut images = ScreenImages::new(&mut renderer, &SharedFonts::default()).unwrap();
+        let file = large_sprites(4);
+        for image in 0..4 {
+            images
+                .prepare(&mut renderer, &file, sprite(image), MaskPolicy::Index0Transparent)
+                .unwrap();
+        }
+        images.fit(&mut renderer).unwrap();
+        assert_eq!(images.atlas_bytes(&renderer), 4 * LARGE_BYTES);
     }
 }

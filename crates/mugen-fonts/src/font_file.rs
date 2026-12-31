@@ -6,7 +6,7 @@ use mugen_geometry::{IVec2, Size};
 use mugen_sprites::{Palette, SpriteFile};
 
 use crate::glyph_set::{PaletteBank, SpriteBank};
-use crate::{version1, version2, BankType, FontError, FontVersion2Definition, GlyphCodes, GlyphSet};
+use crate::{version1, version2, BankType, FontError, FontVersion2Definition, GlyphCodes, GlyphPart, GlyphSet};
 
 /// The highest character code a font can have a glyph for: fonts cover
 /// 7-bit ASCII only.
@@ -15,7 +15,7 @@ pub(crate) const HIGHEST_ASCII_CODE: u8 = 127;
 /// The number of the bank a bank the font lacks falls back to.
 const FIRST_BANK: i32 = 0;
 
-/// The image of one character: its size, its axis and its pixels.
+/// The image of one character: its size, its axis and the pixels of the part of it that draws.
 ///
 /// A glyph is drawn as a sprite at the pen: the glyph's `axis`, scaled, lands on the pen, so
 /// its top-left corner is that far left of and above the pen. The axis moves only where the
@@ -27,6 +27,9 @@ pub struct Glyph {
     /// The point of the glyph drawn at the pen, from its top-left corner: an FNT v2 glyph's
     /// sprite axis. An FNT v1 glyph has none, so it is 0.
     pub axis: IVec2,
+    /// The part of the glyph `pixels` holds. The rest of an FNT v2 glyph draws nothing: a glyph can
+    /// be a picture as large as the screen with a few words on it. An FNT v1 glyph is held whole.
+    pub held: GlyphPart,
     pub pixels: GlyphPixels,
     /// For an indexed glyph of a file that lists palettes (SFF v2), its own sprite's palette and
     /// colour depth: a bank whose palette has another depth draws the glyph in this palette
@@ -42,7 +45,7 @@ pub struct SpritePalette {
     pub color_depth: u8,
 }
 
-/// A glyph's pixels, row by row, as its sprite holds them. Each glyph is drawn as the sprite it
+/// The pixels of a glyph's held part, row by row, as its sprite holds them. Each glyph is drawn as the sprite it
 /// is, so one font can hold glyphs of both kinds, and each is drawn its own way.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum GlyphPixels {

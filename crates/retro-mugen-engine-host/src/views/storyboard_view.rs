@@ -6,7 +6,7 @@ use engine::Renderer;
 use mugen_geometry::{CoordinateSpace, Rectangle};
 use mugen_screens::{SceneDefinition, ScreenFade, StoryboardState};
 use mugen_sprites::Color;
-use retro_mugen_game::{MotifResources, Storyboard};
+use retro_mugen_game::{MemoryBudget, MotifResources, Storyboard};
 
 use crate::images::ScreenImages;
 use crate::images::SharedFonts;
@@ -46,9 +46,10 @@ pub(crate) struct StoryboardView {
     started: bool,
     /// The fonts and letters of the texts of every scene.
     texts: ScreenImages,
-    /// What the scenes' images may take while the next is made ahead: making it stops there,
-    /// and what is left is made as the scene shows.
-    allowance: u64,
+    /// Its [`storyboard_scenes`](MemoryBudget::storyboard_scenes) are what the scenes' images may
+    /// take while the next is made ahead: making it stops there, and what is left is made as the
+    /// scene shows. Its [`showing_screen`](MemoryBudget::showing_screen) is what one scene's may.
+    budget: MemoryBudget,
     space: CoordinateSpace,
     /// The storyboard is fitted inside the motif's output, and its
     /// background shows across all of it.
@@ -61,17 +62,17 @@ pub(crate) struct StoryboardView {
 }
 
 impl StoryboardView {
-    /// Makes every image of the first scene, which its warm-up uploads before the storyboard
-    /// starts. The next scene's are made while that warm-up lasts and while the scene plays;
+    /// Makes the images of the first scene, all there is room for, which its warm-up uploads before
+    /// the storyboard starts. The next scene's are made while that warm-up lasts and while the scene plays;
     /// a scene's items are made when it starts.
     pub(crate) fn create(
         renderer: &mut Renderer,
         shared_fonts: &SharedFonts,
         resources: &MotifResources,
         storyboard: &Storyboard,
-        allowance: u64,
+        budget: MemoryBudget,
     ) -> anyhow::Result<Self> {
-        Self::within(renderer, shared_fonts, resources.space, storyboard, allowance)
+        Self::within(renderer, shared_fonts, resources.space, storyboard, budget)
     }
 
     /// As [`create`](Self::create), in a motif's `space`.
@@ -80,7 +81,7 @@ impl StoryboardView {
         shared_fonts: &SharedFonts,
         space: CoordinateSpace,
         storyboard: &Storyboard,
-        allowance: u64,
+        budget: MemoryBudget,
     ) -> anyhow::Result<Self> {
         let definition = &storyboard.definition;
         let plans = definition
@@ -98,7 +99,7 @@ impl StoryboardView {
             next: None,
             started: false,
             texts,
-            allowance,
+            budget,
             space: space.fit_inside(definition.local_size),
             viewport: viewport(&space),
             scene: None,
@@ -117,7 +118,11 @@ impl StoryboardView {
     /// New images for scene `index`, none made; `None` past the last scene.
     fn scene_images(&self, renderer: &mut Renderer, index: usize) -> anyhow::Result<Option<SceneImages>> {
         match self.plans.get(index) {
-            Some(plan) => Ok(Some(SceneImages::new(renderer, &self.shared_fonts, index, plan)?)),
+            Some(plan) => {
+                let allowance = self.budget.showing_screen();
+                let images = SceneImages::new(renderer, &self.shared_fonts, index, plan, allowance)?;
+                Ok(Some(images))
+            }
             None => Ok(None),
         }
     }
@@ -200,6 +205,7 @@ impl StoryboardView {
                 scene_definition,
                 state,
             )?;
+            images.images().fit(renderer)?;
         }
         Ok(())
     }
@@ -265,7 +271,7 @@ impl StoryboardView {
 
     /// Whether the scenes' images leave room to make more of the next ahead.
     fn has_room(&self, renderer: &Renderer) -> bool {
-        self.scene_atlas_bytes(renderer) < self.allowance
+        self.scene_atlas_bytes(renderer) < self.budget.storyboard_scenes()
     }
 
     /// What the engine holds for the storyboard: its scenes' images and its texts' fonts.

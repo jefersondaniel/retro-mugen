@@ -197,7 +197,7 @@ impl Presentation {
                 &self.shared_fonts,
                 resources,
                 storyboard,
-                self.budget.storyboard_scenes(),
+                self.budget,
             )?);
         }
         Ok(())
@@ -284,7 +284,8 @@ impl Presentation {
         let making = match &mut self.making {
             Some(making) => making,
             None => {
-                let mut images = ScreenImages::new(renderer, &self.shared_fonts)?;
+                let allowance = self.budget.showing_screen();
+                let mut images = ScreenImages::new(renderer, &self.shared_fonts)?.with_allowance(allowance);
                 let plan = menu.plan(resources)?;
                 let progress = PlanProgress::new(&mut images, &plan);
                 self.making.insert(MenuMaking {
@@ -426,48 +427,71 @@ impl Presentation {
     }
 
     /// Lets go of the menu screens that don't show until what they hold fits in their share of
-    /// the budget: first the one half made, then those that can't follow the screen showing,
-    /// the least lately shown first, then those of `following` that can, the least likely first.
-    /// The screen showing stays, and so does the one on the last frame drawn, which stays on
-    /// screen while the game waits for the next.
+    /// the budget: first one half made that isn't likely to show next, then those that can't
+    /// follow the screen showing, the least lately shown first, then those of `following`, the
+    /// least likely first. The likeliest, half made, stays: the game goes on from there when it
+    /// changes to it. The screen showing stays, and so does the one on the last frame drawn, which
+    /// stays on screen while the game waits for the next.
     fn fit_resting_screens(&mut self, renderer: &mut Renderer, following: &[MenuScreen]) -> anyhow::Result<()> {
         let showing = self.screen_uses.showing();
-        let allowance = self.budget.resting_screens();
-        if self.resting_bytes(renderer) > allowance
-            && self.making.as_ref().is_some_and(|making| Some(making.menu) != showing)
-        {
-            self.drop_making(renderer)?;
-        }
-        loop {
-            let held = self.resting_bytes(renderer);
-            if held <= allowance {
-                return Ok(());
+        while self.resting_bytes(renderer) > self.budget.resting_screens() {
+            let half_made = self.making.as_ref().map(|making| making.menu);
+            if half_made.is_some_and(|menu| Some(menu) != showing && following.first() != Some(&menu)) {
+                self.drop_making(renderer)?;
+                continue;
             }
-            let resting = MenuScreen::ALL
-                .into_iter()
-                .filter(|&menu| Some(menu) != showing && self.menu_made(menu));
-            let unlikely = resting.clone().filter(|menu| !following.contains(menu));
-            let going = match self.screen_uses.least_lately_shown(unlikely) {
-                Some(menu) => menu,
-                None => match following
-                    .iter()
-                    .rev()
-                    .copied()
-                    .find(|&menu| resting.clone().any(|made| made == menu))
-                {
-                    Some(menu) => menu,
-                    None => return Ok(()),
-                },
-            };
-            engine::log::info!(
-                "the {} screen's images go: the screens not showing held {} KiB, more than their {} KiB",
-                going.name(),
-                held / BYTES_PER_KIBIBYTE,
-                allowance / BYTES_PER_KIBIBYTE
-            );
-            self.let_go[going.index()] = true;
-            self.release_menu(renderer, going)?;
+            if self.let_go_of_an_unlikely_screen(renderer, following)? {
+                continue;
+            }
+            if !self.let_go_of_the_least_likely(renderer, following)? {
+                break;
+            }
         }
+        Ok(())
+    }
+
+    /// Lets go of the least likely menu screen of `following`, the likeliest first, that is made
+    /// and doesn't show. False when there is none.
+    fn let_go_of_the_least_likely(
+        &mut self,
+        renderer: &mut Renderer,
+        following: &[MenuScreen],
+    ) -> anyhow::Result<bool> {
+        let showing = self.screen_uses.showing();
+        let made = |menu: &MenuScreen| Some(*menu) != showing && self.menu_made(*menu);
+        match following.iter().copied().rfind(made) {
+            Some(going) => self.let_go_of_resting(renderer, going).map(|()| true),
+            None => Ok(false),
+        }
+    }
+
+    /// Lets go of the menu screen shown least lately of those that don't show and aren't of
+    /// `following`, which can follow the one showing. False when there is none.
+    fn let_go_of_an_unlikely_screen(
+        &mut self,
+        renderer: &mut Renderer,
+        following: &[MenuScreen],
+    ) -> anyhow::Result<bool> {
+        let showing = self.screen_uses.showing();
+        let unlikely = MenuScreen::ALL
+            .into_iter()
+            .filter(|&menu| Some(menu) != showing && self.menu_made(menu) && !following.contains(&menu));
+        match self.screen_uses.least_lately_shown(unlikely) {
+            Some(going) => self.let_go_of_resting(renderer, going).map(|()| true),
+            None => Ok(false),
+        }
+    }
+
+    /// Lets go of `going`, a menu screen that doesn't show, as those that don't have no room for it.
+    fn let_go_of_resting(&mut self, renderer: &mut Renderer, going: MenuScreen) -> anyhow::Result<()> {
+        engine::log::info!(
+            "the {} screen's images go: the screens not showing held {} KiB, more than their {} KiB",
+            going.name(),
+            self.resting_bytes(renderer) / BYTES_PER_KIBIBYTE,
+            self.budget.resting_screens() / BYTES_PER_KIBIBYTE
+        );
+        self.let_go[going.index()] = true;
+        self.release_menu(renderer, going)
     }
 
     /// Makes a frame's share of the first screen that can follow `screen` and can't show yet,
@@ -486,14 +510,29 @@ impl Presentation {
         let Some(next) = next else {
             return Ok(());
         };
-        let started = self.menu_made(next) || self.making.as_ref().is_some_and(|making| making.menu == next);
-        if !started {
+        // One half made stops where the room ends too, and goes on from there if the game waits
+        // for it: a large one made whole first would take memory a small device doesn't have.
+        if !self.menu_made(next) {
             if self.no_room_ahead {
                 return Ok(());
             }
-            if self.resting_bytes(renderer) >= self.budget.resting_screens() {
-                self.no_room_ahead = true;
-                return Ok(());
+            // What is less likely to show gives its room up first: the screens that can't come
+            // next, then the following ones less likely than this. The least likely of several
+            // takes no other's: on the select screen, the victory screen would go after every
+            // match for a title few go back to.
+            let less_likely = following
+                .iter()
+                .position(|&menu| menu == next)
+                .map_or(&[][..], |at| &following[at + 1..]);
+            let takes_room = following.len() == 1 || !less_likely.is_empty();
+            while self.resting_bytes(renderer) >= self.budget.resting_screens() {
+                let made_room = takes_room
+                    && (self.let_go_of_an_unlikely_screen(renderer, following)?
+                        || self.let_go_of_the_least_likely(renderer, less_likely)?);
+                if !made_room {
+                    self.no_room_ahead = true;
+                    return Ok(());
+                }
             }
         }
         let budget = PreparationBudget::WHILE_PLAYING;
@@ -691,6 +730,7 @@ impl Presentation {
             }
         }
         self.show_views(renderer, screen)?;
+        self.fit_showing_screen(renderer, screen)?;
         self.holding = false;
         self.drawn = Drawn::of(screen);
         // Once the screen has changed and the new one is drawn, the one before may go.
@@ -700,6 +740,24 @@ impl Presentation {
             self.fit_resting_screens(renderer, MenuScreen::can_follow(screen))?;
         }
         self.make_ahead(renderer, screen)
+    }
+
+    /// Lets go of the images `screen`'s view, just shown, doesn't draw, while they take more than
+    /// their share of the budget. A storyboard's view does it itself, a scene at a time.
+    fn fit_showing_screen(&mut self, renderer: &mut Renderer, screen: &ShownScreen) -> anyhow::Result<()> {
+        match Drawn::of(screen) {
+            Some(Drawn::Menu(menu)) => match menu {
+                MenuScreen::Title => self.title.as_mut().map_or(Ok(()), |view| view.fit_images(renderer)),
+                MenuScreen::Options => self.options.as_mut().map_or(Ok(()), |view| view.fit_images(renderer)),
+                MenuScreen::Waiting => self.waiting.as_mut().map_or(Ok(()), |view| view.fit_images(renderer)),
+                MenuScreen::Select => self.select.as_mut().map_or(Ok(()), |view| view.fit_images(renderer)),
+                MenuScreen::Versus => self.versus.as_mut().map_or(Ok(()), |view| view.fit_images(renderer)),
+                MenuScreen::Victory => self.victory.as_mut().map_or(Ok(()), |view| view.fit_images(renderer)),
+            },
+            Some(Drawn::Fight) => self.fight.as_mut().map_or(Ok(()), |view| view.fit_images(renderer)),
+            Some(Drawn::Online) => self.online.as_mut().map_or(Ok(()), |view| view.fit_images(renderer)),
+            Some(Drawn::Logo | Drawn::Storyboard) | None => Ok(()),
+        }
     }
 
     /// Shows `screen`'s view and hides the others.
@@ -834,6 +892,7 @@ impl Presentation {
                         &self.shared_fonts,
                         &mut self.priorities,
                         resources,
+                        self.budget.showing_screen(),
                     )?);
                     renderer.repeat_frame();
                 }
@@ -1006,7 +1065,7 @@ impl Presentation {
             resources,
             fight,
             sprites,
-            self.budget.fight_sprites(),
+            self.budget,
         )?);
         match retry {
             Some(sprites) if self.shared_fonts.japanese_face.waits() != waits => {
@@ -1071,7 +1130,7 @@ impl Presentation {
             &self.shared_fonts,
             resources,
             storyboard,
-            self.budget.storyboard_scenes(),
+            self.budget,
         )?);
         if self.shared_fonts.japanese_face.waits() == waits {
             return Ok(Prepared::Done);

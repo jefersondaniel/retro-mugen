@@ -435,6 +435,9 @@ fn tallest_picture(
         .chain(animations.flat_map(|animation| animation.sprites()));
     let mut tallest: Option<(usize, SpriteTexture)> = None;
     for sprite in sprites {
+        if tallest.is_some() && !images.has_room(renderer) {
+            break;
+        }
         let Some(texture) = images.sprite(renderer, source.sprites, sprite, element_mask(element))? else {
             continue;
         };

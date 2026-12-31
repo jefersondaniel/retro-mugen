@@ -118,7 +118,7 @@ impl LetterSprites {
         let (Some(group), Some(glyph)) = (bitmap.drawn_group(bank), bitmap.drawn_glyph(bank, character)) else {
             return Ok(None);
         };
-        if glyph.size.width == 0 || glyph.size.height == 0 {
+        if glyph.held.size.width == 0 || glyph.held.size.height == 0 {
             return Ok(None);
         }
         let glyph_key = GlyphKey {
@@ -146,8 +146,9 @@ impl LetterSprites {
         images.warm_up.add(source);
         Ok(Some(SpriteTexture {
             source,
-            size: Vec2::new(glyph.size.width as f32, glyph.size.height as f32),
-            axis: Vec2::new(glyph.axis.x as f32, glyph.axis.y as f32),
+            size: Vec2::new(glyph.held.size.width as f32, glyph.held.size.height as f32),
+            // From the held part's corner, so it is drawn where the whole glyph would be.
+            axis: (glyph.axis - glyph.held.corner).as_vec2(),
         }))
     }
 }
@@ -157,11 +158,11 @@ impl LetterSprites {
 fn glyph_image(renderer: &mut Renderer, atlas: Atlas, glyph: &Glyph) -> anyhow::Result<GlyphImage> {
     Ok(match &glyph.pixels {
         GlyphPixels::Indexed { indices } => GlyphImage::Indexed(
-            renderer.create_indexed_image_in_from_view(atlas, indexed_image_view(glyph.size, indices, None)?)?,
+            renderer.create_indexed_image_in_from_view(atlas, indexed_image_view(glyph.held.size, indices, None)?)?,
         ),
         GlyphPixels::TrueColor { rgba } => GlyphImage::TrueColor(renderer.create_image_in(
             atlas,
-            true_color_image(glyph.size.width, glyph.size.height, rgba.to_vec())?,
+            true_color_image(glyph.held.size.width, glyph.held.size.height, rgba.to_vec())?,
         )?),
     })
 }

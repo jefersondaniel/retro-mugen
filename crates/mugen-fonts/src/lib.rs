@@ -19,6 +19,7 @@ mod error;
 mod font;
 mod font_file;
 mod glyph_codes;
+mod glyph_part;
 mod glyph_set;
 mod layout;
 mod selection;
@@ -38,6 +39,7 @@ pub use error::FontError;
 pub use font::{Font, FontReference};
 pub use font_file::{FontFile, Glyph, GlyphPixels, SpritePalette};
 pub use glyph_codes::GlyphCodes;
+pub use glyph_part::GlyphPart;
 pub use glyph_set::{BankType, GlyphSet};
 pub use layout::{
     aligned_start, character_width, drawn_character_width, measure_line, pen_advance, place_bitmap_lines,

@@ -45,7 +45,7 @@ impl RetroMugen {
                 // Decoding every image the screens show now, while nothing
                 // animates, keeps that work out of their first frames.
                 let prepared = self.presentation.prepare(context.renderer, resources)?;
-                self.defer_if_waiting(prepared, |()| DeferredPreparation::Motif);
+                self.defer_if_waiting(prepared, DeferredPreparation::Motif);
             }
             GameEvent::PlaySound {
                 bank,
@@ -90,7 +90,7 @@ impl RetroMugen {
                 let prepared = self
                     .presentation
                     .prepare_storyboard(context.renderer, resources, storyboard)?;
-                self.defer_if_waiting(prepared, |()| DeferredPreparation::Storyboard);
+                self.defer_if_waiting(prepared, DeferredPreparation::Storyboard);
             }
             GameEvent::StoryboardReleased => {
                 self.presentation.release_storyboard(context.renderer)?;
@@ -121,10 +121,9 @@ impl RetroMugen {
             GameEvent::FightLoaded(sprites) => {
                 let resources = self.game.resources().expect("loaded");
                 let fight = self.game.fight().expect("just loaded");
-                let prepared = self
-                    .presentation
+                self.presentation
                     .prepare_fight(context.renderer, resources, fight, sprites)?;
-                self.defer_if_waiting(prepared, DeferredPreparation::Fight);
+                self.finish_online_fight(context.renderer)?;
             }
             GameEvent::StopFightSounds => self.audio.stop_fight_sounds(context.audio),
             GameEvent::StopFightSound(channel) => self.audio.stop_fight_channel(context.audio, channel),

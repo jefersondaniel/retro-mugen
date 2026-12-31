@@ -20,6 +20,7 @@ mod face_view;
 mod fade_bars_view;
 mod fade_colors;
 mod fade_cover_view;
+mod fight_making;
 mod fight_screen_view;
 mod fight_sprite_cache;
 mod fight_sprites_view;

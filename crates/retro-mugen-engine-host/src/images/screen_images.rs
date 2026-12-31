@@ -378,6 +378,12 @@ impl ScreenImages {
         self.warm_up.advance(renderer)
     }
 
+    /// Asks this frame's render to upload the images made so far of a screen still being made,
+    /// which nothing waits for.
+    pub(crate) fn send(&mut self, renderer: &mut Renderer) {
+        self.warm_up.send(renderer);
+    }
+
     /// Stops the warm-up: images asked for from now on upload when they arrive, as once a warm-up
     /// has finished.
     pub(crate) fn end_warm_up(&mut self) {

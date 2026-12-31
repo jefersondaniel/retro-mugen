@@ -39,6 +39,11 @@ impl PreparationBudget {
         pixels: 256 * 1024,
     };
 
+    /// How many pixels a frame makes.
+    pub(crate) fn pixels(&self) -> u64 {
+        self.pixels
+    }
+
     /// One picture a frame: for tests that look at a screen half made.
     #[cfg(test)]
     pub(crate) const ONE_PICTURE: Self = Self {

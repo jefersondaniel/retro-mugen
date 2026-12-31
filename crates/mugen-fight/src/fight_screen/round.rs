@@ -280,8 +280,8 @@ impl FightScreenRound {
             .or(self.round_default_sound)
     }
 
-    /// Every element it can draw, for what has to be loaded.
-    pub fn elements(&self) -> impl Iterator<Item = &ElementDefinition> {
+    /// Every element it can draw but the wins', `win` and `win_two`, for what has to be loaded.
+    pub(super) fn elements_but_wins(&self) -> impl Iterator<Item = &ElementDefinition> {
         self.rounds
             .iter()
             .chain([
@@ -290,8 +290,6 @@ impl FightScreenRound {
                 &self.knock_out,
                 &self.double_knock_out,
                 &self.time_over,
-                &self.win,
-                &self.win_two,
                 &self.draw,
             ])
             .map(|announcement| &announcement.element)

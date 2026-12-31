@@ -20,6 +20,11 @@ pub enum OptionSetting {
     /// Whether an online fight shows the connection's numbers along the bottom of the screen.
     /// This engine's own.
     OnlineStatistics,
+    /// Whether a fight's rumbles reach the players' pads. This engine's own; Ikemen-GO has one for
+    /// each pad.
+    GamepadVibration,
+    /// Whether sounds pan to where they come from: `StereoEffects`.
+    StereoSound,
     /// A lone player's life against a Simul pair.
     SingleAgainstSimulLife,
     /// Whether a side loses when its person is knocked out, or their computer partner fights on.
@@ -107,6 +112,8 @@ impl OptionSetting {
             OptionSetting::SoundVolume => OptionValue::Percent(volumes.sound.into()),
             OptionSetting::MusicVolume => OptionValue::Percent(volumes.music.into()),
             OptionSetting::OnlineStatistics => OptionValue::OnOrOff(settings.online_statistics_shown),
+            OptionSetting::GamepadVibration => OptionValue::OnOrOff(settings.gamepad_vibration),
+            OptionSetting::StereoSound => OptionValue::OnOrOff(settings.stereo_effects),
             OptionSetting::SingleAgainstSimulLife => OptionValue::Percent(settings.single_against_simul_life),
             OptionSetting::KnockedOutPlayer => OptionValue::YesOrNo(!settings.ai_partner_keeps_fighting),
             OptionSetting::Joystick => OptionValue::EnabledOrDisabled(settings.controls[player].pad_enabled),
@@ -125,6 +132,8 @@ impl OptionSetting {
             OptionSetting::SoundVolume => step_volume(&mut settings.volumes.sound, direction),
             OptionSetting::MusicVolume => step_volume(&mut settings.volumes.music, direction),
             OptionSetting::OnlineStatistics => step_switch(&mut settings.online_statistics_shown, direction),
+            OptionSetting::GamepadVibration => step_switch(&mut settings.gamepad_vibration, direction),
+            OptionSetting::StereoSound => step_switch(&mut settings.stereo_effects, direction),
             OptionSetting::SingleAgainstSimulLife => LIVES.step(&mut settings.single_against_simul_life, direction),
             OptionSetting::KnockedOutPlayer => step_switch(&mut settings.ai_partner_keeps_fighting, direction),
             OptionSetting::Joystick => step_switch(&mut settings.controls[player].pad_enabled, direction),
@@ -150,11 +159,14 @@ impl OptionSetting {
                 Some(OptionsScreenEvent::VolumesChanged)
             }
             OptionSetting::Joystick => Some(OptionsScreenEvent::ControlsChanged),
+            OptionSetting::GamepadVibration => Some(OptionsScreenEvent::VibrationChanged),
+            // The game reads these where it needs them: each frame, or as a sound starts or pans.
             OptionSetting::Difficulty
             | OptionSetting::Life
             | OptionSetting::TimeLimit
             | OptionSetting::GameSpeed
             | OptionSetting::OnlineStatistics
+            | OptionSetting::StereoSound
             | OptionSetting::SingleAgainstSimulLife
             | OptionSetting::KnockedOutPlayer => None,
         }
@@ -171,6 +183,8 @@ impl OptionSetting {
             OptionSetting::SoundVolume => "SFX Volume",
             OptionSetting::MusicVolume => "BGM Volume",
             OptionSetting::OnlineStatistics => "Online Statistics",
+            OptionSetting::GamepadVibration => "Gamepad Vibration",
+            OptionSetting::StereoSound => "Stereo Sound",
             OptionSetting::SingleAgainstSimulLife => "Single VS Team Life",
             OptionSetting::KnockedOutPlayer => "Player KOed Lose",
             OptionSetting::Joystick => "Joystick",
@@ -179,7 +193,8 @@ impl OptionSetting {
 }
 
 /// The main page's "Default Values": the difficulty, life, time and speed of a `mugen.cfg` that
-/// writes none, which are the stock file's too. The volumes stay as they are, and so do the other pages' settings.
+/// writes none, which are the stock file's too. The volumes stay as they are, and so do the other
+/// pages' settings.
 pub(crate) fn reset_main_page(settings: &mut GameSettings) {
     let unwritten = GameSettings::UNWRITTEN;
     settings.difficulty = unwritten.difficulty;
@@ -188,9 +203,13 @@ pub(crate) fn reset_main_page(settings: &mut GameSettings) {
     settings.game_speed = unwritten.game_speed;
 }
 
-/// The advanced page's "Default Values": Online Statistics off.
+/// The advanced page's "Default Values": Online Statistics off, Gamepad Vibration on,
+/// and `StereoEffects` of a `mugen.cfg` that writes none, on.
 pub(crate) fn reset_advanced_page(settings: &mut GameSettings) {
-    settings.online_statistics_shown = GameSettings::UNWRITTEN.online_statistics_shown;
+    let unwritten = GameSettings::UNWRITTEN;
+    settings.online_statistics_shown = unwritten.online_statistics_shown;
+    settings.gamepad_vibration = unwritten.gamepad_vibration;
+    settings.stereo_effects = unwritten.stereo_effects;
 }
 
 /// The team page's "Default Values": `Team.1VS2Life` and `Team.LoseOnKO` of a `mugen.cfg` that

@@ -40,6 +40,8 @@ pub enum OptionsScreenEvent {
     VolumesChanged,
     /// The settings' controls may have changed: the host binds them again at once.
     ControlsChanged,
+    /// Gamepad Vibration was turned on or off: off, the host stops what rumbles at once.
+    VibrationChanged,
     /// Load the saved settings, which the rows then show.
     Load,
     /// Save the settings as they are now. The host says how it went through

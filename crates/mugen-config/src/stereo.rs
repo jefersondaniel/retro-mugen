@@ -9,15 +9,24 @@ const DEFAULT_PANNING_WIDTH: i32 = 240;
 /// What `StereoEffects` and `ReverseStereo` read as off. Any other integer is on.
 const OFF: i32 = 0;
 
-/// How sounds are panned. It is read once, as the game starts. These keys only say how far a
+/// `StereoEffects`, which the saved settings write under the same name.
+pub(crate) const EFFECTS_KEY: &str = "StereoEffects";
+
+/// The switch `key` of a `[Sound]`, or `unwritten` when it gives no number.
+fn read_switch(sound: &TextSection, key: &str, unwritten: bool) -> bool {
+    sound.integer(key).map_or(unwritten, |value| value != OFF)
+}
+
+/// How sounds are panned. The options screen changes `StereoEffects` alone
+/// ([`GameSettings::stereo`](crate::GameSettings::stereo)). These keys only say how far a
 /// sound pans for where it sounds from; where that is while a sound plays is the fight's rule
 /// (`mugen-fight`'s fight sounds): a sound from a player follows it, and is panned again as it
 /// moves, and `SndPan` moves one.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Stereo {
     /// `StereoEffects`: whether a fight's sounds pan to where they come from. Off, every sound
-    /// plays in the middle, even one `SndPan` moves. Follows Ikemen-GO, and the stock file, which
-    /// names no exception.
+    /// plays in the middle, even one `SndPan` moves or a storyboard pans. Follows Ikemen-GO, and
+    /// the stock file, which names no exception.
     pub effects: bool,
     /// `PanningWidth`: how wide the field a fight's sounds pan across is. The wider, the nearer
     /// the middle a sound sounds; 0 or less pans nothing.
@@ -39,12 +48,16 @@ impl Stereo {
     /// them do.
     pub fn from_section(sound: &TextSection) -> Self {
         let unwritten = Self::UNWRITTEN;
-        let switch = |key: &str, unwritten: bool| sound.integer(key).map_or(unwritten, |value| value != OFF);
         Self {
-            effects: switch("StereoEffects", unwritten.effects),
+            effects: Self::read_effects(sound, unwritten.effects),
             panning_width: sound.integer("PanningWidth").unwrap_or(unwritten.panning_width),
-            reversed: switch("ReverseStereo", unwritten.reversed),
+            reversed: read_switch(sound, "ReverseStereo", unwritten.reversed),
         }
+    }
+
+    /// `StereoEffects` of a `[Sound]`, or `unwritten` when it gives none.
+    pub(crate) fn read_effects(sound: &TextSection, unwritten: bool) -> bool {
+        read_switch(sound, EFFECTS_KEY, unwritten)
     }
 
     /// A pan from -1.0 (left) to 1.0 (right) as the speakers hear it.

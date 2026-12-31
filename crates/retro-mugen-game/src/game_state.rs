@@ -263,7 +263,14 @@ impl GameState {
             Screen::Loading | Screen::Quit | Screen::Online(_) => None,
             Screen::Logo(state) => {
                 let storyboard = resources.logo.as_ref().expect("the logo screen has a logo");
-                if play_storyboard_tick(state, storyboard, &self.menu_input, SoundBank::Logo, events) {
+                if play_storyboard_tick(
+                    state,
+                    storyboard,
+                    &self.menu_input,
+                    SoundBank::Logo,
+                    self.settings.stereo_effects,
+                    events,
+                ) {
                     events.push(GameEvent::LogoFinished);
                     return self.play_storyboard(
                         StoryboardKind::Intro {
@@ -305,7 +312,14 @@ impl GameState {
                 let state = screen
                     .state
                     .get_or_insert_with(|| StoryboardState::new(&storyboard.definition));
-                if play_storyboard_tick(state, storyboard, &self.menu_input, SoundBank::Storyboard, events) {
+                if play_storyboard_tick(
+                    state,
+                    storyboard,
+                    &self.menu_input,
+                    SoundBank::Storyboard,
+                    self.settings.stereo_effects,
+                    events,
+                ) {
                     return self.after_storyboard(kind, resources, data.session, events);
                 }
                 None
@@ -429,6 +443,7 @@ impl GameState {
                         OptionsScreenEvent::ControlsChanged => {
                             events.push(GameEvent::ControlsChanged(self.settings.controls))
                         }
+                        OptionsScreenEvent::VibrationChanged => self.stop_unwanted_rumbles(events),
                         OptionsScreenEvent::Save => self.save_settings(resources, events),
                         OptionsScreenEvent::Load => self.load_settings(resources, data.saved_settings, events),
                         OptionsScreenEvent::Finished => {
@@ -682,8 +697,9 @@ impl GameState {
                 || self.settings.fight_ticks_per_second(&resources.config),
                 |online| online.fight_ticks_per_second,
             ),
+            rumbles: self.settings.gamepad_vibration,
             rumbling_seat: self.online.as_ref().map(|online| online.local_side),
-            config: &resources.config,
+            stereo: self.settings.stereo(&resources.config),
         };
         // An online fight runs under its session until the game's flow takes it off: it doesn't
         // end here, whatever it reports, and no screen of offline play follows it.
@@ -912,8 +928,9 @@ impl GameState {
             events: &mut unheard,
             fight,
             ticks_per_second: online.fight_ticks_per_second,
+            rumbles: self.settings.gamepad_vibration,
             rumbling_seat: Some(online.local_side),
-            config: &resources.config,
+            stereo: self.settings.stereo(&resources.config),
         };
         let mut input = self.input;
         input.players = Default::default();
@@ -1284,20 +1301,26 @@ fn victory_winner(
     }
 }
 
-/// Plays one tick of a storyboard, and says whether it has finished.
+/// Plays one tick of a storyboard, its sounds in the middle without `stereo_effects`, and says
+/// whether it has finished.
 fn play_storyboard_tick(
     state: &mut StoryboardState,
     storyboard: &crate::Storyboard,
     input: &TickInput,
     bank: SoundBank,
+    stereo_effects: bool,
     events: &mut Vec<GameEvent>,
 ) -> bool {
     let mut finished = false;
     for event in state.tick(&storyboard.definition, input) {
         match event {
-            StoryboardEvent::PlaySound { sound, volume, pan } => {
-                events.push(GameEvent::play_storyboard_sound(bank, sound, volume, pan))
-            }
+            StoryboardEvent::PlaySound { sound, volume, pan } => events.push(GameEvent::play_storyboard_sound(
+                bank,
+                sound,
+                volume,
+                pan,
+                stereo_effects,
+            )),
             StoryboardEvent::PlayMusic(music) => events.push(GameEvent::play_music(music)),
             StoryboardEvent::StopMusic => events.push(GameEvent::StopMusic),
             StoryboardEvent::Finished => finished = true,

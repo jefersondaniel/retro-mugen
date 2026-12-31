@@ -282,6 +282,21 @@ mod tests {
         assert_eq!(OnlineRules::decode(&endless_zoom.encode()), None);
     }
 
+    /// What a player sees, hears and feels alone never reaches the other peer.
+    #[test]
+    fn the_advanced_settings_are_no_part_of_the_rules() {
+        let config = Config::default();
+        let own = GameSettings::from_config(&config);
+        let changed = GameSettings {
+            online_statistics_shown: !own.online_statistics_shown,
+            gamepad_vibration: !own.gamepad_vibration,
+            stereo_effects: !own.stereo_effects,
+            ..own.clone()
+        };
+        let rules = |settings| OnlineRules::from_settings(&config, settings).encode();
+        assert_eq!(rules(&changed), rules(&own));
+    }
+
     #[test]
     fn the_hosts_forced_stage_zoom_out_is_carried_whatever_the_other_peer_wrote() {
         let forcing = Config::from_text(&TextFile::parse("[Misc]\nForceStageZoomout = .75\n"));

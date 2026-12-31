@@ -774,3 +774,79 @@ fn the_advanced_page_has_online_statistics_where_online_play_is_offered() {
         (OptionsPage::Main, ADVANCED)
     );
 }
+#[test]
+fn the_advanced_page_has_its_rows_in_order_and_its_way_back_apart() {
+    let labels = |offered: OfferedRows| -> Vec<_> {
+        let rows = OptionsPage::Advanced.rows(offered).iter();
+        rows.map(|row| row.label()).collect()
+    };
+    let every = [
+        "Online Statistics",
+        "Gamepad Vibration",
+        "Stereo Sound",
+        "Default Values",
+        "Return",
+    ];
+    assert_eq!(labels(OfferedRows::EVERY), every);
+    assert_eq!(labels(OfferedRows::default()), every[1..]);
+    for (offered, expected) in [
+        (OfferedRows::EVERY, vec![0, 2, 4, 7, 9]),
+        (OfferedRows::default(), vec![0, 2, 5, 7]),
+    ] {
+        let rows = OptionsPage::Advanced.rows(offered);
+        let slots: Vec<_> = (0..rows.count()).map(|index| rows.row_slot(index)).collect();
+        assert_eq!(slots, expected);
+    }
+}
+
+/// Each row is a switch: left turns it off and right on, with the cursor's sound when it changes,
+/// and the host hears of vibration alone. The page's Default Values put back all of them and
+/// nothing else, and the main page's none of them.
+#[test]
+fn the_advanced_rows_are_switches_their_page_resets() {
+    let switches = |settings: &GameSettings| {
+        [
+            settings.online_statistics_shown,
+            settings.gamepad_vibration,
+            settings.stereo_effects,
+        ]
+    };
+    let defaults = [false, true, true];
+    let mut screen = Screen::new();
+    screen.state = screen.state.clone().with_offered_rows(OfferedRows::EVERY);
+    assert_eq!(switches(&screen.settings), defaults);
+    screen.go_to(ADVANCED);
+    screen.press(PlayerButton::A);
+    for (row, default) in defaults.into_iter().enumerate() {
+        screen.go_to(row);
+        assert_eq!(screen.shown(), if default { "On" } else { "Off" });
+        let (changing, back) = match default {
+            true => (PlayerButton::Left, PlayerButton::Right),
+            false => (PlayerButton::Right, PlayerButton::Left),
+        };
+        assert_eq!(screen.press(back), [], "at its end already");
+        let mut changed = vec![OptionsScreenEvent::PlaySound(MOVE)];
+        if screen.state.row(0) == OptionRow::Setting(OptionSetting::GamepadVibration) {
+            changed.push(OptionsScreenEvent::VibrationChanged);
+        }
+        assert_eq!(screen.press(changing), changed);
+        assert_eq!(switches(&screen.settings)[row], !default, "its own setting");
+        assert_eq!(screen.press(PlayerButton::A), [], "choosing a switch does nothing");
+    }
+    let turned = defaults.map(|default| !default);
+    assert_eq!(switches(&screen.settings), turned);
+
+    screen.escape();
+    screen.go_to(MAIN_DEFAULTS);
+    screen.press(PlayerButton::A);
+    assert_eq!(switches(&screen.settings), turned, "the main page's leave them");
+
+    screen.settings.difficulty = 8;
+    screen.go_to(ADVANCED);
+    screen.press(PlayerButton::A);
+    screen.go_to(defaults.len());
+    assert_eq!(screen.state.row(0), OptionRow::AdvancedDefaults);
+    assert_eq!(screen.press(PlayerButton::A), [OptionsScreenEvent::PlaySound(DONE)]);
+    assert_eq!(switches(&screen.settings), defaults);
+    assert_eq!(screen.settings.difficulty, 8, "the main page's stays");
+}

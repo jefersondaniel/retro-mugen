@@ -428,48 +428,60 @@ impl Presentation {
     }
 
     /// Lets go of the menu screens that don't show until what they hold fits in their share of
-    /// the budget: first the one half made, then those that can't follow the screen showing,
-    /// the least lately shown first, then those of `following` that can, the least likely first.
-    /// The screen showing stays, and so does the one on the last frame drawn, which stays on
-    /// screen while the game waits for the next.
+    /// the budget: first those that can't follow the screen showing, the least lately shown first,
+    /// then the one half made, then those of `following`, the least likely first. The screen
+    /// showing stays, and so does the one on the last frame drawn, which stays on screen while
+    /// the game waits for the next.
     fn fit_resting_screens(&mut self, renderer: &mut Renderer, following: &[MenuScreen]) -> anyhow::Result<()> {
         let showing = self.screen_uses.showing();
-        let allowance = self.budget.resting_screens();
-        if self.resting_bytes(renderer) > allowance
-            && self.making.as_ref().is_some_and(|making| Some(making.menu) != showing)
-        {
-            self.drop_making(renderer)?;
-        }
-        loop {
-            let held = self.resting_bytes(renderer);
-            if held <= allowance {
-                return Ok(());
+        while self.resting_bytes(renderer) > self.budget.resting_screens() {
+            if self.let_go_of_an_unlikely_screen(renderer, following)? {
+                continue;
             }
-            let resting = MenuScreen::ALL
-                .into_iter()
-                .filter(|&menu| Some(menu) != showing && self.menu_made(menu));
-            let unlikely = resting.clone().filter(|menu| !following.contains(menu));
-            let going = match self.screen_uses.least_lately_shown(unlikely) {
-                Some(menu) => menu,
-                None => match following
-                    .iter()
-                    .rev()
-                    .copied()
-                    .find(|&menu| resting.clone().any(|made| made == menu))
-                {
-                    Some(menu) => menu,
-                    None => return Ok(()),
-                },
-            };
-            engine::log::info!(
-                "the {} screen's images go: the screens not showing held {} KiB, more than their {} KiB",
-                going.name(),
-                held / BYTES_PER_KIBIBYTE,
-                allowance / BYTES_PER_KIBIBYTE
-            );
-            self.let_go[going.index()] = true;
-            self.release_menu(renderer, going)?;
+            if self.making.as_ref().is_some_and(|making| Some(making.menu) != showing) {
+                self.drop_making(renderer)?;
+                continue;
+            }
+            let least_likely = following
+                .iter()
+                .rev()
+                .copied()
+                .find(|&menu| Some(menu) != showing && self.menu_made(menu));
+            match least_likely {
+                Some(going) => self.let_go_of_resting(renderer, going)?,
+                None => break,
+            }
         }
+        Ok(())
+    }
+
+    /// Lets go of the menu screen shown least lately of those that don't show and aren't of
+    /// `following`, which can follow the one showing. False when there is none.
+    fn let_go_of_an_unlikely_screen(
+        &mut self,
+        renderer: &mut Renderer,
+        following: &[MenuScreen],
+    ) -> anyhow::Result<bool> {
+        let showing = self.screen_uses.showing();
+        let unlikely = MenuScreen::ALL
+            .into_iter()
+            .filter(|&menu| Some(menu) != showing && self.menu_made(menu) && !following.contains(&menu));
+        match self.screen_uses.least_lately_shown(unlikely) {
+            Some(going) => self.let_go_of_resting(renderer, going).map(|()| true),
+            None => Ok(false),
+        }
+    }
+
+    /// Lets go of `going`, a menu screen that doesn't show, as those that don't have no room for it.
+    fn let_go_of_resting(&mut self, renderer: &mut Renderer, going: MenuScreen) -> anyhow::Result<()> {
+        engine::log::info!(
+            "the {} screen's images go: the screens not showing held {} KiB, more than their {} KiB",
+            going.name(),
+            self.resting_bytes(renderer) / BYTES_PER_KIBIBYTE,
+            self.budget.resting_screens() / BYTES_PER_KIBIBYTE
+        );
+        self.let_go[going.index()] = true;
+        self.release_menu(renderer, going)
     }
 
     /// Makes a frame's share of the first screen that can follow `screen` and can't show yet,
@@ -494,9 +506,12 @@ impl Presentation {
             if self.no_room_ahead {
                 return Ok(());
             }
-            if self.resting_bytes(renderer) >= self.budget.resting_screens() {
-                self.no_room_ahead = true;
-                return Ok(());
+            // Screens that can't come next give theirs up to one that can.
+            while self.resting_bytes(renderer) >= self.budget.resting_screens() {
+                if !self.let_go_of_an_unlikely_screen(renderer, following)? {
+                    self.no_room_ahead = true;
+                    return Ok(());
+                }
             }
         }
         let budget = PreparationBudget::WHILE_PLAYING;

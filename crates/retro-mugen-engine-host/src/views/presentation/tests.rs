@@ -486,3 +486,34 @@ fn a_screen_half_made_ahead_is_let_go_of_when_the_screen_it_could_follow_goes() 
     }
     panic!("the fight never started: {}", fetching.presentation.drawn.is_some());
 }
+
+#[test]
+fn screens_that_cant_come_next_give_their_room_to_one_that_can() {
+    let Some(content) = content() else { return };
+    let mut fetching = Fetching::new(&content, MemoryBudget::DEFAULT, WantsFace::Nothing);
+    fetching.reach_title_item(MainMenuOption::Options);
+    for _ in 0..200 {
+        fetching.frame(FrameInput::NONE);
+    }
+    // The title's likeliest next screens are made. Versus, which can't follow it, is made too, as
+    // after a fight, and the select screen isn't.
+    let shown = fetching.game.shown_screen();
+    let resources = super::motif_resources(&shown).unwrap();
+    let (presentation, renderer) = (&mut fetching.presentation, &mut fetching.renderer);
+    while !presentation.menu_made(MenuScreen::Versus) {
+        presentation
+            .advance_menu(renderer, MenuScreen::Versus, resources, PreparationBudget::WHOLE, false)
+            .unwrap();
+    }
+    presentation.release_menu(renderer, MenuScreen::Select).unwrap();
+    // No more room than what is made takes.
+    let held = presentation.resting_bytes(renderer);
+    presentation.budget = MemoryBudget::of(held * 100 / 16);
+    assert!(presentation.budget.resting_screens() <= held);
+    for _ in 0..200 {
+        assert_eq!(fetching.frame(FrameInput::NONE), Frame::Ran);
+    }
+    let presentation = &fetching.presentation;
+    assert!(!presentation.menu_made(MenuScreen::Versus), "it can't come next");
+    assert!(presentation.uploaded[MenuScreen::Select.index()], "made ahead, whole");
+}

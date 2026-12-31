@@ -113,5 +113,5 @@ The first `follow` jumps to its target. Later calls ease toward theirs. `Camera`
 
 - Open the Rust API from the checkout with `cargo doc -p mugen-stages --open`. [Public exports](src/lib.rs)
 - Look up every key and its default, or see what the camera keys do in a fight. [Stage definition](https://jefersondaniel.com/retro-mugen/reference/stages/) · [Stage camera](https://jefersondaniel.com/retro-mugen/reference/stages/camera/)
-- Run a whole fight on a stage, camera included, or find another part of the engine. [mugen-fight](../mugen-fight/) · [Workspace crate map](../../README.md#explore-the-code)
+- Run a whole fight on a stage, camera included, or find another part of the engine. [mugen-fight](../mugen-fight/) · [Workspace crate map](../../CONTRIBUTING.md#explore-the-code)
 - Check the terms for reuse. [MIT licence](../../LICENSE) · [Third-party notices](../../THIRD-PARTY-NOTICES.md)

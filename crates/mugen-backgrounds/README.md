@@ -87,5 +87,5 @@ Reading never returns an error. If no section has the name you gave, `elements` 
 
 - Open the Rust API from the checkout with `cargo doc -p mugen-backgrounds --open`. [Public exports](src/lib.rs)
 - Look up what each key does in a `.def` file. [Backgrounds](https://jefersondaniel.com/retro-mugen/reference/formats/backgrounds/) · [Background controllers](https://jefersondaniel.com/retro-mugen/reference/formats/background-controllers/)
-- Read a whole stage, with its background and camera, or find another part of the engine. [mugen-stages](../mugen-stages/) · [Workspace crate map](../../README.md#explore-the-code)
+- Read a whole stage, with its background and camera, or find another part of the engine. [mugen-stages](../mugen-stages/) · [Workspace crate map](../../CONTRIBUTING.md#explore-the-code)
 - Check the terms for reuse. [MIT licence](../../LICENSE) · [Third-party notices](../../THIRD-PARTY-NOTICES.md)

@@ -64,7 +64,7 @@ Git is the default example. If working from a local clone is especially useful, 
 mugen-expressions = { path = "retro-mugen/crates/mugen-expressions" }
 ```
 
-Put shared advice about selecting a release tag and keeping the application’s `Cargo.lock` in the root crate map. Only state an API stability guarantee if the project documents one.
+Put shared advice about selecting a release tag and keeping the application’s `Cargo.lock` in the crate map of [CONTRIBUTING.md](../CONTRIBUTING.md#explore-the-code). Only state an API stability guarantee if the project documents one.
 
 ## How the example changes by crate
 

@@ -80,5 +80,5 @@ A sprite can also be empty, with a size of 0 × 0, so check the size before you 
 
 - Open the Rust API from the checkout with `cargo doc -p mugen-sprites --open`. [Public exports](src/lib.rs)
 - Check which SFF versions and pixel formats can be read. [Sprites reference](https://jefersondaniel.com/retro-mugen/reference/formats/sprites/)
-- Play sprites as an animation, or find another part of the engine. [mugen-animations](../mugen-animations/) · [Workspace crate map](../../README.md#explore-the-code)
+- Play sprites as an animation, or find another part of the engine. [mugen-animations](../mugen-animations/) · [Workspace crate map](../../CONTRIBUTING.md#explore-the-code)
 - Check the terms for reuse. [MIT licence](../../LICENSE) · [Third-party notices](../../THIRD-PARTY-NOTICES.md)

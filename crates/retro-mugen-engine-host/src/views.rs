@@ -9,6 +9,7 @@
 mod announcements_view;
 mod background;
 mod background_view;
+mod band_text;
 mod box_cursor_view;
 mod built_in_text;
 mod debug_view;

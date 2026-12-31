@@ -84,6 +84,19 @@ const fn at_least_the_minimum(ticks_per_second: u32) -> u32 {
     }
 }
 
+/// Milliseconds in a second, which counts over some time are brought to.
+const MILLISECONDS_PER_SECOND: u64 = 1_000;
+
+/// How many a second `count` over `time` is, rounded. Over no time it is none.
+pub fn per_second(count: u32, time: Duration) -> u32 {
+    let milliseconds = u64::try_from(time.as_millis()).unwrap_or(u64::MAX);
+    if milliseconds == 0 {
+        return 0;
+    }
+    let rounded = (u64::from(count) * MILLISECONDS_PER_SECOND + milliseconds / 2) / milliseconds;
+    u32::try_from(rounded).unwrap_or(u32::MAX)
+}
+
 /// Turns frame times, which vary, into a whole number of ticks at the rate the screen asks for.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub struct TickClock {

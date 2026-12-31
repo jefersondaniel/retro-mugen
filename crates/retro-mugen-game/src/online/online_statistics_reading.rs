@@ -11,14 +11,14 @@ use std::time::Duration;
 
 use netplay::SessionStatistics;
 
+use crate::per_second;
+
 use super::online_texts::{
     STATISTICS_AHEAD, STATISTICS_DEEPEST, STATISTICS_FRAMES, STATISTICS_MILLISECONDS, STATISTICS_PER_SECOND,
     STATISTICS_PING, STATISTICS_PREDICTED, STATISTICS_ROLLBACK, STATISTICS_SEPARATOR, STATISTICS_SKIPS,
     STATISTICS_STALLS, STATISTICS_UNMEASURED,
 };
 
-/// Milliseconds in a second, which counts over an interval are brought to.
-const MILLISECONDS_PER_SECOND: u64 = 1_000;
 /// The predicted ticks are shown to a tenth.
 const TENTHS: f32 = 10.0;
 const TENTHS_PER_UNIT: u32 = 10;
@@ -72,14 +72,8 @@ impl OnlineStatisticsReading {
     pub fn between(later: &OnlineStatisticsSample, earlier: &OnlineStatisticsSample) -> Self {
         let statistics = &later.statistics;
         let interval = later.statistics.since(&earlier.statistics);
-        let milliseconds = u64::try_from(later.at.saturating_sub(earlier.at).as_millis()).unwrap_or(u64::MAX);
-        let per_second = |count: u32| -> u32 {
-            if milliseconds == 0 {
-                return 0;
-            }
-            let rounded = (u64::from(count) * MILLISECONDS_PER_SECOND + milliseconds / 2) / milliseconds;
-            u32::try_from(rounded).unwrap_or(u32::MAX)
-        };
+        let time = later.at.saturating_sub(earlier.at);
+        let per_second = |count: u32| per_second(count, time);
         let round_trip = &statistics.round_trip;
         let deepest_rollback = interval
             .corrections

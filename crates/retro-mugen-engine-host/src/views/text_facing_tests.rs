@@ -301,7 +301,7 @@ pub(super) fn drawn_pixels(quads: &[RenderQuad]) -> Vec<Vec2> {
         for row in 0..rect.height {
             for column in 0..rect.width {
                 let texel = (rect.y + row) * indices.width + rect.x + column;
-                if indices.indices[texel as usize] == 0 {
+                if indices.indices.read()[texel as usize] == 0 {
                     continue;
                 }
                 let across = (column as f32 + 0.5) / rect.width as f32;

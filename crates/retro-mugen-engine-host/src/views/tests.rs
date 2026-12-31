@@ -1399,7 +1399,8 @@ fn a_true_color_parallax_repeats_across_only_when_tiled_and_never_down() {
         panic!("true colour: {:?}", tiled.texture);
     };
     assert_eq!((snapshot.width, snapshot.height), (4, 2));
-    let row = |y: usize| &snapshot.pixels[y * 16..(y + 1) * 16];
+    let pixels = snapshot.pixels.read();
+    let row = |y: usize| &pixels[y * 16..(y + 1) * 16];
     assert_eq!(row(0)[..4], row(0)[8..12], "left of the first column, the last");
     assert_eq!(row(0)[12..], row(0)[4..8], "right of the last column, the first");
 
@@ -1536,7 +1537,7 @@ fn a_true_color_background_sprite_is_premultiplied_and_sampled_linearly_and_a_pa
     let start = ((rect.y * snapshot.width + rect.x) * 4) as usize;
     // 200 × 128 / 255 = 100.4, 100 × 128 / 255 = 50.2, 51 × 128 / 255 = 25.6: rounded down.
     // The transparent pixel is nothing, whatever colour it held.
-    assert_eq!(snapshot.pixels[start..start + 8], [100, 50, 25, 128, 0, 0, 0, 0]);
+    assert_eq!(snapshot.pixels.read()[start..start + 8], [100, 50, 25, 128, 0, 0, 0, 0]);
     assert!(
         matches!(quads[1].texture, RenderTexture::Indexed { .. }),
         "paletted, so nearest through its palette: {:?}",

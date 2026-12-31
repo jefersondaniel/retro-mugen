@@ -47,7 +47,7 @@ fn solid_pixels(source_text: &str, filled: bool) -> (Vec<Vec2>, UVec2) {
         let RenderTexture::Image { snapshot, .. } = &quad.texture else {
             panic!("a true-colour sprite: {:?}", quad.texture);
         };
-        let pixels = &snapshot.pixels;
+        let pixels = snapshot.pixels.read();
         let rect = quad.source_rect;
         size = UVec2::new(rect.width, rect.height);
         let [top_left, top_right, bottom_left, _] = quad.positions;

@@ -16,7 +16,7 @@ use mugen_sprites::{SpriteFile, SpriteId, SpritePixels};
 use crate::images::palette_cache::{variant, PaletteCache};
 use crate::images::sprite_texture::{HeldPart, ItemSource, SpriteTexture};
 use crate::images::sprite_use::SpriteUse;
-use crate::images::true_color::{drawn_true_color_image, true_color_image};
+use crate::images::true_color::{drawn_true_color_image, read_again_from, true_color_image};
 use crate::images::warm_up::WarmUp;
 use crate::images::{indexed_image_view, DecodeBuffer};
 
@@ -215,7 +215,7 @@ impl SpriteFileImages {
 fn make_images(
     renderer: &mut Renderer,
     atlas: Atlas,
-    file: &SpriteFile,
+    file: &Arc<SpriteFile>,
     id: SpriteId,
     whole: bool,
     palettes: &mut PaletteCache,
@@ -258,6 +258,7 @@ fn make_images(
             } else {
                 drawn_true_color_image(image.size, rgba)?
             };
+            let data = read_again_from(data, file, id, whole);
             (held, EngineImage::TrueColor(renderer.create_image_in(atlas, data)?))
         }
     };

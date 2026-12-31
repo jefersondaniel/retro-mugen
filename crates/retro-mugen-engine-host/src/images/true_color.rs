@@ -7,9 +7,11 @@
 //! Each colour is multiplied by its alpha once, as the image is made, the way Ikemen-GO does it
 //! for every true-colour sprite: stage, screen elements, fighters, portraits and glyphs alike.
 
+use std::sync::Arc;
+
 use engine::prelude::*;
 use mugen_geometry::Size;
-use mugen_sprites::{trim_true_color, SpritePart};
+use mugen_sprites::{trim_true_color, SpriteFile, SpriteId, SpritePart, SpritePixels};
 
 use crate::images::sprite_texture::HeldPart;
 
@@ -56,6 +58,29 @@ pub(crate) fn drawn_true_color_image(size: Size, rgba: Vec<u8>) -> anyhow::Resul
         return Ok((SpritePart::whole(pixel).into(), image));
     }
     Ok((part.into(), true_color_image(part.size.width, part.size.height, held)?))
+}
+
+/// `image`, made from the true-colour sprite `id` of `file`, of all of it when `whole`, else of what
+/// it draws: the engine needn't keep its pixels, as they are read from the file again if the GPU
+/// loses them. On a device with little memory the pictures of a title screen would otherwise be
+/// held twice, by the program and by the GPU.
+pub(crate) fn read_again_from(image: ImageData, file: &Arc<SpriteFile>, id: SpriteId, whole: bool) -> ImageData {
+    let file = Arc::clone(file);
+    image.made_again_by(move || {
+        let sprite = file.decode(id).ok()?;
+        let SpritePixels::TrueColor { rgba } = sprite.pixels else {
+            return None;
+        };
+        let mut rgba = match whole {
+            true => rgba,
+            false => trim_true_color(sprite.size, rgba).1,
+        };
+        if rgba.is_empty() {
+            rgba = vec![0; RGBA_BYTES];
+        }
+        premultiply(&mut rgba);
+        Some(rgba)
+    })
 }
 
 /// The engine image of a true-colour sprite's straight `rgba` pixels: premultiplied and

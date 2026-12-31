@@ -176,7 +176,7 @@ pub(super) fn texels(quad: &RenderQuad) -> Vec<[u8; 4]> {
             palette,
             palette_row,
         } => {
-            let index = indices.indices[(y * indices.width + x) as usize];
+            let index = indices.indices.read()[(y * indices.width + x) as usize];
             if index == 0 {
                 [0; 4]
             } else {

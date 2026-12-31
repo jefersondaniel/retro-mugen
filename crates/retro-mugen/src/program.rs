@@ -101,12 +101,13 @@ const MIX_FORMAT: AudioConfig = AudioConfig {
 /// Left and right: the mix is always stereo.
 const STEREO_CHANNELS: u16 = 2;
 
-/// The game's memory budget: planned from what the device has free, where the system says, and the
-/// default elsewhere. The system is asked once: a game RetroArch starts over is made while the one
-/// before still holds its memory.
-fn memory_budget() -> MemoryBudget {
+/// The game's memory budget: planned from `heap`, which is what the engine says a program can
+/// allocate where that is fixed, or else from what the device has free, where the system says. It
+/// is the default elsewhere. The system is asked once: a game RetroArch starts over is made while
+/// the one before still holds its memory.
+fn memory_budget(heap: Option<u64>) -> MemoryBudget {
     static AVAILABLE_BEFORE_THE_FIRST_GAME: OnceLock<Option<u64>> = OnceLock::new();
-    let Some(available) = *AVAILABLE_BEFORE_THE_FIRST_GAME.get_or_init(available_memory) else {
+    let Some(available) = *AVAILABLE_BEFORE_THE_FIRST_GAME.get_or_init(|| heap.or_else(available_memory)) else {
         return MemoryBudget::DEFAULT;
     };
     let budget = MemoryBudget::for_available(available);
@@ -158,7 +159,7 @@ impl Game for RetroMugen {
         let mut game = Box::new(RetroMugenGame::new(context.time.unix_time().as_nanos() as i32));
         game.play_log.set_recording(keeps_play_logs());
         // One budget, which the game checks a fight against and the views keep their images in.
-        let budget = memory_budget();
+        let budget = memory_budget(context.available_heap_bytes);
         game.set_memory_budget(budget);
         let online = OnlineCarrier::new(&mut game);
         Ok(Self {

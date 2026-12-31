@@ -308,10 +308,10 @@ fn png_of(width: u16, height: u16, color: png::ColorType, pixels: &[u8]) -> Vec<
     bytes
 }
 
-const SCREEN: Size = Size::new(320, 240);
+pub(super) const SCREEN: Size = Size::new(320, 240);
 
 /// A background running on the real renderer.
-struct Running {
+pub(super) struct Running {
     renderer: Renderer,
     images: ScreenImages,
     view_layers: ViewLayers,
@@ -333,7 +333,7 @@ impl Running {
         Self::with_sprites(source_text, sprite_file(sizes))
     }
 
-    fn with_sprites(source_text: &str, sprites: Arc<SpriteFile>) -> Self {
+    pub(super) fn with_sprites(source_text: &str, sprites: Arc<SpriteFile>) -> Self {
         Self::with_camera(source_text, sprites, mugen_backgrounds::CameraMotion::STILL)
     }
 
@@ -426,7 +426,7 @@ impl Running {
     }
 
     /// Runs a tick and updates the view.
-    fn step(&mut self) {
+    pub(super) fn step(&mut self) {
         self.state.step(&self.definition, &self.animations);
         let source = BackgroundSource {
             definition: &self.definition,
@@ -445,7 +445,7 @@ impl Running {
     }
 
     /// What the engine would draw now.
-    fn quads(&mut self) -> Vec<RenderQuad> {
+    pub(super) fn quads(&mut self) -> Vec<RenderQuad> {
         let mut primitives = Vec::new();
         self.renderer.render_primitives_into(&mut primitives);
         primitives
@@ -1356,7 +1356,7 @@ fn sprite_ids_in_the_test_file_are_the_ones_asked_for() {
 }
 
 /// The only mesh the engine would draw, whole.
-fn the_mesh(running: &mut Running) -> engine::RenderMesh {
+pub(super) fn the_mesh(running: &mut Running) -> engine::RenderMesh {
     let mut primitives = Vec::new();
     running.renderer.render_primitives_into(&mut primitives);
     let meshes = primitives

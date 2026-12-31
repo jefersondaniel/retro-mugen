@@ -5,8 +5,8 @@ description: Find out why a M.U.G.E.N game doesn't start in retro-mugen, or why 
 
 Find what you see, then follow the link or the advice. The guide for each device has its own problems too:
 [Windows](../windows/#if-it-doesnt-work), [macOS](../macos/#if-it-doesnt-work),
-[Linux](../linux/#if-it-doesnt-work) and
-[RetroArch](../retroarch-settings/#if-the-game-doesnt-start).
+[Linux](../linux/#if-it-doesnt-work),
+[PlayStation Vita](../vita/#if-it-doesnt-work) and [RetroArch](../retroarch-settings/#if-the-game-doesnt-start).
 
 | What you see | What to do |
 |---|---|
@@ -37,10 +37,11 @@ Warnings never appear on the game's screen. Look for them here:
 | Web | The browser's developer console. In most browsers, press F12. |
 | RetroArch | RetroArch's log. Turn on **Settings > Logging > Logging Verbosity** first. |
 | Android app | The system log, for developers: `adb logcat -s engine`. |
+| PlayStation Vita | The console doesn't show them. Look for missing files in [the packer's report](../pack/#what-the-packer-reports). |
 
 Some files are essential, such as `select.def` and the screenpack's `system.def`. If one of them is
-missing, the game stops and writes the error in the same place. RetroArch also shows the error on the
-screen.
+missing, the game stops and writes the error in the same place. RetroArch and the PlayStation Vita also show the
+error on the screen.
 
 ## Check a download
 

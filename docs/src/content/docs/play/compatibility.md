@@ -26,6 +26,10 @@ corrects these differences where it can. [Pack a game](../pack/) shows how to us
 | Android | Android 7.0 and later | No |
 | Libretro, including RetroArch | No | No |
 | Devices with an Allwinner H133 | No | No |
+| PlayStation Vita (experimental) | No | No |
+
+The PlayStation Vita version has been tried only in an emulator. [Play on a PlayStation Vita](../vita/) says
+what works there.
 
 The Android row refers to the Android app. The one you can download contains the demo's game. To play
 your own game on Android, use RetroArch. There is no version for iPhone or iPad.

@@ -38,7 +38,7 @@ The game is the same on every platform. Each one starts it differently and finds
 
 [Build from source](../../CONTRIBUTING.md#build-from-source) has the command for each one. The `native` feature includes `netplay`, which connects online play to the network.
 
-The library exports one type, `RetroMugen`, which implements the engine's `Game` trait. Another program built on retro-game-engine can run it: [retro-mugen-h133](../retro-mugen-h133/) does so in one line for devices with no graphics processor. Read [src/program.rs](src/program.rs) for what happens in each frame, and [src/events.rs](src/events.rs) for how each request from the game becomes a sound, an image or a saved setting.
+The library exports one type, `RetroMugen`, which implements the engine's `Game` trait. Another program built on retro-game-engine can run it: [retro-mugen-h133](../retro-mugen-h133/) does so in one line for devices with no graphics processor, and [retro-mugen-vita](../retro-mugen-vita/) for the PlayStation Vita. Read [src/program.rs](src/program.rs) for what happens in each frame, and [src/events.rs](src/events.rs) for how each request from the game becomes a sound, an image or a saved setting.
 
 Two more features help compare builds on a device. `measurement-window` logs the clock and the processor time at the start and end of 30 seconds of the first fight you start. `frame-stages` also records the engine's timing of each part of a frame.
 

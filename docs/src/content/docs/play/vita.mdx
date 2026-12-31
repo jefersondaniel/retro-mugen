@@ -1,0 +1,121 @@
+---
+title: Play on a PlayStation Vita (experimental)
+description: Install the experimental retro-mugen app on a PlayStation Vita or PlayStation TV, copy your M.U.G.E.N game to the memory card, and play.
+---
+
+import Download from '../../../components/Download.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+:::caution[This is an experiment]
+The app has been tried only in the [Vita3K](https://vita3k.org) emulator, **never on a real console**. It may
+be slow there, or not start at all. If you try it, please [tell us how it
+went](https://github.com/jefersondaniel/retro-mugen/issues), whether it worked or not.
+:::
+
+You need:
+
+- A PlayStation Vita or PlayStation TV that can run **homebrew**: programs that don't come from the PlayStation
+  Store. If yours can't yet, follow [vita.hacks.guide](https://vita.hacks.guide/) first.
+- The file manager [VitaShell](https://github.com/TheOfficialFloW/VitaShell) on the console.
+- A computer, to prepare the game and copy it to the memory card.
+- A M.U.G.E.N game, as a [folder](../#what-you-need) or as a `.zip`, `.7z` or `.rar` file. Start with a small
+  one.
+
+<Steps>
+
+1. Download the app on the computer. It is a `.vpk` file, which VitaShell can install.
+
+   <Download file="vita.vpk" label="Download for PS Vita" />
+
+2. [Pack your game](../pack/) on the computer.
+
+3. Open VitaShell on the console and press **Select** to connect it to the computer. VitaShell uses USB until you
+   change that.
+
+   - **With USB**, connect the cable. The memory card appears on the computer as a drive. If VitaShell says that
+     `This feature requires extended permissions`, use FTP.
+   - **With FTP**, the console and the computer must be in the same network. Press **Start** in VitaShell, change
+     **SELECT button** from **USB** to **FTP**, and press **Start** again. Then press **Select**, and open the
+     address it shows, such as `ftp://192.168.1.20:1337`, in an FTP program on the computer, such as
+     [WinSCP](https://winscp.net/) or [Cyberduck](https://cyberduck.io/).
+
+   A PlayStation TV always uses FTP.
+
+4. On the memory card, which FTP shows as `ux0:`, open the folder `data` and create a folder called
+   `retro-mugen` in it. Copy everything that is **inside** the packed folder there. It must look like this:
+
+   ```text
+   ux0:data/retro-mugen/
+   ├── chars/
+   ├── data/
+   │   └── mugen.cfg
+   └── stages/
+   ```
+
+5. Copy the `.vpk` file to the folder `data` of the memory card too. Then choose **Cancel** on the console to close
+   the connection. If you used USB, eject the drive on the computer first.
+
+6. In VitaShell, open `ux0:`, then `data`. Select the `.vpk` file, press the confirm button, and answer **Yes** to
+   `Do you want to install this package?`.
+
+7. Close VitaShell and start **retro-mugen** from the home screen.
+
+</Steps>
+
+A console with built-in memory and no memory card uses that memory as `ux0:`.
+
+The app asks for no extended permissions, so it doesn't need **Enable Unsafe Homebrew** in the console's HENkaku
+Settings. VitaShell needs it for USB.
+
+You can delete the `.vpk` file after the installation. To update the app, install the new version in the same way.
+Your game and your settings are in other folders, so they stay. To play another game, replace what is in
+`ux0:data/retro-mugen`.
+
+## Buttons
+
+| To do this | Press |
+|---|---|
+| Move | Directional buttons or left stick |
+| A / B / C | Cross / Circle / R |
+| X / Y / Z | Square / Triangle / L |
+| Start, the M.U.G.E.N button | Select |
+| Pause a fight | Start |
+| Leave a fight | Start, then Circle |
+| Confirm / go back, in menus | Cross / Circle |
+| Close the game | Choose **Exit** on the title, or press the PS button and close it as any other app |
+
+You can [change the buttons of a fight](../controls/#changing-controls) with **Joystick Config**. There, South, East,
+West and North are Cross, Circle, Square and Triangle. The game doesn't use the touch screen.
+
+## What works
+
+| Feature | On a PlayStation Vita |
+|---|---|
+| Menus, fights against the computer, sound and music | Yes, in the emulator. |
+| [Options you save](../options/#save-your-settings) in the game | Yes, kept in `ux0:data/rge/mugen-engine/`. |
+| [Online play](../online/) | No. |
+| A second player | No. The app reads one set of controls. |
+| Vibration | No. **Gamepad Vibration** in the options does nothing. |
+| Large games | Not always. The console has little memory: a fight whose characters have very large pictures may not start, and a game that needs too much memory can close without a message. |
+
+## If it doesn't work
+
+When the game can't start or has to stop, a dark blue screen says why. After two seconds, any button closes
+it. The same text is in the file `ux0:data/rge/last-error.txt`, until the next error replaces it.
+
+| What the screen says | What to do |
+|---|---|
+| `The folder with its files is missing: ux0:data/retro-mugen` | Create that folder and copy the game into it, as in step 4. |
+| `the motif is missing` | The folder is there, but the game's files aren't where they should be. Usually the packed folder itself was copied into it: `data` must be directly inside `retro-mugen`. |
+| The name of a file, and what is wrong with it | That file is missing or damaged. Copy the game again. If it happens again, [pack it](../pack/) again. |
+| `The game stopped because of a fault in it` | This is our mistake. [Open an issue](https://github.com/jefersondaniel/retro-mugen/issues) with the text. |
+
+- **VitaShell doesn't install the app.** Write down the code it shows, and [open an
+  issue](https://github.com/jefersondaniel/retro-mugen/issues).
+- **You choose the characters, and the game goes back to choosing them.** The fight couldn't start. A character
+  may be too large for the console, or one of its files may be missing. The screen doesn't say which. Try other
+  characters.
+- **The game closes without a message.** It may have run out of memory. Try a smaller game.
+- **A character, a sound or a picture is missing.** The console doesn't show which file it couldn't find. Look for it
+  in `retro-mugen-packer-report.txt`, in the packed folder. [What the packer
+  reports](../pack/#what-the-packer-reports) explains it.

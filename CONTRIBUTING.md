@@ -53,7 +53,7 @@ These examples use a Linux or macOS terminal. The
 [packing guide](https://jefersondaniel.com/retro-mugen/play/pack/) also gives the Windows commands.
 
 <details>
-<summary><strong>Build for the web, libretro, Android or Allwinner H133</strong></summary>
+<summary><strong>Build for the web, libretro, Android, Allwinner H133 or PlayStation Vita</strong></summary>
 
 ### Web
 
@@ -149,6 +149,13 @@ The [retro-mugen-h133](crates/retro-mugen-h133/) crate is the program for device
 which have no graphics processor. The
 [Compile programs](.github/workflows/compile-programs.yml) workflow contains its build.
 
+### PlayStation Vita
+
+The [retro-mugen-vita](crates/retro-mugen-vita/) crate is the experimental app for this console. Its
+README has the build. It is a workspace of its own, so commands for the whole workspace leave it
+out. When you raise the version of `rge-engine`, raise `rge-vita` to the same one in its
+[Cargo.toml](crates/retro-mugen-vita/Cargo.toml) too.
+
 </details>
 
 ## Test
@@ -226,7 +233,7 @@ data without the host engine.
 | Request files, carry input, convert coordinates or draw random numbers as the other crates do | [mugen-file-system](crates/mugen-file-system/), [mugen-input](crates/mugen-input/), [mugen-geometry](crates/mugen-geometry/), [mugen-random](crates/mugen-random/) |
 | Run the whole game inside another engine | [retro-mugen-game](crates/retro-mugen-game/) |
 | See how a host engine runs it | [retro-mugen-engine-host](crates/retro-mugen-engine-host/) |
-| Start the program on each platform | [retro-mugen](crates/retro-mugen/), [retro-mugen-h133](crates/retro-mugen-h133/) |
+| Start the program on each platform | [retro-mugen](crates/retro-mugen/), [retro-mugen-h133](crates/retro-mugen-h133/), [retro-mugen-vita](crates/retro-mugen-vita/) |
 | Prepare a game for retro-mugen | [retro-mugen-packer](crates/retro-mugen-packer/) |
 | Play a match online with rollback | [netplay](crates/netplay/), [netplay-transport](crates/netplay-transport/), [netplay-protocol](crates/netplay-protocol/) |
 | Host the online service, or test it with a bot | [lobby-service](crates/lobby-service/), [retro-mugen-bot](crates/retro-mugen-bot/) |

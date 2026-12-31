@@ -146,7 +146,8 @@ the code does it. Many of them read English as a second language.
    - No: "An unreadable parameter counts as not written."
    - Yes: "If the engine can't read a parameter, it treats it as missing and logs a warning."
 7. **Explain a term at its first use, then keep to one word for it.** Use *game folder*, *platform*
-   (desktop, web, Android, libretro) and *screenpack* (also called a *motif*).
+   (desktop, web, Android, libretro, Allwinner H133,
+   PlayStation Vita) and *screenpack* (also called a *motif*).
 8. **Number the steps that happen in order.** Use bullets for choices and separate facts.
 9. **Split a table cell that holds several rules.** Keep the main effect in the table and explain
    the rest in a short section below it.

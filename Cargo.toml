@@ -1,6 +1,8 @@
 [workspace]
 resolver = "2"
 members = ["crates/*"]
+# A workspace of its own, for its release profile: Cargo reads profiles only from a workspace's top.
+exclude = ["crates/retro-mugen-vita"]
 
 [workspace.package]
 version = "0.1.3"

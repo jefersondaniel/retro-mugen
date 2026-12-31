@@ -342,7 +342,8 @@ impl Packer {
                 pixels: vec![TRANSPARENT; (page.used.x * page.used.y) as usize * pixel_bytes],
             })
             .collect();
-        for copy in &self.copies {
+        // Each picture is let go of once copied: a large font's together take much memory.
+        for copy in self.copies {
             copy.write(&mut pages[copy.page], self.kind, flip);
         }
         pages

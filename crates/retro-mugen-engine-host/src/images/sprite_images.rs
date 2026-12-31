@@ -20,16 +20,13 @@ use crate::images::true_color::true_color_image;
 use crate::images::warm_up::WarmUp;
 use crate::images::{indexed_image_view, DecodeBuffer};
 
-/// Texels the engine keeps clear on each side of an image on a page, so that it samples no other.
-const PAGE_GUTTER: u32 = 1;
+/// The most texels on a side of a sprite that shares a page. Few larger ones fit on a page, and what
+/// they leave empty can be more than they take: only two of 100 by 140 stand on a page of 256.
+const SHARED_PAGE_SIDE: u32 = SCREEN_PAGE_SIZE / 4;
 
-/// Whether an image of `width` by `height` would have a page of `page_size` texels a side to
-/// itself, as two can stand neither side by side nor one above the other. It takes less with a
-/// texture of its own: 128 by 128 is a quarter of a page of 256.
-fn fills_a_page(width: u32, height: u32, page_size: u32) -> bool {
-    [width, height]
-        .iter()
-        .all(|side| 2 * (side + 2 * PAGE_GUTTER) > page_size)
+/// Whether an image of `width` by `height` takes a texture of its own, of its size alone.
+fn takes_own_texture(width: u32, height: u32) -> bool {
+    width.max(height) > SHARED_PAGE_SIDE
 }
 
 /// Bytes per pixel of a true-colour image.
@@ -240,9 +237,9 @@ impl SpriteFileImages {
     }
 }
 
-/// Decodes a sprite into `buffer` and makes its engine image, in `atlas` or, when it would fill a
-/// page there ([`fills_a_page`]), with a texture of its own, then gives its indices
-/// back. `None` when the sprite is missing, can't be decoded or is empty.
+/// Decodes a sprite into `buffer` and makes its engine image, in `atlas` or with a texture of its
+/// own ([`takes_own_texture`]), then gives its indices back. `None` when the sprite is missing,
+/// can't be decoded or is empty.
 fn make_images(
     renderer: &mut Renderer,
     atlas: Atlas,
@@ -264,7 +261,7 @@ fn make_images(
     };
     let size = Vec2::new(image.size.width as f32, image.size.height as f32);
     let axis = Vec2::new(image.axis.x as f32, image.axis.y as f32);
-    let own_texture = fills_a_page(image.size.width, image.size.height, SCREEN_PAGE_SIZE);
+    let own_texture = takes_own_texture(image.size.width, image.size.height);
     let engine_image = match image.pixels {
         SpritePixels::Indexed {
             indices,

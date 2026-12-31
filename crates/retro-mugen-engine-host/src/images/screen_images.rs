@@ -26,7 +26,7 @@ const WHITE_CHANNEL: u8 = u8::MAX;
 const RGBA_BYTES: usize = 4;
 
 /// Texels on a side of the atlas's pages: the smallest there are. A larger image has a texture of
-/// its own, of its size alone, and so has a sprite too large to share its page
+/// its own, of its size alone, and so has a sprite of more than a quarter of a side
 /// ([`SpriteFileImages`]): on a page of 2048 texels, a true-colour picture of 1280 by 720 took
 /// 8 MiB or more for its 3.5. Images let go of also give their memory back sooner from smaller
 /// pages.
@@ -440,20 +440,21 @@ mod tests {
     /// Sprites too large to share a page take their own size alone, are let go of as the others,
     /// and are gone with the screen, which an item may still show.
     #[test]
-    fn a_sprite_that_would_fill_a_page_takes_its_own_size_alone() {
-        const SIDE: u16 = 128;
+    fn a_sprite_few_of_which_fit_on_a_page_takes_its_own_size_alone() {
+        const SIDE: u16 = 100;
+        const SHARED_SIDE: u16 = SCREEN_PAGE_SIZE as u16 / 4;
         const BYTES: u64 = SIDE as u64 * SIDE as u64;
         let mut renderer = renderer();
         let mut images = ScreenImages::new(&mut renderer, &SharedFonts::default())
             .unwrap()
             .with_allowance(2 * BYTES);
-        // The last two share a page: a narrow one is no trouble however tall.
+        // The last two share a page.
         let sizes = [
             (sprite(0), SIDE, SIDE),
             (sprite(1), SIDE, SIDE),
             (sprite(2), SIDE, SIDE),
-            (sprite(3), 126, 200),
-            (sprite(4), 126, 200),
+            (sprite(3), SHARED_SIDE, SHARED_SIDE),
+            (sprite(4), SHARED_SIDE, SHARED_SIDE),
         ];
         let file = Arc::new(SpriteFile::parse(sprite_file_bytes_of_sizes(&sizes).into()).unwrap());
         let mask = MaskPolicy::Index0Transparent;
@@ -467,7 +468,8 @@ mod tests {
         for image in [3, 4] {
             images.sprite(&mut renderer, &file, sprite(image), mask).unwrap();
         }
-        let page = u64::from(SCREEN_PAGE_SIZE) * u64::from(SCREEN_PAGE_SIZE);
+        // A page starts half as tall as it can grow.
+        let page = u64::from(SCREEN_PAGE_SIZE) * u64::from(SCREEN_PAGE_SIZE) / 2;
         assert_eq!(images.atlas_bytes(&renderer), 2 * BYTES + page);
 
         let layer = renderer.create_layer(LayerConfig::default()).unwrap();

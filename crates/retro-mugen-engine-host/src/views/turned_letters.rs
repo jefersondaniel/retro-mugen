@@ -102,10 +102,10 @@ fn letter_corners(
     let flat = Transform2D::translation(placement.position)
         * Transform2D::rotation(turn_radians(placement.angle))
         * Transform2D::scale(placement.scale * mirroring)
-        * Transform2D::translation(-texture.axis);
+        * Transform2D::translation(-texture.origin());
     turned_corners(
         flat,
-        texture.size,
+        texture.drawn_size(),
         pivot,
         placement.depth_angles,
         placement.scale_after_turn,
@@ -213,7 +213,7 @@ impl LetterItem {
                 .position(placement.position)
                 .scale(placement.scale)
                 .rotation(turn_radians(placement.angle))
-                .origin(texture.axis)
+                .origin(texture.origin())
                 .flip_h(flip.horizontal)
                 .flip_v(flip.vertical)
                 .color_mod(style.tint)

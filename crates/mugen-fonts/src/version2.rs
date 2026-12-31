@@ -7,13 +7,12 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
 use mugen_geometry::{IVec2, Size};
-use mugen_sprites::{Palette, PaletteId, SpriteFile, SpritePixels};
+use mugen_sprites::{trim_indices, trim_true_color, Palette, PaletteId, SpriteFile, SpritePixels};
 use mugen_text::{TextFile, TextSection, ValueSource};
 
 use crate::font_file::HIGHEST_ASCII_CODE;
-use crate::glyph_part::{trimmed_indices, trimmed_true_color};
 use crate::glyph_set::{PaletteBank, SpriteBank};
-use crate::{BankType, FontError, FontFile, Glyph, GlyphSet, SpritePalette};
+use crate::{BankType, FontError, FontFile, Glyph, GlyphPixels, GlyphSet, SpritePalette};
 
 /// The sprite group of the glyphs text is measured with, and the palette group of the banks.
 const GLYPH_GROUP: i32 = 0;
@@ -197,21 +196,26 @@ fn read_glyph_groups(bank_type: BankType, sprites: &SpriteFile) -> Result<GlyphG
             .map_or(mugen_sprites::NO_COLOR_DEPTH, |info| info.color_depth);
         // A glyph is drawn as the sprite it is: through the font's banks when it is indexed,
         // as its own colours and alpha when it is true-colour.
-        let (trimmed, sprite_palette) = match image.pixels {
+        let (held, pixels, sprite_palette) = match image.pixels {
             SpritePixels::Indexed { indices, palette, .. } => {
                 first_glyph_palette.get_or_insert(palette.clone());
                 let sprite_palette = lists_palettes.then_some(SpritePalette { palette, color_depth });
-                (trimmed_indices(image.size, indices), sprite_palette)
+                let (held, indices) = trim_indices(image.size, indices);
+                let indices = indices.into();
+                (held, GlyphPixels::Indexed { indices }, sprite_palette)
             }
-            SpritePixels::TrueColor { rgba } => (trimmed_true_color(image.size, rgba), None),
+            SpritePixels::TrueColor { rgba } => {
+                let (held, rgba) = trim_true_color(image.size, rgba);
+                (held, GlyphPixels::TrueColor { rgba: rgba.into() }, None)
+            }
         };
         group.glyphs.insert(
             code,
             Glyph {
                 size: image.size,
                 axis: image.axis,
-                held: trimmed.part,
-                pixels: trimmed.pixels,
+                held,
+                pixels,
                 sprite_palette,
             },
         );

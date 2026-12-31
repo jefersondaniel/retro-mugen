@@ -25,6 +25,7 @@ mod screen_images;
 mod shared_fonts;
 mod sprite_images;
 mod sprite_texture;
+mod sprite_use;
 mod true_color;
 mod warm_up;
 
@@ -38,9 +39,10 @@ pub(crate) use screen_fonts::{BitmapGlyphKinds, ScreenFont};
 pub(crate) use screen_images::BoundSpriteFile;
 pub use screen_images::ScreenImages;
 pub use shared_fonts::SharedFonts;
-pub(crate) use sprite_texture::ItemSource;
 pub use sprite_texture::SpriteTexture;
-pub(crate) use true_color::true_color_image;
+pub(crate) use sprite_texture::{HeldPart, ItemSource};
+pub(crate) use sprite_use::SpriteUse;
+pub(crate) use true_color::drawn_true_color_image;
 #[cfg(test)]
 pub(crate) use {bundled_faces::japanese_face, japanese_face_delivery::JapaneseFaceDelivery};
 

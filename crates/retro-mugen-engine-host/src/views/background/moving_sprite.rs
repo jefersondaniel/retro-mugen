@@ -11,7 +11,7 @@ use mugen_backgrounds::{tile_grid, BackgroundElement, ElementLook, TileGrid};
 use mugen_sprites::SpriteId;
 
 use crate::images::{blend_mode, BoundSpriteFile, ScreenImages, SpriteTexture};
-use crate::views::background::copy_plan::{element_mask, element_window, CopyPlan, LayerWindow};
+use crate::views::background::copy_plan::{element_use, element_window, CopyPlan, LayerWindow};
 use crate::views::background_view::BackgroundSource;
 use crate::views::layer_priorities::LayerPriorities;
 use crate::views::sprite_turn::turn_radians;
@@ -99,7 +99,7 @@ impl MovingSprite {
         let before = self.applied.replace(look);
         let sprite = look.picture.sprite;
         if look.shown && self.texture_sprite != Some(sprite) {
-            self.texture = images.bound_sprite(renderer, self.sprites, sprite, element_mask(element))?;
+            self.texture = images.bound_sprite(renderer, self.sprites, sprite, element_use(element))?;
             self.texture_sprite = Some(sprite);
         }
         let Some(mut texture) = self.texture.filter(|_| look.shown) else {
@@ -118,7 +118,7 @@ impl MovingSprite {
             if self.shown == 0 && grid.count() > 0 {
                 // No copy has shown it since it was asked for: its image may have been let go of,
                 // though its size and axis, which placed the copies, stay.
-                let Some(made) = images.bound_sprite(renderer, self.sprites, sprite, element_mask(element))? else {
+                let Some(made) = images.bound_sprite(renderer, self.sprites, sprite, element_use(element))? else {
                     return self.show_copies(renderer, 0);
                 };
                 texture = made;
@@ -167,7 +167,7 @@ impl MovingSprite {
                         .position(position)
                         .scale(plan.draw_scale)
                         .rotation(turn_radians(look.picture.angle))
-                        .origin(texture.axis)
+                        .origin(texture.origin())
                         .flip_h(look.picture.flip.horizontal)
                         .flip_v(look.picture.flip.vertical)
                         .blend(blend_mode(look.picture.blending))

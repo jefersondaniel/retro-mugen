@@ -385,7 +385,7 @@ impl PictureItem {
                 .position(placement.position)
                 .scale(placement.scale)
                 .rotation(turn_radians(placement.angle))
-                .origin(texture.axis)
+                .origin(texture.origin())
                 .flip_h(flip.horizontal)
                 .flip_v(flip.vertical)
                 .blend(blend_mode(placement.blending))

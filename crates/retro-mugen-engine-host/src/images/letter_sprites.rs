@@ -146,9 +146,9 @@ impl LetterSprites {
         images.warm_up.add(source);
         Ok(Some(SpriteTexture {
             source,
-            size: Vec2::new(glyph.held.size.width as f32, glyph.held.size.height as f32),
-            // From the held part's corner, so it is drawn where the whole glyph would be.
-            axis: (glyph.axis - glyph.held.corner).as_vec2(),
+            size: glyph.size.as_vec2(),
+            axis: glyph.axis.as_vec2(),
+            held: glyph.held.into(),
         }))
     }
 }

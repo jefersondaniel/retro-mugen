@@ -4,10 +4,10 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use mugen_geometry::{IVec2, Size};
-use mugen_sprites::Palette;
+use mugen_sprites::{Palette, SpritePart};
 
 use crate::glyph_set::SpriteBank;
-use crate::{BankType, FontFile, Glyph, GlyphPart, GlyphPixels, GlyphSet};
+use crate::{BankType, FontFile, Glyph, GlyphPixels, GlyphSet};
 
 /// The palette index every pixel of a test glyph has.
 const GLYPH_INDEX: u8 = 1;
@@ -49,7 +49,7 @@ fn glyphs_of_widths(height: u32, widths: &[(char, u32)]) -> GlyphSet {
             let glyph = Glyph {
                 size: Size::new(width, height),
                 axis: IVec2::ZERO,
-                held: GlyphPart::whole(Size::new(width, height)),
+                held: SpritePart::whole(Size::new(width, height)),
                 pixels: GlyphPixels::Indexed { indices: pixels.into() },
                 sprite_palette: None,
             };

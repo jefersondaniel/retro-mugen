@@ -35,7 +35,9 @@ use mugen_sprites::{Palette as SpritePalette, SpriteFile, SpriteId, SpritePixels
 use retro_mugen_game::FIGHT_SPRITE_BYTES;
 use retro_mugen_game::{CharacterSprites, FightSprites};
 
-use crate::images::{engine_palette, indexed_image_view, true_color_image, DecodeBuffer, ItemSource, SpriteTexture};
+use crate::images::{
+    drawn_true_color_image, engine_palette, indexed_image_view, DecodeBuffer, HeldPart, ItemSource, SpriteTexture,
+};
 use crate::views::background::copy_plan::ANIMATION_MASK;
 use entries::{CachedImage, Entries, EntryKey, EntryState, ResidentImage};
 use sources::{CachedSource, PaletteKey, SpriteFileSource};
@@ -494,6 +496,7 @@ impl FightSpriteCache {
             source,
             size: entry.size,
             axis: entry.axis,
+            held: entry.held,
         })
     }
 
@@ -840,6 +843,7 @@ impl FightSpriteCache {
         let sprite = decoded.sprite;
         let size = Vec2::new(sprite.size.width as f32, sprite.size.height as f32);
         let axis = Vec2::new(sprite.axis.x as f32, sprite.axis.y as f32);
+        let mut held = HeldPart::whole(size);
         let mut own_palette = None;
         // The indices the image is made from, lent to the engine and given back once it is made.
         let mut indices = Vec::new();
@@ -854,7 +858,9 @@ impl FightSpriteCache {
                 AdmittedData::Indexed(indexed_image_view(sprite.size, &indices, largest_index)?)
             }
             SpritePixels::TrueColor { rgba } => {
-                AdmittedData::TrueColor(true_color_image(sprite.size.width, sprite.size.height, rgba)?)
+                let (part, data) = drawn_true_color_image(sprite.size, rgba)?;
+                held = part;
+                AdmittedData::TrueColor(data)
             }
         };
         let atlas = if key.portrait { self.portraits } else { self.atlas };
@@ -907,6 +913,7 @@ impl FightSpriteCache {
         let entry = self.entries.get_mut(index);
         entry.size = size;
         entry.axis = axis;
+        entry.held = held;
         entry.state = EntryState::Resident(ResidentImage {
             image,
             page,
@@ -928,7 +935,7 @@ impl FightSpriteCache {
         own: Option<&Arc<SpritePalette>>,
     ) -> anyhow::Result<Option<SpriteTexture>> {
         let entry = self.entries.get(index);
-        let (size, axis, key) = (entry.size, entry.axis, entry.key);
+        let (size, axis, held, key) = (entry.size, entry.axis, entry.held, entry.key);
         let EntryState::Resident(resident) = &entry.state else {
             return Ok(None);
         };
@@ -938,6 +945,7 @@ impl FightSpriteCache {
                     source: ItemSource::Image(image),
                     size,
                     axis,
+                    held,
                 }))
             }
             CachedImage::Indexed(image) => image,
@@ -947,6 +955,7 @@ impl FightSpriteCache {
                 source: ItemSource::PaletteVariant(variant),
                 size,
                 axis,
+                held,
             }));
         }
         let engine = match palette {
@@ -985,6 +994,7 @@ impl FightSpriteCache {
             source: ItemSource::PaletteVariant(variant),
             size,
             axis,
+            held,
         }))
     }
 

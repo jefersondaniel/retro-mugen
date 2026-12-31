@@ -3,10 +3,10 @@
 use std::sync::Arc;
 
 use mugen_geometry::{IVec2, Size};
-use mugen_sprites::{Palette, SpriteFile};
+use mugen_sprites::{Palette, SpriteFile, SpritePart};
 
 use crate::glyph_set::{PaletteBank, SpriteBank};
-use crate::{version1, version2, BankType, FontError, FontVersion2Definition, GlyphCodes, GlyphPart, GlyphSet};
+use crate::{version1, version2, BankType, FontError, FontVersion2Definition, GlyphCodes, GlyphSet};
 
 /// The highest character code a font can have a glyph for: fonts cover
 /// 7-bit ASCII only.
@@ -29,7 +29,7 @@ pub struct Glyph {
     pub axis: IVec2,
     /// The part of the glyph `pixels` holds. The rest of an FNT v2 glyph draws nothing: a glyph can
     /// be a picture as large as the screen with a few words on it. An FNT v1 glyph is held whole.
-    pub held: GlyphPart,
+    pub held: SpritePart,
     pub pixels: GlyphPixels,
     /// For an indexed glyph of a file that lists palettes (SFF v2), its own sprite's palette and
     /// colour depth: a bank whose palette has another depth draws the glyph in this palette

@@ -14,8 +14,9 @@ use engine::Renderer;
 use mugen_sprites::{SpriteFile, SpriteId, SpritePixels};
 
 use crate::images::palette_cache::{variant, PaletteCache};
-use crate::images::sprite_texture::{ItemSource, SpriteTexture};
-use crate::images::true_color::true_color_image;
+use crate::images::sprite_texture::{HeldPart, ItemSource, SpriteTexture};
+use crate::images::sprite_use::SpriteUse;
+use crate::images::true_color::{drawn_true_color_image, true_color_image};
 use crate::images::warm_up::WarmUp;
 use crate::images::{indexed_image_view, DecodeBuffer};
 
@@ -27,6 +28,7 @@ struct SpriteImages {
     image: EngineImage,
     size: Vec2,
     axis: Vec2,
+    held: HeldPart,
     /// When it was last asked for, counted in the sprites its screen asked for.
     last_asked: u64,
 }
@@ -34,7 +36,7 @@ struct SpriteImages {
 impl SpriteImages {
     /// What its pixels take.
     fn bytes(&self) -> u64 {
-        let pixels = self.size.x as u64 * self.size.y as u64;
+        let pixels = self.held.size.x as u64 * self.held.size.y as u64;
         match self.image {
             EngineImage::Indexed { .. } => pixels,
             EngineImage::TrueColor(_) => pixels * RGBA_BYTES as u64,
@@ -42,12 +44,19 @@ impl SpriteImages {
     }
 }
 
+/// Which image of a file: a sprite's, of all of it or of what it draws.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub(crate) struct ImageKey {
+    sprite: SpriteId,
+    whole: bool,
+}
+
 /// An image a screen could let go of.
 #[derive(Clone, Copy)]
 pub(crate) struct HeldSprite {
     /// Which of the screen's files it is from.
     pub(crate) file: usize,
-    pub(crate) sprite: SpriteId,
+    pub(crate) image: ImageKey,
     pub(crate) last_asked: u64,
     /// What its pixels take.
     pub(crate) bytes: u64,
@@ -76,7 +85,7 @@ pub(crate) struct SpriteFileImages {
     atlas: Atlas,
     /// `None` for a sprite that is missing or can't be decoded, so it is
     /// not tried again.
-    sprites: HashMap<SpriteId, Option<SpriteImages>>,
+    sprites: HashMap<ImageKey, Option<SpriteImages>>,
     palettes: PaletteCache,
 }
 
@@ -94,19 +103,20 @@ impl SpriteFileImages {
         Arc::ptr_eq(&self.file, file)
     }
 
-    /// A sprite ready to draw with `mask`. The sprite is decoded, into `buffer`, and its
+    /// A sprite ready to draw as `drawn` says. The sprite is decoded, into `buffer`, and its
     /// image made the first time; the variant for a mask the first time
     /// that mask is asked for. `asked` counts the sprites its screen asked for.
     pub(crate) fn texture(
         &mut self,
         renderer: &mut Renderer,
         id: SpriteId,
-        mask: MaskPolicy,
+        drawn: SpriteUse,
         buffer: &mut DecodeBuffer,
         asked: u64,
     ) -> anyhow::Result<Option<FoundTexture>> {
+        let SpriteUse { mask, whole } = drawn;
         let mut made_now = false;
-        let images = match self.sprites.entry(id) {
+        let images = match self.sprites.entry(ImageKey { sprite: id, whole }) {
             Entry::Occupied(entry) => entry.into_mut(),
             Entry::Vacant(entry) => {
                 made_now = true;
@@ -115,6 +125,7 @@ impl SpriteFileImages {
                     self.atlas,
                     &self.file,
                     id,
+                    whole,
                     &mut self.palettes,
                     buffer,
                 )?)
@@ -145,6 +156,7 @@ impl SpriteFileImages {
                 source,
                 size: images.size,
                 axis: images.axis,
+                held: images.held,
             },
             made_now,
         }))
@@ -152,25 +164,25 @@ impl SpriteFileImages {
 
     /// Adds every image it holds to `held`, as those of the screen's file `file`.
     pub(crate) fn list_held(&self, file: usize, held: &mut Vec<HeldSprite>) {
-        held.extend(self.sprites.iter().filter_map(|(&sprite, images)| {
+        held.extend(self.sprites.iter().filter_map(|(&image, images)| {
             images.as_ref().map(|images| HeldSprite {
                 file,
-                sprite,
+                image,
                 last_asked: images.last_asked,
                 bytes: images.bytes(),
             })
         }));
     }
 
-    /// Lets go of the image of `id` unless an item draws it, shown or hidden: it is made again
+    /// Lets go of the image `key` names unless an item draws it, shown or hidden: it is made again
     /// when it is next asked for.
     pub(crate) fn let_go_if_unused(
         &mut self,
         renderer: &mut Renderer,
-        id: SpriteId,
+        key: ImageKey,
         warm_up: &mut WarmUp,
     ) -> anyhow::Result<()> {
-        let Some(Some(images)) = self.sprites.get(&id) else {
+        let Some(Some(images)) = self.sprites.get(&key) else {
             return Ok(());
         };
         match images.image {
@@ -191,18 +203,21 @@ impl SpriteFileImages {
                 warm_up.forget(ItemSource::Image(image));
             }
         }
-        self.sprites.remove(&id);
+        self.sprites.remove(&key);
         Ok(())
     }
 }
 
-/// Decodes a sprite into `buffer` and makes its engine image in `atlas`, then gives its indices
+/// Decodes a sprite into `buffer` and makes its engine image in `atlas`, of all of it when
+/// `whole`, else of what it draws where its pixels are true-colour, then gives its indices
 /// back. `None` when the sprite is missing, can't be decoded or is empty.
+#[allow(clippy::too_many_arguments)]
 fn make_images(
     renderer: &mut Renderer,
     atlas: Atlas,
     file: &SpriteFile,
     id: SpriteId,
+    whole: bool,
     palettes: &mut PaletteCache,
     buffer: &mut DecodeBuffer,
 ) -> anyhow::Result<Option<SpriteImages>> {
@@ -219,7 +234,7 @@ fn make_images(
     };
     let size = Vec2::new(image.size.width as f32, image.size.height as f32);
     let axis = Vec2::new(image.axis.x as f32, image.axis.y as f32);
-    let engine_image = match image.pixels {
+    let (held, engine_image) = match image.pixels {
         SpritePixels::Indexed {
             indices,
             palette,
@@ -228,21 +243,29 @@ fn make_images(
             let made = renderer
                 .create_indexed_image_in_from_view(atlas, indexed_image_view(image.size, &indices, largest_index)?)?;
             buffer.give_back(indices);
-            EngineImage::Indexed {
+            let image = EngineImage::Indexed {
                 image: made,
                 palette: palettes.add(&palette)?,
                 masked: None,
                 opaque: None,
-            }
+            };
+            (HeldPart::whole(size), image)
         }
-        SpritePixels::TrueColor { rgba } => EngineImage::TrueColor(
-            renderer.create_image_in(atlas, true_color_image(image.size.width, image.size.height, rgba)?)?,
-        ),
+        SpritePixels::TrueColor { rgba } => {
+            let (held, data) = if whole {
+                let data = true_color_image(image.size.width, image.size.height, rgba)?;
+                (HeldPart::whole(size), data)
+            } else {
+                drawn_true_color_image(image.size, rgba)?
+            };
+            (held, EngineImage::TrueColor(renderer.create_image_in(atlas, data)?))
+        }
     };
     Ok(Some(SpriteImages {
         image: engine_image,
         size,
         axis,
+        held,
         last_asked: 0,
     }))
 }

@@ -5,13 +5,12 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use engine::prelude::*;
 use engine::Renderer;
 use mugen_animations::{Animation, AnimationFile};
 use mugen_backgrounds::BackgroundDefinition;
 use mugen_sprites::{SpriteFile, SpriteId};
 
-use crate::images::{BoundSpriteFile, ScreenImages};
+use crate::images::{BoundSpriteFile, ScreenImages, SpriteUse};
 use crate::views::background_view::{animation_pictures, background_pictures};
 
 /// How much of a screen's images one frame makes.
@@ -56,12 +55,12 @@ impl PreparationBudget {
     };
 }
 
-/// One image a screen can show: which of the plan's files, which sprite, and its mask.
+/// One image a screen can show: which of the plan's files, which sprite, and how it is drawn.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 struct PlannedPicture {
     file: usize,
     sprite: SpriteId,
-    mask: MaskPolicy,
+    drawn: SpriteUse,
 }
 
 /// Every image a screen can show, each once, from the files it draws from.
@@ -73,8 +72,8 @@ pub(crate) struct PicturePlan {
 }
 
 impl PicturePlan {
-    /// Lists `sprite` of `file`, drawn with `mask`, unless it is listed already.
-    pub(crate) fn list(&mut self, file: &Arc<SpriteFile>, sprite: SpriteId, mask: MaskPolicy) {
+    /// Lists `sprite` of `file`, drawn as `drawn` says, unless it is listed already.
+    pub(crate) fn list(&mut self, file: &Arc<SpriteFile>, sprite: SpriteId, drawn: impl Into<SpriteUse>) {
         let file = match self.files.iter().position(|known| Arc::ptr_eq(known, file)) {
             Some(index) => index,
             None => {
@@ -82,7 +81,11 @@ impl PicturePlan {
                 self.files.len() - 1
             }
         };
-        let picture = PlannedPicture { file, sprite, mask };
+        let picture = PlannedPicture {
+            file,
+            sprite,
+            drawn: drawn.into(),
+        };
         if self.listed.insert(picture) {
             self.pictures.push(picture);
         }
@@ -95,16 +98,16 @@ impl PicturePlan {
         sprites: &Arc<SpriteFile>,
         animations: &AnimationFile,
     ) -> anyhow::Result<()> {
-        background_pictures(definition, animations, |sprite, mask| {
-            self.list(sprites, sprite, mask);
+        background_pictures(definition, animations, |sprite, drawn| {
+            self.list(sprites, sprite, drawn);
             Ok(())
         })
     }
 
     /// Lists every frame of `animation`, from `sprites`.
     pub(crate) fn list_animation(&mut self, animation: &Animation, sprites: &Arc<SpriteFile>) -> anyhow::Result<()> {
-        animation_pictures(animation, &mut |sprite, mask| {
-            self.list(sprites, sprite, mask);
+        animation_pictures(animation, &mut |sprite, drawn| {
+            self.list(sprites, sprite, drawn);
             Ok(())
         })
     }
@@ -155,7 +158,7 @@ impl PlanProgress {
             self.made += 1;
             looked += 1;
             if let Some(texture) =
-                images.bound_sprite(renderer, self.files[picture.file], picture.sprite, picture.mask)?
+                images.bound_sprite(renderer, self.files[picture.file], picture.sprite, picture.drawn)?
             {
                 pixels += (texture.size.x * texture.size.y) as u64;
             }
@@ -181,6 +184,8 @@ impl PlanProgress {
 
 #[cfg(test)]
 mod tests {
+    use engine::prelude::MaskPolicy;
+
     use super::*;
     use crate::images::SharedFonts;
     use crate::views::tests::sprite_file_bytes_of_sizes;

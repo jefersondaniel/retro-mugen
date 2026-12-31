@@ -13,8 +13,9 @@ use crate::images::letter_sprites::{LetterImages, LetterSprites};
 use crate::images::palette_cache::PaletteCache;
 use crate::images::screen_fonts::ScreenFonts;
 use crate::images::sprite_images::{HeldSprite, SpriteFileImages};
-use crate::images::sprite_texture::{ItemSource, SpriteTexture};
-use crate::images::true_color::true_color_image;
+use crate::images::sprite_texture::{HeldPart, ItemSource, SpriteTexture};
+use crate::images::sprite_use::SpriteUse;
+use crate::images::true_color::{drawn_true_color_image, true_color_image};
 use crate::images::warm_up::WarmUp;
 use crate::images::{indexed_image_view, DecodeBuffer, SharedFonts};
 
@@ -124,10 +125,10 @@ impl ScreenImages {
         renderer: &mut Renderer,
         file: &Arc<SpriteFile>,
         id: SpriteId,
-        mask: MaskPolicy,
+        drawn: impl Into<SpriteUse>,
     ) -> anyhow::Result<()> {
         if self.has_room(renderer) {
-            self.sprite(renderer, file, id, mask)?;
+            self.sprite(renderer, file, id, drawn)?;
         }
         Ok(())
     }
@@ -153,7 +154,7 @@ impl ScreenImages {
             self.held.pop();
         }
         for held in &self.held {
-            self.sprite_files[held.file].let_go_if_unused(renderer, held.sprite, &mut self.warm_up)?;
+            self.sprite_files[held.file].let_go_if_unused(renderer, held.image, &mut self.warm_up)?;
             if self.atlas_bytes(renderer) <= self.allowance {
                 break;
             }
@@ -161,17 +162,17 @@ impl ScreenImages {
         Ok(())
     }
 
-    /// A sprite ready to draw with `mask`, made the first time. Absent when
+    /// A sprite ready to draw as `drawn` says, made the first time. Absent when
     /// the sprite is missing or can't be decoded.
     pub fn sprite(
         &mut self,
         renderer: &mut Renderer,
         file: &Arc<SpriteFile>,
         id: SpriteId,
-        mask: MaskPolicy,
+        drawn: impl Into<SpriteUse>,
     ) -> anyhow::Result<Option<SpriteTexture>> {
         let bound = self.bind(file);
-        self.bound_sprite(renderer, bound, id, mask)
+        self.bound_sprite(renderer, bound, id, drawn)
     }
 
     /// The images of `file`, found or made once, for a view that draws from it every tick to
@@ -197,10 +198,11 @@ impl ScreenImages {
         renderer: &mut Renderer,
         bound: BoundSpriteFile,
         id: SpriteId,
-        mask: MaskPolicy,
+        drawn: impl Into<SpriteUse>,
     ) -> anyhow::Result<Option<SpriteTexture>> {
         self.asked += 1;
-        let found = self.sprite_files[bound.0].texture(renderer, id, mask, &mut self.decode_buffer, self.asked)?;
+        let found =
+            self.sprite_files[bound.0].texture(renderer, id, drawn.into(), &mut self.decode_buffer, self.asked)?;
         // Each texture is added once, when it is made: no search through those made before.
         Ok(found.map(|found| {
             if found.made_now {
@@ -233,6 +235,7 @@ impl ScreenImages {
         }
         let size = Vec2::new(sprite.size.width as f32, sprite.size.height as f32);
         let axis = Vec2::new(sprite.axis.x as f32, sprite.axis.y as f32);
+        let mut held = HeldPart::whole(size);
         let mut sources = Vec::with_capacity(palettes.len());
         match sprite.pixels {
             SpritePixels::Indexed {
@@ -252,7 +255,8 @@ impl ScreenImages {
                 }
             }
             SpritePixels::TrueColor { rgba } => {
-                let data = true_color_image(sprite.size.width, sprite.size.height, rgba)?;
+                let (part, data) = drawn_true_color_image(sprite.size, rgba)?;
+                held = part;
                 let source = ItemSource::Image(renderer.create_image_in(self.atlas, data)?);
                 self.warm_up.add_new(source);
                 sources.resize(palettes.len(), source);
@@ -260,7 +264,12 @@ impl ScreenImages {
         }
         Ok(sources
             .into_iter()
-            .map(|source| SpriteTexture { source, size, axis })
+            .map(|source| SpriteTexture {
+                source,
+                size,
+                axis,
+                held,
+            })
             .collect())
     }
 
@@ -316,10 +325,12 @@ impl ScreenImages {
             .with_filter(TextureFilter::Linear);
         let source = ItemSource::Image(renderer.create_image_in(self.atlas, data)?);
         self.warm_up.add_new(source);
+        let size = Vec2::new(pixels.size.width as f32, pixels.size.height as f32);
         Ok(SpriteTexture {
             source,
-            size: Vec2::new(pixels.size.width as f32, pixels.size.height as f32),
+            size,
             axis: Vec2::ZERO,
+            held: HeldPart::whole(size),
         })
     }
 

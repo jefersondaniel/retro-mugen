@@ -105,7 +105,7 @@ impl SpriteFile {
                 palette: self.palettes.get_or_fallback(entry.palette).clone(),
                 largest_index: decoded.largest_index,
             },
-            DecodedPixels::Rgba(rgba) => SpritePixels::TrueColor { rgba },
+            DecodedPixels::Rgba { rgba, opaque } => SpritePixels::TrueColor { rgba, opaque },
         };
         Ok(Sprite {
             size: entry.info.size,

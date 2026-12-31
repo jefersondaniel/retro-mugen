@@ -21,6 +21,7 @@ mod japanese_face_delivery;
 mod letter_sprites;
 mod palette_cache;
 mod portrait_images;
+mod premultiply;
 mod screen_fonts;
 mod screen_images;
 mod shared_fonts;

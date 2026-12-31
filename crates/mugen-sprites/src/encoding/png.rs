@@ -32,6 +32,15 @@ impl PixelDecoder for PngDecoder {
         let buffer_size = reader
             .output_buffer_size()
             .ok_or(SpriteError::Corrupt("PNG too large"))?;
+        if let (color_type, png::BitDepth::Eight) = reader.output_color_type() {
+            if matches!(
+                color_type,
+                png::ColorType::Rgb | png::ColorType::Grayscale | png::ColorType::GrayscaleAlpha
+            ) && !reader.info().interlaced
+            {
+                return rgba_by_rows(&mut reader, color_type, size);
+            }
+        }
         let one_byte_a_pixel = reader.output_color_type() == (png::ColorType::Indexed, png::BitDepth::Eight);
         let (mut decoded, spare) = if one_byte_a_pixel {
             (buffer, Vec::new())
@@ -53,7 +62,8 @@ impl PixelDecoder for PngDecoder {
         }
         let whole_rgba = (png::ColorType::Rgba, png::BitDepth::Eight);
         if (frame.color_type, frame.bit_depth) == whole_rgba && frame.line_size == frame.width as usize * RGBA_BYTES {
-            return whole_rgba_rows(decoded, frame.buffer_size(), size).map(DecodedPixels::Rgba);
+            return whole_rgba_rows(decoded, frame.buffer_size(), size)
+                .map(|rgba| DecodedPixels::Rgba { rgba, opaque: false });
         }
         let rows = Rows {
             bytes: &decoded[..frame.buffer_size()],
@@ -66,7 +76,8 @@ impl PixelDecoder for PngDecoder {
                 if frame.bit_depth != png::BitDepth::Eight {
                     return Err(SpriteError::UnsupportedFormat("PNG with less than 8 bits per channel"));
                 }
-                rows.rgba(color_type, size).map(DecodedPixels::Rgba)
+                rows.rgba(color_type, size)
+                    .map(|rgba| DecodedPixels::Rgba { rgba, opaque: false })
             }
         }
     }
@@ -108,7 +119,7 @@ pub(crate) fn encode(pixels: &SpritePixels, size: Size) -> Result<Vec<u8>, Sprit
                 Cow::Borrowed(indices)
             }
         }
-        SpritePixels::TrueColor { rgba } => {
+        SpritePixels::TrueColor { rgba, .. } => {
             encoder.set_color(png::ColorType::Rgba);
             if empty {
                 Cow::Owned(vec![0; RGBA_BYTES])
@@ -148,6 +159,57 @@ fn whole_rgba_rows(mut buffer: Vec<u8>, length: usize, size: Size) -> Result<Vec
     buffer.resize(rgba_length, 0);
     buffer.shrink_to_fit();
     Ok(buffer)
+}
+
+/// The pixels of a PNG that isn't interlaced, of 8-bit gray, gray and alpha, or red, green and
+/// blue, as red, green, blue and alpha bytes, cut or padded to `size` as [`Rows`] would. Each row
+/// is decoded into memory of its own and widened from there, so the PNG's own pixels are never
+/// held whole. They are opaque when the PNG has no alpha and covers the sprite.
+fn rgba_by_rows<R: std::io::BufRead + std::io::Seek>(
+    reader: &mut png::Reader<R>,
+    color_type: png::ColorType,
+    size: Size,
+) -> Result<DecodedPixels, SpriteError> {
+    let invalid = |_| SpriteError::Corrupt("invalid PNG");
+    let rgba_length = pixel_count(size)? * RGBA_BYTES;
+    let line_size = reader
+        .output_line_size(reader.info().width)
+        .ok_or(SpriteError::Corrupt("PNG too large"))?;
+    let mut line = vec![0; line_size];
+    let mut rgba = Vec::with_capacity(rgba_length);
+    // Every row is read, those past the sprite too: a PNG cut short is refused whole.
+    while reader.read_row(&mut line).map_err(invalid)?.is_some() {
+        let left = (rgba_length - rgba.len()) / RGBA_BYTES;
+        match color_type {
+            png::ColorType::Grayscale => widen(&line, left, &mut rgba, |[gray]| [gray, gray, gray, OPAQUE_ALPHA]),
+            png::ColorType::GrayscaleAlpha => widen(&line, left, &mut rgba, |[gray, alpha]| [gray, gray, gray, alpha]),
+            _ => widen(&line, left, &mut rgba, |[red, green, blue]| {
+                [red, green, blue, OPAQUE_ALPHA]
+            }),
+        }
+    }
+    let opaque = color_type != png::ColorType::GrayscaleAlpha && rgba.len() == rgba_length;
+    // Pixels the PNG doesn't cover are transparent black.
+    rgba.resize(rgba_length, 0);
+    Ok(DecodedPixels::Rgba { rgba, opaque })
+}
+
+/// Appends the first `most` pixels of `line` to `rgba`, each as `color` widens it. Written over
+/// whole arrays, which the compiler makes vector instructions of.
+fn widen<const CHANNELS: usize>(
+    line: &[u8],
+    most: usize,
+    rgba: &mut Vec<u8>,
+    color: impl Fn([u8; CHANNELS]) -> [u8; RGBA_BYTES],
+) {
+    let (pixels, _) = line.as_chunks::<CHANNELS>();
+    let pixels = &pixels[..pixels.len().min(most)];
+    let start = rgba.len();
+    rgba.resize(start + pixels.len() * RGBA_BYTES, 0);
+    let (widened, _) = rgba[start..].as_chunks_mut::<RGBA_BYTES>();
+    for (widened, &pixel) in widened.iter_mut().zip(pixels) {
+        *widened = color(pixel);
+    }
 }
 
 /// The decoded rows of a PNG. Pixels are read row after row and fill the
@@ -308,14 +370,51 @@ pub(crate) mod tests {
         let bytes = png_bytes(1, 2, png::ColorType::Rgb, png::BitDepth::Eight, &[1, 2, 3, 4, 5, 6]);
         assert_eq!(
             decode(&bytes, Size::new(1, 2)),
-            DecodedPixels::Rgba(vec![1, 2, 3, 255, 4, 5, 6, 255])
+            DecodedPixels::Rgba {
+                rgba: vec![1, 2, 3, 255, 4, 5, 6, 255],
+                opaque: true
+            }
+        );
+    }
+
+    #[test]
+    fn only_a_picture_without_alpha_that_covers_its_sprite_is_known_to_be_opaque() {
+        let opaque = |color: png::ColorType, pixels: &[u8], size: Size| {
+            let bytes = png_bytes(1, 2, color, png::BitDepth::Eight, pixels);
+            match decode(&bytes, size) {
+                DecodedPixels::Rgba { rgba, opaque } => (opaque, rgba.chunks_exact(4).all(|pixel| pixel[3] == 255)),
+                DecodedPixels::Indices(_) => panic!("true colour"),
+            }
+        };
+        let covered = Size::new(1, 2);
+        let rgb = [1, 2, 3, 4, 5, 6];
+        assert_eq!(opaque(png::ColorType::Rgb, &rgb, covered), (true, true));
+        assert_eq!(opaque(png::ColorType::Rgb, &rgb, Size::new(1, 1)), (true, true));
+        assert_eq!(
+            opaque(png::ColorType::Rgb, &rgb, Size::new(1, 3)),
+            (false, false),
+            "padded"
+        );
+        assert_eq!(opaque(png::ColorType::Grayscale, &[7, 8], covered), (true, true));
+        assert_eq!(
+            opaque(png::ColorType::GrayscaleAlpha, &[7, 255, 8, 0], covered),
+            (false, false)
+        );
+        let rgba = [1, 2, 3, 255, 4, 5, 6, 255];
+        assert_eq!(
+            opaque(png::ColorType::Rgba, &rgba, covered),
+            (false, true),
+            "not looked at"
         );
     }
 
     #[test]
     fn an_image_empty_one_way_is_written_as_one_pixel() {
         for size in [Size::new(10, 0), Size::new(0, 3), Size::new(0, 0)] {
-            let pixels = SpritePixels::TrueColor { rgba: Vec::new() };
+            let pixels = SpritePixels::TrueColor {
+                rgba: Vec::new(),
+                opaque: false,
+            };
             assert!(encode(&pixels, size).is_ok(), "{size:?}");
         }
     }

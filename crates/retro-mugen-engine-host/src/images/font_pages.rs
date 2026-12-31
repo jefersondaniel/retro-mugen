@@ -26,7 +26,7 @@ use mugen_animations::Flip;
 use mugen_fonts::{Glyph, GlyphPixels, GlyphSet};
 use mugen_geometry::IVec2;
 
-use crate::images::true_color::premultiply;
+use crate::images::premultiply::premultiply;
 
 /// Index 0 of a glyph is transparent, and so is a true-colour pixel of alpha 0: a page starts
 /// with all its bytes 0.

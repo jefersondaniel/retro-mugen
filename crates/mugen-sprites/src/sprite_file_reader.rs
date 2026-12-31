@@ -956,10 +956,10 @@ impl SpriteRead {
                     .decode(bytes, entry.info.size, std::mem::take(spare_buffer))?;
                 let axis = entry.info.axis;
                 match decoded {
-                    DecodedPixels::Rgba(rgba) => Ok(ReadProgress::Finished(Sprite {
+                    DecodedPixels::Rgba { rgba, opaque } => Ok(ReadProgress::Finished(Sprite {
                         size: entry.info.size,
                         axis,
-                        pixels: SpritePixels::TrueColor { rgba },
+                        pixels: SpritePixels::TrueColor { rgba, opaque },
                     })),
                     DecodedPixels::Indices(indices) => {
                         let pixels = DecodedImage {
@@ -1042,7 +1042,7 @@ impl DecodedImage {
     fn new(size: Size, axis: IVec2, decoded: DecodedPixels) -> Result<Self, SpriteError> {
         match decoded {
             DecodedPixels::Indices(indices) => Ok(Self { size, axis, indices }),
-            DecodedPixels::Rgba(_) => Err(SpriteError::Corrupt("a PCX sprite with no palette indices")),
+            DecodedPixels::Rgba { .. } => Err(SpriteError::Corrupt("a PCX sprite with no palette indices")),
         }
     }
 

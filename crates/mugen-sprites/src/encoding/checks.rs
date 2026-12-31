@@ -13,7 +13,7 @@ pub(crate) fn checked(
     let fresh = decode(Vec::new());
     let length = match &fresh {
         Ok(DecodedPixels::Indices(decoded)) => decoded.indices.len(),
-        Ok(DecodedPixels::Rgba(rgba)) => rgba.len(),
+        Ok(DecodedPixels::Rgba { rgba, .. }) => rgba.len(),
         Err(_) => 0,
     };
     for buffer in used_buffers(length) {

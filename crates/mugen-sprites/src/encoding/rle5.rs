@@ -58,7 +58,7 @@ mod tests {
             Rle5Decoder.decode(data, Size::new(pixel_count, 1), buffer)
         })? {
             DecodedPixels::Indices(decoded) => Ok(decoded.indices),
-            DecodedPixels::Rgba(_) => panic!("indexed"),
+            DecodedPixels::Rgba { .. } => panic!("indexed"),
         }
     }
 

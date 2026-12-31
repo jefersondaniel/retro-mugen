@@ -43,14 +43,18 @@ pub fn trim_indices(size: Size, indices: Vec<u8>) -> (SpritePart, Vec<u8>) {
     trimmed(size, indices, INDEXED_BYTES, |pixel| pixel[0] != TRANSPARENT)
 }
 
-/// As [`trim_indices`], for true-colour pixels.
-pub fn trim_true_color(size: Size, rgba: Vec<u8>) -> (SpritePart, Vec<u8>) {
+/// As [`trim_indices`], for true-colour pixels, which are all kept when they are known to be
+/// `opaque`.
+pub fn trim_true_color(size: Size, rgba: Vec<u8>, opaque: bool) -> (SpritePart, Vec<u8>) {
+    if opaque {
+        return (SpritePart::whole(size), rgba);
+    }
     trimmed(size, rgba, TRUE_COLOR_BYTES, |pixel| pixel[ALPHA_BYTE] != TRANSPARENT)
 }
 
 /// The rectangle of `bytes`, `pixel_bytes` a pixel, that holds every pixel that `draws`, and
 /// [`KEPT_AROUND`] it.
-fn trimmed(size: Size, bytes: Vec<u8>, pixel_bytes: usize, draws: impl Fn(&[u8]) -> bool) -> (SpritePart, Vec<u8>) {
+fn trimmed(size: Size, mut bytes: Vec<u8>, pixel_bytes: usize, draws: impl Fn(&[u8]) -> bool) -> (SpritePart, Vec<u8>) {
     let nothing = (SpritePart::whole(Size::new(0, 0)), Vec::new());
     let (width, height) = (size.width as usize, size.height as usize);
     if width == 0 || height == 0 {
@@ -78,15 +82,19 @@ fn trimmed(size: Size, bytes: Vec<u8>, pixel_bytes: usize, draws: impl Fn(&[u8])
     if columns.len() == width && rows.len() == height {
         return (SpritePart::whole(size), bytes);
     }
-    let mut kept = Vec::with_capacity(columns.len() * rows.len() * pixel_bytes);
-    for row in bytes.chunks_exact(row_bytes).take(rows.end).skip(rows.start) {
-        kept.extend_from_slice(&row[columns.start * pixel_bytes..columns.end * pixel_bytes]);
+    // Moved to the front of the memory they are in, which then keeps no more than them.
+    let kept_row = columns.len() * pixel_bytes;
+    for (to, from) in rows.clone().enumerate() {
+        let first = from * row_bytes + columns.start * pixel_bytes;
+        bytes.copy_within(first..first + kept_row, to * kept_row);
     }
+    bytes.truncate(rows.len() * kept_row);
+    bytes.shrink_to_fit();
     let part = SpritePart {
         corner: IVec2::new(columns.start as i32, rows.start as i32),
         size: Size::new(columns.len() as u32, rows.len() as u32),
     };
-    (part, kept)
+    (part, bytes)
 }
 
 #[cfg(test)]
@@ -135,7 +143,7 @@ mod tests {
     fn a_true_colour_pixel_of_alpha_0_draws_nothing_whatever_its_colour() {
         let mut rgba = [9, 9, 9, TRANSPARENT].repeat((SIZE.width * SIZE.height) as usize);
         rgba[ALPHA_BYTE] = u8::MAX;
-        let (part, kept) = trim_true_color(SIZE, rgba);
+        let (part, kept) = trim_true_color(SIZE, rgba, false);
         assert_eq!(part.size, Size::new(2, 2), "its first pixel, and those beside it");
         assert_eq!(kept[..8], [9, 9, 9, u8::MAX, 9, 9, 9, TRANSPARENT]);
     }

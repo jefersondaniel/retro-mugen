@@ -1,6 +1,6 @@
 ---
 title: Game options
-description: Change the difficulty, round time, volume and controls in the Options menu, save them on your device, and go back to the game's original settings.
+description: Change the difficulty, round time, volume, vibration and controls in the Options menu, save them on your device, and go back to the game's original settings.
 ---
 
 import { Badge } from '@astrojs/starlight/components';
@@ -34,9 +34,9 @@ in the saved settings.
 | Master Volume | The volume of everything, from 0% to 100% (`[Sound] MasterVolume`). |
 | SFX Volume | The volume of sound effects, from 0% to 100% (`WavVolume`). |
 | BGM Volume | The volume of music, from 0% to 100% (`BGMVolume`). |
-| Online Statistics <Badge text="retro-mugen" variant="tip" /> | On or Off. Shows a line of [connection numbers](../../host/#how-to-read-the-statistics) during online fights. The row appears only where the game offers online play. |
 | Input Config (F1) | Opens the [controls](#input-page). |
 | Team Config | Opens the [team rules](#team-page). |
+| Advanced <Badge text="retro-mugen" variant="tip" /> | Opens the [advanced settings](#advanced-page). |
 | Options File | [Saves](#save-your-settings) your settings, or [loads](#go-back-to-earlier-settings) the ones you saved. |
 | Default Values | [Resets this page](#go-back-to-earlier-settings). |
 | Return (Esc) | Goes back to the title. |
@@ -49,6 +49,25 @@ in the saved settings.
 | Player KOed Lose | With Yes, a side loses the round when its player falls, even if the computer partner still stands. With No, the partner keeps fighting (`Team.LoseOnKO`). |
 | Default Values | Resets this page. |
 | Return (Esc) | Goes back to the main page. |
+
+### Advanced page
+
+This page is <Badge text="retro-mugen" variant="tip" />'s own.
+
+| Row | What it changes |
+|---|---|
+| Online Statistics | On or Off. Shows a line of [connection numbers](../../host/#how-to-read-the-statistics) during online fights (`[Online] ShowStatistics`). This row appears only where the game offers online play. |
+| Show FPS | On or Off. Shows how many frames were drawn in the last second, in the bottom right corner of every screen (`[Video] ShowFPS`). |
+| Gamepad Vibration | On or Off. With Off, gamepads never [rumble](../../reference/game-files/input-names/#gamepad-rumble-forcefeedback) (`[Input] GamepadVibration`). |
+| Stereo Sound | On or Off. With Off, sounds no longer come from the side where they happen (`[Sound] StereoEffects`). Music and sounds recorded in stereo keep their own left and right. |
+| Default Values | Resets this page. |
+| Return (Esc) | Goes back to the main page. |
+
+Stereo Sound starts as your game's `mugen.cfg` sets it. The other three aren't in `mugen.cfg`: the
+engine reads them only from the saved settings.
+
+These settings change only what you see, hear and feel. They never change a fight, and in online
+play each player keeps their own.
 
 ### Input page
 
@@ -92,8 +111,9 @@ ones in your game's file. The game doesn't save the result until you choose **Op
 
 | Page | What Default Values resets |
 |---|---|
-| Main | Difficulty, life, time limit, game speed and Online Statistics. The volumes stay unchanged. |
+| Main | Difficulty, life, time limit and game speed. The volumes stay unchanged. |
 | Team | Both team rules. |
+| Advanced | Online Statistics and Show FPS, which go back to Off, and Gamepad Vibration and Stereo Sound, which go back to On. |
 | Input | The player's gamepad, which it turns back on. For the buttons, use the **Default** row in Key Config and Joystick Config. |
 
 **To return to the settings in `mugen.cfg`**, remove the saved copy. The game has no menu option for
@@ -157,21 +177,25 @@ the engine applies the same ranges to its values.
 |---|---|
 | `[Settings]` | `Version`. See [Versions](#versions). |
 | `[Options]` | `Difficulty`, `Life`, `Time`, `GameSpeed`, `Team.1VS2Life`, `Team.LoseOnKO` |
-| `[Sound]` | `MasterVolume`, `WavVolume`, `BGMVolume` |
-| `[Input]` | `P1.UseKeyboard`, `P2.UseKeyboard`, `P1.Joystick.type`, `P2.Joystick.type` |
+| `[Sound]` | `MasterVolume`, `WavVolume`, `BGMVolume`, `StereoEffects` |
+| `[Input]` | `P1.UseKeyboard`, `P2.UseKeyboard`, `P1.Joystick.type`, `P2.Joystick.type`, `GamepadVibration` |
 | `[P1 Keys]`, `[P2 Keys]` | Each button's key, by name |
 | `[P1 Joystick]`, `[P2 Joystick]` | Each button's gamepad input, by name |
+| `[Video]` | `ShowFPS` |
 | `[Online]` | `NoticeAccepted`, `ShowStatistics` |
 
-- Every other setting always comes from `mugen.cfg`. Examples are `[Sound] Sound`, the stereo
-  settings, `[Config]` and `motif`.
-- `P1.Joystick.type` and `P2.Joystick.type` work only in the saved settings. The engine doesn't read
-  them from [`mugen.cfg`](../../reference/game-files/mugen-cfg/#input).
+- Every other setting always comes from `mugen.cfg`. Examples are `[Sound] Sound`, `PanningWidth`,
+  `ReverseStereo`, `[Config]` and `motif`.
+- `P1.Joystick.type`, `P2.Joystick.type`, `GamepadVibration`, `ShowFPS` and the `[Online]` keys work
+  only in the saved settings. The engine doesn't read them from
+  [`mugen.cfg`](../../reference/game-files/mugen-cfg/#input).
+- A file saved by an earlier version may lack some keys. A setting whose key is missing keeps the
+  value `mugen.cfg` gives it, or its default.
 - When you accept the online notice, the game saves `NoticeAccepted = 1` at once. It doesn't save
   your other unsaved changes at the same time.
 
-This is the first part of a file. The `[P2 Keys]`, `[P1 Joystick]`, `[P2 Joystick]` and `[Online]`
-sections follow.
+This is the first part of a file. The `[P2 Keys]`, `[P1 Joystick]`, `[P2 Joystick]`, `[Video]` and
+`[Online]` sections follow.
 
 ```ini
 ; Settings saved by the game. Edit with care.
@@ -191,12 +215,14 @@ Team.LoseOnKO = 0
 MasterVolume = 100
 WavVolume = 80
 BGMVolume = 60
+StereoEffects = 1
 
 [Input]
 P1.UseKeyboard = 1
 P2.UseKeyboard = 1
 P1.Joystick.type = 1
 P2.Joystick.type = 1
+GamepadVibration = 1
 
 [P1 Keys]
 Jump = ArrowUp

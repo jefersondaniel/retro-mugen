@@ -40,7 +40,8 @@ menu.item.spacing = 0,14
 ```
 
 The title of each page appears centred at `640,38`, in the screenpack's `font4`. Each row is 14
-units below the one before it. [Spacing](#spacing) explains the units.
+units below the one before it, or 21 where a new group of rows starts. [Spacing](#spacing) explains
+the units.
 
 ## Fades, sounds and page title `[Option Info]`
 
@@ -57,8 +58,8 @@ keys have <Badge text="Full" variant="success" /> support.
 
 ### Page title
 
-If the title is a text, it shows each page's own name, such as OPTIONS, TEAM CONFIG, INPUT CONFIG or
-KEY CONFIG. The engine ignores the words in `title.text`.
+If the title is a text, it shows each page's own name, such as OPTIONS, TEAM CONFIG, ADVANCED, INPUT
+CONFIG or KEY CONFIG. The engine ignores the words in `title.text`.
 
 The title always appears over the page, whatever its `layerno`.
 
@@ -75,7 +76,7 @@ These keys are not from M.U.G.E.N 1.1. The badge beside each one says where it c
 
 | Key | What it does | Default |
 |---|---|---|
-| `menu.item.spacing`, `keymenu.item.spacing` <Badge text="Ikemen-GO" variant="caution" /> | Set the step `x, y` from one row to the next. `y` must be above 0. `x` moves each row across. | As tall as a row's bar, plus a gap |
+| `menu.item.spacing`, `keymenu.item.spacing` <Badge text="Ikemen-GO" variant="caution" /> | Set the step `x, y` from one row to the next. `y` must be above 0. `x` moves each row across. | As tall as a row's bar, plus a gap. Groups of rows are half a step further apart |
 | `menu.boxcursor.coords`, `keymenu.boxcursor.coords` <Badge text="Ikemen-GO" variant="caution" /> | Set the corners `left, top, right, bottom` of the cursor bar around a row. Left and top must be 0 or less. Right and bottom must be 0 or more. | 8 units past the text across, 3 down |
 | `menu.item.value.offset`, `keymenu.item.value.offset` <Badge text="Ikemen-GO" variant="caution" /> | Set where a row's value ends across, and how far down it is. `x` must be above 0. | The right end of the widest row |
 | `menu.item.value.minoffset`, `keymenu.item.value.minoffset` <Badge text="retro-mugen" variant="tip" /> | Set the least distance from a row's position to the end of its value. The engine uses it only when `item.value.offset` is missing. | `150` (pages), `101` (key configuration) |

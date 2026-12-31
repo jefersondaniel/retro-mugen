@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use mugen_file_system::FileCache;
 use mugen_input::{FrameInput, InputLatch};
-use mugen_screens::{GameParameters, MenuItem, SelectCache};
+use mugen_screens::{GameParameters, MenuItem, OfferedRows, SelectCache};
 use netplay::TransportDesk;
 
 use crate::loading::{
@@ -380,7 +380,7 @@ impl RetroMugenGame {
             storyboard: self.storyboard.arrival(),
             saved_settings: self.saved_settings.as_deref(),
             host_remaps_controls: self.host_remaps_controls,
-            online_play_offered: self.online_play_offered(),
+            offered_option_rows: self.offered_option_rows(),
         };
         let change = self.state.tick(data, input, events);
         // While what the fight was read from is still here.
@@ -451,7 +451,16 @@ impl RetroMugenGame {
         self.online_service().is_some() && self.online_transport_available && crate::online::engine_version().is_some()
     }
 
-    /// The same, for the resources that just loaded.
+    /// Which of the options' rows that only some games have this one has: the screen the player
+    /// opens has them, and the host makes its view with them.
+    pub fn offered_option_rows(&self) -> OfferedRows {
+        OfferedRows {
+            online_statistics: self.online_play_offered(),
+        }
+    }
+
+    /// The same as [`online_play_offered`](Self::online_play_offered), for the resources that just
+    /// loaded.
     fn online_play_offered_by(&self, resources: &MotifResources) -> bool {
         let service = self
             .online_service_override

@@ -12,9 +12,10 @@ use mugen_sprites::Color;
 use crate::choose_buttons::{choosing_player, is_choosing};
 use crate::options::key_config::{KeyConfigDevice, KeyConfigOutcome, KeyConfigState};
 use crate::options::menu_sound::MenuSound;
-use crate::options::rows::{OptionRow, OptionsPage};
+use crate::options::rows::{OfferedRows, OptionRow, OptionsPage, PageRows};
 use crate::options::settings::{
-    reset_input_page, reset_main_page, reset_team_page, FileAction, OptionSetting, OptionValue, StepDirection,
+    reset_advanced_page, reset_input_page, reset_main_page, reset_team_page, FileAction, OptionSetting, OptionValue,
+    StepDirection,
 };
 use crate::{Fade, OptionScreenDefinition, PadsGoingBack, ScreenFade};
 
@@ -39,6 +40,8 @@ pub enum OptionsScreenEvent {
     VolumesChanged,
     /// The settings' controls may have changed: the host binds them again at once.
     ControlsChanged,
+    /// Gamepad Vibration was turned on or off: off, the host stops what rumbles at once.
+    VibrationChanged,
     /// Load the saved settings, which the rows then show.
     Load,
     /// Save the settings as they are now. The host says how it went through
@@ -98,8 +101,10 @@ enum OverMainPage {
         message: OptionsMessage,
         ticks_left: u32,
     },
-    /// The team page, and its cursor.
-    TeamPage {
+    /// A page with one column that both players work together, the team or the advanced one, and
+    /// its cursor.
+    SharedPage {
+        page: OptionsPage,
         cursor: usize,
     },
     InputPage(InputPage),
@@ -134,8 +139,8 @@ pub struct OptionsScreenState {
     /// players with its own layout, so the Joystick rows can't change. A fact of the host, the
     /// same for the whole run.
     host_remaps_controls: bool,
-    /// Whether the game offers online play, whose row the main page then has.
-    offers_online_play: bool,
+    /// Which of the rows only some games have the pages have.
+    offered: OfferedRows,
 }
 
 impl OptionsScreenState {
@@ -156,14 +161,13 @@ impl OptionsScreenState {
             background: BackgroundState::new(background),
             title_animation: ElementState::default(),
             host_remaps_controls,
-            offers_online_play: false,
+            offered: OfferedRows::default(),
         }
     }
 
-    /// The same screen, before its first tick, for a game that offers online play: its main
-    /// page has the Online Statistics row.
-    pub fn with_online_row(mut self) -> Self {
-        self.offers_online_play = true;
+    /// The same screen, before its first tick, for a game that has the rows `offered` says.
+    pub fn with_offered_rows(mut self, offered: OfferedRows) -> Self {
+        self.offered = offered;
         self
     }
 
@@ -193,11 +197,20 @@ impl OptionsScreenState {
     /// The page shown, the main page under a message.
     pub fn page(&self) -> OptionsPage {
         match &self.over_main_page {
-            Some(OverMainPage::TeamPage { .. }) => OptionsPage::Team,
+            Some(OverMainPage::SharedPage { page, .. }) => *page,
             Some(OverMainPage::InputPage(_)) => OptionsPage::Input,
-            Some(OverMainPage::Message { .. }) | None if self.offers_online_play => OptionsPage::MainWithOnline,
             Some(OverMainPage::Message { .. }) | None => OptionsPage::Main,
         }
+    }
+
+    /// The rows of the page shown.
+    pub fn rows(&self) -> PageRows {
+        self.page().rows(self.offered)
+    }
+
+    /// The row under the cursor of the page shown in `column`.
+    pub fn row(&self, column: usize) -> OptionRow {
+        self.rows().row(self.cursor(column))
     }
 
     /// What Load or Save did, while its box shows.
@@ -220,7 +233,7 @@ impl OptionsScreenState {
     /// rows: each player's own on the input page, the page's one cursor elsewhere.
     pub fn cursor(&self, column: usize) -> usize {
         match &self.over_main_page {
-            Some(OverMainPage::TeamPage { cursor }) => *cursor,
+            Some(OverMainPage::SharedPage { cursor, .. }) => *cursor,
             Some(OverMainPage::InputPage(page)) => page.cursors[column],
             Some(OverMainPage::Message { .. }) | None => self.main_cursor,
         }
@@ -334,15 +347,6 @@ pub(crate) fn wrapped(index: usize, count: usize, up: bool) -> usize {
     }
 }
 
-/// Where `row` is on the input page.
-fn input_row_index(row: OptionRow) -> usize {
-    OptionsPage::Input
-        .rows()
-        .iter()
-        .position(|&input_row| input_row == row)
-        .expect("a row of the input page")
-}
-
 /// One tick's input being followed: the state, what it reads and what it changes.
 struct Tick<'a> {
     state: &'a mut OptionsScreenState,
@@ -380,29 +384,29 @@ impl Tick<'_> {
                 },
                 None => self.follow_input_page(input),
             },
-            Some(OverMainPage::TeamPage { .. }) | None => self.follow_page(input),
+            Some(OverMainPage::SharedPage { .. }) | None => self.follow_page(input),
         }
     }
 
-    /// The main and team pages' input: Esc goes back; on the main page F1 opens the input page;
-    /// up and down move the cursor; left and right change the row under it; and a choosing button
-    /// chooses it. Only one of them is followed on a tick, in that order. The team page has no key
-    /// of its own: it is reached by its row, as Ikemen-GO's pages with no key are.
+    /// The main, team and advanced pages' input: Esc goes back; on the main page F1 opens the
+    /// input page; up and down move the cursor; left and right change the row under it; and a
+    /// choosing button chooses it. Only one of them is followed on a tick, in that order. The team
+    /// and advanced pages have no key of their own: they are reached by their rows, as Ikemen-GO's
+    /// pages with no key are.
     fn follow_page(&mut self, input: &TickInput) {
         /// Both players work the page together.
         const BOTH_PLAYERS: usize = 0;
         let up = input.any_pressed(PlayerButton::Up);
-        let page = self.state.page();
         let cursor = self.state.cursor(BOTH_PLAYERS);
-        let row = page.rows()[cursor];
+        let row = self.state.row(BOTH_PLAYERS);
         if goes_back(input) {
             self.go_back();
-        } else if page.is_main() && input.function_key(FunctionKey::F1).pressed {
+        } else if self.state.page() == OptionsPage::Main && input.function_key(FunctionKey::F1).pressed {
             self.choose(BOTH_PLAYERS, OptionRow::InputConfig);
         } else if up || input.any_pressed(PlayerButton::Down) {
-            let moved = wrapped(cursor, page.rows().len(), up);
+            let moved = wrapped(cursor, self.state.rows().count(), up);
             match &mut self.state.over_main_page {
-                Some(OverMainPage::TeamPage { cursor }) => *cursor = moved,
+                Some(OverMainPage::SharedPage { cursor, .. }) => *cursor = moved,
                 _ => self.state.main_cursor = moved,
             }
             self.sound(MenuSound::Move);
@@ -428,8 +432,9 @@ impl Tick<'_> {
             (FunctionKey::F2, OptionRow::JoystickConfig),
         ] {
             if input.function_key(key).pressed {
-                if let Some(page) = self.input_page() {
-                    page.cursors = [input_row_index(row); 2];
+                let index = self.state.rows().iter().position(|input_row| input_row == row);
+                if let (Some(page), Some(index)) = (self.input_page(), index) {
+                    page.cursors = [index; 2];
                 }
                 self.choose(0, row);
                 return;
@@ -452,15 +457,15 @@ impl Tick<'_> {
     /// cursor, wrapping; left and right change their row; and a choosing button chooses it. One
     /// of them is followed on a tick, in that order.
     fn follow_player_on_input_page(&mut self, player: usize, buttons: &PlayerInput) {
-        let rows = OptionsPage::Input.rows();
+        let rows = OptionsPage::Input.rows(self.state.offered);
         let Some(page) = self.input_page() else {
             return;
         };
         let cursor = &mut page.cursors[player];
-        let row = rows[*cursor];
+        let row = rows.row(*cursor);
         let up = buttons.was_pressed(PlayerButton::Up);
         if up || buttons.was_pressed(PlayerButton::Down) {
-            *cursor = wrapped(*cursor, rows.len(), up);
+            *cursor = wrapped(*cursor, rows.count(), up);
             self.sound(MenuSound::Move);
         } else if row.has_value() && buttons.was_pressed(PlayerButton::Left) {
             self.step(player, row, StepDirection::Down);
@@ -504,10 +509,8 @@ impl Tick<'_> {
                 self.state.over_main_page = Some(OverMainPage::InputPage(InputPage::default()));
                 self.sound(MenuSound::Done);
             }
-            OptionRow::TeamConfig => {
-                self.state.over_main_page = Some(OverMainPage::TeamPage { cursor: 0 });
-                self.sound(MenuSound::Done);
-            }
+            OptionRow::TeamConfig => self.open_shared_page(OptionsPage::Team),
+            OptionRow::Advanced => self.open_shared_page(OptionsPage::Advanced),
             OptionRow::OptionsFile => {
                 let (event, message) = match self.state.file_action {
                     FileAction::Load => (OptionsScreenEvent::Load, OptionsMessage::Loaded),
@@ -528,6 +531,10 @@ impl Tick<'_> {
                 reset_team_page(self.settings);
                 self.sound(MenuSound::Done);
             }
+            OptionRow::AdvancedDefaults => {
+                reset_advanced_page(self.settings);
+                self.sound(MenuSound::Done);
+            }
             OptionRow::InputDefaults => {
                 self.sound(MenuSound::Done);
                 if !self.state.joystick_fixed() && reset_input_page(self.settings, player) {
@@ -541,6 +548,12 @@ impl Tick<'_> {
                 }
             }
         }
+    }
+
+    /// Opens `page` at its first row, with `cursor.done.snd`.
+    fn open_shared_page(&mut self, page: OptionsPage) {
+        self.state.over_main_page = Some(OverMainPage::SharedPage { page, cursor: 0 });
+        self.sound(MenuSound::Done);
     }
 
     /// Leaves the page with `cancel.snd`: to the main page or, from that one, fading out to the

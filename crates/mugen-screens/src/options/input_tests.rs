@@ -5,7 +5,7 @@ use mugen_input::{
 };
 use mugen_sprites::Color;
 
-use super::state_tests::{held, Screen, CANCEL, DONE, INPUT_CONFIG, MOVE};
+use super::state_tests::{every_row, held, Screen, CANCEL, DONE, INPUT_CONFIG, MOVE};
 use super::*;
 use crate::options::key_config::KeyConfigOutcome;
 use crate::options::menu_sound::MenuSound;
@@ -130,7 +130,7 @@ impl Screen {
 #[test]
 fn the_input_page_has_its_rows_in_order() {
     assert_eq!(
-        OptionsPage::Input.rows(),
+        every_row(OptionsPage::Input),
         [
             OptionRow::KeyConfig,
             OptionRow::Setting(OptionSetting::Joystick),
@@ -139,7 +139,7 @@ fn the_input_page_has_its_rows_in_order() {
             OptionRow::ReturnToMain,
         ]
     );
-    assert_eq!(OptionsPage::Input.rows()[RETURN], OptionRow::ReturnToMain);
+    assert_eq!(every_row(OptionsPage::Input)[RETURN], OptionRow::ReturnToMain);
 }
 
 #[test]
@@ -426,18 +426,19 @@ fn each_column_has_config_all_its_buttons_and_default_and_the_first_has_exit() {
             .collect()
     };
     let first = rows(0);
-    assert_eq!(first[0], ("Config all", Some("(F1)"), 1));
+    // Slots are half a row.
+    assert_eq!(first[0], ("Config all", Some("(F1)"), 2));
     let buttons = ["Up", "Down", "Left", "Right", "A", "B", "C", "X", "Y", "Z", "Start"];
-    for (label, (row, slot)) in buttons.into_iter().zip(first[1..].iter().zip(2..)) {
+    for (label, (row, slot)) in buttons.into_iter().zip(first[1..].iter().zip((4..).step_by(2))) {
         assert_eq!(*row, (label, None, slot));
     }
-    assert_eq!(first[12..], [("Default", None, 13), ("Exit", Some("(Esc)"), 15)]);
+    assert_eq!(first[12..], [("Default", None, 26), ("Exit", Some("(Esc)"), 29)]);
     let second = rows(1);
-    assert_eq!(second[0], ("Config all", Some("(F2)"), 1));
+    assert_eq!(second[0], ("Config all", Some("(F2)"), 2));
     assert_eq!(second[1..], first[1..13], "the rest as the first's, but Exit");
     assert_eq!(
         (KEY_CONFIG_ROW_SLOTS, CAPTURE_HELP_SLOT),
-        (16, KeyConfigItem::Exit.slot())
+        (31, KeyConfigItem::Exit.slot())
     );
 }
 

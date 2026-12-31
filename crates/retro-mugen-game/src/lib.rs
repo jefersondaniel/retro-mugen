@@ -30,7 +30,7 @@ mod storyboard_screen;
 mod survival_run;
 mod victory_screen;
 
-pub use clock::{TickClock, TickRate, TICK, TICKS_PER_SECOND};
+pub use clock::{per_second, TickClock, TickRate, TICK, TICKS_PER_SECOND};
 pub use combat_screen::{CombatScene, CombatScreenEvent, CombatScreenState, DemoFight, SceneDefinitions};
 pub use events::{FightSoundChannel, FightSoundPlay, GameEvent, PadRumble, SoundBank};
 pub use fight_requests::{CarriedOutRequests, FightRequests, SoundRequest, TICKS_A_REQUEST_IS_REMEMBERED};

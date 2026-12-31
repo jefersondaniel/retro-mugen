@@ -2105,10 +2105,7 @@ fn the_options_screen_draws_its_framed_panel_and_glowing_bar_on_the_stock_motifs
                 .fold(0.0, f32::max)
         };
         let main_width = panel_width(&mut running);
-        let row = |running: &Running| {
-            let state = options_state(running);
-            state.page().rows()[state.cursor(0)]
-        };
+        let row = |running: &Running| options_state(running).row(0);
         while row(&running) != mugen_screens::OptionRow::TeamConfig {
             running.tap(PlayerButton::Down);
         }
@@ -2130,7 +2127,7 @@ fn the_options_screen_idles_and_moves_its_cursor_without_allocating() {
         let mut running = Running::new(&content, motif);
         reach_options(&mut running);
         // A first round of every row, and its dialog, shows each once.
-        let rows = mugen_screens::OptionsPage::Main.rows().len();
+        let rows = options_state(&running).rows().count();
         let round = |running: &mut Running| {
             let mut counted = 0;
             for _ in 0..rows {
@@ -2266,7 +2263,7 @@ fn the_input_page_and_key_config_idle_move_and_ask_without_allocating() {
         let mut running = Running::new(&content, motif);
         reach_options(&mut running);
         tap_function_key(&mut running, FunctionKey::F1);
-        let rows = mugen_screens::OptionsPage::Input.rows().len();
+        let rows = options_state(&running).rows().count();
         // A round of every row of the input page, both values switched off and on, then
         // KEY CONFIG's rows and a capture's prompt: the first shows each once.
         let round = |running: &mut Running| {

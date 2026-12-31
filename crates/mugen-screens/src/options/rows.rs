@@ -1,4 +1,4 @@
-//! The options screen's pages and their rows: what each row says, and where the blank rows sit.
+//! The options screen's pages and their rows: what each row says, and where their groups start.
 
 use crate::options::settings::{FileAction, OptionSetting, OptionValue};
 
@@ -7,11 +7,10 @@ use crate::options::settings::{FileAction, OptionSetting, OptionValue};
 pub enum OptionsPage {
     /// The main page: the computer, rounds, speed and volumes, and the way to the other pages.
     Main,
-    /// The main page of a game that offers online play, with this engine's Online Statistics
-    /// row. A game without online play keeps the plain main page.
-    MainWithOnline,
     /// The team page: how Simul sides are balanced and lose.
     Team,
+    /// The advanced page: this engine's own settings.
+    Advanced,
     /// The input page: each player's column, with the way to the key and joystick config.
     Input,
 }
@@ -19,7 +18,7 @@ pub enum OptionsPage {
 /// The main page's rows. Our own order, after the settings `mugen.cfg` says the options screen
 /// changes: the basic options, the volumes, the ways to the other pages, then the file, the
 /// reset and the way back.
-const MAIN_ROWS: [OptionRow; 12] = [
+const MAIN_ROWS: [OptionRow; 13] = [
     OptionRow::Setting(OptionSetting::Difficulty),
     OptionRow::Setting(OptionSetting::Life),
     OptionRow::Setting(OptionSetting::TimeLimit),
@@ -29,22 +28,7 @@ const MAIN_ROWS: [OptionRow; 12] = [
     OptionRow::Setting(OptionSetting::MusicVolume),
     OptionRow::InputConfig,
     OptionRow::TeamConfig,
-    OptionRow::OptionsFile,
-    OptionRow::MainDefaults,
-    OptionRow::ReturnToTitle,
-];
-/// The main page with online play's row, after the volumes.
-const MAIN_WITH_ONLINE_ROWS: [OptionRow; 13] = [
-    OptionRow::Setting(OptionSetting::Difficulty),
-    OptionRow::Setting(OptionSetting::Life),
-    OptionRow::Setting(OptionSetting::TimeLimit),
-    OptionRow::Setting(OptionSetting::GameSpeed),
-    OptionRow::Setting(OptionSetting::MasterVolume),
-    OptionRow::Setting(OptionSetting::SoundVolume),
-    OptionRow::Setting(OptionSetting::MusicVolume),
-    OptionRow::Setting(OptionSetting::OnlineStatistics),
-    OptionRow::InputConfig,
-    OptionRow::TeamConfig,
+    OptionRow::Advanced,
     OptionRow::OptionsFile,
     OptionRow::MainDefaults,
     OptionRow::ReturnToTitle,
@@ -57,6 +41,16 @@ const TEAM_ROWS: [OptionRow; 4] = [
     OptionRow::TeamDefaults,
     OptionRow::ReturnToMain,
 ];
+/// The advanced page's rows, those only some games have included ([`OfferedRows`]): this engine's
+/// settings, the reset and the way back.
+const ADVANCED_ROWS: [OptionRow; 6] = [
+    OptionRow::Setting(OptionSetting::OnlineStatistics),
+    OptionRow::Setting(OptionSetting::ShowFps),
+    OptionRow::Setting(OptionSetting::GamepadVibration),
+    OptionRow::Setting(OptionSetting::StereoSound),
+    OptionRow::AdvancedDefaults,
+    OptionRow::ReturnToMain,
+];
 /// The input page's rows, in each player's column.
 const INPUT_ROWS: [OptionRow; 5] = [
     OptionRow::KeyConfig,
@@ -66,88 +60,155 @@ const INPUT_ROWS: [OptionRow; 5] = [
     OptionRow::ReturnToMain,
 ];
 
-/// The rows a blank row sits above, on every page: each starts a group of its own.
-const ROWS_AFTER_A_BLANK: [OptionRow; 5] = [
+/// How many slots, the steps rows are placed down a page by, a row takes.
+pub(crate) const SLOTS_PER_ROW: i32 = 2;
+/// How many slots are left empty above a group of rows: half a row, so that a group stands apart
+/// from the one above without looking like another page. Our own look.
+pub(crate) const GROUP_GAP_SLOTS: i32 = 1;
+
+/// The rows that start a group of their own, on every page.
+const GROUP_STARTS: [OptionRow; 6] = [
     OptionRow::Setting(OptionSetting::MasterVolume),
     OptionRow::InputConfig,
     OptionRow::OptionsFile,
     OptionRow::TeamDefaults,
+    OptionRow::AdvancedDefaults,
     OptionRow::Setting(OptionSetting::Joystick),
 ];
-/// The input page's last group, which a blank row also starts there.
-const INPUT_ROWS_AFTER_A_BLANK: [OptionRow; 1] = [OptionRow::InputDefaults];
+/// The input page's last group, which starts there alone.
+const INPUT_GROUP_STARTS: [OptionRow; 1] = [OptionRow::InputDefaults];
 
 /// How many columns the input page has: one for each player.
 const PLAYER_COLUMNS: usize = 2;
-/// The rows the input page keeps above its own for the players' names, over their columns.
-const PLAYER_NAME_ROWS: i32 = 1;
+/// The slots the input page keeps above its rows for the players' names, over their columns.
+const PLAYER_NAME_SLOTS: i32 = SLOTS_PER_ROW;
+
+/// Which of the rows that only some games or hosts have this one has. Every other row is on its page
+/// in every game. A new such row takes a field here and its line in [`OfferedRows::has`].
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
+pub struct OfferedRows {
+    /// Online Statistics: the game offers online play.
+    pub online_statistics: bool,
+}
+
+impl OfferedRows {
+    /// Every row there is.
+    pub const EVERY: OfferedRows = OfferedRows {
+        online_statistics: true,
+    };
+
+    /// Whether `row` is on its page here.
+    fn has(self, row: OptionRow) -> bool {
+        match row {
+            OptionRow::Setting(OptionSetting::OnlineStatistics) => self.online_statistics,
+            _ => true,
+        }
+    }
+}
 
 impl OptionsPage {
-    /// Its rows, from the top.
-    pub fn rows(self) -> &'static [OptionRow] {
+    /// Every page.
+    pub const ALL: [OptionsPage; 4] = [
+        OptionsPage::Main,
+        OptionsPage::Team,
+        OptionsPage::Advanced,
+        OptionsPage::Input,
+    ];
+
+    /// The rows it has where `offered` is what is offered.
+    pub fn rows(self, offered: OfferedRows) -> PageRows {
+        PageRows { page: self, offered }
+    }
+
+    /// Its rows, from the top, with those only some games have.
+    fn every_row(self) -> &'static [OptionRow] {
         match self {
             OptionsPage::Main => &MAIN_ROWS,
-            OptionsPage::MainWithOnline => &MAIN_WITH_ONLINE_ROWS,
             OptionsPage::Team => &TEAM_ROWS,
+            OptionsPage::Advanced => &ADVANCED_ROWS,
             OptionsPage::Input => &INPUT_ROWS,
         }
     }
 
-    /// Whether a blank row sits above `row`. Our own grouping: one blank row before each group
-    /// of rows after the first.
-    pub fn follows_blank_row(self, row: OptionRow) -> bool {
-        ROWS_AFTER_A_BLANK.contains(&row) || (self == OptionsPage::Input && INPUT_ROWS_AFTER_A_BLANK.contains(&row))
+    /// Whether `row` starts a group, with [`GROUP_GAP_SLOTS`] above it. Our own grouping.
+    fn starts_group(self, row: OptionRow) -> bool {
+        GROUP_STARTS.contains(&row) || (self == OptionsPage::Input && INPUT_GROUP_STARTS.contains(&row))
     }
 
     /// How many columns of rows it has: the input page one for each player, the others one.
     pub fn columns(self) -> usize {
         match self {
             OptionsPage::Input => PLAYER_COLUMNS,
-            OptionsPage::Main | OptionsPage::MainWithOnline | OptionsPage::Team => 1,
+            OptionsPage::Main | OptionsPage::Team | OptionsPage::Advanced => 1,
         }
     }
 
     /// What the page's title says, in capitals so a title font with only those can write it.
     pub fn title(self) -> &'static str {
         match self {
-            OptionsPage::Main | OptionsPage::MainWithOnline => "OPTIONS",
+            OptionsPage::Main => "OPTIONS",
             OptionsPage::Team => "TEAM CONFIG",
+            OptionsPage::Advanced => "ADVANCED",
             OptionsPage::Input => "INPUT CONFIG",
         }
     }
 
-    /// Whether it is the main page, with or without online play's row.
-    pub fn is_main(self) -> bool {
-        matches!(self, OptionsPage::Main | OptionsPage::MainWithOnline)
-    }
-
-    /// How many rows its box is tall: its rows and the blank rows between them, and on the input
-    /// page the row of the players' names above them.
-    pub fn row_slots(self) -> i32 {
-        self.row_slot(self.rows().len() - 1) + 1
-    }
-
-    /// How many rows down row `index` is drawn, counting the blank rows above it and, on the
-    /// input page, the row of the players' names.
-    pub fn row_slot(self, index: usize) -> i32 {
-        let blank_rows = self.rows()[..=index]
-            .iter()
-            .filter(|&&row| self.follows_blank_row(row))
-            .count();
-        self.name_rows() + (index + blank_rows) as i32
-    }
-
     /// Whether its first row holds the players' names, over their columns.
     pub fn shows_player_names(self) -> bool {
-        self.name_rows() > 0
+        self.name_slots() > 0
     }
 
-    /// The rows kept above the page's own for the players' names.
-    fn name_rows(self) -> i32 {
+    /// The slots kept above the page's rows for the players' names.
+    fn name_slots(self) -> i32 {
         match self {
-            OptionsPage::Input => PLAYER_NAME_ROWS,
-            OptionsPage::Main | OptionsPage::MainWithOnline | OptionsPage::Team => 0,
+            OptionsPage::Input => PLAYER_NAME_SLOTS,
+            OptionsPage::Main | OptionsPage::Team | OptionsPage::Advanced => 0,
         }
+    }
+}
+
+/// The rows a page has in one game, from the top: every row of the page but those the game doesn't
+/// offer. Reading them allocates nothing.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub struct PageRows {
+    page: OptionsPage,
+    offered: OfferedRows,
+}
+
+impl PageRows {
+    /// The page whose rows they are.
+    pub fn page(self) -> OptionsPage {
+        self.page
+    }
+
+    /// The rows, from the top.
+    pub fn iter(self) -> impl Iterator<Item = OptionRow> {
+        let every_row = self.page.every_row().iter().copied();
+        every_row.filter(move |&row| self.offered.has(row))
+    }
+
+    /// How many rows there are. Every page has at least its way back.
+    pub fn count(self) -> usize {
+        self.iter().count()
+    }
+
+    /// The row at `index`.
+    pub fn row(self, index: usize) -> OptionRow {
+        self.iter().nth(index).expect("a row of the page")
+    }
+
+    /// How many slots the page's box is tall: its rows and the gaps between their groups, and on
+    /// the input page the players' names above them.
+    pub fn row_slots(self) -> i32 {
+        self.row_slot(self.count() - 1) + SLOTS_PER_ROW
+    }
+
+    /// How many slots down row `index` is drawn, counting the gaps above it and, on the input
+    /// page, the players' names.
+    pub fn row_slot(self, index: usize) -> i32 {
+        let rows_down_to_it = self.iter().take(index + 1);
+        let gaps = rows_down_to_it.filter(|&row| self.page.starts_group(row)).count();
+        self.page.name_slots() + index as i32 * SLOTS_PER_ROW + gaps as i32 * GROUP_GAP_SLOTS
     }
 }
 
@@ -160,13 +221,17 @@ pub enum OptionRow {
     OptionsFile,
     InputConfig,
     TeamConfig,
+    /// The advanced page.
+    Advanced,
     /// The main page's reset of its settings.
     MainDefaults,
     /// Back to the title.
     ReturnToTitle,
     /// The team page's reset of its settings.
     TeamDefaults,
-    /// Back to the main page, from the team or the input page.
+    /// The advanced page's reset of its settings.
+    AdvancedDefaults,
+    /// Back to the main page, from another page.
     ReturnToMain,
     /// The keyboard's bindings, for both players.
     KeyConfig,
@@ -191,7 +256,11 @@ impl OptionRow {
             OptionRow::OptionsFile => "Options File",
             OptionRow::InputConfig => "Input Config",
             OptionRow::TeamConfig => "Team Config",
-            OptionRow::MainDefaults | OptionRow::TeamDefaults | OptionRow::InputDefaults => "Default Values",
+            OptionRow::Advanced => "Advanced",
+            OptionRow::MainDefaults
+            | OptionRow::TeamDefaults
+            | OptionRow::AdvancedDefaults
+            | OptionRow::InputDefaults => "Default Values",
             OptionRow::ReturnToTitle | OptionRow::ReturnToMain => "Return",
             OptionRow::KeyConfig => "Key Config",
             OptionRow::JoystickConfig => "Joystick Config",
@@ -200,7 +269,8 @@ impl OptionRow {
 
     /// The key that does what the row does, written where a value would be, as Ikemen-GO writes
     /// it: F1 leads to the input page, F1 and F2 on it to the configurations they name, Esc goes
-    /// back. Team Config has no key, as Ikemen-GO's pages reached by their row alone, so no hint.
+    /// back. Team Config and Advanced have no key, as Ikemen-GO's pages reached by their row alone,
+    /// so no hint.
     pub fn hint(self) -> Option<&'static str> {
         match self {
             OptionRow::InputConfig | OptionRow::KeyConfig => Some(F1_HINT),
@@ -209,8 +279,10 @@ impl OptionRow {
             OptionRow::Setting(_)
             | OptionRow::OptionsFile
             | OptionRow::TeamConfig
+            | OptionRow::Advanced
             | OptionRow::MainDefaults
             | OptionRow::TeamDefaults
+            | OptionRow::AdvancedDefaults
             | OptionRow::InputDefaults => None,
         }
     }
@@ -222,9 +294,11 @@ impl OptionRow {
             OptionRow::OptionsFile => FileAction::ALL.map(OptionValue::File).to_vec(),
             OptionRow::InputConfig
             | OptionRow::TeamConfig
+            | OptionRow::Advanced
             | OptionRow::MainDefaults
             | OptionRow::ReturnToTitle
             | OptionRow::TeamDefaults
+            | OptionRow::AdvancedDefaults
             | OptionRow::ReturnToMain
             | OptionRow::KeyConfig
             | OptionRow::JoystickConfig

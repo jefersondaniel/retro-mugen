@@ -15,19 +15,20 @@ use mugen_sprites::Color;
 
 use crate::choose_buttons::choosing_player;
 use crate::options::menu_sound::MenuSound;
+use crate::options::rows::{GROUP_GAP_SLOTS, SLOTS_PER_ROW};
 use crate::options::state::wrapped;
 
-/// The rows of the box, from the top: the players' names, Config all, the buttons, Default, a
-/// blank row and Exit. Our own layout.
-const CONFIG_ALL_SLOT: i32 = 1;
-const FIRST_BUTTON_SLOT: i32 = CONFIG_ALL_SLOT + 1;
-const DEFAULT_SLOT: i32 = FIRST_BUTTON_SLOT + PlayerButton::COUNT as i32;
-const EXIT_SLOT: i32 = DEFAULT_SLOT + 2;
+/// The slots of the box's rows, from the top: the players' names, Config all, the buttons,
+/// Default and, apart from them, Exit. Our own layout.
+const CONFIG_ALL_SLOT: i32 = SLOTS_PER_ROW;
+const FIRST_BUTTON_SLOT: i32 = CONFIG_ALL_SLOT + SLOTS_PER_ROW;
+const DEFAULT_SLOT: i32 = FIRST_BUTTON_SLOT + PlayerButton::COUNT as i32 * SLOTS_PER_ROW;
+const EXIT_SLOT: i32 = DEFAULT_SLOT + SLOTS_PER_ROW + GROUP_GAP_SLOTS;
 
-/// How many rows tall the box is.
-pub const KEY_CONFIG_ROW_SLOTS: i32 = EXIT_SLOT + 1;
+/// How many slots tall the box is.
+pub const KEY_CONFIG_ROW_SLOTS: i32 = EXIT_SLOT + SLOTS_PER_ROW;
 
-/// The row [`CAPTURE_PROMPT`] is written on: Exit's, which hides while the screen asks.
+/// The slot [`CAPTURE_PROMPT`] is written on: Exit's, which hides while the screen asks.
 pub const CAPTURE_HELP_SLOT: i32 = EXIT_SLOT;
 
 /// What the screen says while it asks for an input, the same for every button and every tick.
@@ -155,12 +156,12 @@ impl KeyConfigItem {
         }
     }
 
-    /// How many rows down it is drawn: the buttons one after the other between Config all and
-    /// Default, in [`PlayerButton::ALL`]'s order, and Exit after a blank row.
+    /// How many slots down it is drawn: the buttons one after the other between Config all and
+    /// Default, in [`PlayerButton::ALL`]'s order, and Exit apart from them.
     pub fn slot(self) -> i32 {
         match self {
             KeyConfigItem::ConfigAll { .. } => CONFIG_ALL_SLOT,
-            KeyConfigItem::Button { button, .. } => FIRST_BUTTON_SLOT + button.index() as i32,
+            KeyConfigItem::Button { button, .. } => FIRST_BUTTON_SLOT + button.index() as i32 * SLOTS_PER_ROW,
             KeyConfigItem::Default { .. } => DEFAULT_SLOT,
             KeyConfigItem::Exit => EXIT_SLOT,
         }

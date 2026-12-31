@@ -34,12 +34,20 @@ impl GameState {
     }
 
     /// Takes the settings saved last, `saved`, over `mugen.cfg`'s, or `mugen.cfg`'s alone when
-    /// nothing is saved; changes made since are lost. The host binds the controls again, and
-    /// applies the volumes.
+    /// nothing is saved; changes made since are lost. The host binds the controls again, applies
+    /// the volumes, and stops what rumbles when they turn vibration off.
     pub fn load_settings(&mut self, resources: &MotifResources, saved: Option<&str>, events: &mut Vec<GameEvent>) {
         self.settings = settings_with_saved(&resources.config, saved, events);
         events.push(GameEvent::ControlsChanged(self.settings.controls));
         events.push(GameEvent::VolumesChanged(self.settings.volumes));
+        self.stop_unwanted_rumbles(events);
+    }
+
+    /// Stops the pads' rumbles once Gamepad Vibration is off. While it is, the fights ask for none.
+    pub(crate) fn stop_unwanted_rumbles(&self, events: &mut Vec<GameEvent>) {
+        if !self.settings.gamepad_vibration {
+            events.push(GameEvent::StopRumbles);
+        }
     }
 
     /// Asks the host to let go of the saved settings, so the game starts with `mugen.cfg`'s from

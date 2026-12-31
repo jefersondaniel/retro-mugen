@@ -3,7 +3,7 @@
 use mugen_text::{TextFile, ValueSource};
 
 use crate::ai_ramp::{DEFAULT_DIFFICULTY, EASIEST_LEVEL, HARDEST_LEVEL};
-use crate::{Config, PlayerControls, Volumes, MINIMUM_TICKS_PER_SECOND};
+use crate::{Config, PlayerControls, Stereo, Volumes, MINIMUM_TICKS_PER_SECOND};
 
 /// `[Options] Life` when it isn't given: a character's own life.
 const DEFAULT_LIFE_PERCENT: i32 = 100;
@@ -29,13 +29,15 @@ const PARTNER_FIGHTS_ON: i32 = 0;
 const PARTNER_FIGHTS_ON_WHEN_UNWRITTEN: bool = false;
 /// `[Online] NoticeAccepted`'s value for a notice not yet accepted. Any other is accepted.
 const NOTICE_NOT_ACCEPTED: i32 = 0;
-/// `[Online] ShowStatistics`'s value for statistics not shown. Any other shows them.
-const STATISTICS_HIDDEN: i32 = 0;
+/// The value of this engine's own switches that is off: `[Online] ShowStatistics`,
+/// `[Video] ShowFPS` and `[Input] GamepadVibration`. Any other is on.
+const SWITCHED_OFF: i32 = 0;
 
 /// What the options screen changes: how the computer plays, how long and with how much life
-/// rounds are fought, how fast fights run, how loud the game is and what each player plays with. It starts from `mugen.cfg`'s
-/// values ([`GameSettings::from_config`]); the game holds it and reads it in place of the
-/// configuration, which stays as the file was.
+/// rounds are fought, how fast fights run, how loud the game is, what each player plays with, and
+/// what is shown, felt and heard beside the fight. It starts from `mugen.cfg`'s values
+/// ([`GameSettings::from_config`]); the game holds it and reads it in place of the configuration,
+/// which stays as the file was.
 #[derive(Clone, PartialEq, Debug)]
 pub struct GameSettings {
     /// `[Options] Difficulty`: the level the computer plays at, from 1 to 8.
@@ -65,6 +67,15 @@ pub struct GameSettings {
     /// rollback's numbers along the bottom of the screen. Off unless the player turns it on in
     /// the options. Not a key of 1.1's.
     pub online_statistics_shown: bool,
+    /// `[Video] ShowFPS` other than 0: a corner of every screen shows how many frames were drawn
+    /// in the last second. Off unless the player turns it on in the options. Not a key of 1.1's.
+    pub frame_rate_shown: bool,
+    /// `[Input] GamepadVibration` other than 0: a fight's rumbles reach the players' pads. On
+    /// unless the player turns it off in the options. Not a key of 1.1's.
+    pub gamepad_vibration: bool,
+    /// `[Sound] StereoEffects`: sounds pan to where they come from. With 0 every sound plays in
+    /// the middle.
+    pub stereo_effects: bool,
 }
 
 impl GameSettings {
@@ -80,6 +91,9 @@ impl GameSettings {
         controls: PlayerControls::STOCK,
         online_notice_accepted: false,
         online_statistics_shown: false,
+        frame_rate_shown: false,
+        gamepad_vibration: true,
+        stereo_effects: Stereo::UNWRITTEN.effects,
     };
 
     /// The settings `file` writes, in `mugen.cfg`'s sections and keys, with each one it doesn't
@@ -88,7 +102,7 @@ impl GameSettings {
     /// - `[Options]`: `Difficulty` from 1 to 8 and `GameSpeed` from -9 to 9; `Life`, `Time` and
     ///   `Team.1VS2Life` as written; `Team.LoseOnKO` decides whether a computer partner keeps
     ///   fighting;
-    /// - `[Sound]`: the volumes, each held within 0 to 100;
+    /// - `[Sound]`: the volumes, each held within 0 to 100, and `StereoEffects`;
     /// - `[Input]` and the players' key and pad sections: see [`PlayerControls::read_over`].
     ///
     /// A number written blank (`Life =`) or with no number in it (`Life = lots`) keeps the value
@@ -96,7 +110,12 @@ impl GameSettings {
     /// empty or unreadable one. A number followed by other letters reads as that number.
     pub fn read_over(&self, file: &TextFile) -> GameSettings {
         let options = file.section_or_empty("Options");
+        let sound = file.section_or_empty("Sound");
         let online = file.section_or_empty("Online");
+        let own_switch = |section: &str, key: &str, unwritten: bool| {
+            let written = file.section_or_empty(section).integer(key);
+            written.map_or(unwritten, |value| value != SWITCHED_OFF)
+        };
         GameSettings {
             difficulty: options
                 .integer("Difficulty")
@@ -108,7 +127,7 @@ impl GameSettings {
                 .integer("GameSpeed")
                 .unwrap_or(self.game_speed)
                 .clamp(SLOWEST_GAME_SPEED, FASTEST_GAME_SPEED),
-            volumes: self.volumes.read_over(file.section_or_empty("Sound")),
+            volumes: self.volumes.read_over(sound),
             single_against_simul_life: options
                 .integer("Team.1VS2Life")
                 .unwrap_or(self.single_against_simul_life),
@@ -119,9 +138,10 @@ impl GameSettings {
             online_notice_accepted: online
                 .integer("NoticeAccepted")
                 .map_or(self.online_notice_accepted, |value| value != NOTICE_NOT_ACCEPTED),
-            online_statistics_shown: online
-                .integer("ShowStatistics")
-                .map_or(self.online_statistics_shown, |value| value != STATISTICS_HIDDEN),
+            online_statistics_shown: own_switch("Online", "ShowStatistics", self.online_statistics_shown),
+            frame_rate_shown: own_switch("Video", "ShowFPS", self.frame_rate_shown),
+            gamepad_vibration: own_switch("Input", "GamepadVibration", self.gamepad_vibration),
+            stereo_effects: Stereo::read_effects(sound, self.stereo_effects),
         }
     }
 
@@ -133,6 +153,15 @@ impl GameSettings {
             .ticks_per_second
             .saturating_add(TICKS_PER_SECOND_PER_GAME_SPEED_STEP.saturating_mul(self.game_speed));
         ticks_per_second.max(MINIMUM_TICKS_PER_SECOND as i32) as u32
+    }
+
+    /// How sounds are panned now: as `config` says, but for `StereoEffects`, which is the
+    /// settings'.
+    pub fn stereo(&self, config: &Config) -> Stereo {
+        Stereo {
+            effects: self.stereo_effects,
+            ..config.stereo
+        }
     }
 
     /// The settings `mugen.cfg` gives.
@@ -148,6 +177,9 @@ impl GameSettings {
             controls: config.controls,
             online_notice_accepted: Self::UNWRITTEN.online_notice_accepted,
             online_statistics_shown: Self::UNWRITTEN.online_statistics_shown,
+            frame_rate_shown: Self::UNWRITTEN.frame_rate_shown,
+            gamepad_vibration: Self::UNWRITTEN.gamepad_vibration,
+            stereo_effects: config.stereo.effects,
         }
     }
 }
@@ -193,6 +225,9 @@ mod tests {
                 controls: PlayerControls::STOCK,
                 online_notice_accepted: false,
                 online_statistics_shown: false,
+                frame_rate_shown: false,
+                gamepad_vibration: true,
+                stereo_effects: true,
             }
         );
     }
@@ -215,6 +250,32 @@ mod tests {
         );
         assert!(settings("[Options]\nTeam.LoseOnKO = 0\n").ai_partner_keeps_fighting);
         assert!(!settings("[Options]\nTeam.LoseOnKO = -2\n").ai_partner_keeps_fighting);
+    }
+
+    /// `StereoEffects` starts as `mugen.cfg` writes it, on when it doesn't, and is the only one of
+    /// the stereo keys the settings change.
+    #[test]
+    fn the_stereo_is_the_files_but_for_the_settings_effects() {
+        let config = |text: &str| Config::from_text(&TextFile::parse(text));
+        assert!(GameSettings::from_config(&config("")).stereo_effects);
+        let reversed = config("[Sound]\nStereoEffects = 0\nPanningWidth = 320\nReverseStereo = 1\n");
+        let mut settings = GameSettings::from_config(&reversed);
+        assert!(!settings.stereo_effects);
+        assert_eq!(settings.stereo(&reversed), reversed.stereo);
+        settings.stereo_effects = true;
+        let expected = Stereo {
+            effects: true,
+            panning_width: 320,
+            reversed: true,
+        };
+        assert_eq!(settings.stereo(&reversed), expected);
+    }
+
+    /// This engine's own switches aren't `mugen.cfg`'s: the saved settings alone write them.
+    #[test]
+    fn mugen_cfg_doesnt_set_the_engines_own_switches() {
+        let written = settings("[Video]\nShowFPS = 1\n[Input]\nGamepadVibration = 0\n[Online]\nShowStatistics = 1\n");
+        assert_eq!(written, GameSettings::UNWRITTEN);
     }
 
     #[test]

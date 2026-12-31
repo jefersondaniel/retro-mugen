@@ -14,15 +14,13 @@ use retro_mugen_game::online::{OnlineStatisticsReading, OnlineStatisticsSample};
 use retro_mugen_game::RetroMugenGame;
 
 use crate::host_clock::HostClock;
+use crate::last_second::{Interval, LastSecond, Sample};
 
-/// How often the line changes: twice a second, slow enough to read.
-const REFRESH_INTERVAL: Duration = Duration::from_millis(500);
-/// How many samples back the interval of a reading starts: two refreshes, a second.
-const SAMPLES_PER_READING: usize = 2;
-/// The oldest a reading's interval may start: a little over the second it covers. After a frame
-/// held up longer, as a tab put aside is, what came before it isn't "the last second": nothing
-/// shows until a fresh interval has been measured.
-const OLDEST_BASELINE: Duration = Duration::from_millis(1_500);
+impl Sample for OnlineStatisticsSample {
+    fn taken_at(&self) -> Duration {
+        self.at
+    }
+}
 
 pub(crate) struct OnlineStatisticsMeter {
     clock: HostClock,
@@ -56,31 +54,24 @@ struct StatisticsSampler {
 
 /// The fight followed, and the samples taken of it.
 struct FollowedFight {
-    /// The last samples, oldest first: a reading's interval starts at the oldest still young
-    /// enough. The first is the fight's start, or where measuring began again.
-    earlier: [Option<OnlineStatisticsSample>; SAMPLES_PER_READING],
+    last_second: LastSecond<OnlineStatisticsSample>,
     frames_drawn: u32,
     /// The new ticks the session had run when last seen: fewer is a new fight's session.
     new_ticks: u32,
-    next_reading_at: Duration,
     reading: Option<OnlineStatisticsReading>,
 }
 
 impl FollowedFight {
     /// Measuring from `now`, with `statistics` as they are: nothing to show for half a second.
-    fn starting(now: Duration, statistics: SessionStatistics, frames_drawn: u32) -> Self {
-        let start = OnlineStatisticsSample {
-            at: now,
-            statistics,
-            frames_drawn,
-        };
-        let mut earlier = [None; SAMPLES_PER_READING];
-        earlier[SAMPLES_PER_READING - 1] = Some(start);
+    fn starting(now: Duration, statistics: SessionStatistics) -> Self {
         Self {
-            earlier,
-            frames_drawn,
+            last_second: LastSecond::starting(OnlineStatisticsSample {
+                at: now,
+                statistics,
+                frames_drawn: 0,
+            }),
+            frames_drawn: 0,
             new_ticks: statistics.prediction.new_ticks,
-            next_reading_at: now + REFRESH_INTERVAL,
             reading: None,
         }
     }
@@ -107,33 +98,22 @@ impl StatisticsSampler {
         let first_frame = self.fight.is_none();
         let fight = self
             .fight
-            .get_or_insert_with(|| FollowedFight::starting(now, statistics, 0));
+            .get_or_insert_with(|| FollowedFight::starting(now, statistics));
         fight.new_ticks = new_ticks;
         if drawn && !first_frame {
             fight.frames_drawn = fight.frames_drawn.wrapping_add(1);
         }
-        if now < fight.next_reading_at {
-            return fight.reading;
-        }
-        let sample = OnlineStatisticsSample {
-            at: now,
-            statistics,
-            frames_drawn: fight.frames_drawn,
-        };
-        let baseline = fight
-            .earlier
-            .iter()
-            .flatten()
-            .find(|earlier| now.saturating_sub(earlier.at) <= OLDEST_BASELINE);
-        match baseline {
-            Some(baseline) => {
-                fight.reading = Some(OnlineStatisticsReading::between(&sample, baseline));
-                fight.earlier.rotate_left(1);
-                fight.earlier[SAMPLES_PER_READING - 1] = Some(sample);
-                fight.next_reading_at = now + REFRESH_INTERVAL;
-            }
-            // Every sample is from before a long gap: measuring starts again from now.
-            None => *fight = FollowedFight::starting(now, statistics, fight.frames_drawn),
+        if fight.last_second.is_due(now) {
+            let sample = OnlineStatisticsSample {
+                at: now,
+                statistics,
+                frames_drawn: fight.frames_drawn,
+            };
+            fight.reading = match fight.last_second.take(sample) {
+                Interval::Since(earlier) => Some(OnlineStatisticsReading::between(&sample, &earlier)),
+                // After a long gap nothing shows until a fresh interval has been measured.
+                Interval::StartedAgain => None,
+            };
         }
         fight.reading
     }

@@ -31,9 +31,10 @@ const TIME_LIMIT: usize = 2;
 const MASTER_VOLUME: usize = 4;
 pub(super) const INPUT_CONFIG: usize = 7;
 const TEAM_CONFIG: usize = 8;
-const LOAD_OR_SAVE: usize = 9;
-const MAIN_DEFAULTS: usize = 10;
-const RETURN_TO_TITLE: usize = 11;
+const ADVANCED: usize = 9;
+const LOAD_OR_SAVE: usize = 10;
+const MAIN_DEFAULTS: usize = 11;
+const RETURN_TO_TITLE: usize = 12;
 /// The rows of the team page, by name, as indexes.
 const SINGLE_AGAINST_SIMUL_LIFE: usize = 0;
 const KNOCKED_OUT_PLAYER: usize = 1;
@@ -131,20 +132,14 @@ impl Screen {
 
     /// The value text of the row under the cursor.
     fn shown(&self) -> String {
-        let row = self.state.page().rows()[self.state.cursor(0)];
-        let value = self.state.value(&self.settings, 0, row);
+        let value = self.state.value(&self.settings, 0, self.state.row(0));
         value.expect("a row with a value").to_string()
     }
+}
 
-    /// The texts the row under the cursor goes through as `button` is pressed `times` times.
-    fn steps(&mut self, button: PlayerButton, times: usize) -> Vec<String> {
-        (0..times)
-            .map(|_| {
-                self.press(button);
-                self.shown()
-            })
-            .collect()
-    }
+/// The rows of `page` in a game that offers every one of them.
+pub(super) fn every_row(page: OptionsPage) -> Vec<OptionRow> {
+    page.rows(OfferedRows::EVERY).iter().collect()
 }
 
 pub(super) fn held(button: PlayerButton) -> FrameInput {
@@ -156,8 +151,8 @@ pub(super) fn held(button: PlayerButton) -> FrameInput {
 
 #[test]
 fn the_pages_have_their_rows_and_blank_rows() {
-    let main = OptionsPage::Main;
-    let labels: Vec<_> = main.rows().iter().map(|row| row.label()).collect();
+    let main = OptionsPage::Main.rows(OfferedRows::EVERY);
+    let labels: Vec<_> = main.iter().map(|row| row.label()).collect();
     assert_eq!(
         labels,
         [
@@ -170,26 +165,29 @@ fn the_pages_have_their_rows_and_blank_rows() {
             "BGM Volume",
             "Input Config",
             "Team Config",
+            "Advanced",
             "Options File",
             "Default Values",
             "Return",
         ]
     );
-    assert_eq!(main.rows()[INPUT_CONFIG], OptionRow::InputConfig);
-    assert_eq!(main.rows()[TEAM_CONFIG], OptionRow::TeamConfig);
-    assert_eq!(main.rows()[LOAD_OR_SAVE], OptionRow::OptionsFile);
-    assert_eq!(main.rows()[MAIN_DEFAULTS], OptionRow::MainDefaults);
-    assert_eq!(main.rows()[RETURN_TO_TITLE], OptionRow::ReturnToTitle);
-    // A blank row before the volumes, the pages, and the file with the reset and the way back.
-    let slots: Vec<_> = (0..main.rows().len()).map(|index| main.row_slot(index)).collect();
-    assert_eq!(slots, [0, 1, 2, 3, 5, 6, 7, 9, 10, 12, 13, 14]);
-    assert_eq!(main.row_slots(), 15);
-    assert_eq!(main.title(), "OPTIONS");
-    assert_eq!(main.columns(), 1);
+    assert_eq!(main.row(INPUT_CONFIG), OptionRow::InputConfig);
+    assert_eq!(main.row(TEAM_CONFIG), OptionRow::TeamConfig);
+    assert_eq!(main.row(ADVANCED), OptionRow::Advanced);
+    assert_eq!(main.row(LOAD_OR_SAVE), OptionRow::OptionsFile);
+    assert_eq!(main.row(MAIN_DEFAULTS), OptionRow::MainDefaults);
+    assert_eq!(main.row(RETURN_TO_TITLE), OptionRow::ReturnToTitle);
+    // Two slots a row, and one between groups: before the volumes, the pages, and the file with
+    // the reset and the way back.
+    let slots: Vec<_> = (0..main.count()).map(|index| main.row_slot(index)).collect();
+    assert_eq!(slots, [0, 2, 4, 6, 9, 11, 13, 16, 18, 20, 23, 25, 27]);
+    assert_eq!(main.row_slots(), 29);
+    assert_eq!(OptionsPage::Main.title(), "OPTIONS");
+    assert_eq!(OptionsPage::Main.columns(), 1);
 
-    let team = OptionsPage::Team;
+    let team = OptionsPage::Team.rows(OfferedRows::EVERY);
     assert_eq!(
-        team.rows(),
+        every_row(OptionsPage::Team),
         [
             OptionRow::Setting(OptionSetting::SingleAgainstSimulLife),
             OptionRow::Setting(OptionSetting::KnockedOutPlayer),
@@ -197,15 +195,15 @@ fn the_pages_have_their_rows_and_blank_rows() {
             OptionRow::ReturnToMain,
         ]
     );
-    assert_eq!((team.row_slot(TEAM_DEFAULTS), team.row_slots()), (3, 5));
-    assert_eq!(team.title(), "TEAM CONFIG");
+    assert_eq!((team.row_slot(TEAM_DEFAULTS), team.row_slots()), (5, 9));
+    assert_eq!(OptionsPage::Team.title(), "TEAM CONFIG");
 
-    let input = OptionsPage::Input;
-    assert_eq!(input.columns(), 2);
-    assert_eq!(input.title(), "INPUT CONFIG");
+    let input = OptionsPage::Input.rows(OfferedRows::EVERY);
+    assert_eq!(OptionsPage::Input.columns(), 2);
+    assert_eq!(OptionsPage::Input.title(), "INPUT CONFIG");
     // The players' names take the first row.
-    let slots: Vec<_> = (0..input.rows().len()).map(|index| input.row_slot(index)).collect();
-    assert_eq!(slots, [1, 3, 4, 6, 7]);
+    let slots: Vec<_> = (0..input.count()).map(|index| input.row_slot(index)).collect();
+    assert_eq!(slots, [2, 5, 7, 10, 12]);
 }
 
 #[test]
@@ -225,9 +223,8 @@ fn the_rows_a_key_leads_to_show_it_as_ikemen_writes_it() {
 fn the_stock_settings_show_their_values() {
     let screen = Screen::with_settings(GameSettings::UNWRITTEN);
     let shown = |page: OptionsPage| -> Vec<String> {
-        let values = page.rows().iter();
-        values
-            .filter_map(|&row| screen.state.value(&screen.settings, 0, row))
+        let rows = page.rows(OfferedRows::EVERY).iter();
+        rows.filter_map(|row| screen.state.value(&screen.settings, 0, row))
             .map(|value| value.to_string())
             .collect()
     };
@@ -740,55 +737,118 @@ fn missing_sounds_are_silent() {
     assert_eq!(screen.state.page(), OptionsPage::Main);
 }
 
+/// The main page leads to the advanced page in every game; only one that offers online play has
+/// Online Statistics there.
 #[test]
-fn a_game_with_online_play_has_online_statistics_off_after_the_volumes() {
+fn the_advanced_page_has_online_statistics_where_online_play_is_offered() {
     let mut screen = Screen::new();
-    screen.state = screen.state.clone().with_online_row();
-    assert_eq!(screen.state.page(), OptionsPage::MainWithOnline);
-    let rows = OptionsPage::MainWithOnline.rows();
-    let online = rows
-        .iter()
-        .position(|&row| row == OptionRow::Setting(OptionSetting::OnlineStatistics))
-        .unwrap();
-    // This engine's own row comes after 1.1's last value, and 1.1's rows keep their order.
-    assert_eq!(rows[online - 1], OptionRow::Setting(OptionSetting::MusicVolume));
-    let without: Vec<_> = rows
-        .iter()
-        .copied()
-        .filter(|&row| row != OptionRow::Setting(OptionSetting::OnlineStatistics))
-        .collect();
-    assert_eq!(without, OptionsPage::Main.rows());
+    screen.go_to(ADVANCED);
+    assert_eq!(OptionRow::Advanced.hint(), None, "reached by its row alone");
+    assert_eq!(screen.press(PlayerButton::A), [OptionsScreenEvent::PlaySound(DONE)]);
     assert_eq!(
-        OptionsPage::MainWithOnline.row_slots(),
-        OptionsPage::Main.row_slots() + 1
+        (screen.state.page(), screen.state.cursor(0)),
+        (OptionsPage::Advanced, 0)
     );
-    assert!(!OptionsPage::Main
-        .rows()
-        .contains(&OptionRow::Setting(OptionSetting::OnlineStatistics)));
-
-    screen.go_to(online);
-    assert_eq!(screen.shown(), "Off");
-    assert_eq!(screen.steps(PlayerButton::Right, 2), ["On", "On"]);
-    assert!(screen.settings.online_statistics_shown);
     assert_eq!(
-        screen.press(PlayerButton::A),
-        [],
-        "choosing a row with a value does nothing"
+        (OptionsPage::Advanced.title(), OptionsPage::Advanced.columns()),
+        ("ADVANCED", 1)
     );
-    assert_eq!(screen.steps(PlayerButton::Left, 2), ["Off", "Off"]);
-    assert!(!screen.settings.online_statistics_shown);
+    let without: Vec<_> = screen.state.rows().iter().collect();
+    let online = OptionRow::Setting(OptionSetting::OnlineStatistics);
+    let with = every_row(OptionsPage::Advanced);
+    assert_eq!(with[0], online);
+    assert_eq!(with[1..], without, "the rest are in every game");
 
-    // Default Values turns it off again; Return to Options comes back to this page.
-    screen.press(PlayerButton::Right);
-    screen.go_to(online + 4);
-    assert_eq!(rows[online + 4], OptionRow::MainDefaults);
+    // The cursor goes round the rows there are, and back up to the last.
+    for _ in 0..without.len() {
+        screen.press(PlayerButton::Down);
+    }
+    assert_eq!(screen.state.cursor(0), 0);
+    screen.press(PlayerButton::Up);
+    assert_eq!(screen.state.row(0), OptionRow::ReturnToMain);
+
+    // Esc comes back to the row it was opened from.
+    assert_eq!(screen.escape(), [OptionsScreenEvent::PlaySound(CANCEL)]);
+    assert_eq!(
+        (screen.state.page(), screen.state.cursor(0)),
+        (OptionsPage::Main, ADVANCED)
+    );
+}
+#[test]
+fn the_advanced_page_has_its_rows_in_order_and_its_way_back_apart() {
+    let labels = |offered: OfferedRows| -> Vec<_> {
+        let rows = OptionsPage::Advanced.rows(offered).iter();
+        rows.map(|row| row.label()).collect()
+    };
+    let every = [
+        "Online Statistics",
+        "Show FPS",
+        "Gamepad Vibration",
+        "Stereo Sound",
+        "Default Values",
+        "Return",
+    ];
+    assert_eq!(labels(OfferedRows::EVERY), every);
+    assert_eq!(labels(OfferedRows::default()), every[1..]);
+    for (offered, expected) in [
+        (OfferedRows::EVERY, vec![0, 2, 4, 6, 9, 11]),
+        (OfferedRows::default(), vec![0, 2, 4, 7, 9]),
+    ] {
+        let rows = OptionsPage::Advanced.rows(offered);
+        let slots: Vec<_> = (0..rows.count()).map(|index| rows.row_slot(index)).collect();
+        assert_eq!(slots, expected);
+    }
+}
+
+/// Each row is a switch: left turns it off and right on, with the cursor's sound when it changes,
+/// and the host hears of vibration alone. The page's Default Values put back all of them and
+/// nothing else, and the main page's none of them.
+#[test]
+fn the_advanced_rows_are_switches_their_page_resets() {
+    let switches = |settings: &GameSettings| {
+        [
+            settings.online_statistics_shown,
+            settings.frame_rate_shown,
+            settings.gamepad_vibration,
+            settings.stereo_effects,
+        ]
+    };
+    let defaults = [false, false, true, true];
+    let mut screen = Screen::new();
+    screen.state = screen.state.clone().with_offered_rows(OfferedRows::EVERY);
+    assert_eq!(switches(&screen.settings), defaults);
+    screen.go_to(ADVANCED);
     screen.press(PlayerButton::A);
-    screen.press(PlayerButton::Right);
-    screen.press(PlayerButton::A);
-    assert!(!screen.settings.online_statistics_shown);
-    screen.go_to(online + 2);
-    screen.press(PlayerButton::A);
-    assert_eq!(screen.state.page(), OptionsPage::Team);
+    for (row, default) in defaults.into_iter().enumerate() {
+        screen.go_to(row);
+        assert_eq!(screen.shown(), if default { "On" } else { "Off" });
+        let (changing, back) = match default {
+            true => (PlayerButton::Left, PlayerButton::Right),
+            false => (PlayerButton::Right, PlayerButton::Left),
+        };
+        assert_eq!(screen.press(back), [], "at its end already");
+        let mut changed = vec![OptionsScreenEvent::PlaySound(MOVE)];
+        if screen.state.row(0) == OptionRow::Setting(OptionSetting::GamepadVibration) {
+            changed.push(OptionsScreenEvent::VibrationChanged);
+        }
+        assert_eq!(screen.press(changing), changed);
+        assert_eq!(switches(&screen.settings)[row], !default, "its own setting");
+        assert_eq!(screen.press(PlayerButton::A), [], "choosing a switch does nothing");
+    }
+    let turned = defaults.map(|default| !default);
+    assert_eq!(switches(&screen.settings), turned);
+
     screen.escape();
-    assert_eq!(screen.state.page(), OptionsPage::MainWithOnline);
+    screen.go_to(MAIN_DEFAULTS);
+    screen.press(PlayerButton::A);
+    assert_eq!(switches(&screen.settings), turned, "the main page's leave them");
+
+    screen.settings.difficulty = 8;
+    screen.go_to(ADVANCED);
+    screen.press(PlayerButton::A);
+    screen.go_to(defaults.len());
+    assert_eq!(screen.state.row(0), OptionRow::AdvancedDefaults);
+    assert_eq!(screen.press(PlayerButton::A), [OptionsScreenEvent::PlaySound(DONE)]);
+    assert_eq!(switches(&screen.settings), defaults);
+    assert_eq!(screen.settings.difficulty, 8, "the main page's stays");
 }

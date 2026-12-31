@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use mugen_config::{Config, PlayerControls, SettingsKey, Stereo, Volumes};
+use mugen_config::{PlayerControls, SettingsKey, Stereo, Volumes};
 pub use mugen_fight::FightSoundChannel;
 use mugen_fight::{
     FightRumble, FightSound, FightSoundFile, FightSoundPan, FightSoundStop, PlayerInSlot, StoppedSounds,
@@ -156,7 +156,7 @@ pub enum GameEvent {
     /// The host lets go of what is saved under this key, so the game starts with `mugen.cfg`'s
     /// settings from now on.
     ForgetSavedSettings(SettingsKey),
-    /// Every pad stops rumbling: a fight has ended.
+    /// Every pad stops rumbling: a fight has ended, or the player turned vibration off.
     StopRumbles,
     /// A fight has started, so portraits don't show any more: the host lets go of
     /// their images.
@@ -180,10 +180,13 @@ pub(crate) struct FightEvents<'a> {
     pub fight: &'a FightResources,
     /// The rate the fight runs at, which a rumble's ticks are counted in.
     pub ticks_per_second: u32,
+    /// The settings' Gamepad Vibration: off, no rumble is asked of the host.
+    pub rumbles: bool,
     /// Online, the seat played here: only its rumbles are felt, on the first device, which plays
     /// it. Offline, every pad's.
     pub rumbling_seat: Option<usize>,
-    pub config: &'a Config,
+    /// `mugen.cfg`'s stereo, with the settings' Stereo Sound.
+    pub stereo: Stereo,
 }
 
 impl FightRequests for FightEvents<'_> {
@@ -196,7 +199,7 @@ impl FightRequests for FightEvents<'_> {
     }
 
     fn sound(&mut self, request: SoundRequest) {
-        let stereo = self.config.stereo;
+        let stereo = self.stereo;
         self.events.push(match request {
             SoundRequest::Play(sound) => GameEvent::play_fight_sound(sound, self.fight, stereo),
             SoundRequest::Pan(pan) => GameEvent::pan_fight_sound(pan, self.fight, stereo),
@@ -206,6 +209,9 @@ impl FightRequests for FightEvents<'_> {
     /// A rumble lasts its ticks at the fight's rate. Rumbles are rare, so the rate is worked out
     /// for each. Online, the other seat's pad is the other peer's to rumble.
     fn rumble(&mut self, rumble: &FightRumble) {
+        if !self.rumbles {
+            return;
+        }
         let rate = TickRate::new(self.ticks_per_second);
         match self.rumbling_seat {
             None => self.events.push(GameEvent::rumble(rumble, rate)),
@@ -222,8 +228,7 @@ impl FightRequests for FightEvents<'_> {
 }
 
 impl GameEvent {
-    /// What a fight's sound takes to play, at its own volume, and panned with `mugen.cfg`'s
-    /// stereo.
+    /// What a fight's sound takes to play, at its own volume, and panned with `stereo`.
     pub fn play_fight_sound(sound: &FightSound, fight: &FightResources, stereo: Stereo) -> Self {
         GameEvent::PlayFightSound(FightSoundPlay {
             bank: match sound.file {
@@ -249,7 +254,7 @@ impl GameEvent {
         }
     }
 
-    /// What a fight's `SndPan` takes to carry out, with `mugen.cfg`'s stereo.
+    /// What a fight's `SndPan` takes to carry out, with `stereo`.
     pub fn pan_fight_sound(pan: &FightSoundPan, fight: &FightResources, stereo: Stereo) -> Self {
         GameEvent::PanFightSound {
             player: pan.player,
@@ -293,8 +298,9 @@ impl GameEvent {
     }
 
     /// Plays a storyboard sound: `volume` is a percentage, `pan` goes from
-    /// -127 to 127.
-    pub fn play_storyboard_sound(bank: SoundBank, sound: SoundId, volume: f32, pan: i32) -> Self {
+    /// -127 to 127. Without `stereo_effects` it plays in the middle, as every sound does.
+    pub fn play_storyboard_sound(bank: SoundBank, sound: SoundId, volume: f32, pan: i32, stereo_effects: bool) -> Self {
+        let pan = if stereo_effects { pan } else { 0 };
         GameEvent::PlaySound {
             bank,
             sound,
@@ -327,10 +333,15 @@ mod tests {
         };
         assert_eq!(volume, 0.5);
         let GameEvent::PlaySound { volume, pan, .. } =
-            GameEvent::play_storyboard_sound(SoundBank::Storyboard, SoundId::new(1, 0), 12.5, -127)
+            GameEvent::play_storyboard_sound(SoundBank::Storyboard, SoundId::new(1, 0), 12.5, -127, true)
         else {
             panic!("a sound")
         };
         assert_eq!((volume, pan), (0.125, -1.0), "fractions kept");
+        let centred = GameEvent::play_storyboard_sound(SoundBank::Storyboard, SoundId::new(1, 0), 12.5, -127, false);
+        let GameEvent::PlaySound { volume, pan, .. } = centred else {
+            panic!("a sound")
+        };
+        assert_eq!((volume, pan), (0.125, 0.0), "in the middle without stereo effects");
     }
 }

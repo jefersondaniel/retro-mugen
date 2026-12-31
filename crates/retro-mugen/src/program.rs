@@ -22,6 +22,7 @@ use retro_mugen_engine_host::views::{BeforeGame, Presentation};
 use retro_mugen_game::{GameEvent, MemoryBudget, RetroMugenGame};
 
 use crate::deferred_preparations::DeferredPreparation;
+use crate::frame_rate_meter::FrameRateMeter;
 use crate::held_memory_report::{HeldBesideImages, HeldMemoryReport};
 use crate::host_prompts::{HostPrompts, HostReadings};
 use crate::online_carrier::OnlineCarrier;
@@ -55,6 +56,8 @@ pub struct RetroMugen {
     held_memory: HeldMemoryReport,
     /// Tells how long each menu screen took to make.
     screen_making: ScreenMakingReport,
+    /// How many frames were drawn in the last second, when the options' Show FPS is on.
+    frame_rate: FrameRateMeter,
     /// Logs what an online fight measures.
     #[cfg(feature = "netplay")]
     pub(crate) online_report: crate::online_report::OnlineReport,
@@ -175,6 +178,7 @@ impl Game for RetroMugen {
             host_prompts: HostPrompts::new(),
             held_memory: HeldMemoryReport::default(),
             screen_making: ScreenMakingReport::new(),
+            frame_rate: FrameRateMeter::new(),
             #[cfg(feature = "netplay")]
             online_report: crate::online_report::OnlineReport::new(),
             #[cfg(feature = "netplay")]
@@ -314,6 +318,10 @@ impl RetroMugen {
             self.presentation
                 .show_online_statistics(context.renderer, self.game.resources(), reading.as_ref())?;
         }
+        let frame_rate_shown = self.game.state().settings.frame_rate_shown;
+        let frames_per_second = self.frame_rate.after_frame(frame_rate_shown, !repeated);
+        self.presentation
+            .show_frame_rate(context.renderer, self.game.resources(), frames_per_second)?;
         if repeated {
             self.presentation.hold(context.renderer);
         }
@@ -341,9 +349,9 @@ impl RetroMugen {
         #[cfg(feature = "netplay")]
         self.online_report.after_update(&mut self.game, context.time.elapsed());
         // Before the events, which may prepare the screens: the options screen is made with the
-        // main page this host shows.
+        // rows this game has here.
         self.presentation
-            .set_online_play_offered(self.game.online_play_offered());
+            .set_offered_option_rows(self.game.offered_option_rows());
         let events = match updated {
             Ok(events) => events,
             Err(error) => {

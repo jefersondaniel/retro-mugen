@@ -52,11 +52,12 @@ pub use motif::{MotifFile, MotifFiles};
 pub use mugen_fonts::FONT_COUNT;
 pub use options::{
     binding_text, fit_menu_font, options_font_height, options_font_stand_in, ColumnPlace, CursorBox, DialogLayout,
-    FileAction, KeyConfigDevice, KeyConfigItem, KeyConfigState, MeasureText, MenuMetrics, MenuSpacing, OptionRow,
-    OptionScreenDefinition, OptionSetting, OptionValue, OptionsFontMetrics, OptionsMenu, OptionsMessage, OptionsPage,
-    OptionsScreenEvent, OptionsScreenState, OptionsTitle, PageLayout, PageShape, RowPlace, SaveStatus, TextInk,
-    TrueTypeLineMetrics, CAPTURE_HELP_SLOT, CAPTURE_PROMPT, CAPTURING_CURSOR_GLOW, DEFAULT_OPTION_FADE_TIME,
-    FIXED_JOYSTICK, KEY_CONFIG_COLUMNS, KEY_CONFIG_ROW_SLOTS, NOT_USED, OPTIONS_FALLBACK_FONT_PATH, OPTIONS_FONT_PATH,
+    FileAction, KeyConfigDevice, KeyConfigItem, KeyConfigState, MeasureText, MenuMetrics, MenuSpacing, OfferedRows,
+    OptionRow, OptionScreenDefinition, OptionSetting, OptionValue, OptionsFontMetrics, OptionsMenu, OptionsMessage,
+    OptionsPage, OptionsScreenEvent, OptionsScreenState, OptionsTitle, PageLayout, PageRows, PageShape, RowPlace,
+    SaveStatus, TextInk, TrueTypeLineMetrics, CAPTURE_HELP_SLOT, CAPTURE_PROMPT, CAPTURING_CURSOR_GLOW,
+    DEFAULT_OPTION_FADE_TIME, FIXED_JOYSTICK, KEY_CONFIG_COLUMNS, KEY_CONFIG_ROW_SLOTS, NOT_USED,
+    OPTIONS_FALLBACK_FONT_PATH, OPTIONS_FONT_PATH,
 };
 pub use pads_going_back::PadsGoingBack;
 pub use portrait_sprites::PortraitSprites;

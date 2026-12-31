@@ -273,7 +273,7 @@ impl Run {
                 .map_or(StoryboardArrival::Waiting, StoryboardArrival::Loaded),
             saved_settings: self.game.saved_settings(),
             host_remaps_controls: false,
-            online_play_offered: false,
+            offered_option_rows: Default::default(),
         };
         let mut replayed = saved;
         let mut events = Vec::new();

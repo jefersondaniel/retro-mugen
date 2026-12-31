@@ -7,6 +7,7 @@ use mugen_input::{ButtonBindings, PlayerButton};
 use mugen_text::{TextFile, ValueSource};
 
 use crate::player_controls::PLAYER_KEYS;
+use crate::stereo::EFFECTS_KEY;
 use crate::GameSettings;
 
 /// The version of the format [`GameSettings::saved_text`] writes. Text with a version this game
@@ -59,10 +60,10 @@ impl GameSettings {
     /// These settings as text, every one of them written but `[Sound] Sound`, which the options
     /// screen doesn't change:
     /// - `[Settings] Version`, then `[Options]`, `[Sound]` and `[Input]` with `mugen.cfg`'s keys
-    ///   and numbers;
+    ///   and numbers, and this engine's own `[Input] GamepadVibration`;
     /// - `[P1 Keys]`, `[P2 Keys]`, `[P1 Joystick]` and `[P2 Joystick]`, each button under its
     ///   `mugen.cfg` name with the name of its key or pad input, or nothing when it is unbound;
-    /// - `[Online] NoticeAccepted` and `ShowStatistics`.
+    /// - `[Video] ShowFPS`, and `[Online] NoticeAccepted` and `ShowStatistics`, this engine's own.
     pub fn saved_text(&self) -> String {
         let mut text = SavedText::default();
         text.line(HEADER);
@@ -80,6 +81,7 @@ impl GameSettings {
         text.entry("MasterVolume", self.volumes.master);
         text.entry("WavVolume", self.volumes.sound);
         text.entry("BGMVolume", self.volumes.music);
+        text.entry(EFFECTS_KEY, switch(self.stereo_effects));
         text.section("Input");
         for (names, controls) in PLAYER_KEYS.iter().zip(&self.controls) {
             text.entry(names.use_keyboard, switch(controls.keyboard_enabled));
@@ -87,12 +89,15 @@ impl GameSettings {
         for (names, controls) in PLAYER_KEYS.iter().zip(&self.controls) {
             text.entry(names.pad_type, switch(controls.pad_enabled));
         }
+        text.entry("GamepadVibration", switch(self.gamepad_vibration));
         for (names, controls) in PLAYER_KEYS.iter().zip(&self.controls) {
             text.bindings(names.keys_section, &controls.keys, |key| key.name());
         }
         for (names, controls) in PLAYER_KEYS.iter().zip(&self.controls) {
             text.bindings(names.pad_section, &controls.pad, |input| input.name());
         }
+        text.section("Video");
+        text.entry("ShowFPS", switch(self.frame_rate_shown));
         text.section("Online");
         text.entry("NoticeAccepted", switch(self.online_notice_accepted));
         text.entry("ShowStatistics", switch(self.online_statistics_shown));
@@ -210,6 +215,9 @@ mod tests {
             controls,
             online_notice_accepted: true,
             online_statistics_shown: true,
+            frame_rate_shown: true,
+            gamepad_vibration: false,
+            stereo_effects: false,
         }
     }
 
@@ -235,12 +243,14 @@ Team.LoseOnKO = 0
 MasterVolume = 100
 WavVolume = 80
 BGMVolume = 75
+StereoEffects = 1
 
 [Input]
 P1.UseKeyboard = 1
 P2.UseKeyboard = 1
 P1.Joystick.type = 1
 P2.Joystick.type = 1
+GamepadVibration = 1
 
 [P1 Keys]
 Jump = ArrowUp
@@ -294,6 +304,9 @@ Y = North
 Z = LeftShoulder
 Start = Select
 
+[Video]
+ShowFPS = 0
+
 [Online]
 NoticeAccepted = 0
 ShowStatistics = 0
@@ -339,6 +352,30 @@ ShowStatistics = 0
             .bind(PlayerButton::Start, Some(KeyCode::Space));
         assert_eq!(read, expected);
         assert_eq!(stock().read_saved("[Settings]\nVersion = 3\n"), Ok(stock()));
+    }
+
+    /// Settings an earlier release saved, in the version of now, without the switches added since:
+    /// each takes its default, `StereoEffects` the file's.
+    #[test]
+    fn text_saved_before_a_switch_was_added_reads_with_its_default() {
+        let without = |text: String| -> String {
+            let added = ["StereoEffects", "GamepadVibration", "ShowFPS", "[Video]"];
+            let kept = text
+                .lines()
+                .filter(|line| !added.iter().any(|key| line.starts_with(key)));
+            kept.flat_map(|line| [line, "\n"]).collect()
+        };
+        let earlier = without(changed().saved_text());
+        assert!(!earlier.contains("ShowFPS"), "{earlier}");
+        let mut expected = changed();
+        expected.frame_rate_shown = false;
+        expected.gamepad_vibration = true;
+        for effects in [true, false] {
+            let mut file = stock();
+            file.stereo_effects = effects;
+            expected.stereo_effects = effects;
+            assert_eq!(file.read_saved(&earlier), Ok(expected.clone()));
+        }
     }
 
     #[test]

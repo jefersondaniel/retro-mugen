@@ -1734,7 +1734,7 @@ fn a_saved_state_replays_to_the_same_states() {
         storyboard: crate::StoryboardArrival::Waiting,
         saved_settings: None,
         host_remaps_controls: false,
-        online_play_offered: false,
+        offered_option_rows: Default::default(),
     };
     let replay = |mut state: GameState, events: &mut Vec<GameEvent>| {
         let mut states = Vec::new();
@@ -2936,6 +2936,108 @@ fn a_fights_sounds_pan_by_mugen_cfgs_stereo_and_snd_pan_moves_one_playing() {
     assert!(moved.abs() < PAN_TOLERANCE, "{moved}");
 }
 
+/// Commands whose states rumble the player's own pad, and pan a sound, a while into the fight.
+const RUMBLING_COMMANDS: &[u8] = b"[Command]
+name = \"holdfwd\"
+command = /$F
+[Statedef -1]
+[State -1, rumble]
+type = ForceFeedback
+trigger1 = GameTime = 30
+waveform = sine
+time = 20
+[State -1, play]
+type = PlaySnd
+trigger1 = GameTime = 30
+value = F5,0
+channel = 1
+abspan = -60
+";
+
+/// A fight whose characters rumble and pan, played with `change` made to the settings: the fight
+/// as it ends up, how many rumbles it asked of the host, and its sounds' pans.
+fn a_rumbling_fight(change: impl Fn(&mut mugen_config::GameSettings)) -> (String, usize, Vec<f32>) {
+    let mut host = SessionHost::new(PortraitArrival::Immediately);
+    add_fight_files(&mut host.files);
+    for character in ["one", "two"] {
+        host.files
+            .insert(format!("chars/{character}/{character}.cmd"), RUMBLING_COMMANDS.to_vec());
+    }
+    let mut game = RetroMugenGame::new(7);
+    let (first, rest) = {
+        let script = fight_script();
+        let (first, rest) = script.split_at(20);
+        (first.to_vec(), rest.to_vec())
+    };
+    play(&mut host, &mut game, &first);
+    change(&mut game.state.settings);
+    let mut events = play(&mut host, &mut game, &rest);
+    events.extend(play(&mut host, &mut game, &idle_frames(60)));
+    let Screen::Fight(state) = game.screen() else {
+        panic!("a fight: {:?}", game.screen())
+    };
+    let rumbles = events
+        .iter()
+        .filter(|event| matches!(event, GameEvent::Rumble(_)))
+        .count();
+    let pans = events.iter().filter_map(|event| match event {
+        GameEvent::PlayFightSound(sound) if sound.channel.is_some() => Some(sound.pan),
+        _ => None,
+    });
+    let pans = pans.collect();
+    (format!("{:?}", state.fight), rumbles, pans)
+}
+
+/// The settings a player sees, hears and feels by reach the host alone: the fight is the same.
+#[test]
+fn the_advanced_settings_change_what_the_host_does_and_no_fight() {
+    let (fight, rumbles, pans) = a_rumbling_fight(|_| {});
+    assert!(rumbles > 0, "the pads rumble");
+    assert!(!pans.is_empty() && pans.iter().all(|&pan| pan < 0.0), "{pans:?}");
+    let (still, rumbles, pans) = a_rumbling_fight(|settings| {
+        settings.gamepad_vibration = false;
+        settings.stereo_effects = false;
+        settings.frame_rate_shown = true;
+        settings.online_statistics_shown = true;
+    });
+    assert_eq!(rumbles, 0, "none with Gamepad Vibration off");
+    assert!(!pans.is_empty() && pans.iter().all(|&pan| pan == 0.0), "{pans:?}");
+    assert!(still == fight, "the same fight");
+}
+
+/// Gamepad Vibration turned off, by its row or by the settings loaded again, stops what rumbles.
+#[test]
+fn turning_gamepad_vibration_off_stops_a_running_rumble() {
+    use mugen_screens::{OptionRow, OptionSetting};
+    let mut host = Host::new();
+    let mut game = RetroMugenGame::new(1);
+    let off = "[Settings]\nVersion = 3\n[Input]\nGamepadVibration = 0\n";
+    load_with_saved_settings(&mut host, &mut game, Some(off));
+    assert!(!game.state().settings.gamepad_vibration, "saved off");
+    for input in to_the_options() {
+        host.input(&mut game, input);
+        host.input(&mut game, input);
+    }
+    for input in taps_to_the_row(options_state(&game), OptionRow::Advanced) {
+        host.input(&mut game, input);
+    }
+    host.tap(&mut game, PlayerButton::A);
+    let row = OptionRow::Setting(OptionSetting::GamepadVibration);
+    for input in taps_to_the_row(options_state(&game), row) {
+        host.input(&mut game, input);
+    }
+    let on = host.tap(&mut game, PlayerButton::Right);
+    assert!(game.state().settings.gamepad_vibration);
+    assert!(!on.contains(&GameEvent::StopRumbles), "{on:?}");
+    let turned_off = host.tap(&mut game, PlayerButton::Left);
+    assert!(!game.state().settings.gamepad_vibration);
+    assert!(turned_off.contains(&GameEvent::StopRumbles), "{turned_off:?}");
+
+    game.state.settings.gamepad_vibration = true;
+    let loaded = game.use_saved_settings(Some(off.to_string()));
+    assert!(loaded.contains(&GameEvent::StopRumbles), "{loaded:?}");
+}
+
 /// How near a pan worked out here is to the game's.
 const PAN_TOLERANCE: f32 = 1e-6;
 
@@ -3026,12 +3128,12 @@ fn leaving_the_options_goes_back_to_the_title_on_options() {
 
 /// The taps that move the options screen's cursor, shown in `state`, down to `row` of its page.
 fn taps_to_the_row(state: &mugen_screens::OptionsScreenState, row: mugen_screens::OptionRow) -> Vec<FrameInput> {
-    let rows = state.page().rows();
+    let rows = state.rows();
     let index = rows
         .iter()
-        .position(|each| *each == row)
+        .position(|each| each == row)
         .unwrap_or_else(|| panic!("{row:?} on the page"));
-    let downs = (index + rows.len() - state.cursor(0)) % rows.len();
+    let downs = (index + rows.count() - state.cursor(0)) % rows.count();
     (0..downs).flat_map(|_| tap(PlayerButton::Down)).collect()
 }
 
@@ -3172,7 +3274,7 @@ fn the_options_team_page_opens_from_its_row_and_not_from_f2() {
     for input in function_key_tap(mugen_input::FunctionKey::F2) {
         host.input(&mut game, input);
     }
-    assert!(options_state(&game).page().is_main(), "F2 leads nowhere");
+    assert_eq!(options_state(&game).page(), OptionsPage::Main, "F2 leads nowhere");
     for input in taps_to_the_row(options_state(&game), OptionRow::TeamConfig) {
         host.input(&mut game, input);
     }

@@ -19,9 +19,9 @@ use mugen_elements::{ElementDefinition, ElementType};
 use mugen_fonts::{Font as MugenFont, FontSelection, TextAlignment, Tint, FULL_INTENSITY};
 use mugen_geometry::Rectangle;
 use mugen_screens::{
-    fit_menu_font, ColumnPlace, DialogLayout, KeyConfigState, MeasureText, MenuMetrics, MenuSpacing, OptionRow,
-    OptionSetting, OptionValue, OptionsMenu, OptionsMessage, OptionsPage, OptionsScreenState, OptionsTitle, PageLayout,
-    ScreenFade, TrueTypeLineMetrics, CAPTURING_CURSOR_GLOW, FIXED_JOYSTICK, UNFADED_LEVEL,
+    fit_menu_font, ColumnPlace, DialogLayout, KeyConfigState, MeasureText, MenuMetrics, MenuSpacing, OfferedRows,
+    OptionRow, OptionSetting, OptionValue, OptionsMenu, OptionsMessage, OptionsPage, OptionsScreenState, OptionsTitle,
+    PageLayout, PageRows, ScreenFade, TrueTypeLineMetrics, CAPTURING_CURSOR_GLOW, FIXED_JOYSTICK, UNFADED_LEVEL,
 };
 use mugen_sprites::{Blending, Color as SpriteColor};
 use retro_mugen_game::{output_size, MotifResources};
@@ -36,10 +36,6 @@ use crate::views::text::{screen_pixel_shift, MotifFonts, TextLine, TextMaker, Wr
 use crate::views::view_layers::ViewLayers;
 
 use key_config_view::{KeyConfigLayers, KeyConfigLook, KeyConfigTitle, KeyConfigView};
-
-/// The pages made: a main page, the team page and the input page, and the other main page too
-/// should a screen ever show it.
-const MADE_PAGES: usize = 4;
 
 /// How many cursor bars glow at once: one for each player's cursor on the input page.
 const CURSOR_BARS: usize = 2;
@@ -424,7 +420,8 @@ fn motif_text_title(
 
 /// One page's panel, title and rows.
 struct PageView {
-    page: OptionsPage,
+    /// The rows it was made with, which say its page too.
+    page_rows: PageRows,
     layout: PageLayout,
     /// Where each column of rows is.
     columns: Vec<ColumnPlace>,
@@ -447,7 +444,7 @@ struct DialogView {
 /// What the frame shows, to change only what differs from the last.
 #[derive(Clone, Copy, PartialEq)]
 struct OptionsLook {
-    page: OptionsPage,
+    page_rows: PageRows,
     /// Each column's cursor; a page with one column has only the first.
     cursors: [usize; 2],
     message: Option<OptionsMessage>,
@@ -459,7 +456,7 @@ pub(crate) struct OptionsView {
     images: ScreenImages,
     view_layers: ViewLayers,
     back: BackgroundView,
-    /// Where the pages' panels, texts and titles are made, kept for a main page made later.
+    /// Where the pages' panels, texts and titles are made, kept for a page made later.
     panel_layer: DrawLayer,
     text_layer: DrawLayer,
     title_layer: DrawLayer,
@@ -471,8 +468,8 @@ pub(crate) struct OptionsView {
     /// The pages' measures, fitted to the screen.
     menu: MenuMetrics,
     screen_width: i32,
-    /// The main page the host shows, made with the screen: 1.1's, or the one with online play's
-    /// row where online play is offered. The other is made only if a screen shows it.
+    /// Every page with the rows this game offers, made with the screen. A page with others is made
+    /// only if a screen shows it.
     pages: Vec<PageView>,
     /// The motif's title when it is a sprite or an animation, which every page shares.
     shared_title: Option<ElementView>,
@@ -662,7 +659,7 @@ impl OptionsView {
         self.images.destroy(renderer)
     }
 
-    /// Makes every item of the screen, hidden, with `main_page` as its main page, and what is left
+    /// Makes every item of the screen, hidden, its pages with the rows `offered`, and what is left
     /// of its images: those [`MenuScreen::plan`](crate::views::menu_screen::MenuScreen::plan) lists
     /// are made in `images` already.
     pub(crate) fn create(
@@ -670,7 +667,7 @@ impl OptionsView {
         mut images: ScreenImages,
         priorities: &mut LayerPriorities,
         resources: &MotifResources,
-        main_page: OptionsPage,
+        offered: OfferedRows,
     ) -> anyhow::Result<Self> {
         let mut view_layers = ViewLayers::new();
         let source = background_source(resources);
@@ -714,7 +711,7 @@ impl OptionsView {
             PageLayout::key_config(key_config_menu, screen_width, measure)
         });
         let dialog_layout = measuring(renderer, &mut images, &page_font, menu, |measure| {
-            PageLayout::new(main_page, menu, screen_width, measure).dialog(measure)
+            PageLayout::new(OptionsPage::Main.rows(offered), menu, screen_width, measure).dialog(measure)
         });
         let mut fonts: MotifFonts = Default::default();
         fonts[0] = Some(page_font);
@@ -790,7 +787,7 @@ impl OptionsView {
             place,
             menu,
             screen_width,
-            pages: Vec::with_capacity(MADE_PAGES),
+            pages: Vec::with_capacity(OptionsPage::ALL.len()),
             shared_title,
             cursor_bar,
             capture_bar,
@@ -802,28 +799,30 @@ impl OptionsView {
             applied_fade: None,
             screen_clear: ScreenClear::new(),
         };
-        for page in [main_page, OptionsPage::Team, OptionsPage::Input] {
-            view.create_page(renderer, resources, page)?;
+        for page in OptionsPage::ALL {
+            view.create_page(renderer, resources, page.rows(offered))?;
         }
         Ok(view)
     }
 
-    /// Makes `page`'s panel, title and rows, hidden, unless they are made already.
+    /// Makes the panel, title and rows of the page with `page_rows`, hidden, unless they are made
+    /// already.
     fn create_page(
         &mut self,
         renderer: &mut Renderer,
         resources: &MotifResources,
-        page: OptionsPage,
+        page_rows: PageRows,
     ) -> anyhow::Result<()> {
-        if self.pages.iter().any(|made| made.page == page) {
+        if self.pages.iter().any(|made| made.page_rows == page_rows) {
             return Ok(());
         }
+        let page = page_rows.page();
         let (menu, screen_width, place) = (self.menu, self.screen_width, self.place);
         let font = self.fonts[0]
             .clone()
             .expect("the screen's font is made with the screen");
         let layout = measuring(renderer, &mut self.images, &font, menu, |measure| {
-            PageLayout::new(page, menu, screen_width, measure)
+            PageLayout::new(page_rows, menu, screen_width, measure)
         });
         let fonts = &self.fonts;
         let images = &mut self.images;
@@ -837,7 +836,7 @@ impl OptionsView {
         let rows = (0..columns.len())
             .map(|column| {
                 Self::create_rows(
-                    renderer, images, text_layer, fonts, place, page, &layout, &columns, column,
+                    renderer, images, text_layer, fonts, place, page_rows, &layout, &columns, column,
                 )
             })
             .collect::<anyhow::Result<_>>()?;
@@ -881,7 +880,7 @@ impl OptionsView {
             OptionsTitle::Motif(_) => None,
         };
         self.pages.push(PageView {
-            page,
+            page_rows,
             layout,
             columns,
             panel,
@@ -902,16 +901,16 @@ impl OptionsView {
         layer: &mut DrawLayer,
         fonts: &MotifFonts,
         place: ScreenPlace,
-        page: OptionsPage,
+        page_rows: PageRows,
         layout: &PageLayout,
         columns: &[ColumnPlace],
         column: usize,
     ) -> anyhow::Result<Vec<RowText>> {
-        let mut rows = Vec::with_capacity(page.rows().len());
+        let mut rows = Vec::with_capacity(page_rows.count());
         let column_place = columns[column];
         let writes_hints = column + 1 == columns.len();
-        for (index, row) in page.rows().iter().enumerate() {
-            let row_place = layout.row_place(page.row_slot(index), column_place);
+        for (index, row) in page_rows.iter().enumerate() {
+            let row_place = layout.row_place(page_rows.row_slot(index), column_place);
             let label_at = place.point(row_place.label.x, row_place.label.y);
             let value_at = place.point(row_place.value.x, row_place.value.y);
             let mut maker = TextMaker {
@@ -1050,11 +1049,11 @@ impl OptionsView {
         let source = background_source(resources);
         self.back
             .update(renderer, &mut self.images, &source, &state.background)?;
-        let shown_page = state.page();
-        if !self.pages.iter().any(|page| page.page == shown_page) {
-            // The other main page, once: online play came to be offered, or went, since the
+        let page_rows = state.rows();
+        if !self.pages.iter().any(|page| page.page_rows == page_rows) {
+            // The page with other rows, once: online play came to be offered, or went, since the
             // screen was made.
-            self.create_page(renderer, resources, shown_page)?;
+            self.create_page(renderer, resources, page_rows)?;
             let _ = self.images.warm_up(renderer);
         }
         self.show_values(renderer, state, settings)?;
@@ -1069,7 +1068,7 @@ impl OptionsView {
             )?;
         }
         let look = OptionsLook {
-            page: shown_page,
+            page_rows,
             cursors: [state.cursor(0), state.cursor(1)],
             message: state.message(),
             dimmed: DimmedRows {
@@ -1108,16 +1107,16 @@ impl OptionsView {
         state: &OptionsScreenState,
         settings: &GameSettings,
     ) -> anyhow::Result<()> {
-        let shown_page = state.page();
-        let Some(page) = self.pages.iter_mut().find(|page| page.page == shown_page) else {
+        let page_rows = state.rows();
+        let Some(page) = self.pages.iter_mut().find(|page| page.page_rows == page_rows) else {
             return Ok(());
         };
         for (column, rows) in page.rows.iter_mut().enumerate() {
-            for (row, text) in page.page.rows().iter().zip(rows) {
+            for (row, text) in page_rows.iter().zip(rows) {
                 let Some(value) = &mut text.value else {
                     continue;
                 };
-                let Some(shown) = state.value(settings, column, *row) else {
+                let Some(shown) = state.value(settings, column, row) else {
                     continue;
                 };
                 if !value.changes_to(shown) {
@@ -1147,8 +1146,9 @@ impl OptionsView {
         // The key config shows instead of the page, without the motif's title.
         let page_shown = look.key_config.is_none();
         for page in &mut self.pages {
-            let shown = page_shown && page.page == look.page;
-            let was_shown = before.is_some_and(|before| before.key_config.is_none() && before.page == page.page);
+            let shown = page_shown && page.page_rows == look.page_rows;
+            let was_shown =
+                before.is_some_and(|before| before.key_config.is_none() && before.page_rows == page.page_rows);
             if shown || was_shown || before.is_none() {
                 page.show(renderer, shown, look.cursors, look.dimmed)?;
             }
@@ -1173,11 +1173,11 @@ impl OptionsView {
                 let page = self
                     .pages
                     .iter()
-                    .find(|page| page.page == look.page)
+                    .find(|page| page.page_rows == look.page_rows)
                     .expect("every page is made");
                 for bar in 0..CURSOR_BARS {
                     let rectangle = page.columns.get(bar).map(|&column| {
-                        let slot = page.page.row_slot(look.cursors[bar]);
+                        let slot = page.page_rows.row_slot(look.cursors[bar]);
                         self.place.rectangle(page.layout.column_bar(slot, column))
                     });
                     self.cursor_bar.place(renderer, bar, rectangle)?;
@@ -1206,9 +1206,9 @@ impl PageView {
             name.set_visible(renderer, shown)?;
         }
         for (rows, cursor) in self.rows.iter_mut().zip(cursors) {
-            for ((index, row), option_row) in rows.iter_mut().enumerate().zip(self.page.rows()) {
+            for ((index, row), option_row) in rows.iter_mut().enumerate().zip(self.page_rows.iter()) {
                 let highlighted = cursor == index;
-                let dimmed_now = dimmed.contains(*option_row) && row.dimmed.is_some();
+                let dimmed_now = dimmed.contains(option_row) && row.dimmed.is_some();
                 show_label(renderer, &row.labels, shown && !dimmed_now, highlighted)?;
                 if let Some(label) = &row.dimmed {
                     label.set_visible(renderer, shown && dimmed_now)?;

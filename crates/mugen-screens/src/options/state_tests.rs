@@ -782,6 +782,7 @@ fn the_advanced_page_has_its_rows_in_order_and_its_way_back_apart() {
     };
     let every = [
         "Online Statistics",
+        "Show FPS",
         "Gamepad Vibration",
         "Stereo Sound",
         "Default Values",
@@ -790,8 +791,8 @@ fn the_advanced_page_has_its_rows_in_order_and_its_way_back_apart() {
     assert_eq!(labels(OfferedRows::EVERY), every);
     assert_eq!(labels(OfferedRows::default()), every[1..]);
     for (offered, expected) in [
-        (OfferedRows::EVERY, vec![0, 2, 4, 7, 9]),
-        (OfferedRows::default(), vec![0, 2, 5, 7]),
+        (OfferedRows::EVERY, vec![0, 2, 4, 6, 9, 11]),
+        (OfferedRows::default(), vec![0, 2, 4, 7, 9]),
     ] {
         let rows = OptionsPage::Advanced.rows(offered);
         let slots: Vec<_> = (0..rows.count()).map(|index| rows.row_slot(index)).collect();
@@ -807,11 +808,12 @@ fn the_advanced_rows_are_switches_their_page_resets() {
     let switches = |settings: &GameSettings| {
         [
             settings.online_statistics_shown,
+            settings.frame_rate_shown,
             settings.gamepad_vibration,
             settings.stereo_effects,
         ]
     };
-    let defaults = [false, true, true];
+    let defaults = [false, false, true, true];
     let mut screen = Screen::new();
     screen.state = screen.state.clone().with_offered_rows(OfferedRows::EVERY);
     assert_eq!(switches(&screen.settings), defaults);

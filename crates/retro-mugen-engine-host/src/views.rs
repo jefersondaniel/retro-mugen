@@ -25,6 +25,7 @@ mod fight_screen_view;
 mod fight_sprite_cache;
 mod fight_sprites_view;
 mod fight_view;
+mod frame_rate_view;
 mod host_prompt_view;
 mod information_box_view;
 mod information_text_font;

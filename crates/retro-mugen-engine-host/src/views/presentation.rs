@@ -12,6 +12,7 @@ use crate::images::PortraitImages;
 use crate::images::{ScreenImages, SharedFonts};
 
 use crate::views::fight_view::FightView;
+use crate::views::frame_rate_view::FrameRateView;
 use crate::views::host_prompt_view::{HostPrompt, HostPromptView};
 use crate::views::layer_priorities::LayerPriorities;
 use crate::views::menu_screen::{MenuScreen, ScreenUses, MENU_SCREEN_COUNT};
@@ -152,6 +153,8 @@ pub struct Presentation {
     online_overlay: Option<OnlineOverlayView>,
     /// The statistics line along the bottom of an online fight: makes nothing until it shows.
     online_statistics: OnlineStatisticsView,
+    /// The frames drawn a second, in a corner of every screen: makes nothing until it shows.
+    frame_rate: FrameRateView,
     /// The prompt that tells what the device needs, how the browser starts the sound or that a
     /// controller is wanted: made the first time one shows, and again when another takes its
     /// place.
@@ -625,6 +628,7 @@ impl Presentation {
             prompt.destroy(renderer)?;
         }
         std::mem::take(&mut self.online_statistics).destroy(renderer)?;
+        self.frame_rate.release(renderer)?;
         Ok(())
     }
 
@@ -931,6 +935,21 @@ impl Presentation {
         };
         self.online_statistics
             .show(renderer, &self.shared_fonts, resources.space, reading)
+    }
+
+    /// Shows how many frames were drawn in the last second in a corner of any screen, while there
+    /// is a number to show. Nothing is held for it otherwise.
+    pub fn show_frame_rate(
+        &mut self,
+        renderer: &mut Renderer,
+        resources: Option<&MotifResources>,
+        frames_per_second: Option<u32>,
+    ) -> anyhow::Result<()> {
+        let Some(resources) = resources else {
+            return Ok(());
+        };
+        self.frame_rate
+            .show(renderer, &self.shared_fonts, resources.space, frames_per_second)
     }
 
     /// Keeps the portraits' images in step with the game.

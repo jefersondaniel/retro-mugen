@@ -43,8 +43,9 @@ const TEAM_ROWS: [OptionRow; 4] = [
 ];
 /// The advanced page's rows, those only some games have included ([`OfferedRows`]): this engine's
 /// settings, the reset and the way back.
-const ADVANCED_ROWS: [OptionRow; 5] = [
+const ADVANCED_ROWS: [OptionRow; 6] = [
     OptionRow::Setting(OptionSetting::OnlineStatistics),
+    OptionRow::Setting(OptionSetting::ShowFps),
     OptionRow::Setting(OptionSetting::GamepadVibration),
     OptionRow::Setting(OptionSetting::StereoSound),
     OptionRow::AdvancedDefaults,

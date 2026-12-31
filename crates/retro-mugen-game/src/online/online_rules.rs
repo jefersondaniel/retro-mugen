@@ -289,6 +289,7 @@ mod tests {
         let own = GameSettings::from_config(&config);
         let changed = GameSettings {
             online_statistics_shown: !own.online_statistics_shown,
+            frame_rate_shown: !own.frame_rate_shown,
             gamepad_vibration: !own.gamepad_vibration,
             stereo_effects: !own.stereo_effects,
             ..own.clone()

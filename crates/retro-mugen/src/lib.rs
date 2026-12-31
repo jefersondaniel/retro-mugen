@@ -6,10 +6,10 @@
 
 mod deferred_preparations;
 mod events;
+mod frame_rate_meter;
 mod held_memory_report;
 mod host_clock;
 mod host_prompts;
-#[cfg(feature = "netplay")]
 mod last_second;
 #[cfg(feature = "measurement-window")]
 mod measurement_window;

@@ -2997,6 +2997,7 @@ fn the_advanced_settings_change_what_the_host_does_and_no_fight() {
     let (still, rumbles, pans) = a_rumbling_fight(|settings| {
         settings.gamepad_vibration = false;
         settings.stereo_effects = false;
+        settings.frame_rate_shown = true;
         settings.online_statistics_shown = true;
     });
     assert_eq!(rumbles, 0, "none with Gamepad Vibration off");

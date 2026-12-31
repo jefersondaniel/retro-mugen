@@ -20,6 +20,9 @@ pub enum OptionSetting {
     /// Whether an online fight shows the connection's numbers along the bottom of the screen.
     /// This engine's own.
     OnlineStatistics,
+    /// Whether a corner of every screen shows the frames drawn in the last second. This engine's
+    /// own.
+    ShowFps,
     /// Whether a fight's rumbles reach the players' pads. This engine's own; Ikemen-GO has one for
     /// each pad.
     GamepadVibration,
@@ -112,6 +115,7 @@ impl OptionSetting {
             OptionSetting::SoundVolume => OptionValue::Percent(volumes.sound.into()),
             OptionSetting::MusicVolume => OptionValue::Percent(volumes.music.into()),
             OptionSetting::OnlineStatistics => OptionValue::OnOrOff(settings.online_statistics_shown),
+            OptionSetting::ShowFps => OptionValue::OnOrOff(settings.frame_rate_shown),
             OptionSetting::GamepadVibration => OptionValue::OnOrOff(settings.gamepad_vibration),
             OptionSetting::StereoSound => OptionValue::OnOrOff(settings.stereo_effects),
             OptionSetting::SingleAgainstSimulLife => OptionValue::Percent(settings.single_against_simul_life),
@@ -132,6 +136,7 @@ impl OptionSetting {
             OptionSetting::SoundVolume => step_volume(&mut settings.volumes.sound, direction),
             OptionSetting::MusicVolume => step_volume(&mut settings.volumes.music, direction),
             OptionSetting::OnlineStatistics => step_switch(&mut settings.online_statistics_shown, direction),
+            OptionSetting::ShowFps => step_switch(&mut settings.frame_rate_shown, direction),
             OptionSetting::GamepadVibration => step_switch(&mut settings.gamepad_vibration, direction),
             OptionSetting::StereoSound => step_switch(&mut settings.stereo_effects, direction),
             OptionSetting::SingleAgainstSimulLife => LIVES.step(&mut settings.single_against_simul_life, direction),
@@ -166,6 +171,7 @@ impl OptionSetting {
             | OptionSetting::TimeLimit
             | OptionSetting::GameSpeed
             | OptionSetting::OnlineStatistics
+            | OptionSetting::ShowFps
             | OptionSetting::StereoSound
             | OptionSetting::SingleAgainstSimulLife
             | OptionSetting::KnockedOutPlayer => None,
@@ -183,6 +189,7 @@ impl OptionSetting {
             OptionSetting::SoundVolume => "SFX Volume",
             OptionSetting::MusicVolume => "BGM Volume",
             OptionSetting::OnlineStatistics => "Online Statistics",
+            OptionSetting::ShowFps => "Show FPS",
             OptionSetting::GamepadVibration => "Gamepad Vibration",
             OptionSetting::StereoSound => "Stereo Sound",
             OptionSetting::SingleAgainstSimulLife => "Single VS Team Life",
@@ -203,11 +210,12 @@ pub(crate) fn reset_main_page(settings: &mut GameSettings) {
     settings.game_speed = unwritten.game_speed;
 }
 
-/// The advanced page's "Default Values": Online Statistics off, Gamepad Vibration on,
+/// The advanced page's "Default Values": Online Statistics and Show FPS off, Gamepad Vibration on,
 /// and `StereoEffects` of a `mugen.cfg` that writes none, on.
 pub(crate) fn reset_advanced_page(settings: &mut GameSettings) {
     let unwritten = GameSettings::UNWRITTEN;
     settings.online_statistics_shown = unwritten.online_statistics_shown;
+    settings.frame_rate_shown = unwritten.frame_rate_shown;
     settings.gamepad_vibration = unwritten.gamepad_vibration;
     settings.stereo_effects = unwritten.stereo_effects;
 }

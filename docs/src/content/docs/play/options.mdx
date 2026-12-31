@@ -57,12 +57,13 @@ This page is <Badge text="retro-mugen" variant="tip" />'s own.
 | Row | What it changes |
 |---|---|
 | Online Statistics | On or Off. Shows a line of [connection numbers](../../host/#how-to-read-the-statistics) during online fights (`[Online] ShowStatistics`). This row appears only where the game offers online play. |
+| Show FPS | On or Off. Shows how many frames were drawn in the last second, in the bottom right corner of every screen (`[Video] ShowFPS`). |
 | Gamepad Vibration | On or Off. With Off, gamepads never [rumble](../../reference/game-files/input-names/#gamepad-rumble-forcefeedback) (`[Input] GamepadVibration`). |
 | Stereo Sound | On or Off. With Off, every sound plays in the middle (`[Sound] StereoEffects`). |
 | Default Values | Resets this page. |
 | Return (Esc) | Goes back to the main page. |
 
-Stereo Sound starts as your game's `mugen.cfg` sets it. The other two aren't in `mugen.cfg`: the
+Stereo Sound starts as your game's `mugen.cfg` sets it. The other three aren't in `mugen.cfg`: the
 engine reads them only from the saved settings.
 
 These settings change only what you see, hear and feel. They never change a fight, and in online
@@ -112,7 +113,7 @@ ones in your game's file. The game doesn't save the result until you choose **Op
 |---|---|
 | Main | Difficulty, life, time limit and game speed. The volumes stay unchanged. |
 | Team | Both team rules. |
-| Advanced | Online Statistics, which goes back to Off, and Gamepad Vibration and Stereo Sound, which go back to On. |
+| Advanced | Online Statistics and Show FPS, which go back to Off, and Gamepad Vibration and Stereo Sound, which go back to On. |
 | Input | The player's gamepad, which it turns back on. For the buttons, use the **Default** row in Key Config and Joystick Config. |
 
 **To return to the settings in `mugen.cfg`**, remove the saved copy. The game has no menu option for
@@ -180,11 +181,12 @@ the engine applies the same ranges to its values.
 | `[Input]` | `P1.UseKeyboard`, `P2.UseKeyboard`, `P1.Joystick.type`, `P2.Joystick.type`, `GamepadVibration` |
 | `[P1 Keys]`, `[P2 Keys]` | Each button's key, by name |
 | `[P1 Joystick]`, `[P2 Joystick]` | Each button's gamepad input, by name |
+| `[Video]` | `ShowFPS` |
 | `[Online]` | `NoticeAccepted`, `ShowStatistics` |
 
 - Every other setting always comes from `mugen.cfg`. Examples are `[Sound] Sound`, `PanningWidth`,
   `ReverseStereo`, `[Config]` and `motif`.
-- `P1.Joystick.type`, `P2.Joystick.type`, `GamepadVibration` and the `[Online]` keys work
+- `P1.Joystick.type`, `P2.Joystick.type`, `GamepadVibration`, `ShowFPS` and the `[Online]` keys work
   only in the saved settings. The engine doesn't read them from
   [`mugen.cfg`](../../reference/game-files/mugen-cfg/#input).
 - A file saved by an earlier version may lack some keys. A setting whose key is missing keeps the
@@ -192,8 +194,8 @@ the engine applies the same ranges to its values.
 - When you accept the online notice, the game saves `NoticeAccepted = 1` at once. It doesn't save
   your other unsaved changes at the same time.
 
-This is the first part of a file. The `[P2 Keys]`, `[P1 Joystick]`, `[P2 Joystick]` and `[Online]`
-sections follow.
+This is the first part of a file. The `[P2 Keys]`, `[P1 Joystick]`, `[P2 Joystick]`, `[Video]` and
+`[Online]` sections follow.
 
 ```ini
 ; Settings saved by the game. Edit with care.

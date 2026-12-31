@@ -29,8 +29,8 @@ const PARTNER_FIGHTS_ON: i32 = 0;
 const PARTNER_FIGHTS_ON_WHEN_UNWRITTEN: bool = false;
 /// `[Online] NoticeAccepted`'s value for a notice not yet accepted. Any other is accepted.
 const NOTICE_NOT_ACCEPTED: i32 = 0;
-/// The value of this engine's own switches that is off: `[Online] ShowStatistics` and
-/// `[Input] GamepadVibration`. Any other is on.
+/// The value of this engine's own switches that is off: `[Online] ShowStatistics`,
+/// `[Video] ShowFPS` and `[Input] GamepadVibration`. Any other is on.
 const SWITCHED_OFF: i32 = 0;
 
 /// What the options screen changes: how the computer plays, how long and with how much life
@@ -67,6 +67,9 @@ pub struct GameSettings {
     /// rollback's numbers along the bottom of the screen. Off unless the player turns it on in
     /// the options. Not a key of 1.1's.
     pub online_statistics_shown: bool,
+    /// `[Video] ShowFPS` other than 0: a corner of every screen shows how many frames were drawn
+    /// in the last second. Off unless the player turns it on in the options. Not a key of 1.1's.
+    pub frame_rate_shown: bool,
     /// `[Input] GamepadVibration` other than 0: a fight's rumbles reach the players' pads. On
     /// unless the player turns it off in the options. Not a key of 1.1's.
     pub gamepad_vibration: bool,
@@ -88,6 +91,7 @@ impl GameSettings {
         controls: PlayerControls::STOCK,
         online_notice_accepted: false,
         online_statistics_shown: false,
+        frame_rate_shown: false,
         gamepad_vibration: true,
         stereo_effects: Stereo::UNWRITTEN.effects,
     };
@@ -135,6 +139,7 @@ impl GameSettings {
                 .integer("NoticeAccepted")
                 .map_or(self.online_notice_accepted, |value| value != NOTICE_NOT_ACCEPTED),
             online_statistics_shown: own_switch("Online", "ShowStatistics", self.online_statistics_shown),
+            frame_rate_shown: own_switch("Video", "ShowFPS", self.frame_rate_shown),
             gamepad_vibration: own_switch("Input", "GamepadVibration", self.gamepad_vibration),
             stereo_effects: Stereo::read_effects(sound, self.stereo_effects),
         }
@@ -172,6 +177,7 @@ impl GameSettings {
             controls: config.controls,
             online_notice_accepted: Self::UNWRITTEN.online_notice_accepted,
             online_statistics_shown: Self::UNWRITTEN.online_statistics_shown,
+            frame_rate_shown: Self::UNWRITTEN.frame_rate_shown,
             gamepad_vibration: Self::UNWRITTEN.gamepad_vibration,
             stereo_effects: config.stereo.effects,
         }
@@ -219,6 +225,7 @@ mod tests {
                 controls: PlayerControls::STOCK,
                 online_notice_accepted: false,
                 online_statistics_shown: false,
+                frame_rate_shown: false,
                 gamepad_vibration: true,
                 stereo_effects: true,
             }
@@ -267,7 +274,7 @@ mod tests {
     /// This engine's own switches aren't `mugen.cfg`'s: the saved settings alone write them.
     #[test]
     fn mugen_cfg_doesnt_set_the_engines_own_switches() {
-        let written = settings("[Input]\nGamepadVibration = 0\n[Online]\nShowStatistics = 1\n");
+        let written = settings("[Video]\nShowFPS = 1\n[Input]\nGamepadVibration = 0\n[Online]\nShowStatistics = 1\n");
         assert_eq!(written, GameSettings::UNWRITTEN);
     }
 

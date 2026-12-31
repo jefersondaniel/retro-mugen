@@ -168,9 +168,10 @@ describes them.
 - **Memory.** The game plans to use 200 MiB. A fight's sprites, the menu screens that aren't showing
   and a storyboard's scenes get 32 MiB each. On Linux and Android, including handhelds and
   RetroArch, the game reads how much memory the device has free when it starts. With less than about
-  270 MiB free, it plans for three quarters of what is free and makes those shares smaller. It also
-  limits the pictures the showing screen keeps ready: a picture beyond the limit is decoded when it
-  appears, so a large one can take a moment. The program's log says how much memory was free and what
+  270 MiB free, it plans for three quarters of what is free and makes those shares smaller. However
+  much is free, it limits the pictures the showing screen keeps ready, to about 30 MiB with 150 MiB
+  free and 340 MiB with 1 GiB: a picture beyond the limit is decoded when it appears, so a large one
+  can take a moment. The program's log says how much memory was free and what
   the game plans to use. If the largest sprites of a fight's characters need more than 32 MiB
   together, the fight doesn't load and the game says so. The engine doesn't read the `[Misc]` cache
   keys of M.U.G.E.N 1.1.

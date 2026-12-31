@@ -12,6 +12,7 @@ use mugen_sprites::{Palette, Sprite, SpritePart, SpritePixels, MAXIMUM_PIXEL_COU
 use mugen_text::{value::parse_integer, TextFile, TextSection, ValueSource};
 
 use crate::font_file::HIGHEST_ASCII_CODE;
+use crate::glyph_pixels::GlyphSource;
 use crate::glyph_set::PaletteBank;
 use crate::{BankType, FontError, FontFile, Glyph, GlyphCodes, GlyphPixels, GlyphSet};
 
@@ -291,9 +292,10 @@ fn crop(indices: &[u8], image_size: Size, start: i32, width: u32, pixels_left: &
         // A column of one picture, drawn from its top-left corner.
         axis: IVec2::ZERO,
         held: SpritePart::whole(Size::new(width, height)),
-        pixels: GlyphPixels::Indexed { indices: glyph.into() },
+        source: GlyphSource::Held(GlyphPixels::Indexed { indices: glyph.into() }),
         // An FNT v1 font's picture lists no palettes: its banks draw every glyph.
         sprite_palette: None,
+        drawn_in_own_palette: false,
     })
 }
 
@@ -304,9 +306,9 @@ pub(crate) mod tests {
     use super::*;
 
     /// The palette indices of `font`'s glyph for `character`: every FNT v1 glyph has them.
-    fn indices(font: &FontFile, character: char) -> &[u8] {
-        match &font.glyph(character).unwrap().pixels {
-            GlyphPixels::Indexed { indices } => indices,
+    fn indices(font: &FontFile, character: char) -> Vec<u8> {
+        match font.glyph(character).unwrap().pixels() {
+            GlyphPixels::Indexed { indices } => indices.to_vec(),
             GlyphPixels::TrueColor { .. } => panic!("an FNT v1 glyph is palette indices"),
         }
     }

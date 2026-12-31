@@ -6,6 +6,7 @@ use std::sync::Arc;
 use mugen_geometry::{IVec2, Size};
 use mugen_sprites::{Palette, SpritePart};
 
+use crate::glyph_pixels::GlyphSource;
 use crate::glyph_set::SpriteBank;
 use crate::{BankType, FontFile, Glyph, GlyphPixels, GlyphSet};
 
@@ -50,8 +51,9 @@ fn glyphs_of_widths(height: u32, widths: &[(char, u32)]) -> GlyphSet {
                 size: Size::new(width, height),
                 axis: IVec2::ZERO,
                 held: SpritePart::whole(Size::new(width, height)),
-                pixels: GlyphPixels::Indexed { indices: pixels.into() },
+                source: GlyphSource::Held(GlyphPixels::Indexed { indices: pixels.into() }),
                 sprite_palette: None,
+                drawn_in_own_palette: false,
             };
             (character as u8, glyph)
         })

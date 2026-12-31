@@ -156,9 +156,9 @@ impl LetterSprites {
 /// The engine image of `glyph`'s pixels in `atlas`: indexed, or premultiplied and sampled
 /// linearly as a true-colour sprite is.
 fn glyph_image(renderer: &mut Renderer, atlas: Atlas, glyph: &Glyph) -> anyhow::Result<GlyphImage> {
-    Ok(match &glyph.pixels {
+    Ok(match glyph.pixels() {
         GlyphPixels::Indexed { indices } => GlyphImage::Indexed(
-            renderer.create_indexed_image_in_from_view(atlas, indexed_image_view(glyph.held.size, indices, None)?)?,
+            renderer.create_indexed_image_in_from_view(atlas, indexed_image_view(glyph.held.size, &indices, None)?)?,
         ),
         GlyphPixels::TrueColor { rgba } => GlyphImage::TrueColor(renderer.create_image_in(
             atlas,

@@ -5,6 +5,7 @@ use std::sync::Arc;
 use mugen_geometry::{IVec2, Size};
 use mugen_sprites::{Palette, SpriteFile, SpritePart};
 
+use crate::glyph_pixels::{GlyphPixels, GlyphSource};
 use crate::glyph_set::{PaletteBank, SpriteBank};
 use crate::{version1, version2, BankType, FontError, FontVersion2Definition, GlyphCodes, GlyphSet};
 
@@ -27,14 +28,17 @@ pub struct Glyph {
     /// The point of the glyph drawn at the pen, from its top-left corner: an FNT v2 glyph's
     /// sprite axis. An FNT v1 glyph has none, so it is 0.
     pub axis: IVec2,
-    /// The part of the glyph `pixels` holds. The rest of an FNT v2 glyph draws nothing: a glyph can
+    /// The part of the glyph its pixels are. The rest of an FNT v2 glyph draws nothing: a glyph can
     /// be a picture as large as the screen with a few words on it. An FNT v1 glyph is held whole.
     pub held: SpritePart,
-    pub pixels: GlyphPixels,
+    pub(crate) source: GlyphSource,
     /// For an indexed glyph of a file that lists palettes (SFF v2), its own sprite's palette and
     /// colour depth: a bank whose palette has another depth draws the glyph in this palette
     /// ([`FontFile::own_palette_glyphs`]). `None` for any other glyph.
     pub sprite_palette: Option<SpritePalette>,
+    /// Whether an indexed glyph is drawn as the true-colour pixels its own sprite's palette gives
+    /// ([`GlyphSet::with_own_palettes_drawn`]).
+    pub(crate) drawn_in_own_palette: bool,
 }
 
 /// The palette an indexed glyph's own sprite is drawn with, and the sprite's colour depth.
@@ -45,21 +49,18 @@ pub struct SpritePalette {
     pub color_depth: u8,
 }
 
-/// The pixels of a glyph's held part, row by row, as its sprite holds them. Each glyph is drawn as the sprite it
-/// is, so one font can hold glyphs of both kinds, and each is drawn its own way.
-#[derive(Clone, PartialEq, Eq, Debug)]
-pub enum GlyphPixels {
-    /// Palette indices, drawn through the colour bank a text chooses. Index 0 is transparent.
-    Indexed { indices: Arc<[u8]> },
-    /// Red, green, blue and alpha bytes, from a true-colour sprite (an SFF v2 PNG24 or PNG32):
-    /// drawn as they are, with their alpha, through no palette, so a text's bank doesn't change
-    /// them.
-    TrueColor { rgba: Arc<[u8]> },
-}
+impl Glyph {
+    /// Its pixels, those of [`Glyph::held`]. An FNT v2 glyph's are read from its file each time,
+    /// so ask once and keep what is made of them.
+    pub fn pixels(&self) -> GlyphPixels {
+        let own_palette = self.sprite_palette.as_ref().filter(|_| self.drawn_in_own_palette);
+        self.source
+            .pixels(self.held.size, own_palette.map(|sprite| sprite.palette.as_ref()))
+    }
 
-impl GlyphPixels {
+    /// Whether [`Glyph::pixels`] are true-colour ones, known without reading them.
     pub fn is_true_color(&self) -> bool {
-        matches!(self, Self::TrueColor { .. })
+        self.source.is_true_color() || (self.drawn_in_own_palette && self.sprite_palette.is_some())
     }
 }
 
@@ -104,6 +105,8 @@ impl FontFile {
     /// Builds an FNT v2 font from its definition and its SFF file. The glyph
     /// of character code `c` is sprite `0, c`. With `banktype = palette`, bank `k` is palette
     /// `0, k`; with `banktype = sprite`, it is the glyphs `k, c`.
+    ///
+    /// The font keeps the file and reads a glyph's pixels from it when they are asked for.
     pub fn from_version2(definition: &FontVersion2Definition, sprites: &SpriteFile) -> Result<Self, FontError> {
         version2::build(definition, sprites)
     }

@@ -532,13 +532,7 @@ fn bitmap_font_data(
 
 /// The kind of `character`'s glyph in `glyphs`, when it has one.
 fn glyph_kind(glyphs: &GlyphSet, character: char) -> Option<GlyphKind> {
-    glyphs.glyph(character).map(|glyph| {
-        if glyph.pixels.is_true_color() {
-            GlyphKind::TrueColor
-        } else {
-            GlyphKind::Indexed
-        }
-    })
+    glyphs.glyph(character).map(GlyphKind::of)
 }
 
 /// The face a TrueType font is drawn with.

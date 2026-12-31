@@ -51,6 +51,10 @@ impl PixelDecoder for PngDecoder {
         if one_byte_a_pixel && frame.line_size == frame.width as usize {
             return whole_rows(decoded, frame.buffer_size(), size, reused).map(DecodedPixels::Indices);
         }
+        let whole_rgba = (png::ColorType::Rgba, png::BitDepth::Eight);
+        if (frame.color_type, frame.bit_depth) == whole_rgba && frame.line_size == frame.width as usize * RGBA_BYTES {
+            return whole_rgba_rows(decoded, frame.buffer_size(), size).map(DecodedPixels::Rgba);
+        }
         let rows = Rows {
             bytes: &decoded[..frame.buffer_size()],
             line_size: frame.line_size,
@@ -135,6 +139,17 @@ fn whole_rows(mut buffer: Vec<u8>, length: usize, size: Size, reused: bool) -> R
     Ok(DecodedIndices::unscanned(buffer))
 }
 
+/// The pixels of a PNG of red, green, blue and alpha bytes, as [`whole_rows`] gives indices: the
+/// memory it was decoded into becomes the image. Pixels the PNG doesn't cover are transparent
+/// black.
+fn whole_rgba_rows(mut buffer: Vec<u8>, length: usize, size: Size) -> Result<Vec<u8>, SpriteError> {
+    let rgba_length = pixel_count(size)? * RGBA_BYTES;
+    buffer.truncate(length.min(rgba_length));
+    buffer.resize(rgba_length, 0);
+    buffer.shrink_to_fit();
+    Ok(buffer)
+}
+
 /// The decoded rows of a PNG. Pixels are read row after row and fill the
 /// sprite's image in order, cut or padded to its size.
 struct Rows<'a> {
@@ -179,8 +194,8 @@ impl Rows<'_> {
         Ok(output.finish(largest))
     }
 
-    /// 8-bit gray, gray and alpha, red green blue, or red green blue alpha
-    /// pixels, as red, green, blue and alpha bytes.
+    /// 8-bit gray, gray and alpha, or red green blue pixels, as red, green, blue and alpha bytes;
+    /// ones that have all four already are [`whole_rgba_rows`].
     fn rgba(&self, color_type: png::ColorType, size: Size) -> Result<Vec<u8>, SpriteError> {
         let rgba_length = pixel_count(size)? * RGBA_BYTES;
         let channels = color_type.samples();

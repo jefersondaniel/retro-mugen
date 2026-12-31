@@ -44,8 +44,8 @@ pub struct RetroMugen {
     pub(crate) play_logs: PlayLogShelf,
     /// Screens to make again once the face their texts wait for is here.
     pub(crate) deferred: Vec<DeferredPreparation>,
-    /// What the game asked for as a fight started, until the fight is drawn.
-    held_events: Vec<GameEvent>,
+    /// The sounds and rumbles of a fight's first tick, until the fight is drawn.
+    held_sounds: Vec<GameEvent>,
     /// Carries online play's transport desk to the network.
     pub(crate) online: OnlineCarrier,
     /// The prompts that tell what a phone's or a tablet's browser needs: a tap to start the
@@ -170,7 +170,7 @@ impl Game for RetroMugen {
             save_follower: SaveFollower::default(),
             play_logs: PlayLogShelf::default(),
             deferred: Vec::new(),
-            held_events: Vec::new(),
+            held_sounds: Vec::new(),
             online,
             host_prompts: HostPrompts::new(),
             held_memory: HeldMemoryReport::default(),
@@ -240,7 +240,7 @@ impl RetroMugen {
             }
             // Drawn below without a tick, its music starting with it.
             BeforeGame::ShowFirst => {
-                self.handle_held_events(context)?;
+                self.play_held_sounds(context)?;
                 self.audio.update(context.audio)?;
             }
             BeforeGame::Run => {
@@ -325,7 +325,7 @@ impl RetroMugen {
     /// Runs the game for this frame and carries out its events.
     fn run_game(&mut self, context: &mut FrameContext<'_>) -> anyhow::Result<()> {
         // For a fight drawn in the frame it started in, or left before it was drawn.
-        self.handle_held_events(context)?;
+        self.play_held_sounds(context)?;
         // The engine reports what the host's input can do with each frame's input, not before
         // the first, so the game is told here; it never changes during a run.
         let capabilities = context.input.capabilities();
@@ -352,16 +352,16 @@ impl RetroMugen {
             }
         };
         // Once a fight starts that isn't all made, even one loaded among these events, what is left
-        // of it is made, and the rest of the events wait until it is drawn: its first tick's sounds
-        // would play over the screen before it.
+        // of it is made, and its first tick's sounds wait until it is drawn: they would play over
+        // the screen before it. Nothing else waits: its music loads and the portraits go meanwhile.
         let mut fight_held = self.finish_shown_fight(context.renderer)?;
         for event in events {
-            if fight_held {
-                self.held_events.push(event);
-            } else {
-                self.handle(context, event)?;
-                fight_held = self.finish_shown_fight(context.renderer)?;
+            if fight_held && is_heard_or_felt(&event) {
+                self.held_sounds.push(event);
+                continue;
             }
+            self.handle(context, event)?;
+            fight_held |= self.finish_shown_fight(context.renderer)?;
         }
         Ok(())
     }
@@ -371,11 +371,23 @@ impl RetroMugen {
             .finish_shown_fight(renderer, &self.game.shown_screen())
     }
 
-    /// Does what the events held for a fight's first drawing ask.
-    fn handle_held_events(&mut self, context: &mut FrameContext<'_>) -> anyhow::Result<()> {
-        for event in std::mem::take(&mut self.held_events) {
+    /// Plays what was held for a fight's first drawing.
+    fn play_held_sounds(&mut self, context: &mut FrameContext<'_>) -> anyhow::Result<()> {
+        for event in std::mem::take(&mut self.held_sounds) {
             self.handle(context, event)?;
         }
         Ok(())
     }
+}
+
+/// Whether `event` is about a fight's sounds or its rumbles.
+fn is_heard_or_felt(event: &GameEvent) -> bool {
+    matches!(
+        event,
+        GameEvent::PlayFightSound(_)
+            | GameEvent::PanFightSound { .. }
+            | GameEvent::StopFightSound(_)
+            | GameEvent::StopFightSounds
+            | GameEvent::Rumble(_)
+    )
 }

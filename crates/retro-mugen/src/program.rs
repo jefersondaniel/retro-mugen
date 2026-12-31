@@ -123,9 +123,10 @@ const BYTES_PER_MEBIBYTE: u64 = 1024 * 1024;
 const MOST_KEPT_ON_THE_GPU: u64 = 256 * BYTES_PER_MEBIBYTE;
 
 /// How much the GPU keeps of a game planned from `budget`. Where that bounds the images to little
-/// memory, the GPU keeps them all, so that a true-colour picture need be nowhere else and none is
-/// uploaded twice. Elsewhere it is the engine's usual budget, and the program keeps the pixels of
-/// what the GPU lets go of.
+/// memory, the GPU keeps as much as they are planned to take, so that a true-colour picture need be
+/// nowhere else. One let go of all the same, as where two large screens are held while one follows
+/// the other, is read from its file again. Elsewhere it is the engine's usual budget, and the
+/// program keeps the pixels of what the GPU lets go of.
 fn texture_budget(budget: MemoryBudget) -> TextureBudget {
     let usual = TextureBudget::default();
     TextureBudget {

@@ -9,7 +9,7 @@ hero:
     - text: Try the demo
       link: /retro-mugen/demo/
       icon: right-arrow
-    - text: Run your game
+    - text: Download
       link: /retro-mugen/play/
       variant: secondary
     - text: Edit a game
@@ -24,10 +24,15 @@ import Features from '../../components/Features.astro';
 
 ## Play
 
-Try a fight in your browser, or prepare a game you already have. You can run your own game on
-desktop, in a browser or in RetroArch.
+Play a M.U.G.E.N 1.1 game you already have, on a computer, a phone or a small handheld.
 
-[Controls](play/controls/) · [Play online](play/online/) · [Supported games and
+<CardGrid>
+	<LinkCard title="On your computer" href="play/#for-computers" description="On Windows, macOS or Linux. Download retro-mugen and start your game with it." />
+	<LinkCard title="In RetroArch" href="play/retroarch/" description="On an Android device or a Linux handheld. Download the core and open your game." />
+	<LinkCard title="Online" href="play/online/" description="Fight a friend with a room code, or anyone who is waiting." />
+</CardGrid>
+
+[All downloads](play/#download) · [Controls](play/controls/) · [Supported games and
 platforms](play/compatibility/)
 
 ## Edit a game

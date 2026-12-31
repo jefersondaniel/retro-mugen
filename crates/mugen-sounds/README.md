@@ -71,5 +71,5 @@ Music is not in the bank. A stage or screen names an ordinary audio file for it.
 
 - Open the Rust API from the checkout with `cargo doc -p mugen-sounds --open`. [Public exports](src/lib.rs)
 - See which files name a sound bank, and the keys that set music and its loop. [Game audio](https://jefersondaniel.com/retro-mugen/reference/formats/audio/)
-- See a host that decodes each sound on its first play, or find another part of the engine. [retro-mugen-engine-host audio](../retro-mugen-engine-host/src/audio.rs) · [Workspace crate map](../../README.md#explore-the-code)
+- See a host that decodes each sound on its first play, or find another part of the engine. [retro-mugen-engine-host audio](../retro-mugen-engine-host/src/audio.rs) · [Workspace crate map](../../CONTRIBUTING.md#explore-the-code)
 - Check the terms for reuse. [MIT licence](../../LICENSE) · [Third-party notices](../../THIRD-PARTY-NOTICES.md)

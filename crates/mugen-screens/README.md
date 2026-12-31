@@ -86,5 +86,5 @@ This crate doesn't read `fight.def`, the screenpack's other main file. The life 
 - Open the Rust API from the checkout with `cargo doc -p mugen-screens --open`. [Public exports](src/lib.rs)
 - Look up what a screenpack can set. [Title screen](https://jefersondaniel.com/retro-mugen/reference/screenpacks/title-screen/) · [All screens](https://jefersondaniel.com/retro-mugen/reference/screenpacks/)
 - Load the files a screenpack names. [mugen-sprites](../mugen-sprites/) · [mugen-fonts](../mugen-fonts/) · [mugen-sounds](../mugen-sounds/)
-- Find another part of the engine. [Workspace crate map](../../README.md#explore-the-code)
+- Find another part of the engine. [Workspace crate map](../../CONTRIBUTING.md#explore-the-code)
 - Check the terms for reuse. [MIT licence](../../LICENSE) · [Third-party notices](../../THIRD-PARTY-NOTICES.md)

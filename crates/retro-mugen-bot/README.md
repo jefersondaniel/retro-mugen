@@ -85,5 +85,5 @@ If a match goes out of sync, meaning the two fights differ, the bot prints the r
 - Read how the options are parsed, or follow the match flow in the code. [Command line](src/bot_options.rs) · [Match flow](src/online_bot.rs)
 - Read the operator's page, with the lobby command and more about the output. [Online test bot](https://jefersondaniel.com/retro-mugen/host/bot/)
 - Understand the connection and rollback lines a fight prints. [Reading the numbers](../netplay/online-play.md#reading-the-numbers) · [Reading the connection log](../netplay/online-play.md#reading-the-connection-log)
-- Learn how online play works, or find another part of the engine. [Online play](../netplay/online-play.md) · [Workspace crate map](../../README.md#explore-the-code)
+- Learn how online play works, or find another part of the engine. [Online play](../netplay/online-play.md) · [Workspace crate map](../../CONTRIBUTING.md#explore-the-code)
 - Check the terms for reuse. [MIT licence](../../LICENSE) · [Third-party notices](../../THIRD-PARTY-NOTICES.md)

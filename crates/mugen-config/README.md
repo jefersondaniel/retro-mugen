@@ -92,5 +92,5 @@ The key is a hash of the file's bytes. Games with different files keep their set
 - Open the Rust API from the checkout with `cargo doc -p mugen-config --open`. [Public exports](src/lib.rs)
 - Look up each setting, its default and its range. [Game settings (mugen.cfg)](https://jefersondaniel.com/retro-mugen/reference/game-files/mugen-cfg/)
 - Read other keys from the file, or connect the controls to a keyboard and gamepad. [mugen-text](../mugen-text/) · [mugen-input](../mugen-input/)
-- Find another part of the engine. [Workspace crate map](../../README.md#explore-the-code)
+- Find another part of the engine. [Workspace crate map](../../CONTRIBUTING.md#explore-the-code)
 - Check the terms for reuse. [MIT licence](../../LICENSE) · [Third-party notices](../../THIRD-PARTY-NOTICES.md)

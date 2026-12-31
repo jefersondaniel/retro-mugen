@@ -68,5 +68,5 @@ It fails when a name the engine accepts has no section and isn't in [`not-docume
 - Preview the whole site, which runs this command first. [Documentation site](../../docs/README.md)
 - Read the published pages. [State controllers](https://jefersondaniel.com/retro-mugen/reference/state-controllers/) · [Triggers](https://jefersondaniel.com/retro-mugen/reference/triggers/)
 - Open the Rust API with `cargo doc -p generate-reference-docs --open`. [Public exports](src/lib.rs)
-- See the code the pages describe, or find another part of the engine. [mugen-states](../mugen-states/) · [mugen-expressions](../mugen-expressions/) · [Workspace crate map](../../README.md#explore-the-code)
+- See the code the pages describe, or find another part of the engine. [mugen-states](../mugen-states/) · [mugen-expressions](../mugen-expressions/) · [Workspace crate map](../../CONTRIBUTING.md#explore-the-code)
 - Check the terms for reuse. [MIT licence](../../LICENSE) · [Third-party notices](../../THIRD-PARTY-NOTICES.md)

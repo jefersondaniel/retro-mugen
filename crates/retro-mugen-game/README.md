@@ -158,5 +158,5 @@ If a worker stops in the middle of a job, call `fail` with that job's tag, or th
 - Follow a complete host, built on retro-game-engine. [Its frame loop](../retro-mugen/src/program.rs) · [Its answer to each event](../retro-mugen/src/events.rs) · [Its drawing, sound and input](../retro-mugen-engine-host/)
 - Answer requests from a folder on disk. [mugen-file-system](../mugen-file-system/README.md#using-it-in-a-host)
 - Learn what the files of a game are for. [How a M.U.G.E.N game fits together](https://jefersondaniel.com/retro-mugen/edit/)
-- Take only the fights, or only the menus. [mugen-fight](../mugen-fight/) · [mugen-screens](../mugen-screens/) · [Workspace crate map](../../README.md#explore-the-code)
+- Take only the fights, or only the menus. [mugen-fight](../mugen-fight/) · [mugen-screens](../mugen-screens/) · [Workspace crate map](../../CONTRIBUTING.md#explore-the-code)
 - Check the terms for reuse. [MIT licence](../../LICENSE) · [Third-party notices](../../THIRD-PARTY-NOTICES.md)

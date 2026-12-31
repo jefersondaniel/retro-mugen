@@ -484,8 +484,8 @@ npx wrangler@4.164.0 dev --ip 127.0.0.1 --port 8787 --var QUEUE_TEST_CONTINENTS:
 ```
 
 Then, from the repository's root, a game, the web build, or a bot against it
-([`README.md`](../../README.md) for the game, [`build.sh`](../retro-mugen/web/build.sh) for the web,
-[`retro-mugen-bot`](../retro-mugen-bot/README.md) for the bot's options):
+([`CONTRIBUTING.md`](../../CONTRIBUTING.md) for the game,
+[`build.sh`](../retro-mugen/web/build.sh) for the web, [`retro-mugen-bot`](../retro-mugen-bot/README.md) for the bot's options):
 
 ```sh
 RETRO_MUGEN_ONLINE_SERVICE=ws://127.0.0.1:8787 cargo run -p retro-mugen --features native -- --content /path/to/mugen

@@ -1,8 +1,8 @@
 //! Drives a loading step with the files of a game folder on disk, without the engine: each poll,
 //! the requests it made are answered as a desktop host would answer them.
 //!
-//! Paths are case-sensitive on every host, so a path is found only when each of its
-//! parts names an entry of its folder exactly, even on a filesystem that ignores case: the same
+//! A path is found only when each of its parts names an entry of its folder exactly, even on a
+//! filesystem that ignores case, which a desktop host would let decide: the same
 //! folder gives the same answers, and the same manifest, on Linux, macOS, Windows and the web.
 
 use std::collections::{HashMap, HashSet};

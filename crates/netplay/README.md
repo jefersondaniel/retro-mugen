@@ -121,5 +121,5 @@ If you have your own connection, `RollbackSession` is all you need. Otherwise, l
 - Learn how a whole online match works, from finding an opponent to rollback. [How online play works](online-play.md)
 - Find out what the numbers in a fight's log mean, or why two players didn't connect. [Reading the numbers](online-play.md#reading-the-numbers) · [Reading the connection log](online-play.md#reading-the-connection-log)
 - Open the Rust API from the checkout with `cargo doc -p netplay --open`. [Public exports](src/lib.rs)
-- See which messages the games and the lobby exchange, or find another part of the engine. [Online protocol](https://jefersondaniel.com/retro-mugen/host/protocol/) · [Workspace crate map](../../README.md#explore-the-code)
+- See which messages the games and the lobby exchange, or find another part of the engine. [Online protocol](https://jefersondaniel.com/retro-mugen/host/protocol/) · [Workspace crate map](../../CONTRIBUTING.md#explore-the-code)
 - Check the terms for reuse. [MIT licence](../../LICENSE) · [Third-party notices](../../THIRD-PARTY-NOTICES.md)

@@ -81,5 +81,5 @@ For a fight, pass the size, constants, animations, commands and compiled states 
 - Open the Rust API from the checkout with `cargo doc -p mugen-characters --open`. [Public exports](src/lib.rs)
 - See every key of the `.def` file, and where the engine looks for each file. [Character definition](https://jefersondaniel.com/retro-mugen/reference/characters/def-file/) · [How characters load](https://jefersondaniel.com/retro-mugen/reference/characters/)
 - Follow a complete load, from the `.def` file to `CharacterData`. [Fight example's loader](../mugen-fight/examples/support/fight_files.rs)
-- Run a match with the character, or find another part of the engine. [mugen-fight](../mugen-fight/) · [Workspace crate map](../../README.md#explore-the-code)
+- Run a match with the character, or find another part of the engine. [mugen-fight](../mugen-fight/) · [Workspace crate map](../../CONTRIBUTING.md#explore-the-code)
 - Check the terms for reuse. [MIT licence](../../LICENSE) · [Third-party notices](../../THIRD-PARTY-NOTICES.md)

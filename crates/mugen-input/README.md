@@ -82,5 +82,5 @@ Keep one `InputLatch` and the last `TickInput`. On each frame:
 
 - Open the Rust API from the checkout with `cargo doc -p mugen-input --open`. [Public exports](src/lib.rs)
 - Look up the names and numbers of keys and gamepad buttons. [Input names](https://jefersondaniel.com/retro-mugen/reference/game-files/input-names/)
-- Recognise button motions such as a fireball, see a host that fills `FrameInput` from real devices, or find another part of the engine. [mugen-commands](../mugen-commands/) · [Engine host input](../retro-mugen-engine-host/src/input.rs) · [Workspace crate map](../../README.md#explore-the-code)
+- Recognise button motions such as a fireball, see a host that fills `FrameInput` from real devices, or find another part of the engine. [mugen-commands](../mugen-commands/) · [Engine host input](../retro-mugen-engine-host/src/input.rs) · [Workspace crate map](../../CONTRIBUTING.md#explore-the-code)
 - Check the terms for reuse. [MIT licence](../../LICENSE) · [Third-party notices](../../THIRD-PARTY-NOTICES.md)

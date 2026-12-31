@@ -29,9 +29,11 @@
 //! (a web server that ignores `Range`) costs one transfer, not one per range.
 //!
 //! Where a path written in a file may point is a separate concern, the
-//! search paths of [`ContentPath`]. Paths are case-sensitive on every host.
-//! They use `/`, are relative to the content folder (the one
-//! holding `data/`), and never start with `/`.
+//! search paths of [`ContentPath`]. This crate never changes a path's case, so
+//! the host's files decide whether `Hero.def` finds `hero.def`: a folder on
+//! Linux or a web server says no, one on Windows says yes. Paths use `/`, are
+//! relative to the content folder (the one holding `data/`), and never start
+//! with `/`.
 
 #![cfg_attr(doctest, doc = include_str!("../README.md"))]
 

@@ -60,5 +60,5 @@ assert_eq!(scale.to_game(step), GameVector::new(12.0, 0.0));
 
 - Open the Rust API from the checkout with `cargo doc -p mugen-geometry --open`. [Public exports](src/lib.rs)
 - Read how `localcoord` places a menu, a character or a stage. [Screen layout](https://jefersondaniel.com/retro-mugen/reference/screenpacks/layout/) · [Character size](https://jefersondaniel.com/retro-mugen/reference/characters/#character-size-localcoord) · [Stages](https://jefersondaniel.com/retro-mugen/reference/stages/)
-- Read the pictures and text that a screen places, or find another part of the engine. [mugen-elements](../mugen-elements/) · [Workspace crate map](../../README.md#explore-the-code)
+- Read the pictures and text that a screen places, or find another part of the engine. [mugen-elements](../mugen-elements/) · [Workspace crate map](../../CONTRIBUTING.md#explore-the-code)
 - Check the terms for reuse. [MIT licence](../../LICENSE) · [Third-party notices](../../THIRD-PARTY-NOTICES.md)

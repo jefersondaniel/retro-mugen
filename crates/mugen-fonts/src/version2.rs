@@ -199,7 +199,8 @@ impl ReadPicture {
 /// character code; others are no glyph. Every glyph's picture is decoded now, so that a file with a
 /// broken one is no font, and to find the part of it that draws; its pixels are then let go, and
 /// read again from the file, which the glyphs share, when something is drawn with them. Fonts link
-/// letters they don't draw to one blank picture as large as the others: it is decoded once.
+/// the letters their author didn't draw to one other letter, which can be a picture as large as the
+/// screen: it is decoded once.
 fn read_glyph_groups(bank_type: BankType, sprites: &SpriteFile) -> Result<GlyphGroups, FontError> {
     let mut groups: BTreeMap<i32, GroupBeingRead> = BTreeMap::new();
     // The palette of the first indexed glyph, in file order: the font's palette in a file that

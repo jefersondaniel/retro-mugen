@@ -123,6 +123,12 @@ impl RetroMugen {
                 let fight = self.game.fight().expect("just loaded");
                 self.presentation
                     .prepare_fight(context.renderer, resources, fight, sprites)?;
+                // An online match may start as soon as the other side hears that this one has
+                // loaded, which it is told after this frame's events. The fight is made whole
+                // before that: made later, it would leave the other side waiting without a word.
+                if self.game.state().online.is_some() {
+                    self.presentation.finish_fight(context.renderer, resources, fight)?;
+                }
             }
             GameEvent::StopFightSounds => self.audio.stop_fight_sounds(context.audio),
             GameEvent::StopFightSound(channel) => self.audio.stop_fight_channel(context.audio, channel),

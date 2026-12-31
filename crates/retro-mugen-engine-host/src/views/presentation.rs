@@ -1057,9 +1057,10 @@ impl Presentation {
 
     /// Starts making what a fight that has loaded shows. [`make_fight_ahead`] goes on a share a
     /// frame, while the screen before the fight shows; what is left when the fight starts is made
-    /// then, while the game waits.
+    /// then, while the game waits. [`finish_fight`] makes it all at once.
     ///
     /// [`make_fight_ahead`]: Self::make_fight_ahead
+    /// [`finish_fight`]: Self::finish_fight
     pub fn prepare_fight(
         &mut self,
         renderer: &mut Renderer,
@@ -1107,9 +1108,9 @@ impl Presentation {
         Ok(())
     }
 
-    /// Makes all that is left of the fight, now that the game has changed to it, or as much as
-    /// can be until a face being fetched is here.
-    fn finish_fight(
+    /// Makes all that is left of the fight, or as much as can be until a face being fetched is
+    /// here: once the game has changed to it, or before an online match says it has loaded.
+    pub fn finish_fight(
         &mut self,
         renderer: &mut Renderer,
         resources: &MotifResources,

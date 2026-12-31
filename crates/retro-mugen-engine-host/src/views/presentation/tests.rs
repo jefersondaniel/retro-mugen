@@ -45,11 +45,19 @@ struct Fetching {
     scratch: Vec<RenderPrimitive>,
     /// Whether the last frame asked the host to show the frame before again.
     repeated: bool,
-    /// Whether a fight that has loaded is made while the screen before it shows.
-    makes_fight_ahead: bool,
+    fight_made: FightMade,
     /// Where a fight's move catalogs are worked out, in the test's own thread.
     workers: Workers,
     move_catalogs: MoveCatalogCourier,
+}
+
+/// When the program makes a fight that has loaded.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum FightMade {
+    WhileTheScreenBeforeShows,
+    WhenItStarts,
+    /// As in an online match (`events.rs` in `retro-mugen`).
+    OnceLoaded,
 }
 
 /// What a frame did.
@@ -84,7 +92,7 @@ impl Fetching {
             renderer,
             scratch: Vec::new(),
             repeated: false,
-            makes_fight_ahead: true,
+            fight_made: FightMade::WhileTheScreenBeforeShows,
             workers: Workers::inline(registry),
             move_catalogs: MoveCatalogCourier::new(WorkersWanted::Anywhere, WORKER_COUNT),
         }
@@ -165,7 +173,7 @@ impl Fetching {
         self.presentation
             .show(&mut self.renderer, &self.game.shown_screen())
             .unwrap();
-        if self.makes_fight_ahead {
+        if self.fight_made == FightMade::WhileTheScreenBeforeShows {
             self.presentation
                 .make_fight_ahead(&mut self.renderer, self.game.resources(), self.game.fight())
                 .unwrap();
@@ -204,6 +212,9 @@ impl Fetching {
                 self.presentation
                     .prepare_fight(renderer, resources, fight, sprites)
                     .unwrap();
+                if self.fight_made == FightMade::OnceLoaded {
+                    self.presentation.finish_fight(renderer, resources, fight).unwrap();
+                }
             }
             GameEvent::FightReleased => self.presentation.release_fight(renderer).unwrap(),
             GameEvent::FightCharactersArrived(sprites) => self
@@ -622,10 +633,20 @@ fn a_fight_is_made_over_the_frames_of_the_screen_before_it() {
 }
 
 #[test]
+fn a_fight_made_once_loaded_has_nothing_left_for_the_frames_after() {
+    let Some(content) = content() else { return };
+    let mut fetching = Fetching::new(&content, MemoryBudget::DEFAULT, WantsFace::Nothing);
+    fetching.fight_made = FightMade::OnceLoaded;
+    let (making, into) = frames_into_a_fight(&mut fetching);
+    assert_eq!(making, 0, "made in the frame it loaded in");
+    assert_eq!(into, [Frame::Ran; 2], "the game never waits for it");
+}
+
+#[test]
 fn a_fight_not_made_when_it_starts_is_made_before_the_game_runs_on_it() {
     let Some(content) = content() else { return };
     let mut fetching = Fetching::new(&content, MemoryBudget::DEFAULT, WantsFace::Nothing);
-    fetching.makes_fight_ahead = false;
+    fetching.fight_made = FightMade::WhenItStarts;
     let (_, into) = frames_into_a_fight(&mut fetching);
     let [.., drawn, ran] = into[..] else {
         panic!("the fight ran at once: {into:?}")

@@ -222,7 +222,7 @@ fn top_row_stretch(widths: ParallaxWidths, sprite_width: u32) -> f32 {
 /// then. Such an element warms up the copy of each picture that repeating samples, with the
 /// screen's images, so showing it makes and uploads nothing. Follows Ikemen-GO, which repeats a
 /// parallax element across by its `tile` alone, whatever widths its rows stretch to.
-fn may_repeat_across(element: &BackgroundElement) -> bool {
+pub(crate) fn may_repeat_across(element: &BackgroundElement) -> bool {
     element.tiling.x != TileCount::Once
 }
 

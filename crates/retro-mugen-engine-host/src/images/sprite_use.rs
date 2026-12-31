@@ -9,18 +9,29 @@ pub struct SpriteUse {
     /// Whether its image holds all of it, even what draws nothing: for a mesh that places the
     /// sprite's own rows or repeats it, empty edges and all.
     pub(crate) whole: bool,
+    /// Whether a mesh repeats it. The engine then draws a true-colour one from a copy the program
+    /// holds, so reading the sprite again would save nothing and decode it twice.
+    pub(crate) repeats: bool,
 }
 
 impl SpriteUse {
-    /// Drawn with `mask` by a mesh that needs all of the sprite.
-    pub(crate) fn whole(mask: MaskPolicy) -> Self {
-        Self { mask, whole: true }
+    /// Drawn with `mask` by a mesh that needs all of the sprite, and repeats it if `repeats`.
+    pub(crate) fn whole(mask: MaskPolicy, repeats: bool) -> Self {
+        Self {
+            mask,
+            whole: true,
+            repeats,
+        }
     }
 }
 
 /// Drawn as an item of its own, which needs only what the sprite draws.
 impl From<MaskPolicy> for SpriteUse {
     fn from(mask: MaskPolicy) -> Self {
-        Self { mask, whole: false }
+        Self {
+            mask,
+            whole: false,
+            repeats: false,
+        }
     }
 }

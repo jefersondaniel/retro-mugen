@@ -7,6 +7,7 @@ use mugen_backgrounds::{sprite_bounds, BackgroundElement, BackgroundKind, Elemen
 use mugen_geometry::{Rectangle, Size};
 
 use crate::images::{blend_mode, layer_clip, SpriteTexture, SpriteUse};
+use crate::views::background::parallax::may_repeat_across;
 use crate::views::background_view::BackgroundSource;
 use crate::views::sprite_turn::turn_radians;
 
@@ -30,7 +31,7 @@ pub(crate) fn element_mask(element: &BackgroundElement) -> MaskPolicy {
 pub(crate) fn element_use(element: &BackgroundElement) -> SpriteUse {
     let mask = element_mask(element);
     match element.kind {
-        BackgroundKind::Parallax { .. } => SpriteUse::whole(mask),
+        BackgroundKind::Parallax { .. } => SpriteUse::whole(mask, may_repeat_across(element)),
         _ => mask.into(),
     }
 }

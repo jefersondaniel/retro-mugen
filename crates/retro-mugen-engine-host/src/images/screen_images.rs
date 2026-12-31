@@ -397,7 +397,7 @@ impl ScreenImages {
 
 #[cfg(test)]
 mod tests {
-    use engine::RendererConfig;
+    use engine::{RendererBackendCaps, RendererConfig};
     use mugen_geometry::IVec2;
 
     use super::*;
@@ -566,6 +566,46 @@ mod tests {
         assert_eq!(renderer.texture_budget().resident_bytes, usual + TRUE_COLOR_BYTES);
         images.destroy(&mut renderer).unwrap();
         assert_eq!(renderer.texture_budget().resident_bytes, usual);
+    }
+
+    #[test]
+    fn a_picture_the_engine_copies_is_not_read_again() {
+        let mask = MaskPolicy::Index0Transparent;
+        let raised = |renderer: &mut Renderer, uses: &[SpriteUse]| {
+            let usual = renderer.texture_budget().resident_bytes;
+            let mut images = ScreenImages::new(renderer, &SharedFonts::default())
+                .unwrap()
+                .with_allowance(TRUE_COLOR_BYTES);
+            let file = sprites_of_both_kinds();
+            for &drawn in uses {
+                assert!(images.sprite(renderer, &file, sprite(2), drawn).unwrap().is_some());
+            }
+            let raised = renderer.texture_budget().resident_bytes - usual;
+            images.destroy(renderer).unwrap();
+            assert_eq!(renderer.texture_budget().resident_bytes, usual);
+            raised
+        };
+        let (still, repeated) = (SpriteUse::whole(mask, false), SpriteUse::whole(mask, true));
+
+        let mut usual = renderer();
+        assert_eq!(raised(&mut usual, &[still]), TRUE_COLOR_BYTES);
+        assert_eq!(raised(&mut usual, &[repeated]), 0);
+        // Used both ways it has one image, made as its first use asks.
+        assert_eq!(raised(&mut usual, &[still, repeated]), TRUE_COLOR_BYTES);
+        assert_eq!(raised(&mut usual, &[repeated, still]), 0);
+
+        // Larger than a texture can be: drawn from tiles.
+        let mut small = engine::host::RuntimeBuilder::new()
+            .unwrap()
+            .take_renderer(RendererConfig {
+                backend_caps: RendererBackendCaps {
+                    max_texture_size: UVec2::splat(u32::from(TRUE_COLOR_SIDE) - 1),
+                    ..RendererBackendCaps::default()
+                },
+                ..RendererConfig::default()
+            })
+            .unwrap();
+        assert_eq!(raised(&mut small, &[still]), 0);
     }
 
     #[test]

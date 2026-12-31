@@ -224,8 +224,8 @@ fn kept_part(drawn: DrawnPart, kind: GlyphKind, glyph_size: UVec2) -> DrawnPart 
 }
 
 /// A true-colour glyph's pixels as they are sampled: each colour multiplied by its alpha, as a
-/// true-colour sprite's are, since a glyph of an FNT v2 font is a sprite. Made once, as the font
-/// is packed.
+/// true-colour sprite's are, since a glyph of an FNT v2 font is a sprite. Made as the font is
+/// packed.
 fn premultiplied(rgba: &[u8]) -> Vec<u8> {
     let mut pixels = rgba.to_vec();
     premultiply(&mut pixels);

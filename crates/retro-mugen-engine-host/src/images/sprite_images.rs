@@ -109,7 +109,8 @@ impl SpriteFileImages {
     /// A sprite ready to draw as `drawn` says. The sprite is decoded, into `buffer`, and its
     /// image made the first time; the variant for a mask the first time
     /// that mask is asked for. With `read_again`, a true-colour sprite's pixels are read from the
-    /// file when the GPU needs them again, not held for it. `asked` counts the sprites its screen asked for.
+    /// file when the GPU needs them again, not held for it, unless the use that makes it repeats
+    /// it. A sprite repeated in one place and not in another still has one image. `asked` counts the sprites its screen asked for.
     pub(crate) fn texture(
         &mut self,
         renderer: &mut Renderer,
@@ -119,7 +120,7 @@ impl SpriteFileImages {
         buffer: &mut DecodeBuffer,
         asked: u64,
     ) -> anyhow::Result<Option<FoundTexture>> {
-        let SpriteUse { mask, whole } = drawn;
+        let SpriteUse { mask, whole, repeats } = drawn;
         let mut made_now = false;
         let images = match self.sprites.entry(ImageKey { sprite: id, whole }) {
             Entry::Occupied(entry) => entry.into_mut(),
@@ -131,7 +132,7 @@ impl SpriteFileImages {
                     &self.file,
                     id,
                     whole,
-                    read_again,
+                    read_again && !repeats,
                     &mut self.palettes,
                     buffer,
                 )?)
@@ -277,7 +278,9 @@ fn make_images(
             } else {
                 drawn_true_color_image(image.size, rgba)?
             };
-            let made = if read_again {
+            // The engine draws a larger one from tiles, whose pixels the program holds.
+            let one_texture = held.size.max_element() <= renderer.max_texture_size() as f32;
+            let made = if read_again && one_texture {
                 let data = read_again_from(data, file, id, whole);
                 let (made, bytes) = create_kept_by_the_gpu(renderer, atlas, data)?;
                 only_on_the_gpu = bytes;

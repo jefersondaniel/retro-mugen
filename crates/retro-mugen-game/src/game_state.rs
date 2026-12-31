@@ -14,9 +14,10 @@ use mugen_input::{FrameInput, TickInput};
 use mugen_random::Random;
 use mugen_screens::{
     anyone_pressed, demo_parameters, ArcadeRun, CharacterReference, ComputerSettings, ContinueChoice,
-    ContinueScreenEvent, GameParameters, MainMenuOption, OptionsScreenEvent, OptionsScreenState, PadsGoingBack,
-    SelectMemory, SelectMode, SelectScreenEvent, SelectScreenState, StoryboardEvent, StoryboardState, TeamMode,
-    TitleScreenEvent, TitleScreenState, VersusScreenEvent, VersusScreenState, VictoryScreenState, VictoryWinner,
+    ContinueScreenEvent, GameParameters, MainMenuOption, OfferedRows, OptionsScreenEvent, OptionsScreenState,
+    PadsGoingBack, SelectMemory, SelectMode, SelectScreenEvent, SelectScreenState, StoryboardEvent, StoryboardState,
+    TeamMode, TitleScreenEvent, TitleScreenState, VersusScreenEvent, VersusScreenState, VictoryScreenState,
+    VictoryWinner,
 };
 
 use crate::events::FightEvents;
@@ -57,9 +58,9 @@ pub struct GameData<'a> {
     /// shows as pads that are always on. A fact of the host, the same for the whole run: it
     /// isn't part of [`GameState`], so rollback and replays never carry it.
     pub host_remaps_controls: bool,
-    /// Whether the game offers online play here, which the options screen's advanced
-    /// page is shown for. A fact of the host and the configuration, outside [`GameState`] too.
-    pub online_play_offered: bool,
+    /// Which of the options' rows that only some games have this one has. A fact of the host and
+    /// the configuration, outside [`GameState`] too.
+    pub offered_option_rows: OfferedRows,
 }
 
 /// What should load or go after a tick.
@@ -354,11 +355,7 @@ impl GameState {
                                 &motif.options_background,
                                 data.host_remaps_controls,
                             );
-                            self.screen = Screen::Options(if data.online_play_offered {
-                                options.with_advanced_page()
-                            } else {
-                                options
-                            });
+                            self.screen = Screen::Options(options.with_offered_rows(data.offered_option_rows));
                             return change;
                         }
                         TitleScreenEvent::Finished { item, player } => {

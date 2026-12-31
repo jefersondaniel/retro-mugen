@@ -12,7 +12,7 @@ use mugen_sprites::Color;
 use crate::choose_buttons::{choosing_player, is_choosing};
 use crate::options::key_config::{KeyConfigDevice, KeyConfigOutcome, KeyConfigState};
 use crate::options::menu_sound::MenuSound;
-use crate::options::rows::{OptionRow, OptionsPage};
+use crate::options::rows::{OfferedRows, OptionRow, OptionsPage, PageRows};
 use crate::options::settings::{
     reset_advanced_page, reset_input_page, reset_main_page, reset_team_page, FileAction, OptionSetting, OptionValue,
     StepDirection,
@@ -137,8 +137,8 @@ pub struct OptionsScreenState {
     /// players with its own layout, so the Joystick rows can't change. A fact of the host, the
     /// same for the whole run.
     host_remaps_controls: bool,
-    /// Whether the main page has the way to the advanced page.
-    has_advanced_page: bool,
+    /// Which of the rows only some games have the pages have.
+    offered: OfferedRows,
 }
 
 impl OptionsScreenState {
@@ -159,14 +159,13 @@ impl OptionsScreenState {
             background: BackgroundState::new(background),
             title_animation: ElementState::default(),
             host_remaps_controls,
-            has_advanced_page: false,
+            offered: OfferedRows::default(),
         }
     }
 
-    /// The same screen, before its first tick, for a game that offers online play, whose settings
-    /// the advanced page has: its main page leads there.
-    pub fn with_advanced_page(mut self) -> Self {
-        self.has_advanced_page = true;
+    /// The same screen, before its first tick, for a game that has the rows `offered` says.
+    pub fn with_offered_rows(mut self, offered: OfferedRows) -> Self {
+        self.offered = offered;
         self
     }
 
@@ -198,9 +197,18 @@ impl OptionsScreenState {
         match &self.over_main_page {
             Some(OverMainPage::SharedPage { page, .. }) => *page,
             Some(OverMainPage::InputPage(_)) => OptionsPage::Input,
-            Some(OverMainPage::Message { .. }) | None if self.has_advanced_page => OptionsPage::MainWithAdvanced,
             Some(OverMainPage::Message { .. }) | None => OptionsPage::Main,
         }
+    }
+
+    /// The rows of the page shown.
+    pub fn rows(&self) -> PageRows {
+        self.page().rows(self.offered)
+    }
+
+    /// The row under the cursor of the page shown in `column`.
+    pub fn row(&self, column: usize) -> OptionRow {
+        self.rows().row(self.cursor(column))
     }
 
     /// What Load or Save did, while its box shows.
@@ -337,15 +345,6 @@ pub(crate) fn wrapped(index: usize, count: usize, up: bool) -> usize {
     }
 }
 
-/// Where `row` is on the input page.
-fn input_row_index(row: OptionRow) -> usize {
-    OptionsPage::Input
-        .rows()
-        .iter()
-        .position(|&input_row| input_row == row)
-        .expect("a row of the input page")
-}
-
 /// One tick's input being followed: the state, what it reads and what it changes.
 struct Tick<'a> {
     state: &'a mut OptionsScreenState,
@@ -387,24 +386,23 @@ impl Tick<'_> {
         }
     }
 
-    /// The main, team and advanced pages' input: Esc goes back; on the main page F1 opens the input page;
-    /// up and down move the cursor; left and right change the row under it; and a choosing button
-    /// chooses it. Only one of them is followed on a tick, in that order. The team and
-    /// advanced pages have no key of their own: they are reached by their rows, as Ikemen-GO's
+    /// The main, team and advanced pages' input: Esc goes back; on the main page F1 opens the
+    /// input page; up and down move the cursor; left and right change the row under it; and a
+    /// choosing button chooses it. Only one of them is followed on a tick, in that order. The team
+    /// and advanced pages have no key of their own: they are reached by their rows, as Ikemen-GO's
     /// pages with no key are.
     fn follow_page(&mut self, input: &TickInput) {
         /// Both players work the page together.
         const BOTH_PLAYERS: usize = 0;
         let up = input.any_pressed(PlayerButton::Up);
-        let page = self.state.page();
         let cursor = self.state.cursor(BOTH_PLAYERS);
-        let row = page.rows()[cursor];
+        let row = self.state.row(BOTH_PLAYERS);
         if goes_back(input) {
             self.go_back();
-        } else if page.is_main() && input.function_key(FunctionKey::F1).pressed {
+        } else if self.state.page() == OptionsPage::Main && input.function_key(FunctionKey::F1).pressed {
             self.choose(BOTH_PLAYERS, OptionRow::InputConfig);
         } else if up || input.any_pressed(PlayerButton::Down) {
-            let moved = wrapped(cursor, page.rows().len(), up);
+            let moved = wrapped(cursor, self.state.rows().count(), up);
             match &mut self.state.over_main_page {
                 Some(OverMainPage::SharedPage { cursor, .. }) => *cursor = moved,
                 _ => self.state.main_cursor = moved,
@@ -432,8 +430,9 @@ impl Tick<'_> {
             (FunctionKey::F2, OptionRow::JoystickConfig),
         ] {
             if input.function_key(key).pressed {
-                if let Some(page) = self.input_page() {
-                    page.cursors = [input_row_index(row); 2];
+                let index = self.state.rows().iter().position(|input_row| input_row == row);
+                if let (Some(page), Some(index)) = (self.input_page(), index) {
+                    page.cursors = [index; 2];
                 }
                 self.choose(0, row);
                 return;
@@ -456,15 +455,15 @@ impl Tick<'_> {
     /// cursor, wrapping; left and right change their row; and a choosing button chooses it. One
     /// of them is followed on a tick, in that order.
     fn follow_player_on_input_page(&mut self, player: usize, buttons: &PlayerInput) {
-        let rows = OptionsPage::Input.rows();
+        let rows = OptionsPage::Input.rows(self.state.offered);
         let Some(page) = self.input_page() else {
             return;
         };
         let cursor = &mut page.cursors[player];
-        let row = rows[*cursor];
+        let row = rows.row(*cursor);
         let up = buttons.was_pressed(PlayerButton::Up);
         if up || buttons.was_pressed(PlayerButton::Down) {
-            *cursor = wrapped(*cursor, rows.len(), up);
+            *cursor = wrapped(*cursor, rows.count(), up);
             self.sound(MenuSound::Move);
         } else if row.has_value() && buttons.was_pressed(PlayerButton::Left) {
             self.step(player, row, StepDirection::Down);

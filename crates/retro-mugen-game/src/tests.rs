@@ -1734,7 +1734,7 @@ fn a_saved_state_replays_to_the_same_states() {
         storyboard: crate::StoryboardArrival::Waiting,
         saved_settings: None,
         host_remaps_controls: false,
-        online_play_offered: false,
+        offered_option_rows: Default::default(),
     };
     let replay = |mut state: GameState, events: &mut Vec<GameEvent>| {
         let mut states = Vec::new();
@@ -3026,12 +3026,12 @@ fn leaving_the_options_goes_back_to_the_title_on_options() {
 
 /// The taps that move the options screen's cursor, shown in `state`, down to `row` of its page.
 fn taps_to_the_row(state: &mugen_screens::OptionsScreenState, row: mugen_screens::OptionRow) -> Vec<FrameInput> {
-    let rows = state.page().rows();
+    let rows = state.rows();
     let index = rows
         .iter()
-        .position(|each| *each == row)
+        .position(|each| each == row)
         .unwrap_or_else(|| panic!("{row:?} on the page"));
-    let downs = (index + rows.len() - state.cursor(0)) % rows.len();
+    let downs = (index + rows.count() - state.cursor(0)) % rows.count();
     (0..downs).flat_map(|_| tap(PlayerButton::Down)).collect()
 }
 
@@ -3172,7 +3172,7 @@ fn the_options_team_page_opens_from_its_row_and_not_from_f2() {
     for input in function_key_tap(mugen_input::FunctionKey::F2) {
         host.input(&mut game, input);
     }
-    assert!(options_state(&game).page().is_main(), "F2 leads nowhere");
+    assert_eq!(options_state(&game).page(), OptionsPage::Main, "F2 leads nowhere");
     for input in taps_to_the_row(options_state(&game), OptionRow::TeamConfig) {
         host.input(&mut game, input);
     }

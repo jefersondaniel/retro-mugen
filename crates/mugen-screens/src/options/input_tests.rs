@@ -5,7 +5,7 @@ use mugen_input::{
 };
 use mugen_sprites::Color;
 
-use super::state_tests::{held, Screen, CANCEL, DONE, INPUT_CONFIG, MOVE};
+use super::state_tests::{every_row, held, Screen, CANCEL, DONE, INPUT_CONFIG, MOVE};
 use super::*;
 use crate::options::key_config::KeyConfigOutcome;
 use crate::options::menu_sound::MenuSound;
@@ -130,7 +130,7 @@ impl Screen {
 #[test]
 fn the_input_page_has_its_rows_in_order() {
     assert_eq!(
-        OptionsPage::Input.rows(),
+        every_row(OptionsPage::Input),
         [
             OptionRow::KeyConfig,
             OptionRow::Setting(OptionSetting::Joystick),
@@ -139,7 +139,7 @@ fn the_input_page_has_its_rows_in_order() {
             OptionRow::ReturnToMain,
         ]
     );
-    assert_eq!(OptionsPage::Input.rows()[RETURN], OptionRow::ReturnToMain);
+    assert_eq!(every_row(OptionsPage::Input)[RETURN], OptionRow::ReturnToMain);
 }
 
 #[test]

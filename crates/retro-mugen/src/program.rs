@@ -307,9 +307,9 @@ impl RetroMugen {
         #[cfg(feature = "netplay")]
         self.online_report.after_update(&mut self.game, context.time.elapsed());
         // Before the events, which may prepare the screens: the options screen is made with the
-        // main page this host shows.
+        // rows this game has here.
         self.presentation
-            .set_online_play_offered(self.game.online_play_offered());
+            .set_offered_option_rows(self.game.offered_option_rows());
         let events = match updated {
             Ok(events) => events,
             Err(error) => {

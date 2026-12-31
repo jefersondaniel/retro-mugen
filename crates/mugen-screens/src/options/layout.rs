@@ -10,7 +10,7 @@ use mugen_input::{InputSource, KeyCode, PadInput};
 use crate::options::key_config::{
     binding_text, KeyConfigItem, CAPTURE_PROMPT, KEY_CONFIG_COLUMNS, KEY_CONFIG_ROW_SLOTS,
 };
-use crate::options::rows::{OptionsPage, SLOTS_PER_ROW};
+use crate::options::rows::{PageRows, SLOTS_PER_ROW};
 use crate::options::spacing::{
     MenuSpacing, OptionsMenu, PageShape, BAR_PADDING_UNITS, BAR_REACH_UNITS, KEY_CONFIG_COLUMN_UNITS,
     PLAYER_NAME_GAP_UNITS, ROW_GAP_UNITS,
@@ -673,11 +673,12 @@ pub struct PageLayout {
 }
 
 impl PageLayout {
-    /// `page`'s box on a screen `screen_width` pixels wide, its rows' texts measured with
-    /// `measure`: each value a row steps through, and its hint.
-    pub fn new(page: OptionsPage, menu: MenuMetrics, screen_width: i32, measure: &mut MeasureText) -> Self {
+    /// The box of the page with `rows` on a screen `screen_width` pixels wide, its rows' texts
+    /// measured with `measure`: each value a row steps through, and its hint.
+    pub fn new(rows: PageRows, menu: MenuMetrics, screen_width: i32, measure: &mut MeasureText) -> Self {
         let mut room = ColumnRoom::new(measure, menu.font);
-        for &row in page.rows() {
+        let page = rows.page();
+        for row in rows.iter() {
             room.row(row.label(), row.every_value());
             room.row(row.label(), row.hint());
         }
@@ -693,7 +694,7 @@ impl PageLayout {
                 .max(menu.least_column_width.min(menu.font.units(KEY_CONFIG_COLUMN_UNITS))),
         };
         let shape = PageShape {
-            row_slots: page.row_slots(),
+            row_slots: rows.row_slots(),
             player_names: page.shows_player_names(),
         };
         Self::laid_out(page.columns() as i32, column_width, shape, menu, screen_width)
@@ -799,7 +800,7 @@ impl PageLayout {
         ]
     }
 
-    /// The top of the bar of the row drawn `slot` slots down ([`OptionsPage::row_slot`]): bars a
+    /// The top of the bar of the row drawn `slot` slots down ([`PageRows::row_slot`]): bars a
     /// row's spacing apart, the first the box's margin inside its border, and those below the
     /// players' names their gap lower.
     fn bar_top(&self, slot: i32) -> i32 {
@@ -975,6 +976,7 @@ impl DialogLayout {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::options::rows::{OfferedRows, OptionsPage};
     use crate::options::spacing::CursorBox;
 
     /// The screen heights the stock `mugen.cfg` suggests, a 16:9 screen 640 wide, and the
@@ -990,13 +992,6 @@ mod tests {
     const STOCK_HEIGHT: i32 = 11;
     const STOCK_LETTER_SPACING: i32 = 1;
 
-    const PAGES: [OptionsPage; 5] = [
-        OptionsPage::Main,
-        OptionsPage::MainWithAdvanced,
-        OptionsPage::Team,
-        OptionsPage::Advanced,
-        OptionsPage::Input,
-    ];
     const MENUS: [OptionsMenu; 2] = [OptionsMenu::Pages, OptionsMenu::KeyConfig];
 
     /// Rows' labels, each with every text that may be written on its right.
@@ -1117,11 +1112,22 @@ mod tests {
         Box::new(move |text: &str| metrics.estimated_width(text))
     }
 
-    /// Each row of `page` with every text that may be written on its right.
-    fn page_rows(page: OptionsPage) -> RowTexts {
-        page.rows()
-            .iter()
-            .map(|&row| {
+    /// Every page, with and without the rows only some games have.
+    fn every_page() -> impl Iterator<Item = PageRows> {
+        [OfferedRows::EVERY, OfferedRows::default()]
+            .into_iter()
+            .flat_map(|offered| OptionsPage::ALL.map(|page| page.rows(offered)))
+    }
+
+    /// The rows of `page` in a game that offers them all.
+    fn rows_of(page: OptionsPage) -> PageRows {
+        page.rows(OfferedRows::EVERY)
+    }
+
+    /// Each of `rows` with every text that may be written on its right.
+    fn page_rows(rows: PageRows) -> RowTexts {
+        rows.iter()
+            .map(|row| {
                 let values = row.every_value().into_iter().map(|value| value.to_string());
                 (row.label(), values.chain(row.hint().map(String::from)).collect())
             })
@@ -1151,9 +1157,8 @@ mod tests {
         screen_width: i32,
         letters: fn(OptionsFontMetrics) -> Letters,
     ) -> Vec<(PageLayout, RowTexts)> {
-        let mut layouts: Vec<_> = PAGES
-            .iter()
-            .map(|&page| {
+        let mut layouts: Vec<_> = every_page()
+            .map(|page| {
                 let layout = PageLayout::new(page, pages, screen_width, &mut letters(pages.font));
                 (layout, page_rows(page))
             })
@@ -1317,7 +1322,7 @@ mod tests {
     fn the_main_page_is_ikemen_gos_menu_where_its_rows_fit() {
         let menu = unfitted(720, OptionsMenu::Pages);
         let layout = PageLayout::new(
-            OptionsPage::Main,
+            rows_of(OptionsPage::Main),
             menu,
             WIDE_SCREEN_WIDTH,
             &mut stock_letters(menu.font),
@@ -1342,8 +1347,8 @@ mod tests {
     fn a_wider_font_widens_the_box_to_its_widest_row() {
         let menu = unfitted(720, OptionsMenu::Pages);
         let measure = &mut wide_letters(menu.font);
-        let layout = PageLayout::new(OptionsPage::Team, menu, WIDE_SCREEN_WIDTH, measure);
-        let widest = page_rows(OptionsPage::Team)
+        let layout = PageLayout::new(rows_of(OptionsPage::Team), menu, WIDE_SCREEN_WIDTH, measure);
+        let widest = page_rows(rows_of(OptionsPage::Team))
             .iter()
             .map(|(label, values)| {
                 let value = values.iter().map(|value| measure(value)).max();
@@ -1380,7 +1385,7 @@ mod tests {
         let roomy = PageLayout::key_config(menu, WIDE_SCREEN_WIDTH, measure);
         assert_eq!(distance(&roomy), menu.font.units(COLUMN_GAP_UNITS));
         let pages = unfitted(720, OptionsMenu::Pages);
-        let input = PageLayout::new(OptionsPage::Input, pages, WIDE_SCREEN_WIDTH, measure);
+        let input = PageLayout::new(rows_of(OptionsPage::Input), pages, WIDE_SCREEN_WIDTH, measure);
         assert_eq!(distance(&input), menu.font.units(COLUMN_GAP_UNITS));
         let cramped = PageLayout::key_config(menu, roomy.box_width - 1, measure);
         assert!(distance(&cramped) < distance(&roomy));
@@ -1395,7 +1400,7 @@ mod tests {
     fn the_players_names_are_centred_over_their_columns() {
         let menu = unfitted(720, OptionsMenu::Pages);
         let layout = PageLayout::new(
-            OptionsPage::Input,
+            rows_of(OptionsPage::Input),
             menu,
             WIDE_SCREEN_WIDTH,
             &mut stock_letters(menu.font),
@@ -1410,7 +1415,7 @@ mod tests {
     #[test]
     fn the_panel_sits_within_a_closed_frame_whose_lines_dont_overlap() {
         let menu = unfitted(240, OptionsMenu::Pages);
-        let layout = PageLayout::new(OptionsPage::Team, menu, 320, &mut stock_letters(menu.font));
+        let layout = PageLayout::new(rows_of(OptionsPage::Team), menu, 320, &mut stock_letters(menu.font));
         let (left, top) = (layout.box_left, layout.box_top);
         let (right, bottom) = (left + layout.box_width, top + layout.box_height);
         assert_eq!(layout.panel(), rectangle(left + 1, top + 1, right - 1, bottom - 1));
@@ -1434,7 +1439,7 @@ mod tests {
             let [menu, _] = fitted_menus(&stand_in(screen_height, 0), Some(STOCK_EMS), screen_height);
             let metrics = menu.font;
             let width = narrow_width(screen_height);
-            for page in PAGES {
+            for page in every_page() {
                 let measure = &mut wide_letters(metrics);
                 let layout = PageLayout::new(page, menu, width, measure);
                 let dialog = layout.dialog(measure);
@@ -1565,7 +1570,7 @@ mod tests {
                 ..spacing
             },
         );
-        let layout = PageLayout::new(OptionsPage::Team, placed, 320, &mut stock_letters(font));
+        let layout = PageLayout::new(rows_of(OptionsPage::Team), placed, 320, &mut stock_letters(font));
         let column = layout.column(0);
         assert_eq!(
             column.value_right - column.label_left,
@@ -1604,7 +1609,12 @@ mod tests {
                 ..MenuSpacing::default_for(OptionsMenu::Pages)
             };
             let menu = MenuMetrics::new(font, &spacing);
-            let layout = PageLayout::new(OptionsPage::Main, menu, WIDE_SCREEN_WIDTH, &mut stock_letters(font));
+            let layout = PageLayout::new(
+                rows_of(OptionsPage::Main),
+                menu,
+                WIDE_SCREEN_WIDTH,
+                &mut stock_letters(font),
+            );
             let column = layout.column(0);
             let panel = layout.panel();
             for slot in row_slots(&layout) {
@@ -1632,7 +1642,12 @@ mod tests {
             ..MenuSpacing::default_for(OptionsMenu::Pages)
         };
         let menu = MenuMetrics::new(font, &spacing);
-        let layout = PageLayout::new(OptionsPage::Team, menu, WIDE_SCREEN_WIDTH, &mut wide_letters(font));
+        let layout = PageLayout::new(
+            rows_of(OptionsPage::Team),
+            menu,
+            WIDE_SCREEN_WIDTH,
+            &mut wide_letters(font),
+        );
         let column = layout.column(0);
         assert_eq!(column.value_right - column.label_left, font.units(160));
         let place = layout.row_place(0, column);
@@ -1644,9 +1659,14 @@ mod tests {
             label_top > bar.top as i32 && value_bottom < bar.bottom as i32,
             "{bar:?}"
         );
-        let input = PageLayout::new(OptionsPage::Input, menu, WIDE_SCREEN_WIDTH, &mut wide_letters(font));
+        let input = PageLayout::new(
+            rows_of(OptionsPage::Input),
+            menu,
+            WIDE_SCREEN_WIDTH,
+            &mut wide_letters(font),
+        );
         let measured = PageLayout::new(
-            OptionsPage::Input,
+            rows_of(OptionsPage::Input),
             MenuMetrics::new(font, &MenuSpacing::default_for(OptionsMenu::Pages)),
             WIDE_SCREEN_WIDTH,
             &mut wide_letters(font),
@@ -1715,7 +1735,12 @@ mod tests {
                     let (_, small) = fit_menu_font(font, menu, &spacing, 0, &mut ink_at);
                     for metrics in [metrics, small] {
                         let layouts = [
-                            PageLayout::new(OptionsPage::Input, metrics, i32::MAX, &mut wide_letters(metrics.font)),
+                            PageLayout::new(
+                                rows_of(OptionsPage::Input),
+                                metrics,
+                                i32::MAX,
+                                &mut wide_letters(metrics.font),
+                            ),
                             PageLayout::key_config(metrics, i32::MIN, &mut wide_letters(metrics.font)),
                         ];
                         for layout in layouts {

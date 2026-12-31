@@ -12,7 +12,7 @@ use mugen_geometry::IVec2;
 use mugen_text::{TextSection, ValueSource};
 
 use crate::options::key_config::KEY_CONFIG_ROW_SLOTS;
-use crate::options::rows::OptionsPage;
+use crate::options::rows::{OfferedRows, OptionsPage};
 
 /// The options screen's menus, each spaced on its own: the pages, and the key config.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -21,21 +21,13 @@ pub enum OptionsMenu {
     KeyConfig,
 }
 
-/// How many slots a page is tall ([`OptionsPage::row_slots`]), and whether its first row holds the players' names.
+/// How many slots a page is tall ([`PageRows::row_slots`](crate::PageRows::row_slots)), and whether
+/// its first row holds the players' names.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct PageShape {
     pub row_slots: i32,
     pub player_names: bool,
 }
-
-/// Every page the pages' menu shows.
-const PAGES: [OptionsPage; 5] = [
-    OptionsPage::Main,
-    OptionsPage::MainWithAdvanced,
-    OptionsPage::Team,
-    OptionsPage::Advanced,
-    OptionsPage::Input,
-];
 
 /// The least width of a page's single column, from its labels' left end to its values' right
 /// end: Ikemen-GO's `menu.item.value.offset`.
@@ -53,16 +45,16 @@ impl OptionsMenu {
         }
     }
 
-    /// The shapes of the pages it shows; all of them share its spacing and its text's size.
+    /// The shapes of the pages it shows, with every row they may have, so that a page looks the
+    /// same whatever the game offers; all of them share its spacing and its text's size.
     pub fn shapes(self) -> Vec<PageShape> {
         match self {
-            OptionsMenu::Pages => PAGES
-                .iter()
-                .map(|&page| PageShape {
-                    row_slots: page.row_slots(),
+            OptionsMenu::Pages => OptionsPage::ALL
+                .map(|page| PageShape {
+                    row_slots: page.rows(OfferedRows::EVERY).row_slots(),
                     player_names: page.shows_player_names(),
                 })
-                .collect(),
+                .to_vec(),
             OptionsMenu::KeyConfig => vec![PageShape {
                 row_slots: KEY_CONFIG_ROW_SLOTS,
                 player_names: true,

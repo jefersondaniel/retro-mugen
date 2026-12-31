@@ -33,7 +33,7 @@ pub use layout::{
     fit_menu_font, ColumnPlace, DialogLayout, MeasureText, MenuMetrics, OptionsFontMetrics, PageLayout, RowPlace,
     TextInk, TrueTypeLineMetrics,
 };
-pub use rows::{OptionRow, OptionsPage};
+pub use rows::{OfferedRows, OptionRow, OptionsPage, PageRows};
 pub use settings::{FileAction, OptionSetting, OptionValue};
 pub use spacing::{CursorBox, MenuSpacing, OptionsMenu, PageShape};
 pub use state::{OptionsMessage, OptionsScreenEvent, OptionsScreenState, SaveStatus, FIXED_JOYSTICK};

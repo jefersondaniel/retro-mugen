@@ -2,7 +2,7 @@
 
 use engine::prelude::*;
 use engine::Renderer;
-use mugen_screens::OptionsPage;
+use mugen_screens::OfferedRows;
 use retro_mugen_game::online::{OnlineStatisticsReading, OnlineView};
 use retro_mugen_game::{
     FightResources, FightSprites, MemoryBudget, MotifResources, PortraitChange, ShownScreen, Storyboard,
@@ -156,9 +156,9 @@ pub struct Presentation {
     /// controller is wanted: made the first time one shows, and again when another takes its
     /// place.
     host_prompt: Option<HostPromptView>,
-    /// Whether the game offers online play here, as the program last said: which main page the
-    /// options screen is made with.
-    online_play_offered: bool,
+    /// Which of the rows only some games have the options screen is made with, as the program last
+    /// said.
+    offered_option_rows: OfferedRows,
 }
 
 impl Presentation {
@@ -360,12 +360,8 @@ impl Presentation {
                 self.title = Some(TitleView::create(renderer, images, priorities, resources)?);
             }
             MenuScreen::Options => {
-                let main_page = if self.online_play_offered {
-                    OptionsPage::MainWithAdvanced
-                } else {
-                    OptionsPage::Main
-                };
-                self.options = Some(OptionsView::create(renderer, images, priorities, resources, main_page)?);
+                let offered = self.offered_option_rows;
+                self.options = Some(OptionsView::create(renderer, images, priorities, resources, offered)?);
             }
             MenuScreen::Waiting => {
                 self.waiting = Some(WaitingView::create(renderer, images, priorities, resources)?);
@@ -888,12 +884,11 @@ impl Presentation {
         }
     }
 
-    /// Whether the game offers online play here
-    /// ([`RetroMugenGame::online_play_offered`](retro_mugen_game::RetroMugenGame::online_play_offered)): the options
-    /// screen is then made with the main page that has its row. Told before the screens are
-    /// prepared, and whenever it may change.
-    pub fn set_online_play_offered(&mut self, offered: bool) {
-        self.online_play_offered = offered;
+    /// Which of the options' rows that only some games have this one has
+    /// ([`RetroMugenGame::offered_option_rows`](retro_mugen_game::RetroMugenGame::offered_option_rows)): the options
+    /// screen is made with them. Told before the screens are prepared, and whenever it may change.
+    pub fn set_offered_option_rows(&mut self, offered: OfferedRows) {
+        self.offered_option_rows = offered;
     }
 
     /// Shows `prompt`, as the program follows what the device needs: the engine's

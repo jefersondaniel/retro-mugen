@@ -25,10 +25,12 @@ const WHITE_CHANNEL: u8 = u8::MAX;
 /// Bytes per pixel of an RGBA image.
 const RGBA_BYTES: usize = 4;
 
-/// Texels on a side of the atlas's pages. A larger image has a texture of its own, of its size
-/// alone: on a page of 2048 texels, a true-colour picture of 1280 by 720 took 8 MiB or more for
-/// its 3.5. Images let go of also give their memory back sooner from smaller pages.
-const SCREEN_PAGE_SIZE: u32 = 512;
+/// Texels on a side of the atlas's pages: the smallest there are. A larger image has a texture of
+/// its own, of its size alone: on a page of 2048 texels, a true-colour picture of 1280 by 720 took
+/// 8 MiB or more for its 3.5. An image a little over half as wide and tall as its page has the
+/// page to itself: on pages of 512, the pictures of one game's opening took 32 MiB for their 18.
+/// Images let go of also give their memory back sooner from smaller pages.
+const SCREEN_PAGE_SIZE: u32 = AtlasConfig::SMALLEST_PAGE_SIZE;
 
 /// The part of what a screen may keep that the images asked for last always have, one in this
 /// many, however much the screen draws: a counter's digits or a short animation aren't read again
@@ -70,8 +72,8 @@ pub struct ScreenImages {
     allowance: u64,
     /// How many sprites have been asked for: what says which was asked for longest ago.
     asked: u64,
-    /// Whether a sprite has been made since it last [`fit`](Self::fit).
-    made_since_fit: bool,
+    /// How many had been when it last [`fit`](Self::fit).
+    asked_at_fit: u64,
     /// Whether it has had to let go of sprites: what it prepared from then on would push out what
     /// it prepared before, which shows sooner.
     lets_go: bool,
@@ -102,7 +104,7 @@ impl ScreenImages {
             decode_buffer: DecodeBuffer::default(),
             allowance: u64::MAX,
             asked: 0,
-            made_since_fit: false,
+            asked_at_fit: 0,
             lets_go: false,
             held: Vec::new(),
             #[cfg(test)]
@@ -140,7 +142,9 @@ impl ScreenImages {
     /// atlas takes what it may. Called between frames of the screen, when every texture given out
     /// is on an item: one kept anywhere else is asked for again before it is drawn.
     pub(crate) fn fit(&mut self, renderer: &mut Renderer) -> anyhow::Result<()> {
-        if !std::mem::take(&mut self.made_since_fit) || self.atlas_bytes(renderer) <= self.allowance {
+        // An item that shows another sprite asks for it, made now or before, and leaves its last.
+        let unchanged = std::mem::replace(&mut self.asked_at_fit, self.asked) == self.asked;
+        if unchanged || self.atlas_bytes(renderer) <= self.allowance {
             return Ok(());
         }
         self.lets_go = true;
@@ -209,7 +213,6 @@ impl ScreenImages {
         // Each texture is added once, when it is made: no search through those made before.
         Ok(found.map(|found| {
             if found.made_now {
-                self.made_since_fit = true;
                 self.warm_up.add_new(found.texture.source);
             }
             found.texture
@@ -478,6 +481,35 @@ mod tests {
         // One that went is made again.
         assert!(images.sprite(&mut renderer, &file, sprite(1), mask).unwrap().is_some());
         assert_eq!(images.atlas_bytes(&renderer), 3 * LARGE_BYTES);
+    }
+
+    #[test]
+    fn a_sprite_goes_once_its_item_shows_one_made_before() {
+        let mut renderer = renderer();
+        let mut images = ScreenImages::new(&mut renderer, &SharedFonts::default())
+            .unwrap()
+            .with_allowance(LARGE_BYTES);
+        let file = large_sprites(2);
+        let mask = MaskPolicy::Index0Transparent;
+        let layer = renderer.create_layer(LayerConfig::default()).unwrap();
+        let items = [0, 1].map(|image| {
+            let drawn = images
+                .sprite(&mut renderer, &file, sprite(image), mask)
+                .unwrap()
+                .unwrap();
+            renderer
+                .create_sprite(drawn.source.sprite(), SpriteInit::new(layer))
+                .unwrap()
+        });
+        images.fit(&mut renderer).unwrap();
+        assert_eq!(images.atlas_bytes(&renderer), 2 * LARGE_BYTES, "both are drawn");
+
+        let other = images.sprite(&mut renderer, &file, sprite(1), mask).unwrap().unwrap();
+        renderer
+            .update_sprite(items[0], SpriteMutation::new().source(other.source.sprite()))
+            .unwrap();
+        images.fit(&mut renderer).unwrap();
+        assert_eq!(images.atlas_bytes(&renderer), LARGE_BYTES);
     }
 
     #[test]

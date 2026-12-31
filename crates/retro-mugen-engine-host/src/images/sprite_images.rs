@@ -278,7 +278,8 @@ fn make_images(
             } else {
                 drawn_true_color_image(image.size, rgba)?
             };
-            // The engine draws a larger one from tiles, whose pixels the program holds.
+            // The engine draws a larger one from tiles the program holds, so the GPU needn't keep
+            // more for it.
             let one_texture = held.size.max_element() <= renderer.max_texture_size() as f32;
             let made = if read_again && one_texture {
                 let data = read_again_from(data, file, id, whole);

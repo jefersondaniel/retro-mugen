@@ -10,7 +10,8 @@ pub struct SpriteUse {
     /// sprite's own rows or repeats it, empty edges and all.
     pub(crate) whole: bool,
     /// Whether a mesh repeats it. The engine then draws a true-colour one from a copy the program
-    /// holds, so reading the sprite again would save nothing and decode it twice.
+    /// holds. That copy takes the image's pixels, so a sprite read again would be decoded twice
+    /// while loading: once for the copy and once for its own upload.
     pub(crate) repeats: bool,
 }
 

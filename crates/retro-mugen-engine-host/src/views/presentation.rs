@@ -444,17 +444,26 @@ impl Presentation {
             if self.let_go_of_an_unlikely_screen(renderer, following)? {
                 continue;
             }
-            let least_likely = following
-                .iter()
-                .rev()
-                .copied()
-                .find(|&menu| Some(menu) != showing && self.menu_made(menu));
-            match least_likely {
-                Some(going) => self.let_go_of_resting(renderer, going)?,
-                None => break,
+            if !self.let_go_of_the_least_likely(renderer, following)? {
+                break;
             }
         }
         Ok(())
+    }
+
+    /// Lets go of the least likely menu screen of `following`, the likeliest first, that is made
+    /// and doesn't show. False when there is none.
+    fn let_go_of_the_least_likely(
+        &mut self,
+        renderer: &mut Renderer,
+        following: &[MenuScreen],
+    ) -> anyhow::Result<bool> {
+        let showing = self.screen_uses.showing();
+        let made = |menu: &MenuScreen| Some(*menu) != showing && self.menu_made(*menu);
+        match following.iter().copied().rfind(made) {
+            Some(going) => self.let_go_of_resting(renderer, going).map(|()| true),
+            None => Ok(false),
+        }
     }
 
     /// Lets go of the menu screen shown least lately of those that don't show and aren't of
@@ -508,12 +517,20 @@ impl Presentation {
             if self.no_room_ahead {
                 return Ok(());
             }
-            // Screens that can't come next give theirs up to one that can, but not to the least
-            // likely of several: on the select screen, the victory screen would go after every
+            // What is less likely to show gives its room up first: the screens that can't come
+            // next, then the following ones less likely than this. The least likely of several
+            // takes no other's: on the select screen, the victory screen would go after every
             // match for a title few go back to.
-            let likely = following.len() == 1 || following.last() != Some(&next);
+            let less_likely = following
+                .iter()
+                .position(|&menu| menu == next)
+                .map_or(&[][..], |at| &following[at + 1..]);
+            let takes_room = following.len() == 1 || !less_likely.is_empty();
             while self.resting_bytes(renderer) >= self.budget.resting_screens() {
-                if !likely || !self.let_go_of_an_unlikely_screen(renderer, following)? {
+                let made_room = takes_room
+                    && (self.let_go_of_an_unlikely_screen(renderer, following)?
+                        || self.let_go_of_the_least_likely(renderer, less_likely)?);
+                if !made_room {
                     self.no_room_ahead = true;
                     return Ok(());
                 }

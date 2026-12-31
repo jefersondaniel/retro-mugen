@@ -555,17 +555,12 @@ impl FightSpriteCache {
         // Its header says what it takes: one that can't fit isn't read. What the atlas's pages
         // have free counts as room too, which a sprite may not fit in whole: then it is read and
         // passed over. Only pages no frame on the GPU still reads take images, so only their
-        // free bytes count.
-        let memory = renderer.atlas_memory(self.atlas)?;
-        let room = self
-            .allowance
-            .saturating_sub(self.total_bytes(renderer)?)
-            .saturating_add(memory.idle_free_bytes);
-        let fits = self.sources[next.source as usize]
-            .as_ref()
-            .and_then(|source| source.footprint(next.sprite))
-            .is_some_and(|footprint| footprint.bytes() <= room);
-        if !fits {
+        // free bytes count, summed only for a sprite the allowance hasn't room for.
+        let Some(needed) = source.footprint(next.sprite).map(|footprint| footprint.bytes()) else {
+            return Ok(false);
+        };
+        let left = self.allowance.saturating_sub(self.total_bytes(renderer)?);
+        if needed > left && needed > left.saturating_add(renderer.atlas_memory(self.atlas)?.idle_free_bytes) {
             return Ok(false);
         }
         let (index, _) = self.entries.find_or_add(key);
@@ -1012,6 +1007,9 @@ impl FightSpriteCache {
         self.page_uses.resize(self.pages.len(), NEVER_DRAWN);
         let frame = self.frame;
         let mut coldest_alone: Option<(u32, u64)> = None;
+        // Images made one after another mostly lie on the same page, so it is looked for only
+        // where the last one's isn't it.
+        let mut at = 0;
         for index in 0..self.entries.slot_count() {
             let Some(entry) = self.entries.slot(index) else {
                 continue;
@@ -1030,9 +1028,13 @@ impl FightSpriteCache {
             };
             match resident.page {
                 Some(page) => {
-                    if let Some(at) = self.pages.iter().position(|known| known.page == page) {
-                        self.page_uses[at] = self.page_uses[at].max(used);
+                    if self.pages.get(at).is_none_or(|known| known.page != page) {
+                        let Some(found) = self.pages.iter().position(|known| known.page == page) else {
+                            continue;
+                        };
+                        at = found;
                     }
+                    self.page_uses[at] = self.page_uses[at].max(used);
                 }
                 None if !drawn_lately(used, frame) && coldest_alone.is_none_or(|(_, coldest)| used < coldest) => {
                     coldest_alone = Some((index as u32, used));

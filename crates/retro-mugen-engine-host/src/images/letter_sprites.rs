@@ -162,7 +162,7 @@ fn glyph_image(renderer: &mut Renderer, atlas: Atlas, glyph: &Glyph) -> anyhow::
         ),
         GlyphPixels::TrueColor { rgba } => GlyphImage::TrueColor(renderer.create_image_in(
             atlas,
-            true_color_image(glyph.held.size.width, glyph.held.size.height, rgba.to_vec())?,
+            true_color_image(glyph.held.size.width, glyph.held.size.height, rgba.to_vec(), false)?,
         )?),
     })
 }

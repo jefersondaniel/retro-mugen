@@ -95,8 +95,8 @@ impl SpriteGlyph {
                     },
                 )
             }
-            SpritePixels::TrueColor { rgba } => {
-                let (part, rgba) = trim_true_color(sprite.size, rgba);
+            SpritePixels::TrueColor { rgba, opaque } => {
+                let (part, rgba) = trim_true_color(sprite.size, rgba, opaque);
                 (part, GlyphPixels::TrueColor { rgba: rgba.into() })
             }
         };

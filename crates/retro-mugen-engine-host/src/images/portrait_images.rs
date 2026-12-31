@@ -209,8 +209,8 @@ fn make_small(renderer: &mut Renderer, atlas: Atlas, mut sprite: Sprite) -> anyh
             let image = renderer.create_indexed_image_in_from_view(atlas, view)?;
             ItemSource::PaletteVariant(renderer.palette_variant(image, engine_palette(palette)?, PORTRAIT_MASK)?)
         }
-        SpritePixels::TrueColor { rgba } => {
-            let (part, data) = drawn_true_color_image(sprite.size, std::mem::take(rgba))?;
+        SpritePixels::TrueColor { rgba, opaque } => {
+            let (part, data) = drawn_true_color_image(sprite.size, std::mem::take(rgba), *opaque)?;
             held = part;
             ItemSource::Image(renderer.create_image_in(atlas, data)?)
         }
@@ -231,8 +231,8 @@ fn make_large(renderer: &mut Renderer, mut sprite: Sprite) -> anyhow::Result<Lar
             let variant = renderer.palette_variant(image, engine_palette(palette)?, PORTRAIT_MASK)?;
             (ItemSource::PaletteVariant(variant), LargeImage::Indexed(image))
         }
-        SpritePixels::TrueColor { rgba } => {
-            let (part, data) = drawn_true_color_image(sprite.size, std::mem::take(rgba))?;
+        SpritePixels::TrueColor { rgba, opaque } => {
+            let (part, data) = drawn_true_color_image(sprite.size, std::mem::take(rgba), *opaque)?;
             held = part;
             let image = renderer.create_image(data)?;
             (ItemSource::Image(image), LargeImage::TrueColor(image))

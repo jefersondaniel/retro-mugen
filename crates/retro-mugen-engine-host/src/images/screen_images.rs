@@ -273,8 +273,8 @@ impl ScreenImages {
                     sources.push(source);
                 }
             }
-            SpritePixels::TrueColor { rgba } => {
-                let (part, data) = drawn_true_color_image(sprite.size, rgba)?;
+            SpritePixels::TrueColor { rgba, opaque } => {
+                let (part, data) = drawn_true_color_image(sprite.size, rgba, opaque)?;
                 held = part;
                 let source = ItemSource::Image(renderer.create_image_in(self.atlas, data)?);
                 self.warm_up.add_new(source);
@@ -322,7 +322,10 @@ impl ScreenImages {
         if let Some(white) = self.white {
             return Ok(white);
         }
-        let image = renderer.create_image_in(self.atlas, true_color_image(1, 1, vec![WHITE_CHANNEL; RGBA_BYTES])?)?;
+        let image = renderer.create_image_in(
+            self.atlas,
+            true_color_image(1, 1, vec![WHITE_CHANNEL; RGBA_BYTES], true)?,
+        )?;
         let white = ItemSource::Image(image);
         self.white = Some(white);
         self.warm_up.add(white);

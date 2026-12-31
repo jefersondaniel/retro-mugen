@@ -852,8 +852,8 @@ impl FightSpriteCache {
                 indices = decoded;
                 AdmittedData::Indexed(indexed_image_view(sprite.size, &indices, largest_index)?)
             }
-            SpritePixels::TrueColor { rgba } => {
-                let (part, data) = drawn_true_color_image(sprite.size, rgba)?;
+            SpritePixels::TrueColor { rgba, opaque } => {
+                let (part, data) = drawn_true_color_image(sprite.size, rgba, opaque)?;
                 held = part;
                 AdmittedData::TrueColor(data)
             }

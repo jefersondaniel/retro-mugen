@@ -267,6 +267,7 @@ mod tests {
             axis: IVec2::new(-1, 1),
             pixels: SpritePixels::TrueColor {
                 rgba: vec![1, 2, 3, 0, 250, 251, 252, 255],
+                opaque: false,
             },
         };
         let empty = Sprite {

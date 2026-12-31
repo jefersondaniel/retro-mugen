@@ -160,7 +160,7 @@ pub(crate) mod tests {
         };
         decoded.map(|pixels| match pixels {
             DecodedPixels::Indices(decoded) => decoded.indices,
-            DecodedPixels::Rgba(_) => panic!("indexed"),
+            DecodedPixels::Rgba { .. } => panic!("indexed"),
         })
     }
 

@@ -13,7 +13,7 @@ const TRANSPARENT_ALPHA: u8 = 0;
 const OPAQUE_ALPHA: u8 = u8::MAX;
 
 /// The pixels of a decoded sprite, one row after another. Two are equal when their pixels and
-/// palettes are: a largest index is what the pixels say, known or not.
+/// palettes are: a largest index, or being opaque, is what the pixels say, known or not.
 #[derive(Clone, Debug)]
 pub enum SpritePixels {
     /// One palette index per pixel. Index 0 is the transparent colour when
@@ -28,7 +28,13 @@ pub enum SpritePixels {
         largest_index: Option<u8>,
     },
     /// Four bytes (red, green, blue, alpha) per pixel.
-    TrueColor { rgba: Vec<u8> },
+    TrueColor {
+        rgba: Vec<u8>,
+        /// Whether decoding knew that every pixel has full alpha, without looking at them: they
+        /// then draw to their edges, and multiplying them by their alpha changes nothing. False
+        /// when it isn't known. Whatever changes `rgba` sets it again.
+        opaque: bool,
+    },
 }
 
 impl PartialEq for SpritePixels {
@@ -42,7 +48,7 @@ impl PartialEq for SpritePixels {
                     ..
                 },
             ) => indices == other_indices && palette == other_palette,
-            (Self::TrueColor { rgba }, Self::TrueColor { rgba: other_rgba }) => rgba == other_rgba,
+            (Self::TrueColor { rgba, .. }, Self::TrueColor { rgba: other_rgba, .. }) => rgba == other_rgba,
             (Self::Indexed { .. }, Self::TrueColor { .. }) | (Self::TrueColor { .. }, Self::Indexed { .. }) => false,
         }
     }
@@ -87,7 +93,7 @@ impl Sprite {
     /// index 0 becomes fully transparent.
     pub fn to_rgba(&self, masked: bool) -> Vec<u8> {
         match &self.pixels {
-            SpritePixels::TrueColor { rgba } => rgba.clone(),
+            SpritePixels::TrueColor { rgba, .. } => rgba.clone(),
             SpritePixels::Indexed { indices, palette, .. } => {
                 let mut rgba = Vec::with_capacity(indices.len() * RGBA_BYTES);
                 for &index in indices {

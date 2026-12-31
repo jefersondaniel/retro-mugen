@@ -206,7 +206,7 @@ fn read_glyph_groups(bank_type: BankType, sprites: &SpriteFile) -> Result<GlyphG
                 let sprite_palette = lists_palettes.then_some(SpritePalette { palette, color_depth });
                 (trim_indices(image.size, indices).0, sprite_palette)
             }
-            SpritePixels::TrueColor { rgba } => (trim_true_color(image.size, rgba).0, None),
+            SpritePixels::TrueColor { rgba, opaque } => (trim_true_color(image.size, rgba, opaque).0, None),
         };
         group.glyphs.insert(
             code,

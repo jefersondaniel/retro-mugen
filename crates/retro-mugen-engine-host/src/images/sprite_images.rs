@@ -271,12 +271,12 @@ fn make_images(
             };
             (HeldPart::whole(size), image)
         }
-        SpritePixels::TrueColor { rgba } => {
+        SpritePixels::TrueColor { rgba, opaque } => {
             let (held, data) = if whole {
-                let data = true_color_image(image.size.width, image.size.height, rgba)?;
+                let data = true_color_image(image.size.width, image.size.height, rgba, opaque)?;
                 (HeldPart::whole(size), data)
             } else {
-                drawn_true_color_image(image.size, rgba)?
+                drawn_true_color_image(image.size, rgba, opaque)?
             };
             // The engine draws a larger one from tiles the program holds, so the GPU needn't keep
             // more for it.

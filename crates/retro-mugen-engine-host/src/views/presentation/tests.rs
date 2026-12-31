@@ -555,6 +555,30 @@ fn a_screen_made_stays_when_only_the_least_likely_next_one_wants_its_room() {
     assert!(!fetching.presentation.menu_made(MenuScreen::Options));
 }
 
+#[test]
+fn a_likelier_screen_takes_the_room_of_a_less_likely_one() {
+    let Some(content) = content() else { return };
+    let mut fetching = Fetching::new(&content, MemoryBudget::DEFAULT, WantsFace::Nothing);
+    fetching.reach_title_item(MainMenuOption::Options);
+    for _ in 0..200 {
+        fetching.frame(FrameInput::NONE);
+    }
+    // Every screen the title leads to is made. The select screen goes, with room for it but not
+    // for the options screen too, which is less likely.
+    let (presentation, renderer) = (&mut fetching.presentation, &mut fetching.renderer);
+    assert!(presentation.menu_made(MenuScreen::Options));
+    let select = presentation.menu_bytes(renderer, MenuScreen::Select);
+    presentation.release_menu(renderer, MenuScreen::Select).unwrap();
+    presentation.budget = MemoryBudget::of((select + 100) * 100 / 16);
+    let room = presentation.budget.resting_screens();
+    assert!(room > select && room < select + presentation.resting_bytes(renderer));
+    for _ in 0..200 {
+        assert_eq!(fetching.frame(FrameInput::NONE), Frame::Ran);
+    }
+    assert!(!fetching.presentation.menu_made(MenuScreen::Options), "it gave way");
+    assert!(fetching.presentation.menu_made(MenuScreen::Select));
+}
+
 /// Plays from the title to a fight. Gives the most frames a fight was being made on the screen
 /// before it, and what the frames did from the game's change to the fight to the first it ran on.
 fn frames_into_a_fight(fetching: &mut Fetching) -> (usize, Vec<Frame>) {

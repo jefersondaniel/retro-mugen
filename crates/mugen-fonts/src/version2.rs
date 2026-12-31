@@ -3,11 +3,14 @@
 //! banks are its palettes `0, bank`, or with `banktype = sprite` its sprite
 //! groups: bank `n` draws sprites `n, code` instead.
 
+use std::collections::hash_map::Entry;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
 use mugen_geometry::{IVec2, Size};
-use mugen_sprites::{trim_indices, trim_true_color, Palette, PaletteId, SpriteFile, SpritePixels};
+use mugen_sprites::{
+    trim_indices, trim_true_color, Palette, PaletteId, PictureId, SpriteFile, SpriteId, SpritePart, SpritePixels,
+};
 use mugen_text::{TextFile, TextSection, ValueSource};
 
 use crate::font_file::HIGHEST_ASCII_CODE;
@@ -167,10 +170,36 @@ struct GlyphGroups {
     palette: Arc<Palette>,
 }
 
+/// What a font keeps of a picture of its file, once read: every glyph that shows it takes it from
+/// here.
+struct ReadPicture {
+    /// The part of it that draws.
+    held: SpritePart,
+    /// The palette of one of indices; `None` for a true-colour one.
+    palette: Option<Arc<Palette>>,
+}
+
+impl ReadPicture {
+    fn read(sprites: &SpriteFile, id: SpriteId) -> Result<Self, FontError> {
+        let image = sprites.decode(id)?;
+        Ok(match image.pixels {
+            SpritePixels::Indexed { indices, palette, .. } => Self {
+                held: trim_indices(image.size, indices).0,
+                palette: Some(palette),
+            },
+            SpritePixels::TrueColor { rgba, opaque } => Self {
+                held: trim_true_color(image.size, rgba, opaque).0,
+                palette: None,
+            },
+        })
+    }
+}
+
 /// The glyph sets of the font's sprite groups. A sprite numbered 1 to 127 is the glyph of that
-/// character code; others are no glyph. Every glyph is decoded now, so that a file with a broken
-/// one is no font, and to find the part of it that draws; its pixels are then let go, and read
-/// again from the file, which the glyphs share, when something is drawn with them.
+/// character code; others are no glyph. Every glyph's picture is decoded now, so that a file with a
+/// broken one is no font, and to find the part of it that draws; its pixels are then let go, and
+/// read again from the file, which the glyphs share, when something is drawn with them. Fonts link
+/// letters they don't draw to one blank picture as large as the others: it is decoded once.
 fn read_glyph_groups(bank_type: BankType, sprites: &SpriteFile) -> Result<GlyphGroups, FontError> {
     let mut groups: BTreeMap<i32, GroupBeingRead> = BTreeMap::new();
     // The palette of the first indexed glyph, in file order: the font's palette in a file that
@@ -180,6 +209,7 @@ fn read_glyph_groups(bank_type: BankType, sprites: &SpriteFile) -> Result<GlyphG
     // lists none, every bank draws every glyph. Follows Ikemen-GO.
     let lists_palettes = !sprites.palettes().is_empty();
     let file = Arc::new(sprites.clone());
+    let mut pictures: HashMap<PictureId, ReadPicture> = HashMap::new();
     for id in sprites.ids() {
         let wanted_group = id.group == GLYPH_GROUP || bank_type == BankType::Sprite;
         let Ok(code) = u8::try_from(id.image) else {
@@ -193,31 +223,37 @@ fn read_glyph_groups(bank_type: BankType, sprites: &SpriteFile) -> Result<GlyphG
         if group.glyphs.contains_key(&code) {
             continue;
         }
-        let image = sprites.decode(id)?;
-        let color_depth = sprites
-            .info(id)
-            .map_or(mugen_sprites::NO_COLOR_DEPTH, |info| info.color_depth);
+        let (Some(info), Some(picture)) = (sprites.info(id), sprites.picture(id)) else {
+            continue;
+        };
+        let read = match pictures.entry(picture.clone()) {
+            Entry::Occupied(read) => read.into_mut(),
+            Entry::Vacant(unread) => unread.insert(ReadPicture::read(sprites, id)?),
+        };
         // A glyph is drawn as the sprite it is: through the font's banks when it is indexed,
         // as its own colours and alpha when it is true-colour.
-        let true_color = matches!(image.pixels, SpritePixels::TrueColor { .. });
-        let (held, sprite_palette) = match image.pixels {
-            SpritePixels::Indexed { indices, palette, .. } => {
-                first_glyph_palette.get_or_insert(palette.clone());
-                let sprite_palette = lists_palettes.then_some(SpritePalette { palette, color_depth });
-                (trim_indices(image.size, indices).0, sprite_palette)
-            }
-            SpritePixels::TrueColor { rgba, opaque } => (trim_true_color(image.size, rgba, opaque).0, None),
-        };
+        if let Some(palette) = &read.palette {
+            first_glyph_palette.get_or_insert_with(|| Arc::clone(palette));
+        }
+        let sprite_palette = read
+            .palette
+            .as_ref()
+            .filter(|_| lists_palettes)
+            .map(|palette| SpritePalette {
+                palette: Arc::clone(palette),
+                color_depth: info.color_depth,
+            });
         group.glyphs.insert(
             code,
             Glyph {
-                size: image.size,
-                axis: image.axis,
-                held,
+                size: info.size,
+                axis: info.axis,
+                held: read.held,
                 source: GlyphSource::Sprite(SpriteGlyph {
                     file: Arc::clone(&file),
                     id,
-                    true_color,
+                    picture,
+                    true_color: read.palette.is_none(),
                 }),
                 sprite_palette,
                 drawn_in_own_palette: false,

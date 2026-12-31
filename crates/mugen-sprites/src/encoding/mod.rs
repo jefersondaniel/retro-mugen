@@ -78,7 +78,7 @@ pub(crate) trait PixelDecoder {
 }
 
 /// The encoding of a sprite's pixels.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub(crate) enum SpriteEncoding {
     /// An SFF v1 PCX image.
     Pcx,

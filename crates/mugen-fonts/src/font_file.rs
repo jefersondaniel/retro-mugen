@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use mugen_geometry::{IVec2, Size};
-use mugen_sprites::{Palette, SpriteFile, SpritePart};
+use mugen_sprites::{Palette, PictureId, SpriteFile, SpritePart};
 
 use crate::glyph_pixels::{GlyphPixels, GlyphSource};
 use crate::glyph_set::{PaletteBank, SpriteBank};
@@ -49,6 +49,13 @@ pub struct SpritePalette {
     pub color_depth: u8,
 }
 
+/// What a glyph's pixels are of ([`Glyph::picture`]).
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
+pub struct GlyphPicture {
+    picture: PictureId,
+    drawn_in_own_palette: bool,
+}
+
 impl Glyph {
     /// Its pixels, those of [`Glyph::held`]. An FNT v2 glyph's are read from its file each time,
     /// so ask once and keep what is made of them.
@@ -56,6 +63,16 @@ impl Glyph {
         let own_palette = self.sprite_palette.as_ref().filter(|_| self.drawn_in_own_palette);
         self.source
             .pixels(self.held.size, own_palette.map(|sprite| sprite.palette.as_ref()))
+    }
+
+    /// What its pixels are of, known without reading them: two glyphs of one set with the same one
+    /// have the same [`Glyph::held`] and [`Glyph::pixels`], and can differ in their axis. `None` for
+    /// a glyph that is no sprite.
+    pub fn picture(&self) -> Option<GlyphPicture> {
+        self.source.picture().map(|picture| GlyphPicture {
+            picture: picture.clone(),
+            drawn_in_own_palette: self.drawn_in_own_palette,
+        })
     }
 
     /// Whether [`Glyph::pixels`] are true-colour ones, known without reading them.

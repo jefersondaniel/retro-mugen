@@ -4,7 +4,7 @@ use std::fmt;
 use std::sync::Arc;
 
 use mugen_geometry::Size;
-use mugen_sprites::{trim_indices, trim_true_color, Palette, SpriteFile, SpriteId, SpritePixels};
+use mugen_sprites::{trim_indices, trim_true_color, Palette, PictureId, SpriteFile, SpriteId, SpritePixels};
 
 /// The palette index a glyph leaves transparent.
 const TRANSPARENT_INDEX: u8 = 0;
@@ -65,6 +65,8 @@ pub(crate) enum GlyphSource {
 pub(crate) struct SpriteGlyph {
     pub(crate) file: Arc<SpriteFile>,
     pub(crate) id: SpriteId,
+    /// The picture of the file it shows, which other glyphs may show too.
+    pub(crate) picture: PictureId,
     /// Whether the sprite is true-colour.
     pub(crate) true_color: bool,
 }
@@ -127,6 +129,14 @@ impl GlyphSource {
         match self {
             Self::Held(pixels) => pixels.is_true_color(),
             Self::Sprite(sprite) => sprite.true_color,
+        }
+    }
+
+    /// The picture of its font's file, for a glyph that is a sprite.
+    pub(crate) fn picture(&self) -> Option<&PictureId> {
+        match self {
+            Self::Held(_) => None,
+            Self::Sprite(sprite) => Some(&sprite.picture),
         }
     }
 

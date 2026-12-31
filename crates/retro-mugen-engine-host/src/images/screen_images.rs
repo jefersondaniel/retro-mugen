@@ -72,6 +72,9 @@ pub struct ScreenImages {
     asked: u64,
     /// Whether a sprite has been made since it last [`fit`](Self::fit).
     made_since_fit: bool,
+    /// Whether it has had to let go of sprites: what it prepared from then on would push out what
+    /// it prepared before, which shows sooner.
+    lets_go: bool,
     /// The sprites it holds, listed again each time some are to go: kept for its room.
     held: Vec<HeldSprite>,
     #[cfg(test)]
@@ -100,6 +103,7 @@ impl ScreenImages {
             allowance: u64::MAX,
             asked: 0,
             made_since_fit: false,
+            lets_go: false,
             held: Vec::new(),
             #[cfg(test)]
             file_searches: 0,
@@ -112,9 +116,9 @@ impl ScreenImages {
         self
     }
 
-    /// Whether its atlas takes less than it may: whether to prepare another sprite.
+    /// Whether to prepare another sprite: its atlas takes less than it may, and always has.
     pub(crate) fn has_room(&self, renderer: &Renderer) -> bool {
-        self.allowance == u64::MAX || self.atlas_bytes(renderer) < self.allowance
+        self.allowance == u64::MAX || !self.lets_go && self.atlas_bytes(renderer) < self.allowance
     }
 
     /// Makes a sprite ahead, so that no frame does, unless there is no room to keep it: it is then
@@ -139,6 +143,7 @@ impl ScreenImages {
         if !std::mem::take(&mut self.made_since_fit) || self.atlas_bytes(renderer) <= self.allowance {
             return Ok(());
         }
+        self.lets_go = true;
         self.held.clear();
         for (file, images) in self.sprite_files.iter().enumerate() {
             images.list_held(file, &mut self.held);
@@ -472,6 +477,26 @@ mod tests {
 
         // One that went is made again.
         assert!(images.sprite(&mut renderer, &file, sprite(1), mask).unwrap().is_some());
+        assert_eq!(images.atlas_bytes(&renderer), 3 * LARGE_BYTES);
+    }
+
+    #[test]
+    fn a_screen_that_has_let_go_of_a_sprite_prepares_no_more() {
+        let mut renderer = renderer();
+        let mut images = ScreenImages::new(&mut renderer, &SharedFonts::default())
+            .unwrap()
+            .with_allowance(LARGE_BYTES * 5 / 2);
+        let file = large_sprites(5);
+        let mask = MaskPolicy::Index0Transparent;
+        for image in 0..3 {
+            images.prepare(&mut renderer, &file, sprite(image), mask).unwrap();
+        }
+        images.fit(&mut renderer).unwrap();
+        // Room for a part of another, which would push out the next to show.
+        assert_eq!(images.atlas_bytes(&renderer), 2 * LARGE_BYTES);
+        images.prepare(&mut renderer, &file, sprite(3), mask).unwrap();
+        assert_eq!(images.atlas_bytes(&renderer), 2 * LARGE_BYTES);
+        assert!(images.sprite(&mut renderer, &file, sprite(4), mask).unwrap().is_some());
         assert_eq!(images.atlas_bytes(&renderer), 3 * LARGE_BYTES);
     }
 

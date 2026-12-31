@@ -124,9 +124,6 @@ impl RetroMugen {
                 self.presentation
                     .prepare_fight(context.renderer, resources, fight, sprites)?;
                 self.finish_online_fight(context.renderer)?;
-                // It may have started in the update that loaded it: its sounds are the next events.
-                self.presentation
-                    .finish_shown_fight(context.renderer, &self.game.shown_screen())?;
             }
             GameEvent::StopFightSounds => self.audio.stop_fight_sounds(context.audio),
             GameEvent::StopFightSound(channel) => self.audio.stop_fight_channel(context.audio, channel),

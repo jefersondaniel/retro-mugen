@@ -428,18 +428,20 @@ impl Presentation {
     }
 
     /// Lets go of the menu screens that don't show until what they hold fits in their share of
-    /// the budget: first those that can't follow the screen showing, the least lately shown first,
-    /// then the one half made, then those of `following`, the least likely first. The screen
-    /// showing stays, and so does the one on the last frame drawn, which stays on screen while
-    /// the game waits for the next.
+    /// the budget: first one half made that isn't likely to show next, then those that can't
+    /// follow the screen showing, the least lately shown first, then those of `following`, the
+    /// least likely first. The likeliest, half made, stays: the game goes on from there when it
+    /// changes to it. The screen showing stays, and so does the one on the last frame drawn, which
+    /// stays on screen while the game waits for the next.
     fn fit_resting_screens(&mut self, renderer: &mut Renderer, following: &[MenuScreen]) -> anyhow::Result<()> {
         let showing = self.screen_uses.showing();
         while self.resting_bytes(renderer) > self.budget.resting_screens() {
-            if self.let_go_of_an_unlikely_screen(renderer, following)? {
+            let half_made = self.making.as_ref().map(|making| making.menu);
+            if half_made.is_some_and(|menu| Some(menu) != showing && following.first() != Some(&menu)) {
+                self.drop_making(renderer)?;
                 continue;
             }
-            if self.making.as_ref().is_some_and(|making| Some(making.menu) != showing) {
-                self.drop_making(renderer)?;
+            if self.let_go_of_an_unlikely_screen(renderer, following)? {
                 continue;
             }
             let least_likely = following
@@ -506,9 +508,12 @@ impl Presentation {
             if self.no_room_ahead {
                 return Ok(());
             }
-            // Screens that can't come next give theirs up to one that can.
+            // Screens that can't come next give theirs up to one that can, but not to the least
+            // likely of several: on the select screen, the victory screen would go after every
+            // match for a title few go back to.
+            let likely = following.len() == 1 || following.last() != Some(&next);
             while self.resting_bytes(renderer) >= self.budget.resting_screens() {
-                if !self.let_go_of_an_unlikely_screen(renderer, following)? {
+                if !likely || !self.let_go_of_an_unlikely_screen(renderer, following)? {
                     self.no_room_ahead = true;
                     return Ok(());
                 }

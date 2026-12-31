@@ -6,11 +6,10 @@ use engine::Renderer;
 use mugen_animations::AnimationFrame;
 use mugen_elements::ElementDefinition;
 use mugen_geometry::{CoordinateSpace, Vec2};
-use mugen_screens::{CharacterReference, SelectData};
+use mugen_screens::{CharacterReference, LargePortraitPlace, SelectData};
 use mugen_sprites::{SpriteFile, SpriteId};
-use retro_mugen_game::PortraitKind;
 
-use crate::images::{PortraitImages, ScreenImages};
+use crate::images::{PortraitImages, PortraitLook, ScreenImages};
 use crate::views::draw_layer::DrawLayer;
 use crate::views::element_layers::ElementLayers;
 use crate::views::element_view::{ElementSource, ElementView};
@@ -44,6 +43,7 @@ pub(crate) fn portrait_placement(
 /// What a face shows this frame.
 pub(crate) struct FaceLook<'a> {
     pub(crate) character: Option<CharacterReference>,
+    pub(crate) place: LargePortraitPlace,
     /// Which of the character's sprites the face shows: `None` for none.
     pub(crate) sprite: Option<SpriteId>,
     pub(crate) loading_frame: Option<AnimationFrame>,
@@ -98,6 +98,7 @@ impl FaceView {
     ) -> anyhow::Result<()> {
         let FaceLook {
             character,
+            place,
             sprite,
             loading_frame,
             data,
@@ -105,14 +106,17 @@ impl FaceView {
             motif_width,
             space,
         } = look;
-        let shown = character.map(|character| portraits.look(character, sprite.map(PortraitKind::Large)));
-        let texture = shown.and_then(|shown| shown.texture);
-        self.portrait.show(renderer, element, character, texture, |character| {
-            portrait_placement(space, element, Vec2::ZERO, data, character, motif_width)
-        })?;
-        let waiting = shown.is_some_and(|shown| shown.waiting);
-        self.loading.set_visible(renderer, waiting)?;
-        if waiting {
+        // One that names no sprite shows nothing and waits for nothing.
+        let shown = match (character, sprite) {
+            (Some(character), Some(_)) => portraits.large(character, place),
+            _ => PortraitLook::NOTHING,
+        };
+        self.portrait
+            .show(renderer, element, character, shown.texture, |character| {
+                portrait_placement(space, element, Vec2::ZERO, data, character, motif_width)
+            })?;
+        self.loading.set_visible(renderer, shown.waiting)?;
+        if shown.waiting {
             self.loading.show_frame(renderer, images, sprites, loading_frame)?;
         }
         Ok(())

@@ -2,7 +2,8 @@
 //! of each sprite file at a time while the screens run.
 //!
 //! The small portrait of every character is wanted from the start, and the large
-//! ones only while a cursor is on the character. What a cursor is on comes first.
+//! ones only in the places that need them ([`NeededPortraits`]), such as those of the player whose
+//! cursor is on the character. What a cursor is on comes first.
 //! Which sprite each portrait is comes from the motif ([`PortraitSprites`]): only
 //! those are read, never the rest of the file.
 //! Whatever arrives goes out as an event; nothing here reaches the screens' state,
@@ -23,25 +24,26 @@ use std::sync::Arc;
 
 use mugen_file_system::FileCache;
 use mugen_screens::{
-    CharacterReference, PortraitSprites, SelectCache, SelectCell, SelectData, FALLBACK_VICTORY_PORTRAIT,
+    CharacterReference, LargePortraitPlace, LargePortraitPlaces, PortraitSprites, SelectCache, SelectCell, SelectData,
+    FALLBACK_VICTORY_PORTRAIT,
 };
 use mugen_sprites::{ReadSprite, Sprite, SpriteError, SpriteFileReader, SpriteId};
 
 use super::cached_portrait_reader::CachedPortraitReader;
+use super::needed_portraits::NeededPortraits;
 use super::sprite_file_read::{advance_reader, reads_in_flight, ReaderStep, DECODED_PIXELS_PER_FRAME};
 
 /// How many characters' large portraits are kept. Besides the two cursors', going back to a
 /// character just left shows it at once.
 const LARGE_PORTRAITS_KEPT: usize = 4;
 
-/// Which of a character's portraits, with the sprite it shows: a portrait is known by both, as
-/// the motif chooses the sprite of each.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+/// Which of a character's portraits.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum PortraitKind {
-    /// The grid's.
+    /// The grid's, with the sprite it shows.
     Small(SpriteId),
-    /// A select screen face's, or a versus screen side's.
-    Large(SpriteId),
+    /// The large ones in these places, which all show the same sprite.
+    Large(LargePortraitPlaces),
     /// The victory screen's: the sprite its motif names, else `9000,1`.
     Victory,
 }
@@ -62,8 +64,12 @@ pub enum PortraitChange {
         kind: PortraitKind,
         reason: SpriteError,
     },
-    /// A character's large portraits were let go of, to keep few of them.
-    Dropped { character: CharacterReference },
+    /// A character's large portraits were let go of, to keep few of them, but for those in the
+    /// places `kept`, which are needed still.
+    Dropped {
+        character: CharacterReference,
+        kept: LargePortraitPlaces,
+    },
     /// The victory screen's portrait was let go of, as the screen ended.
     VictoryDropped { character: CharacterReference },
 }
@@ -74,6 +80,8 @@ enum PortraitRead {
     NotWanted,
     Wanted,
     Done,
+    /// The character lacks it, or it can't be read: it isn't tried again.
+    Missing,
 }
 
 /// The sprites read of every character, from the motif.
@@ -81,8 +89,9 @@ struct ReadSprites {
     /// The grid's: wanted from the start, of each character with a cell. `None` when the grid
     /// shows none.
     small: Option<SpriteId>,
-    /// The large portraits', each once: wanted while a cursor is on the character.
-    large: Vec<SpriteId>,
+    /// The large portraits', by [`LargePortraitPlace::index`]: wanted while their place needs the
+    /// character.
+    large: [Option<SpriteId>; LargePortraitPlace::COUNT],
     /// Every one of them, each once.
     every: Vec<SpriteId>,
 }
@@ -130,8 +139,9 @@ struct CharacterPortraits {
     candidate: usize,
     reader: PortraitReader,
     small: PortraitRead,
-    /// One for each of [`ReadSprites::large`].
-    large: Vec<PortraitRead>,
+    /// By [`LargePortraitPlace::index`]. A sprite several places show is read once for those that
+    /// want it.
+    large: [PortraitRead; LargePortraitPlace::COUNT],
     /// Whether the cache holds bytes fetched for a read that hasn't finished.
     holds_bytes: bool,
 }
@@ -157,7 +167,7 @@ impl CharacterPortraits {
                 Some(_) if in_grid => PortraitRead::Wanted,
                 _ => PortraitRead::Done,
             },
-            large: vec![PortraitRead::NotWanted; sprites.large.len()],
+            large: [PortraitRead::NotWanted; LargePortraitPlace::COUNT],
             holds_bytes: false,
         };
         portraits.want_again(sprites);
@@ -178,18 +188,18 @@ impl CharacterPortraits {
         if let (Some(sprite), PortraitRead::Wanted) = (sprites.small, self.small) {
             self.reader.want(sprite);
         }
-        for (&sprite, &read) in sprites.large.iter().zip(&self.large) {
-            if read == PortraitRead::Wanted {
+        for (sprite, read) in sprites.large.iter().zip(self.large) {
+            if let (&Some(sprite), PortraitRead::Wanted) = (sprite, read) {
                 self.reader.want(sprite);
             }
         }
     }
 
-    /// Wants the large portraits not read yet.
-    fn want_large(&mut self, sprites: &ReadSprites) {
-        for (&sprite, read) in sprites.large.iter().zip(&mut self.large) {
-            if *read == PortraitRead::NotWanted {
-                *read = PortraitRead::Wanted;
+    /// Wants the large portraits in `places` not read yet.
+    fn want_large(&mut self, places: LargePortraitPlaces, sprites: &ReadSprites) {
+        for place in places.iter().map(LargePortraitPlace::index) {
+            if let (Some(sprite), PortraitRead::NotWanted) = (sprites.large[place], self.large[place]) {
+                self.large[place] = PortraitRead::Wanted;
                 self.reader.want(sprite);
             }
         }
@@ -233,30 +243,54 @@ impl CharacterPortraits {
         }
     }
 
-    /// The portraits that were waiting for `finished`, now done: the grid's, a large one, or
-    /// both when they show the same sprite, which is read once.
-    fn take_waiting(&mut self, finished: SpriteId, sprites: &ReadSprites) -> [Option<PortraitKind>; 2] {
-        let small = sprites.small == Some(finished) && self.small == PortraitRead::Wanted;
-        if small {
+    /// Whether the grid's portrait was waiting for `finished`, which is done now.
+    fn take_waiting_small(&mut self, finished: SpriteId, sprites: &ReadSprites) -> bool {
+        let waiting = sprites.small == Some(finished) && self.small == PortraitRead::Wanted;
+        if waiting {
             self.small = PortraitRead::Done;
         }
-        // Each large sprite is listed once.
-        let large = sprites
-            .large
-            .iter()
-            .zip(&mut self.large)
-            .find(|(&sprite, read)| sprite == finished && **read == PortraitRead::Wanted)
-            .map(|(_, read)| *read = PortraitRead::Done)
-            .is_some();
-        [
-            small.then_some(PortraitKind::Small(finished)),
-            large.then_some(PortraitKind::Large(finished)),
-        ]
+        waiting
     }
 
-    /// Forgets its large portraits, to read them again when a cursor comes back.
-    fn drop_large(&mut self) {
-        self.large.fill(PortraitRead::NotWanted);
+    /// The places of the large portraits that were waiting for `finished`, done now. When it is
+    /// `missing` and one waited, those are all the places that show it, and none asks again.
+    fn take_waiting_large(&mut self, finished: SpriteId, missing: bool, sprites: &ReadSprites) -> LargePortraitPlaces {
+        let shows = |place: &LargePortraitPlace| sprites.large[place.index()] == Some(finished);
+        let waiting: LargePortraitPlaces = LargePortraitPlace::ALL
+            .into_iter()
+            .filter(shows)
+            .filter(|place| self.large[place.index()] == PortraitRead::Wanted)
+            .collect();
+        let (done, read) = match missing && !waiting.is_empty() {
+            true => (
+                LargePortraitPlace::ALL.into_iter().filter(shows).collect(),
+                PortraitRead::Missing,
+            ),
+            false => (waiting, PortraitRead::Done),
+        };
+        for place in done.iter() {
+            self.large[place.index()] = read;
+        }
+        done
+    }
+
+    /// Whether any of its large portraits was handed on and not let go of since.
+    fn holds_large(&self) -> bool {
+        self.large.contains(&PortraitRead::Done)
+    }
+
+    /// Forgets its large portraits but those in the places `kept`, to read them again when
+    /// they are needed again. Says whether one had been handed on.
+    fn drop_large_except(&mut self, kept: LargePortraitPlaces) -> bool {
+        let mut dropped = false;
+        for place in LargePortraitPlace::ALL {
+            let read = &mut self.large[place.index()];
+            if !kept.contains(place) && matches!(read, PortraitRead::Wanted | PortraitRead::Done) {
+                dropped |= *read == PortraitRead::Done;
+                *read = PortraitRead::NotWanted;
+            }
+        }
+        dropped
     }
 }
 
@@ -389,7 +423,7 @@ impl PortraitLoader {
             .collect();
         let read = ReadSprites {
             small: sprites.grid,
-            large: sprites.large(),
+            large: LargePortraitPlace::ALL.map(|place| sprites.large_in(place)),
             every: sprites.read_before_a_fight(),
         };
         let cached = |definition_path: &str| {
@@ -471,27 +505,25 @@ impl PortraitLoader {
         }
     }
 
-    /// Moves reads on, the characters in `shown` first: those the cursors are on.
-    pub fn poll(
-        &mut self,
-        files: &mut FileCache,
-        shown: [Option<CharacterReference>; 2],
-        changes: &mut Vec<PortraitChange>,
-    ) {
+    /// Moves reads on, those of the characters `needed` first.
+    pub fn poll(&mut self, files: &mut FileCache, needed: &NeededPortraits, changes: &mut Vec<PortraitChange>) {
+        if needed.no_others {
+            self.drop_all_but(needed, changes);
+        }
         let reads_in_flight = reads_in_flight(files);
         let mut budget = DECODED_PIXELS_PER_FRAME;
-        for character in shown.into_iter().flatten() {
-            self.characters[character.0].want_large(&self.sprites);
-            self.advance(character, files, reads_in_flight, &shown, &mut budget, changes);
+        for character in needed.each_character() {
+            self.characters[character.0].want_large(needed.places_of(character), &self.sprites);
+            self.advance(character, files, reads_in_flight, needed, &mut budget, changes);
         }
         for index in 0..self.characters.len() {
             let character = CharacterReference(index);
-            if shown.contains(&Some(character)) {
+            if !needed.places_of(character).is_empty() {
                 continue;
             }
             if self.characters[index].needs_reading_for_the_grid() {
                 if budget > 0 {
-                    self.advance(character, files, reads_in_flight, &shown, &mut budget, changes);
+                    self.advance(character, files, reads_in_flight, needed, &mut budget, changes);
                 }
             } else if self.characters[index].holds_bytes {
                 // Waiting for a cursor to come back: what it fetched needn't wait too.
@@ -504,12 +536,26 @@ impl PortraitLoader {
         }
     }
 
+    /// Lets go of every large portrait `needed` doesn't have.
+    fn drop_all_but(&mut self, needed: &NeededPortraits, changes: &mut Vec<PortraitChange>) {
+        for (index, portraits) in self.characters.iter_mut().enumerate() {
+            let character = CharacterReference(index);
+            let kept = needed.places_of(character);
+            if portraits.drop_large_except(kept) {
+                changes.push(PortraitChange::Dropped { character, kept });
+            }
+        }
+        let characters = &self.characters;
+        self.large_kept
+            .retain(|character| characters[character.0].holds_large());
+    }
+
     fn advance(
         &mut self,
         character: CharacterReference,
         files: &mut FileCache,
         reads_in_flight: usize,
-        shown: &[Option<CharacterReference>; 2],
+        needed: &NeededPortraits,
         budget: &mut u32,
         changes: &mut Vec<PortraitChange>,
     ) {
@@ -517,7 +563,7 @@ impl PortraitLoader {
             self.characters[character.0].advance(files, reads_in_flight, &self.sprites, *budget);
         }
         while let Some(finished) = self.characters[character.0].reader.take_finished() {
-            self.finish(character, finished, shown, budget, changes);
+            self.finish(character, finished, needed, budget, changes);
         }
     }
 
@@ -525,58 +571,67 @@ impl PortraitLoader {
         &mut self,
         character: CharacterReference,
         finished: ReadSprite,
-        shown: &[Option<CharacterReference>; 2],
+        needed: &NeededPortraits,
         budget: &mut u32,
         changes: &mut Vec<PortraitChange>,
     ) {
-        let [small, large] = self.characters[character.0].take_waiting(finished.id, &self.sprites);
         let result = finished.result;
+        let portraits = &mut self.characters[character.0];
+        let small = portraits.take_waiting_small(finished.id, &self.sprites);
+        let large = portraits.take_waiting_large(finished.id, result.is_err(), &self.sprites);
         if let Ok(sprite) = &result {
             *budget = budget.saturating_sub(sprite.size.width.saturating_mul(sprite.size.height));
         }
-        match (small, large) {
+        let small = small.then_some(PortraitKind::Small(finished.id));
+        match (small, large.is_empty()) {
             // A sprite both the grid and a face show goes to each.
-            (Some(small), Some(large)) => {
+            (Some(small), false) => {
                 changes.push(portrait_change(character, small, result.clone()));
-                self.hand_on_large(character, large, result, shown, changes);
+                self.hand_on_large(character, large, result, needed, changes);
             }
-            (Some(small), None) => changes.push(portrait_change(character, small, result)),
-            (None, Some(large)) => self.hand_on_large(character, large, result, shown, changes),
-            (None, None) => {}
+            (Some(small), true) => changes.push(portrait_change(character, small, result)),
+            (None, false) => self.hand_on_large(character, large, result, needed, changes),
+            (None, true) => {}
         }
     }
 
-    /// Hands a large portrait on, with room made for it when it shows.
+    /// Hands on the large portrait in `places`, with room made for it when it shows.
     fn hand_on_large(
         &mut self,
         character: CharacterReference,
-        kind: PortraitKind,
+        places: LargePortraitPlaces,
         result: Result<Sprite, SpriteError>,
-        shown: &[Option<CharacterReference>; 2],
+        needed: &NeededPortraits,
         changes: &mut Vec<PortraitChange>,
     ) {
         if result.is_ok() {
-            self.keep_large(character, shown, changes);
+            self.keep_large(character, needed, changes);
         }
-        changes.push(portrait_change(character, kind, result));
+        changes.push(portrait_change(character, PortraitKind::Large(places), result));
     }
 
-    /// Makes room for one more character's large portraits: the oldest no cursor is on goes.
+    /// Makes room for one more character's large portraits: the oldest not needed goes.
     fn keep_large(
         &mut self,
         character: CharacterReference,
-        shown: &[Option<CharacterReference>; 2],
+        needed: &NeededPortraits,
         changes: &mut Vec<PortraitChange>,
     ) {
         if self.large_kept.contains(&character) {
             return;
         }
         if self.large_kept.len() >= LARGE_PORTRAITS_KEPT {
-            let oldest = self.large_kept.iter().position(|kept| !shown.contains(&Some(*kept)));
+            let oldest = self
+                .large_kept
+                .iter()
+                .position(|&kept| needed.places_of(kept).is_empty());
             if let Some(oldest) = oldest {
                 let dropped = self.large_kept.remove(oldest);
-                self.characters[dropped.0].drop_large();
-                changes.push(PortraitChange::Dropped { character: dropped });
+                self.characters[dropped.0].drop_large_except(LargePortraitPlaces::NONE);
+                changes.push(PortraitChange::Dropped {
+                    character: dropped,
+                    kept: LargePortraitPlaces::NONE,
+                });
             }
         }
         self.large_kept.push(character);
@@ -608,6 +663,28 @@ mod tests {
 
     /// The width the characters' portraits were made for.
     const LOCAL_WIDTH: u32 = 320;
+
+    /// What the select screen needs with the players' cursors on `shown`: each player's own face
+    /// and side of the versus screen.
+    fn under_cursors(shown: [Option<CharacterReference>; 2]) -> NeededPortraits {
+        let mut needed = NeededPortraits::default();
+        for (player, character) in shown.into_iter().enumerate() {
+            needed = needed
+                .with(LargePortraitPlace::Face(player), character)
+                .with(LargePortraitPlace::Versus(player), character);
+        }
+        needed
+    }
+
+    /// The large portraits in `places`.
+    fn large_in<const PLACES: usize>(places: [LargePortraitPlace; PLACES]) -> PortraitKind {
+        PortraitKind::Large(places.into_iter().collect())
+    }
+
+    /// Those of player `player`: their face, and their side of the versus screen.
+    fn large_of(player: usize) -> PortraitKind {
+        large_in([LargePortraitPlace::Face(player), LargePortraitPlace::Versus(player)])
+    }
 
     /// A grid of one row of `columns` cells, with a line for each of `names`, each fought on one
     /// stage: those past the grid have no cell. Built field by field, as reading `select.def`
@@ -696,7 +773,7 @@ mod tests {
         let mut files = FileCache::new();
         let mut changes = Vec::new();
         for _ in 0..FRAMES {
-            loader.poll(&mut files, [shown, None], &mut changes);
+            loader.poll(&mut files, &under_cursors([shown, None]), &mut changes);
             loader.poll_victory(&mut files, shown, &mut changes);
             serve(&mut files, file);
         }
@@ -720,7 +797,7 @@ mod tests {
         let mut files = FileCache::new();
         let mut changes = Vec::new();
         for _ in 0..FRAMES {
-            loader.poll(&mut files, [shown, None], &mut changes);
+            loader.poll(&mut files, &under_cursors([shown, None]), &mut changes);
             loader.poll_victory(&mut files, shown, &mut changes);
             serve(&mut files, file);
         }
@@ -753,7 +830,7 @@ mod tests {
             let mut loader = PortraitLoader::new(&data(), &PortraitSprites::default(), None);
             let mut changes = Vec::new();
             for _ in 0..FRAMES {
-                loader.poll(&mut files, [Some(ONE), None], &mut changes);
+                loader.poll(&mut files, &under_cursors([Some(ONE), None]), &mut changes);
                 loader.poll_victory(&mut files, Some(ONE), &mut changes);
                 for request in files.take_requests() {
                     files.complete(request, FileAnswer::NotFound);
@@ -820,7 +897,7 @@ mod tests {
         let mut files = FileCache::new();
         let mut changes = Vec::new();
         for _ in 0..FRAMES {
-            loader.poll(&mut files, [Some(ONE), None], &mut changes);
+            loader.poll(&mut files, &under_cursors([Some(ONE), None]), &mut changes);
             assert!(files.take_requests().is_empty(), "nothing is fetched");
         }
         changes
@@ -839,7 +916,7 @@ mod tests {
             widths,
             [
                 (PortraitKind::Small(SMALL_PORTRAIT), SMALL_WIDTH),
-                (PortraitKind::Large(LARGE_PORTRAIT), LARGE_WIDTH)
+                (large_of(0), LARGE_WIDTH)
             ]
         );
         // One without 9000,1 shows the sprite the motif names for its face all the same.
@@ -852,7 +929,7 @@ mod tests {
             changes.into_iter().map(outcome).collect::<Vec<_>>(),
             [
                 (PortraitKind::Small(SMALL_PORTRAIT), Ok(SMALL_WIDTH)),
-                (PortraitKind::Large(SMALL_PORTRAIT), Ok(SMALL_WIDTH)),
+                (large_of(0), Ok(SMALL_WIDTH)),
             ]
         );
     }
@@ -864,13 +941,17 @@ mod tests {
         let named = large_portraits_showing(THIRD_PORTRAIT);
         let without_third = sprite_file(&[(SMALL_PORTRAIT, SMALL_WIDTH), (LARGE_PORTRAIT, LARGE_WIDTH)]);
         for (file, large) in [
-            (every_portrait(), Ok(THIRD_WIDTH)),
-            (without_third, Err(SpriteError::MissingSprite(THIRD_PORTRAIT))),
+            (every_portrait(), (large_of(0), Ok(THIRD_WIDTH))),
+            // Every place that shows it lacks it, whoever's cursor asked.
+            (
+                without_third,
+                (
+                    large_in(LargePortraitPlace::ALL),
+                    Err(SpriteError::MissingSprite(THIRD_PORTRAIT)),
+                ),
+            ),
         ] {
-            let expected = [
-                (PortraitKind::Small(SMALL_PORTRAIT), Ok(SMALL_WIDTH)),
-                (PortraitKind::Large(THIRD_PORTRAIT), large),
-            ];
+            let expected = [(PortraitKind::Small(SMALL_PORTRAIT), Ok(SMALL_WIDTH)), large];
             let sorted = |mut outcomes: Vec<(PortraitKind, Result<u32, SpriteError>)>| {
                 outcomes.sort_by_key(|(kind, _)| matches!(kind, PortraitKind::Large(_)));
                 outcomes
@@ -897,7 +978,7 @@ mod tests {
         let mut files = FileCache::new();
         let mut changes = Vec::new();
         for _ in 0..FRAMES {
-            loader.poll(&mut files, [Some(ONE), None], &mut changes);
+            loader.poll(&mut files, &under_cursors([Some(ONE), None]), &mut changes);
             serve(&mut files, &file);
         }
         let widths: Vec<(PortraitKind, u32)> = changes
@@ -911,7 +992,7 @@ mod tests {
             widths,
             [
                 (PortraitKind::Small(SMALL_PORTRAIT), SMALL_WIDTH),
-                (PortraitKind::Large(LARGE_PORTRAIT), LARGE_WIDTH)
+                (large_of(0), LARGE_WIDTH)
             ]
         );
     }
@@ -924,7 +1005,7 @@ mod tests {
             loaded,
             [
                 (PortraitKind::Small(SMALL_PORTRAIT), SMALL_WIDTH),
-                (PortraitKind::Large(LARGE_PORTRAIT), LARGE_WIDTH),
+                (large_of(0), LARGE_WIDTH),
             ]
         );
     }
@@ -944,9 +1025,9 @@ mod tests {
         assert_eq!(
             loaded,
             [
-                (PortraitKind::Large(SMALL_PORTRAIT), SMALL_WIDTH),
+                (large_in([LargePortraitPlace::Face(0)]), SMALL_WIDTH),
                 (PortraitKind::Small(LARGE_PORTRAIT), LARGE_WIDTH),
-                (PortraitKind::Large(LARGE_PORTRAIT), LARGE_WIDTH),
+                (large_in([LargePortraitPlace::Versus(0)]), LARGE_WIDTH),
             ]
         );
     }
@@ -970,7 +1051,7 @@ mod tests {
         let mut loader = PortraitLoader::new(&data(), &sprites, None);
         let mut files = FileCache::new();
         let mut changes = Vec::new();
-        loader.poll(&mut files, [None, None], &mut changes);
+        loader.poll(&mut files, &NeededPortraits::default(), &mut changes);
         assert!(files.take_requests().is_empty());
         assert!(changes.is_empty());
     }
@@ -987,7 +1068,7 @@ mod tests {
             loaded,
             [
                 (PortraitKind::Small(SMALL_PORTRAIT), SMALL_WIDTH),
-                (PortraitKind::Large(SMALL_PORTRAIT), SMALL_WIDTH),
+                (large_of(0), SMALL_WIDTH),
             ]
         );
     }
@@ -1062,8 +1143,13 @@ mod tests {
 
         /// `frames` frames with the cursors on `shown`.
         fn frames_with_cursors(&mut self, shown: [Option<CharacterReference>; 2], frames: usize) {
+            self.frames_needing(under_cursors(shown), frames);
+        }
+
+        /// `frames` frames with the screen needing `needed`.
+        fn frames_needing(&mut self, needed: NeededPortraits, frames: usize) {
             for _ in 0..frames {
-                self.loader.poll(&mut self.files, shown, &mut self.changes);
+                self.loader.poll(&mut self.files, &needed, &mut self.changes);
                 for request in self.files.take_requests() {
                     self.in_flight.push((self.delay, request));
                 }
@@ -1093,16 +1179,16 @@ mod tests {
             }
         }
 
-        /// How many times `character`'s large portrait of `sprite` arrived, and was let go of.
-        fn large_arrivals_and_drops(&self, character: CharacterReference, sprite: SpriteId) -> (usize, usize) {
+        /// How many times large portraits of `character` arrived, and were let go of.
+        fn large_arrivals_and_drops(&self, character: CharacterReference) -> (usize, usize) {
             let arrivals = self.changes.iter().filter(|change| {
-                matches!(change, PortraitChange::Loaded { character: of, kind: PortraitKind::Large(shown), .. }
-                    if *of == character && *shown == sprite)
+                matches!(change, PortraitChange::Loaded { character: of, kind: PortraitKind::Large(_), .. }
+                    if *of == character)
             });
             let drops = self
                 .changes
                 .iter()
-                .filter(|change| matches!(change, PortraitChange::Dropped { character: of } if *of == character));
+                .filter(|change| matches!(change, PortraitChange::Dropped { character: of, .. } if *of == character));
             (arrivals.count(), drops.count())
         }
     }
@@ -1124,16 +1210,13 @@ mod tests {
         };
         assert_eq!(
             seen(&[(SMALL_PORTRAIT, SMALL_WIDTH), (THIRD_PORTRAIT, THIRD_WIDTH)]),
-            [
-                (PortraitKind::Large(SMALL_PORTRAIT), Ok(SMALL_WIDTH)),
-                (PortraitKind::Victory, Ok(THIRD_WIDTH)),
-            ],
+            [(large_of(0), Ok(SMALL_WIDTH)), (PortraitKind::Victory, Ok(THIRD_WIDTH)),],
             "the sprites named, without 9000,1"
         );
         assert_eq!(
             seen(&[(LARGE_PORTRAIT, LARGE_WIDTH)]),
             [
-                (PortraitKind::Large(SMALL_PORTRAIT), missing(SMALL_PORTRAIT)),
+                (large_in(LargePortraitPlace::ALL), missing(SMALL_PORTRAIT)),
                 (PortraitKind::Victory, Ok(LARGE_WIDTH)),
             ],
             "9000,1 alone"
@@ -1141,7 +1224,7 @@ mod tests {
         assert_eq!(
             seen(&[(SpriteId::new(0, 0), SMALL_WIDTH)]),
             [
-                (PortraitKind::Large(SMALL_PORTRAIT), missing(SMALL_PORTRAIT)),
+                (large_in(LargePortraitPlace::ALL), missing(SMALL_PORTRAIT)),
                 (PortraitKind::Victory, missing(LARGE_PORTRAIT)),
             ],
             "neither"
@@ -1156,21 +1239,11 @@ mod tests {
             visit.frames(Some(CharacterReference(number)), FRAMES);
         }
         // Four kept: the fifth and sixth let go of the first two, oldest first.
-        assert_eq!(visit.large_arrivals_and_drops(ONE, LARGE_PORTRAIT), (1, 1));
-        assert_eq!(
-            visit.large_arrivals_and_drops(CharacterReference(1), LARGE_PORTRAIT),
-            (1, 1)
-        );
-        assert_eq!(
-            visit.large_arrivals_and_drops(CharacterReference(2), LARGE_PORTRAIT),
-            (1, 0)
-        );
+        assert_eq!(visit.large_arrivals_and_drops(ONE), (1, 1));
+        assert_eq!(visit.large_arrivals_and_drops(CharacterReference(1)), (1, 1));
+        assert_eq!(visit.large_arrivals_and_drops(CharacterReference(2)), (1, 0));
         visit.frames(Some(ONE), FRAMES);
-        assert_eq!(
-            visit.large_arrivals_and_drops(ONE, LARGE_PORTRAIT),
-            (2, 1),
-            "read again"
-        );
+        assert_eq!(visit.large_arrivals_and_drops(ONE), (2, 1), "read again");
     }
 
     #[test]
@@ -1180,11 +1253,11 @@ mod tests {
         let second = CharacterReference(1);
         // Long enough for the walk to start, not for the large portrait to arrive.
         visit.frames(Some(ONE), DELAY);
-        assert_eq!(visit.large_arrivals_and_drops(ONE, LARGE_PORTRAIT), (0, 0));
+        assert_eq!(visit.large_arrivals_and_drops(ONE), (0, 0));
         visit.frames(Some(second), FRAMES);
-        assert_eq!(visit.large_arrivals_and_drops(second, LARGE_PORTRAIT), (1, 0));
+        assert_eq!(visit.large_arrivals_and_drops(second), (1, 0));
         visit.frames(Some(ONE), FRAMES);
-        assert_eq!(visit.large_arrivals_and_drops(ONE, LARGE_PORTRAIT), (1, 0));
+        assert_eq!(visit.large_arrivals_and_drops(ONE), (1, 0));
         assert!(
             !visit
                 .changes
@@ -1199,7 +1272,7 @@ mod tests {
     fn both_cursors_on_a_character_show_its_large_portrait_once() {
         let mut visit = Visit::new(1, PortraitSprites::default(), every_portrait(), 1);
         visit.frames_with_cursors([Some(ONE), Some(ONE)], FRAMES);
-        assert_eq!(visit.large_arrivals_and_drops(ONE, LARGE_PORTRAIT), (1, 0));
+        assert_eq!(visit.large_arrivals_and_drops(ONE), (1, 0));
     }
 
     #[test]
@@ -1221,10 +1294,104 @@ mod tests {
         visit.frames(Some(past_the_grid), FRAMES);
         assert_eq!(
             portraits(&visit.changes),
+            [(ONE, PortraitKind::Small(SMALL_PORTRAIT)), (past_the_grid, large_of(0)),]
+        );
+    }
+    /// The large portraits handed on and let go of, in order.
+    fn large_changes(changes: &[PortraitChange]) -> Vec<(CharacterReference, &'static str, LargePortraitPlaces)> {
+        changes
+            .iter()
+            .filter_map(|change| match change {
+                PortraitChange::Loaded {
+                    character,
+                    kind: PortraitKind::Large(places),
+                    ..
+                } => Some((*character, "arrived in", *places)),
+                PortraitChange::Dropped { character, kept } => Some((*character, "kept in", *kept)),
+                _ => None,
+            })
+            .collect()
+    }
+
+    fn places<const PLACES: usize>(places: [LargePortraitPlace; PLACES]) -> LargePortraitPlaces {
+        places.into_iter().collect()
+    }
+
+    #[test]
+    fn a_cursor_reads_the_portraits_of_its_own_player_only() {
+        use LargePortraitPlace::{Face, Versus};
+        let mut visit = Visit::new(1, PortraitSprites::default(), every_portrait(), 0);
+        visit.frames_with_cursors([Some(ONE), None], FRAMES);
+        visit.frames_with_cursors([Some(ONE), Some(ONE)], FRAMES);
+        assert_eq!(
+            large_changes(&visit.changes),
             [
-                (ONE, PortraitKind::Small(SMALL_PORTRAIT)),
-                (past_the_grid, PortraitKind::Large(LARGE_PORTRAIT)),
+                (ONE, "arrived in", places([Face(0), Versus(0)])),
+                (ONE, "arrived in", places([Face(1), Versus(1)])),
             ]
         );
+    }
+
+    #[test]
+    fn once_no_others_are_needed_all_but_those_go_and_are_read_again_when_needed_again() {
+        use LargePortraitPlace::{Face, Versus};
+        let second = CharacterReference(1);
+        let mut visit = Visit::new(2, PortraitSprites::default(), every_portrait(), 0);
+        visit.frames(Some(second), FRAMES);
+        visit.frames(Some(ONE), FRAMES);
+        visit.changes.clear();
+        // Its pick is final: what shows on the select screen stays.
+        let final_pick = under_cursors([Some(ONE), None]).with_no_others(true);
+        visit.frames_needing(final_pick, FRAMES);
+        assert_eq!(large_changes(&visit.changes), [(second, "kept in", places([]))]);
+        visit.changes.clear();
+        // The versus screen has been drawn.
+        let versus = NeededPortraits::default()
+            .with(Versus(0), Some(ONE))
+            .with_no_others(true);
+        visit.frames_needing(versus, FRAMES);
+        assert_eq!(large_changes(&visit.changes), [(ONE, "kept in", places([Versus(0)]))]);
+        visit.changes.clear();
+        // Back on the select screen.
+        visit.frames(Some(ONE), FRAMES);
+        visit.frames(Some(second), FRAMES);
+        assert_eq!(
+            large_changes(&visit.changes),
+            [
+                (ONE, "arrived in", places([Face(0)])),
+                (second, "arrived in", places([Face(0), Versus(0)])),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_portrait_still_being_read_arrives_only_where_it_is_still_needed() {
+        use LargePortraitPlace::Versus;
+        const DELAY: usize = 3;
+        let mut visit = Visit::new(1, PortraitSprites::default(), every_portrait(), DELAY);
+        visit.frames(Some(ONE), DELAY);
+        let versus = NeededPortraits::default()
+            .with(Versus(0), Some(ONE))
+            .with_no_others(true);
+        visit.frames_needing(versus, FRAMES);
+        assert_eq!(
+            large_changes(&visit.changes),
+            [(ONE, "arrived in", places([Versus(0)]))]
+        );
+    }
+
+    #[test]
+    fn a_missing_portrait_is_told_once_however_often_it_is_needed() {
+        let small_only = sprite_file(&[(SMALL_PORTRAIT, SMALL_WIDTH)]);
+        let mut visit = Visit::new(1, PortraitSprites::default(), small_only, 0);
+        visit.frames_with_cursors([Some(ONE), None], FRAMES);
+        let nothing = NeededPortraits::default().with_no_others(true);
+        visit.frames_needing(nothing, FRAMES);
+        visit.frames_with_cursors([None, Some(ONE)], FRAMES);
+        let told = visit
+            .changes
+            .iter()
+            .filter(|change| matches!(change, PortraitChange::Unavailable { .. }));
+        assert_eq!(told.count(), 1, "{:?}", visit.changes);
     }
 }

@@ -11,7 +11,10 @@
 use mugen_elements::{ElementDefinition, ElementType};
 use mugen_sprites::SpriteId;
 
-use crate::{SelectScreenDefinition, VersusScreenDefinition, VictoryScreenDefinition, LARGE_PORTRAIT, SMALL_PORTRAIT};
+use crate::{
+    LargePortraitPlace, LargePortraitPlaces, SelectScreenDefinition, VersusScreenDefinition, VictoryScreenDefinition,
+    LARGE_PORTRAIT, SMALL_PORTRAIT,
+};
 
 /// Which character sprite each portrait shows. `None`: the portrait shows nothing.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -59,6 +62,22 @@ impl PortraitSprites {
             // shows `FALLBACK_VICTORY_PORTRAIT` for a character without it.
             victory: victory.enabled.then(|| victory.portrait_sprite()).flatten(),
         }
+    }
+
+    /// The sprite the large portrait in `place` shows.
+    pub fn large_in(&self, place: LargePortraitPlace) -> Option<SpriteId> {
+        match place {
+            LargePortraitPlace::Face(player) => self.faces[player],
+            LargePortraitPlace::Versus(side) => self.versus[side],
+        }
+    }
+
+    /// The places whose large portrait shows `sprite`.
+    pub fn places_showing(&self, sprite: SpriteId) -> LargePortraitPlaces {
+        LargePortraitPlace::ALL
+            .into_iter()
+            .filter(|&place| self.large_in(place) == Some(sprite))
+            .collect()
     }
 
     /// The sprites of the large portraits, the select screen's faces and the versus screen's,
@@ -131,6 +150,11 @@ mod tests {
         assert_eq!(sprites.faces, [Some(SMALL_PORTRAIT), Some(LARGE_PORTRAIT)]);
         assert_eq!(sprites.versus, [Some(LARGE_PORTRAIT), Some(SMALL_PORTRAIT)]);
         assert_eq!(sprites.large(), vec![SMALL_PORTRAIT, LARGE_PORTRAIT]);
+        assert_eq!(
+            sprites.places_showing(SMALL_PORTRAIT),
+            LargePortraitPlaces::from_iter([LargePortraitPlace::Face(0), LargePortraitPlace::Versus(1)])
+        );
+        assert_eq!(sprites.large_in(LargePortraitPlace::Face(1)), Some(LARGE_PORTRAIT));
     }
 
     #[test]

@@ -116,7 +116,10 @@ impl RetroMugen {
                     } => engine::log::warn!("character {}, {kind:?} portrait: {reason}", character.0),
                     _ => {}
                 }
-                self.presentation.portrait_change(context.renderer, change)?;
+                if let (Some(resources), Some(session)) = (self.game.resources(), self.game.session()) {
+                    self.presentation
+                        .portrait_change(context.renderer, resources, session, change)?;
+                }
             }
             GameEvent::FightLoaded(sprites) => {
                 let resources = self.game.resources().expect("loaded");

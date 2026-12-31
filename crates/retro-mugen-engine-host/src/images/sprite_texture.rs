@@ -60,6 +60,12 @@ impl HeldPart {
             size,
         }
     }
+
+    /// Whether `part` of the sprite is within it.
+    pub(crate) fn has(&self, part: SpritePart) -> bool {
+        let part = Self::from(part);
+        self.corner.cmple(part.corner).all() && (part.corner + part.size).cmple(self.corner + self.size).all()
+    }
 }
 
 impl From<SpritePart> for HeldPart {

@@ -54,7 +54,7 @@ impl HeldMemoryReport {
              a storyboard's next scene {:.1} of {:.1}, fight sprites {:.1} of {:.1}; held whole {:.1} of \
              {:.1}: the screen showing {:.1}, other screens {:.1}, files in the cache {:.1}, the fight's \
              character files {:.1}, decoded sounds {:.1}; mapped, outside the budget: files in the cache \
-             {:.1}, the fight's character files {:.1}",
+             {:.1}, the fight's character files {:.1}; outside the budget: large portraits {:.1}",
             self.last_screen.unwrap_or("first"),
             mebibytes(total),
             mebibytes(budget.total()),
@@ -73,6 +73,7 @@ impl HeldMemoryReport {
             mebibytes(beside.decoded_sounds),
             mebibytes(beside.mapped_files),
             mebibytes(images.fight_mapped_files),
+            mebibytes(images.large_portraits),
         );
     }
 }

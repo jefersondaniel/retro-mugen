@@ -130,6 +130,11 @@ impl PlayerSelectionState {
         self.picks.iter().flatten().count()
     }
 
+    /// The side's first pick, if any.
+    pub fn first_pick(&self) -> Option<Pick> {
+        self.picks().next()
+    }
+
     /// The side's last pick, if any.
     pub fn last_pick(&self) -> Option<Pick> {
         self.picks().last()
@@ -997,6 +1002,11 @@ impl SelectScreenState {
     /// Whether `side`'s cursor shows: while someone picks for it.
     pub fn shows_cursor(&self, side: usize) -> bool {
         self.is_picking_for(side)
+    }
+
+    /// Whether every pick is final and the screen is on its way to the match.
+    pub fn picks_are_final(&self) -> bool {
+        self.leaving == Some(Leaving::Proceeding)
     }
 
     /// The character `side`'s large portrait shows: the one under its cursor while it picks, else

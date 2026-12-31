@@ -241,7 +241,15 @@ impl Running {
                     .presentation
                     .fight_characters_arrived(&mut self.renderer, self.game.fight(), sprites)
                     .unwrap(),
-                GameEvent::Portrait(change) => self.presentation.portrait_change(&mut self.renderer, change).unwrap(),
+                GameEvent::Portrait(change) => self
+                    .presentation
+                    .portrait_change(
+                        &mut self.renderer,
+                        self.game.resources().unwrap(),
+                        self.game.session().unwrap(),
+                        change,
+                    )
+                    .unwrap(),
                 GameEvent::PortraitsReleased => self.presentation.release_portraits(&mut self.renderer).unwrap(),
                 _ => {}
             }

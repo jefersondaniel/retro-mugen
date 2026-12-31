@@ -1128,7 +1128,7 @@ fn a_font_only_what_is_never_drawn_writes_with_isnt_asked_for() {
 /// 9000,2 reads those of the first character, the one a cursor starts on.
 #[test]
 fn the_portraits_read_are_the_sprites_the_motif_names() {
-    use mugen_screens::{CharacterReference, LARGE_PORTRAIT, SMALL_PORTRAIT};
+    use mugen_screens::{CharacterReference, LargePortraitPlace, LargePortraitPlaces, LARGE_PORTRAIT, SMALL_PORTRAIT};
     use mugen_sprites::SpriteId;
     const THIRD_PORTRAIT: SpriteId = SpriteId::new(9000, 2);
     let mut host = SessionHost::new(PortraitArrival::Immediately);
@@ -1159,12 +1159,52 @@ fn the_portraits_read_are_the_sprites_the_motif_names() {
         })
         .collect();
     loaded.sort_by_key(|&(_, width)| width);
+    // For the first player only: the second one's cursor starts on the other character.
+    let faces = LargePortraitPlaces::from_iter([LargePortraitPlace::Face(0)]);
+    let versus = LargePortraitPlaces::from_iter([LargePortraitPlace::Versus(0)]);
     assert_eq!(
         loaded,
         [
-            (PortraitKind::Large(SMALL_PORTRAIT), 1),
+            (PortraitKind::Large(faces), 1),
             (PortraitKind::Small(LARGE_PORTRAIT), 2),
-            (PortraitKind::Large(THIRD_PORTRAIT), 3),
+            (PortraitKind::Large(versus), 3),
+        ]
+    );
+}
+
+/// The select screen's faces stay while it shows and fades, and through the first frame of the
+/// versus screen, which a host may still be making; then only the versus screen's are kept.
+#[test]
+fn once_the_versus_screen_has_run_only_its_portraits_are_kept() {
+    use mugen_screens::{CharacterReference, LargePortraitPlace, LargePortraitPlaces, LARGE_PORTRAIT, SMALL_PORTRAIT};
+    let mut host = SessionHost::new(PortraitArrival::Immediately);
+    add_fight_files(&mut host.files);
+    for path in [PORTRAIT_FILE, "chars/two/two.sff"] {
+        host.files.insert(
+            path.to_string(),
+            sprite_file_of_widths(&[(SMALL_PORTRAIT, 1), (LARGE_PORTRAIT, 2)]),
+        );
+    }
+    let mut game = RetroMugenGame::new(7);
+    let mut dropped = Vec::new();
+    for input in fight_script() {
+        for event in host.frame(&mut game, input) {
+            if let GameEvent::Portrait(PortraitChange::Dropped { character, kept }) = event {
+                let ticks_on_versus = match game.screen() {
+                    Screen::Versus(state) => Some(state.tick),
+                    _ => None,
+                };
+                dropped.push((ticks_on_versus, character, kept));
+            }
+        }
+    }
+    // Both players pick the second character, and the first player's cursor passed over the first.
+    let sides = LargePortraitPlaces::from_iter([LargePortraitPlace::Versus(0), LargePortraitPlace::Versus(1)]);
+    assert_eq!(
+        dropped,
+        [
+            (None, CharacterReference(0), LargePortraitPlaces::NONE),
+            (Some(1), CharacterReference(1), sides),
         ]
     );
 }

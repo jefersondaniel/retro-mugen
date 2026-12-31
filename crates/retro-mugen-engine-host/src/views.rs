@@ -44,6 +44,7 @@ mod pause_view;
 mod picture_plan;
 mod placed_item;
 mod portrait_item;
+mod portrait_part;
 mod portrait_view;
 mod presentation;
 mod prompt_box_layout;

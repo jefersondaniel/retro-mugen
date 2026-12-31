@@ -228,12 +228,13 @@ in the Options menu, its menu name is in parentheses.
 | `MasterVolume` | Sets the volume of everything (Master Volume). | `100` |
 | `WavVolume` | Sets the volume of sound effects (SFX Volume). | `80` |
 | `BGMVolume` | Sets the volume of music (BGM Volume). | `75` |
-| `StereoEffects` | Any value other than `0` makes a fight's sounds come from the side where they happen. With `0`, every sound plays in the middle (Stereo Sound). | `1` |
+| `StereoEffects` | Any value other than `0` makes a fight's sounds come from the side where they happen. With `0`, they play in the middle, wherever they happen (Stereo Sound). | `1` |
 | `PanningWidth` | Sets the width of the area used to place sounds between the speakers. A larger number keeps sounds nearer the middle. With `0` or less, sounds always play in the middle. | `240` |
 | `ReverseStereo` | Any value other than `0` swaps the left and right speakers. | `0` |
 
 With `StereoEffects` on, a sound follows the player it comes from as that player moves. With `0`,
-even a sound that `SndPan` moves stays in the middle.
+even a sound that `SndPan` moves stays in the middle. Music and sounds recorded in stereo keep
+their own left and right either way.
 
 Stereo Sound is on the Options menu's [advanced page](../../../play/options/#advanced-page). The menu
 doesn't change `PanningWidth` or `ReverseStereo`.

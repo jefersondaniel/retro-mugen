@@ -241,15 +241,16 @@ impl Running {
                     .presentation
                     .fight_characters_arrived(&mut self.renderer, self.game.fight(), sprites)
                     .unwrap(),
-                GameEvent::Portrait(change) => self
-                    .presentation
-                    .portrait_change(
-                        &mut self.renderer,
-                        self.game.resources().unwrap(),
-                        self.game.session().unwrap(),
-                        change,
-                    )
-                    .unwrap(),
+                GameEvent::Portrait(change) => {
+                    let (resources, session) = (self.game.resources().unwrap(), self.game.session().unwrap());
+                    let held = self
+                        .presentation
+                        .portrait_change(&mut self.renderer, resources, session, change)
+                        .unwrap();
+                    if let Some(held) = held {
+                        self.game.note_held_portraits(held);
+                    }
+                }
                 GameEvent::PortraitsReleased => self.presentation.release_portraits(&mut self.renderer).unwrap(),
                 _ => {}
             }

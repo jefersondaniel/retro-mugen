@@ -9,8 +9,8 @@ use mugen_screens::{GameParameters, MenuItem, OfferedRows, SelectCache};
 use netplay::TransportDesk;
 
 use crate::loading::{
-    FightLoader, FightResources, FileNeed, LoadStep, MoveCatalogDesk, PortraitLoader, Progress, ReportedSelectOutcomes,
-    SeatLoader, SelectCacheOutcome, SessionLoader, StoryboardStep, VersusSession, WhenMissing,
+    FightLoader, FightResources, FileNeed, HeldLargePortraits, LoadStep, MoveCatalogDesk, PortraitLoader, Progress,
+    ReportedSelectOutcomes, SeatLoader, SelectCacheOutcome, SessionLoader, StoryboardStep, VersusSession, WhenMissing,
 };
 use crate::online::OnlinePlay;
 use crate::saved_settings::settings_with_saved;
@@ -474,6 +474,14 @@ impl RetroMugenGame {
         let offered = self.online_play_offered();
         if let Some(resources) = &mut self.resources {
             show_online_item(resources, offered, &mut self.hidden_online_item);
+        }
+    }
+
+    /// The host's answer to a [`GameEvent::Portrait`] with a large portrait: every place it holds
+    /// it for now, which don't have the character's file read again when they need it.
+    pub fn note_held_portraits(&mut self, held: HeldLargePortraits) {
+        if let Some(portraits) = &mut self.portraits {
+            portraits.note_held(held);
         }
     }
 

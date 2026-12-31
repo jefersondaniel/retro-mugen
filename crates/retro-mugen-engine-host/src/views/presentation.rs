@@ -5,8 +5,8 @@ use engine::Renderer;
 use mugen_screens::OfferedRows;
 use retro_mugen_game::online::{OnlineStatisticsReading, OnlineView};
 use retro_mugen_game::{
-    FightResources, FightSprites, MemoryBudget, MotifResources, PortraitChange, PortraitKind, ShownScreen, Storyboard,
-    VersusSession,
+    FightResources, FightSprites, HeldLargePortraits, MemoryBudget, MotifResources, PortraitChange, PortraitKind,
+    ShownScreen, Storyboard, VersusSession,
 };
 
 use crate::images::PortraitImages;
@@ -1038,13 +1038,15 @@ impl Presentation {
 
     /// Keeps the portraits' images in step with the game. `resources` and `session` are the ones
     /// the portraits are of: an image holds only what the motif shows of a character's sprite.
+    /// Returns the places it holds a large portrait that arrived for, which the game is told
+    /// with [`note_held_portraits`](retro_mugen_game::RetroMugenGame::note_held_portraits).
     pub fn portrait_change(
         &mut self,
         renderer: &mut Renderer,
         resources: &MotifResources,
         session: &VersusSession,
         change: PortraitChange,
-    ) -> anyhow::Result<()> {
+    ) -> anyhow::Result<Option<HeldLargePortraits>> {
         let portraits = &mut self.portraits;
         match change {
             PortraitChange::Loaded {
@@ -1052,30 +1054,28 @@ impl Presentation {
                 kind,
                 sprite,
             } => match kind {
-                PortraitKind::Small(shown) => portraits.add_small(renderer, character, shown, sprite),
+                PortraitKind::Small(shown) => portraits.add_small(renderer, character, shown, sprite)?,
                 PortraitKind::Large(places) => {
                     let parts = large_portrait_parts(resources, &session.data, character, places, &sprite);
-                    portraits.add_large(renderer, character, places, &parts, sprite)
+                    let places = portraits.add_large(renderer, character, places, &parts, sprite)?;
+                    return Ok(Some(HeldLargePortraits { character, places }));
                 }
                 PortraitKind::Victory => {
                     let part = victory_portrait_part(resources, &session.data, character, &sprite);
-                    portraits.add_victory(renderer, character, part, sprite)
+                    portraits.add_victory(renderer, character, part, sprite)?;
                 }
             },
-            PortraitChange::Unavailable { character, kind, .. } => {
-                match kind {
-                    PortraitKind::Small(shown) => portraits.mark_small_unavailable(character, shown),
-                    PortraitKind::Large(places) => portraits.mark_large_unavailable(character, places),
-                    // Nothing shows in its place.
-                    PortraitKind::Victory => {}
-                }
-                Ok(())
-            }
+            PortraitChange::Unavailable { character, kind, .. } => match kind {
+                PortraitKind::Small(shown) => portraits.mark_small_unavailable(character, shown),
+                PortraitKind::Large(places) => portraits.mark_large_unavailable(character, places),
+                // Nothing shows in its place.
+                PortraitKind::Victory => {}
+            },
             PortraitChange::VictoryDropped { .. } => {
                 if let Some(victory) = &mut self.victory {
                     victory.forget_portrait(renderer)?;
                 }
-                self.portraits.drop_victory(renderer)
+                self.portraits.drop_victory(renderer)?;
             }
             PortraitChange::Dropped { character, kept } => {
                 if let Some(select) = &mut self.select {
@@ -1084,9 +1084,10 @@ impl Presentation {
                 if let Some(versus) = &mut self.versus {
                     versus.forget_faces(renderer, character, kept)?;
                 }
-                self.portraits.drop_large(renderer, character, kept)
+                self.portraits.drop_large(renderer, character, kept)?;
             }
         }
+        Ok(None)
     }
 
     /// Starts making what a fight that has loaded shows. [`make_fight_ahead`] goes on a share a

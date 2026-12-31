@@ -74,6 +74,15 @@ pub enum PortraitChange {
     VictoryDropped { character: CharacterReference },
 }
 
+/// The places the host holds the large portrait of a character for, once it has made its images.
+/// They may be more than it was handed the sprite for: an image can hold what another place shows
+/// too, and what those are only the host knows.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct HeldLargePortraits {
+    pub character: CharacterReference,
+    pub places: LargePortraitPlaces,
+}
+
 /// How far a portrait has got.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum PortraitRead {
@@ -272,6 +281,22 @@ impl CharacterPortraits {
             self.large[place.index()] = read;
         }
         done
+    }
+
+    /// Notes that the host holds the large portraits in `places` already, so that none is read
+    /// again for them. Only of a sprite handed on and not let go of since: the host may tell of
+    /// one that was dropped right after.
+    fn note_held(&mut self, places: LargePortraitPlaces, sprites: &ReadSprites) {
+        for place in places.iter().map(LargePortraitPlace::index) {
+            let handed_on = sprites
+                .large
+                .iter()
+                .zip(self.large)
+                .any(|(&sprite, read)| sprite == sprites.large[place] && read == PortraitRead::Done);
+            if handed_on && self.large[place] == PortraitRead::NotWanted {
+                self.large[place] = PortraitRead::Done;
+            }
+        }
     }
 
     /// Whether any of its large portraits was handed on and not let go of since.
@@ -534,6 +559,12 @@ impl PortraitLoader {
                 }
             }
         }
+    }
+
+    /// The host's answer to a large portrait it was handed: every place it `held` it for. Those
+    /// that didn't ask for it yet don't have it read again when they do.
+    pub fn note_held(&mut self, held: HeldLargePortraits) {
+        self.characters[held.character.0].note_held(held.places, &self.sprites);
     }
 
     /// Lets go of every large portrait `needed` doesn't have.
@@ -1311,6 +1342,40 @@ mod tests {
                 _ => None,
             })
             .collect()
+    }
+
+    #[test]
+    fn a_place_the_host_holds_the_portrait_for_asks_for_it_again_only_once_it_was_let_go_of() {
+        use LargePortraitPlace::{Face, Versus};
+        // The second player's side of the versus screen shows another sprite.
+        let sprites = PortraitSprites {
+            versus: [Some(LARGE_PORTRAIT), Some(THIRD_PORTRAIT)],
+            ..PortraitSprites::default()
+        };
+        let mut visit = Visit::new(1, sprites, every_portrait(), 0);
+        let held = HeldLargePortraits {
+            character: ONE,
+            places: places(LargePortraitPlace::ALL),
+        };
+        visit.loader.note_held(held);
+        visit.frames_with_cursors([Some(ONE), None], FRAMES);
+        visit.loader.note_held(held);
+        visit.frames_with_cursors([None, Some(ONE)], FRAMES);
+        let nothing = NeededPortraits::default().with_no_others(true);
+        visit.frames_needing(nothing, FRAMES);
+        // Told too late: it was let go of.
+        visit.loader.note_held(held);
+        visit.frames_with_cursors([None, Some(ONE)], FRAMES);
+        assert_eq!(
+            large_changes(&visit.changes),
+            [
+                (ONE, "arrived in", places([Face(0), Versus(0)])),
+                (ONE, "arrived in", places([Versus(1)])),
+                (ONE, "kept in", places([])),
+                (ONE, "arrived in", places([Face(1)])),
+                (ONE, "arrived in", places([Versus(1)])),
+            ]
+        );
     }
 
     fn places<const PLACES: usize>(places: [LargePortraitPlace; PLACES]) -> LargePortraitPlaces {

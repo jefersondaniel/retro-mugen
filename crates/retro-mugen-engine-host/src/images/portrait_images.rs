@@ -130,7 +130,7 @@ impl PortraitImages {
 
     /// Makes what the places `arrived` show of `character`'s `sprite`. `parts` has every place
     /// that shows the sprite: one that hasn't asked for it yet shows it at once if an image held
-    /// for another place has its part.
+    /// for another place has its part. Returns every one of them that has what it shows now.
     pub fn add_large(
         &mut self,
         renderer: &mut Renderer,
@@ -138,10 +138,10 @@ impl PortraitImages {
         arrived: LargePortraitPlaces,
         parts: &[PortraitPart],
         sprite: Sprite,
-    ) -> anyhow::Result<()> {
+    ) -> anyhow::Result<LargePortraitPlaces> {
         if has_no_pixels(&sprite) {
             self.mark_large_unavailable(character, arrived);
-            return Ok(());
+            return Ok(LargePortraitPlaces::NONE);
         }
         self.revision += 1;
         let shown = shown_parts(&sprite, parts);
@@ -170,7 +170,10 @@ impl PortraitImages {
             };
             self.large.entry((character, place)).or_insert(texture);
         }
-        Ok(())
+        let places = parts.iter().map(|part| part.place);
+        Ok(places
+            .filter(|&place| self.large.contains_key(&(character, place)))
+            .collect())
     }
 
     /// Makes what the victory screen shows of `character`'s `sprite`, its `part`.

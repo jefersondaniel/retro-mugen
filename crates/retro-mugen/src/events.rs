@@ -117,8 +117,12 @@ impl RetroMugen {
                     _ => {}
                 }
                 if let (Some(resources), Some(session)) = (self.game.resources(), self.game.session()) {
-                    self.presentation
+                    let held = self
+                        .presentation
                         .portrait_change(context.renderer, resources, session, change)?;
+                    if let Some(held) = held {
+                        self.game.note_held_portraits(held);
+                    }
                 }
             }
             GameEvent::FightLoaded(sprites) => {

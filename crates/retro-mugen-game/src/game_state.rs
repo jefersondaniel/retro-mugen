@@ -57,8 +57,8 @@ pub struct GameData<'a> {
     /// shows as pads that are always on. A fact of the host, the same for the whole run: it
     /// isn't part of [`GameState`], so rollback and replays never carry it.
     pub host_remaps_controls: bool,
-    /// Whether the game offers online play here, which the options screen's Online Statistics
-    /// row is shown for. A fact of the host and the configuration, outside [`GameState`] too.
+    /// Whether the game offers online play here, which the options screen's advanced
+    /// page is shown for. A fact of the host and the configuration, outside [`GameState`] too.
     pub online_play_offered: bool,
 }
 
@@ -355,7 +355,7 @@ impl GameState {
                                 data.host_remaps_controls,
                             );
                             self.screen = Screen::Options(if data.online_play_offered {
-                                options.with_online_row()
+                                options.with_advanced_page()
                             } else {
                                 options
                             });

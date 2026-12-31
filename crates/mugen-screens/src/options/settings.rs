@@ -179,15 +179,18 @@ impl OptionSetting {
 }
 
 /// The main page's "Default Values": the difficulty, life, time and speed of a `mugen.cfg` that
-/// writes none, which are the stock file's too, and Online Statistics, this engine's own, off.
-/// The volumes stay as they are, and so do the other pages' settings.
+/// writes none, which are the stock file's too. The volumes stay as they are, and so do the other pages' settings.
 pub(crate) fn reset_main_page(settings: &mut GameSettings) {
     let unwritten = GameSettings::UNWRITTEN;
     settings.difficulty = unwritten.difficulty;
     settings.life_percent = unwritten.life_percent;
     settings.round_time = unwritten.round_time;
     settings.game_speed = unwritten.game_speed;
-    settings.online_statistics_shown = unwritten.online_statistics_shown;
+}
+
+/// The advanced page's "Default Values": Online Statistics off.
+pub(crate) fn reset_advanced_page(settings: &mut GameSettings) {
+    settings.online_statistics_shown = GameSettings::UNWRITTEN.online_statistics_shown;
 }
 
 /// The team page's "Default Values": `Team.1VS2Life` and `Team.LoseOnKO` of a `mugen.cfg` that

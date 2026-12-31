@@ -34,9 +34,9 @@ in the saved settings.
 | Master Volume | The volume of everything, from 0% to 100% (`[Sound] MasterVolume`). |
 | SFX Volume | The volume of sound effects, from 0% to 100% (`WavVolume`). |
 | BGM Volume | The volume of music, from 0% to 100% (`BGMVolume`). |
-| Online Statistics <Badge text="retro-mugen" variant="tip" /> | On or Off. Shows a line of [connection numbers](../../host/#how-to-read-the-statistics) during online fights. The row appears only where the game offers online play. |
 | Input Config (F1) | Opens the [controls](#input-page). |
 | Team Config | Opens the [team rules](#team-page). |
+| Advanced <Badge text="retro-mugen" variant="tip" /> | Opens the [advanced settings](#advanced-page). The row appears only where the game offers online play. |
 | Options File | [Saves](#save-your-settings) your settings, or [loads](#go-back-to-earlier-settings) the ones you saved. |
 | Default Values | [Resets this page](#go-back-to-earlier-settings). |
 | Return (Esc) | Goes back to the title. |
@@ -47,6 +47,16 @@ in the saved settings.
 |---|---|
 | Single VS Team Life | The life of a lone player who faces a team, from 10% to 300% (`[Options] Team.1VS2Life`). |
 | Player KOed Lose | With Yes, a side loses the round when its player falls, even if the computer partner still stands. With No, the partner keeps fighting (`Team.LoseOnKO`). |
+| Default Values | Resets this page. |
+| Return (Esc) | Goes back to the main page. |
+
+### Advanced page
+
+This page is <Badge text="retro-mugen" variant="tip" />'s own.
+
+| Row | What it changes |
+|---|---|
+| Online Statistics | On or Off. Shows a line of [connection numbers](../../host/#how-to-read-the-statistics) during online fights (`[Online] ShowStatistics`, only in the saved settings). |
 | Default Values | Resets this page. |
 | Return (Esc) | Goes back to the main page. |
 
@@ -92,8 +102,9 @@ ones in your game's file. The game doesn't save the result until you choose **Op
 
 | Page | What Default Values resets |
 |---|---|
-| Main | Difficulty, life, time limit, game speed and Online Statistics. The volumes stay unchanged. |
+| Main | Difficulty, life, time limit and game speed. The volumes stay unchanged. |
 | Team | Both team rules. |
+| Advanced | Online Statistics, which goes back to Off. |
 | Input | The player's gamepad, which it turns back on. For the buttons, use the **Default** row in Key Config and Joystick Config. |
 
 **To return to the settings in `mugen.cfg`**, remove the saved copy. The game has no menu option for

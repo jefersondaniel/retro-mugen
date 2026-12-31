@@ -10,7 +10,7 @@ use mugen_input::{InputSource, KeyCode, PadInput};
 use crate::options::key_config::{
     binding_text, KeyConfigItem, CAPTURE_PROMPT, KEY_CONFIG_COLUMNS, KEY_CONFIG_ROW_SLOTS,
 };
-use crate::options::rows::OptionsPage;
+use crate::options::rows::{OptionsPage, SLOTS_PER_ROW};
 use crate::options::spacing::{
     MenuSpacing, OptionsMenu, PageShape, BAR_PADDING_UNITS, BAR_REACH_UNITS, KEY_CONFIG_COLUMN_UNITS,
     PLAYER_NAME_GAP_UNITS, ROW_GAP_UNITS,
@@ -374,10 +374,9 @@ impl MenuMetrics {
 
     /// How tall a page shaped `shape` is, its borders included.
     fn box_height(self, shape: PageShape) -> i32 {
-        let rows_below_the_first = i64::from((shape.row_slots - 1).max(0));
         let names = if shape.player_names { self.player_name_gap } else { 0 };
         let height = i64::from(HALVES) * (i64::from(BORDER_WIDTH) + i64::from(self.box_margin_y))
-            + rows_below_the_first * i64::from(self.row_spacing())
+            + i64::from(slots_down(last_row_slot(shape), self.row_spacing()))
             + i64::from(self.bar_height())
             + i64::from(names);
         saturated(height)
@@ -641,6 +640,16 @@ pub struct RowPlace {
     pub value: IVec2,
 }
 
+/// How far `slot` slots reach at `per_row` for each row of them.
+fn slots_down(slot: i32, per_row: i32) -> i32 {
+    saturated(i64::from(slot) * i64::from(per_row) / i64::from(SLOTS_PER_ROW))
+}
+
+/// The slot of the last row of a page shaped `shape`.
+fn last_row_slot(shape: PageShape) -> i32 {
+    (shape.row_slots - SLOTS_PER_ROW).max(0)
+}
+
 /// Where one page's box and rows are, in screen pixels.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct PageLayout {
@@ -726,7 +735,7 @@ impl PageLayout {
     fn laid_out(columns: i32, column_width: i32, shape: PageShape, menu: MenuMetrics, screen_width: i32) -> Self {
         let columns = columns.max(1);
         let gaps = columns - 1;
-        let farthest_shift = saturated(i64::from((shape.row_slots - 1).max(0)) * i64::from(menu.row_shift));
+        let farthest_shift = slots_down(last_row_slot(shape), menu.row_shift);
         let sides = saturated(
             i64::from(HALVES) * (i64::from(BORDER_WIDTH) + i64::from(menu.box_margin_x))
                 + i64::from(menu.reach_left)
@@ -790,7 +799,7 @@ impl PageLayout {
         ]
     }
 
-    /// The top of the bar of the row drawn `slot` rows down ([`OptionsPage::row_slot`]): bars a
+    /// The top of the bar of the row drawn `slot` slots down ([`OptionsPage::row_slot`]): bars a
     /// row's spacing apart, the first the box's margin inside its border, and those below the
     /// players' names their gap lower.
     fn bar_top(&self, slot: i32) -> i32 {
@@ -802,18 +811,18 @@ impl PageLayout {
         let top = i64::from(self.box_top)
             + i64::from(BORDER_WIDTH)
             + i64::from(self.menu.box_margin_y)
-            + i64::from(slot) * i64::from(self.menu.row_spacing())
+            + i64::from(slots_down(slot, self.menu.row_spacing()))
             + i64::from(below_names);
         saturated(top)
     }
 
-    /// How far the row drawn `slot` rows down is moved across: the menu's row shift for each
-    /// row above it.
+    /// How far the row drawn `slot` slots down is moved across: the menu's row shift for each
+    /// row of slots above it.
     fn row_shift(&self, slot: i32) -> i32 {
-        saturated(i64::from(slot) * i64::from(self.menu.row_shift))
+        slots_down(slot, self.menu.row_shift)
     }
 
-    /// The baseline of the row drawn `slot` rows down, its label's: its letters the bar's
+    /// The baseline of the row drawn `slot` slots down, its label's: its letters the bar's
     /// padding below its top.
     pub fn row_baseline(&self, slot: i32) -> i32 {
         self.bar_top(slot)
@@ -821,7 +830,7 @@ impl PageLayout {
             .saturating_add(self.menu.row_ink().above)
     }
 
-    /// Where the row drawn `slot` rows down writes its texts in `column`: its label from the
+    /// Where the row drawn `slot` slots down writes its texts in `column`: its label from the
     /// column's left end, its value to its right end, both moved across with the row, and the
     /// value as far down as the motif's value offset says.
     pub fn row_place(&self, slot: i32, column: ColumnPlace) -> RowPlace {
@@ -854,7 +863,7 @@ impl PageLayout {
         }
     }
 
-    /// The bar behind the row drawn `slot` rows down in `column`: its letters and their padding
+    /// The bar behind the row drawn `slot` slots down in `column`: its letters and their padding
     /// down, reaching past the column's text on each side, moved across with the row.
     pub fn column_bar(&self, slot: i32, column: ColumnPlace) -> Rectangle {
         let (top, shift) = (self.bar_top(slot), self.row_shift(slot));
@@ -981,10 +990,11 @@ mod tests {
     const STOCK_HEIGHT: i32 = 11;
     const STOCK_LETTER_SPACING: i32 = 1;
 
-    const PAGES: [OptionsPage; 4] = [
+    const PAGES: [OptionsPage; 5] = [
         OptionsPage::Main,
-        OptionsPage::MainWithOnline,
+        OptionsPage::MainWithAdvanced,
         OptionsPage::Team,
+        OptionsPage::Advanced,
         OptionsPage::Input,
     ];
     const MENUS: [OptionsMenu; 2] = [OptionsMenu::Pages, OptionsMenu::KeyConfig];
@@ -1153,11 +1163,9 @@ mod tests {
         layouts
     }
 
-    /// How many rows `layout` is tall.
-    fn row_slots(layout: &PageLayout) -> i32 {
-        (0..)
-            .find(|&slot| layout.column_bar(slot, layout.column(0)).bottom as i32 > layout.box_bottom())
-            .expect("a box holds a bounded number of rows")
+    /// Every slot of `layout` a row can be drawn at, which holds the whole row.
+    fn row_slots(layout: &PageLayout) -> impl Iterator<Item = i32> + '_ {
+        (0..).take_while(|&slot| layout.column_bar(slot, layout.column(0)).bottom as i32 <= layout.box_bottom())
     }
 
     fn columns_of(layout: &PageLayout) -> Vec<ColumnPlace> {
@@ -1231,7 +1239,7 @@ mod tests {
                     let (title_top, title_bottom) = ink_rows(metrics, layout.title_anchor().y);
                     assert!(title_top >= 0, "the title is on the screen");
                     assert!(title_bottom < layout.box_top, "and above the box");
-                    for slot in 0..row_slots(&layout) {
+                    for slot in row_slots(&layout) {
                         let (top, bottom) = ink_rows(metrics, layout.row_baseline(slot));
                         let bar = layout.column_bar(slot, layout.column(0));
                         assert!(top >= bar.top as i32 && bottom <= bar.bottom as i32, "{layout:?}");
@@ -1465,7 +1473,7 @@ mod tests {
                 let menus = fitted_menus(&font, ems, screen_height);
                 for (layout, _) in every_layout(menus, narrow_width(screen_height), stock_letters) {
                     let metrics = layout.menu.font;
-                    for slot in 0..row_slots(&layout) {
+                    for slot in row_slots(&layout) {
                         let (top, bottom) = ink_rows(metrics, layout.row_baseline(slot));
                         for column in layout.columns() {
                             let bar = layout.column_bar(slot, column);
@@ -1494,13 +1502,16 @@ mod tests {
                     for (player, column) in layout.columns().enumerate() {
                         if layout.player_names {
                             let (_, name_bottom) = ink_rows(menu.font, layout.player_name_anchor(player).y);
-                            assert!(name_bottom < layout.column_bar(1, column).top as i32, "{menu:?}");
+                            assert!(
+                                name_bottom < layout.column_bar(SLOTS_PER_ROW, column).top as i32,
+                                "{menu:?}"
+                            );
                         }
-                        for slot in 0..row_slots(&layout) {
+                        for slot in row_slots(&layout) {
                             let bar = layout.column_bar(slot, column);
                             assert!(bar.top > panel.top && bar.bottom < panel.bottom, "{bar:?} {panel:?}");
                             assert!(bar.left > panel.left && bar.right < panel.right, "{bar:?} {panel:?}");
-                            let next = layout.column_bar(slot + 1, column);
+                            let next = layout.column_bar(slot + SLOTS_PER_ROW, column);
                             assert!(bar.bottom <= next.top, "{bar:?} meets {next:?}");
                         }
                     }
@@ -1596,10 +1607,10 @@ mod tests {
             let layout = PageLayout::new(OptionsPage::Main, menu, WIDE_SCREEN_WIDTH, &mut stock_letters(font));
             let column = layout.column(0);
             let panel = layout.panel();
-            for slot in 0..row_slots(&layout) {
+            for slot in row_slots(&layout) {
                 let place = layout.row_place(slot, column);
-                assert_eq!(place.label.x, column.label_left + slot * shift);
-                assert_eq!(place.value.x, column.value_right + slot * shift);
+                assert_eq!(place.label.x, column.label_left + slot * shift / SLOTS_PER_ROW);
+                assert_eq!(place.value.x, column.value_right + slot * shift / SLOTS_PER_ROW);
                 let bar = layout.column_bar(slot, column);
                 assert_eq!(bar.left as i32, place.label.x - menu.reach_left);
                 assert!(

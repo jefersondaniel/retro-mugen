@@ -361,7 +361,7 @@ impl Presentation {
             }
             MenuScreen::Options => {
                 let main_page = if self.online_play_offered {
-                    OptionsPage::MainWithOnline
+                    OptionsPage::MainWithAdvanced
                 } else {
                     OptionsPage::Main
                 };

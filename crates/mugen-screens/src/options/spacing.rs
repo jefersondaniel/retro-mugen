@@ -21,7 +21,7 @@ pub enum OptionsMenu {
     KeyConfig,
 }
 
-/// How many rows a page is tall, and whether its first row holds the players' names.
+/// How many slots a page is tall ([`OptionsPage::row_slots`]), and whether its first row holds the players' names.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct PageShape {
     pub row_slots: i32,
@@ -29,10 +29,11 @@ pub struct PageShape {
 }
 
 /// Every page the pages' menu shows.
-const PAGES: [OptionsPage; 4] = [
+const PAGES: [OptionsPage; 5] = [
     OptionsPage::Main,
-    OptionsPage::MainWithOnline,
+    OptionsPage::MainWithAdvanced,
     OptionsPage::Team,
+    OptionsPage::Advanced,
     OptionsPage::Input,
 ];
 

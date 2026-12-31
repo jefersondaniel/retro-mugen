@@ -37,9 +37,9 @@ use crate::views::view_layers::ViewLayers;
 
 use key_config_view::{KeyConfigLayers, KeyConfigLook, KeyConfigTitle, KeyConfigView};
 
-/// The pages made: a main page, the team page and the input page, and the other main page too
-/// should a screen ever show it.
-const MADE_PAGES: usize = 4;
+/// The pages made: a main page, the team page, the input page and the advanced page, and the
+/// other main page too should a screen ever show it.
+const MADE_PAGES: usize = 5;
 
 /// How many cursor bars glow at once: one for each player's cursor on the input page.
 const CURSOR_BARS: usize = 2;
@@ -804,6 +804,9 @@ impl OptionsView {
         };
         for page in [main_page, OptionsPage::Team, OptionsPage::Input] {
             view.create_page(renderer, resources, page)?;
+        }
+        if main_page.rows().contains(&OptionRow::Advanced) {
+            view.create_page(renderer, resources, OptionsPage::Advanced)?;
         }
         Ok(view)
     }

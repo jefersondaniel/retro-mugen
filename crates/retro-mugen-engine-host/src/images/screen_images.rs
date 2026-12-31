@@ -26,18 +26,18 @@ const WHITE_CHANNEL: u8 = u8::MAX;
 const RGBA_BYTES: usize = 4;
 
 /// Texels on a side of the atlas's pages: the smallest there are. A larger image has a texture of
-/// its own, of its size alone: on a page of 2048 texels, a true-colour picture of 1280 by 720 took
-/// 8 MiB or more for its 3.5. An image a little over half as wide and tall as its page has the
-/// page to itself: on pages of 512, the pictures of one game's opening took 32 MiB for their 18.
-/// Images let go of also give their memory back sooner from smaller pages.
-const SCREEN_PAGE_SIZE: u32 = AtlasConfig::SMALLEST_PAGE_SIZE;
+/// its own, of its size alone, and so has a sprite too large to share its page
+/// ([`SpriteFileImages`]): on a page of 2048 texels, a true-colour picture of 1280 by 720 took
+/// 8 MiB or more for its 3.5. Images let go of also give their memory back sooner from smaller
+/// pages.
+pub(crate) const SCREEN_PAGE_SIZE: u32 = AtlasConfig::SMALLEST_PAGE_SIZE;
 
 /// The part of what a screen may keep that the images asked for last always have, one in this
 /// many, however much the screen draws: a counter's digits or a short animation aren't read again
 /// from their file each time they change.
 const LATELY_ASKED_PART: u64 = 8;
 
-/// The images of one screen: its sprites and a plain white image, all in
+/// The images of one screen: its sprites and a plain white image, the small ones in
 /// one engine atlas so they draw in few batches, and the fonts it writes with. Every image is
 /// made the first time it is asked for and uploaded by [`warm_up`]; [`prepare`] all of them
 /// before the screen first shows. [`destroy`] frees them all
@@ -351,11 +351,13 @@ impl ScreenImages {
         self.warm_up.finish();
     }
 
-    /// What the screen's atlas takes, pages and images too large for one.
+    /// What the screen's images take: its atlas, and the sprites with a texture of their own.
     pub(crate) fn atlas_bytes(&self, renderer: &Renderer) -> u64 {
-        renderer
+        let atlas = renderer
             .atlas_memory(self.atlas)
-            .map_or(0, |memory| memory.total_bytes())
+            .map_or(0, |memory| memory.total_bytes());
+        let own_textures: u64 = self.sprite_files.iter().map(SpriteFileImages::own_texture_bytes).sum();
+        atlas + own_textures
     }
 
     /// What the engine holds for the screen: its atlas, and its fonts' pages and faces.
@@ -366,6 +368,9 @@ impl ScreenImages {
     /// Frees every image and font, with the palette variants and items showing them.
     pub fn destroy(self, renderer: &mut Renderer) -> anyhow::Result<()> {
         self.fonts.destroy(renderer)?;
+        for images in self.sprite_files {
+            images.destroy_own_textures(renderer)?;
+        }
         renderer.destroy_atlas(self.atlas)?;
         Ok(())
     }
@@ -430,6 +435,48 @@ mod tests {
             .map(|image| (sprite(image), LARGE_SIDE, LARGE_SIDE))
             .collect();
         Arc::new(SpriteFile::parse(sprite_file_bytes_of_sizes(&sizes).into()).unwrap())
+    }
+
+    /// Sprites too large to share a page take their own size alone, are let go of as the others,
+    /// and are gone with the screen, which an item may still show.
+    #[test]
+    fn a_sprite_that_would_fill_a_page_takes_its_own_size_alone() {
+        const SIDE: u16 = 128;
+        const BYTES: u64 = SIDE as u64 * SIDE as u64;
+        let mut renderer = renderer();
+        let mut images = ScreenImages::new(&mut renderer, &SharedFonts::default())
+            .unwrap()
+            .with_allowance(2 * BYTES);
+        // The last two share a page: a narrow one is no trouble however tall.
+        let sizes = [
+            (sprite(0), SIDE, SIDE),
+            (sprite(1), SIDE, SIDE),
+            (sprite(2), SIDE, SIDE),
+            (sprite(3), 126, 200),
+            (sprite(4), 126, 200),
+        ];
+        let file = Arc::new(SpriteFile::parse(sprite_file_bytes_of_sizes(&sizes).into()).unwrap());
+        let mask = MaskPolicy::Index0Transparent;
+        for image in 0..3 {
+            images.sprite(&mut renderer, &file, sprite(image), mask).unwrap();
+        }
+        assert_eq!(images.atlas_bytes(&renderer), 3 * BYTES);
+        images.fit(&mut renderer).unwrap();
+        assert_eq!(images.atlas_bytes(&renderer), 2 * BYTES);
+
+        for image in [3, 4] {
+            images.sprite(&mut renderer, &file, sprite(image), mask).unwrap();
+        }
+        let page = u64::from(SCREEN_PAGE_SIZE) * u64::from(SCREEN_PAGE_SIZE);
+        assert_eq!(images.atlas_bytes(&renderer), 2 * BYTES + page);
+
+        let layer = renderer.create_layer(LayerConfig::default()).unwrap();
+        let shown = images.sprite(&mut renderer, &file, sprite(2), mask).unwrap().unwrap();
+        let item = renderer
+            .create_sprite(shown.source.sprite(), SpriteInit::new(layer))
+            .unwrap();
+        images.destroy(&mut renderer).unwrap();
+        assert!(renderer.update_sprite(item, SpriteMutation::new()).is_err());
     }
 
     #[test]

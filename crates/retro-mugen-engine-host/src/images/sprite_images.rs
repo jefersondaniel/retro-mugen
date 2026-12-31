@@ -14,10 +14,23 @@ use engine::Renderer;
 use mugen_sprites::{SpriteFile, SpriteId, SpritePixels};
 
 use crate::images::palette_cache::{variant, PaletteCache};
+use crate::images::screen_images::SCREEN_PAGE_SIZE;
 use crate::images::sprite_texture::{ItemSource, SpriteTexture};
 use crate::images::true_color::true_color_image;
 use crate::images::warm_up::WarmUp;
 use crate::images::{indexed_image_view, DecodeBuffer};
+
+/// Texels the engine keeps clear on each side of an image on a page, so that it samples no other.
+const PAGE_GUTTER: u32 = 1;
+
+/// Whether an image of `width` by `height` would have a page of `page_size` texels a side to
+/// itself, as two can stand neither side by side nor one above the other. It takes less with a
+/// texture of its own: 128 by 128 is a quarter of a page of 256.
+fn fills_a_page(width: u32, height: u32, page_size: u32) -> bool {
+    [width, height]
+        .iter()
+        .all(|side| 2 * (side + 2 * PAGE_GUTTER) > page_size)
+}
 
 /// Bytes per pixel of a true-colour image.
 const RGBA_BYTES: usize = 4;
@@ -29,6 +42,8 @@ struct SpriteImages {
     axis: Vec2,
     /// When it was last asked for, counted in the sprites its screen asked for.
     last_asked: u64,
+    /// Whether its image has a texture of its own, outside the atlas.
+    own_texture: bool,
 }
 
 impl SpriteImages {
@@ -78,6 +93,8 @@ pub(crate) struct SpriteFileImages {
     /// not tried again.
     sprites: HashMap<SpriteId, Option<SpriteImages>>,
     palettes: PaletteCache,
+    /// What the images with a texture of their own take, which the atlas doesn't count.
+    own_texture_bytes: u64,
 }
 
 impl SpriteFileImages {
@@ -87,7 +104,34 @@ impl SpriteFileImages {
             atlas,
             sprites: HashMap::new(),
             palettes: PaletteCache::default(),
+            own_texture_bytes: 0,
         }
+    }
+
+    /// What its images outside the atlas take.
+    pub(crate) fn own_texture_bytes(&self) -> u64 {
+        self.own_texture_bytes
+    }
+
+    /// Frees the images outside the atlas, with what still shows them.
+    pub(crate) fn destroy_own_textures(self, renderer: &mut Renderer) -> anyhow::Result<()> {
+        let images = self.sprites.into_values().flatten();
+        for images in images.filter(|images| images.own_texture) {
+            // The items are gone but for a screen left midway: only then is every item looked at.
+            match images.image {
+                EngineImage::Indexed { image, .. } => {
+                    if !renderer.unload_indexed_image_if_unused(image)? {
+                        renderer.unload_indexed_image(image)?;
+                    }
+                }
+                EngineImage::TrueColor(image) => {
+                    if !renderer.unload_image_if_unused(image)? {
+                        renderer.unload_image(image)?;
+                    }
+                }
+            }
+        }
+        Ok(())
     }
 
     pub(crate) fn holds(&self, file: &Arc<SpriteFile>) -> bool {
@@ -110,14 +154,11 @@ impl SpriteFileImages {
             Entry::Occupied(entry) => entry.into_mut(),
             Entry::Vacant(entry) => {
                 made_now = true;
-                entry.insert(make_images(
-                    renderer,
-                    self.atlas,
-                    &self.file,
-                    id,
-                    &mut self.palettes,
-                    buffer,
-                )?)
+                let made = make_images(renderer, self.atlas, &self.file, id, &mut self.palettes, buffer)?;
+                if let Some(made) = made.as_ref().filter(|made| made.own_texture) {
+                    self.own_texture_bytes += made.bytes();
+                }
+                entry.insert(made)
             }
         };
         let Some(images) = images else { return Ok(None) };
@@ -191,12 +232,16 @@ impl SpriteFileImages {
                 warm_up.forget(ItemSource::Image(image));
             }
         }
+        if images.own_texture {
+            self.own_texture_bytes -= images.bytes();
+        }
         self.sprites.remove(&id);
         Ok(())
     }
 }
 
-/// Decodes a sprite into `buffer` and makes its engine image in `atlas`, then gives its indices
+/// Decodes a sprite into `buffer` and makes its engine image, in `atlas` or, when it would fill a
+/// page there ([`fills_a_page`]), with a texture of its own, then gives its indices
 /// back. `None` when the sprite is missing, can't be decoded or is empty.
 fn make_images(
     renderer: &mut Renderer,
@@ -219,14 +264,18 @@ fn make_images(
     };
     let size = Vec2::new(image.size.width as f32, image.size.height as f32);
     let axis = Vec2::new(image.axis.x as f32, image.axis.y as f32);
+    let own_texture = fills_a_page(image.size.width, image.size.height, SCREEN_PAGE_SIZE);
     let engine_image = match image.pixels {
         SpritePixels::Indexed {
             indices,
             palette,
             largest_index,
         } => {
-            let made = renderer
-                .create_indexed_image_in_from_view(atlas, indexed_image_view(image.size, &indices, largest_index)?)?;
+            let view = indexed_image_view(image.size, &indices, largest_index)?;
+            let made = match own_texture {
+                true => renderer.create_indexed_image_from_view(view)?,
+                false => renderer.create_indexed_image_in_from_view(atlas, view)?,
+            };
             buffer.give_back(indices);
             EngineImage::Indexed {
                 image: made,
@@ -235,14 +284,19 @@ fn make_images(
                 opaque: None,
             }
         }
-        SpritePixels::TrueColor { rgba } => EngineImage::TrueColor(
-            renderer.create_image_in(atlas, true_color_image(image.size.width, image.size.height, rgba)?)?,
-        ),
+        SpritePixels::TrueColor { rgba } => {
+            let data = true_color_image(image.size.width, image.size.height, rgba)?;
+            EngineImage::TrueColor(match own_texture {
+                true => renderer.create_image(data)?,
+                false => renderer.create_image_in(atlas, data)?,
+            })
+        }
     };
     Ok(Some(SpriteImages {
         image: engine_image,
         size,
         axis,
         last_asked: 0,
+        own_texture,
     }))
 }

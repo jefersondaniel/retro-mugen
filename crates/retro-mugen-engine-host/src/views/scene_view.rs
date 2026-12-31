@@ -349,7 +349,7 @@ impl SceneView {
                     .position(position)
                     .scale(scale)
                     .rotation(rotation)
-                    .origin(texture.axis)
+                    .origin(texture.origin())
                     .flip_h(frame.flip.horizontal)
                     .flip_v(frame.flip.vertical)
                     .blend(blend)
@@ -361,7 +361,7 @@ impl SceneView {
                     .position(position)
                     .scale(scale)
                     .rotation(rotation)
-                    .origin(texture.axis)
+                    .origin(texture.origin())
                     .flip_h(frame.flip.horizontal)
                     .flip_v(frame.flip.vertical)
                     .blend(blend);

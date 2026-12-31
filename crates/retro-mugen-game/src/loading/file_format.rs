@@ -247,15 +247,15 @@ impl FileFormat for FontFormat {
     }
 }
 
-/// The sprite file of an FNT v2 font. Every glyph is decoded into the font
-/// at once, so the sprite file's bytes are not kept.
+/// The sprite file of an FNT v2 font, whose glyphs are read from its bytes when a screen's text is
+/// made ready to draw.
 pub struct FontSpritesFormat {
     pub definition: FontVersion2Definition,
 }
 
 impl FileFormat for FontSpritesFormat {
     type Output = FontFile;
-    const KEEPS_BYTES: bool = false;
+    const KEEPS_BYTES: bool = true;
 
     fn read(&self, _path: &str, bytes: FileBytes) -> Result<FontFile, String> {
         let sprites = SpriteFile::parse(bytes).map_err(|error| error.to_string())?;

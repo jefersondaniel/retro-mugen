@@ -6,12 +6,7 @@ use std::sync::Arc;
 use mugen_sprites::Palette;
 
 use crate::font_file::HIGHEST_ASCII_CODE;
-use crate::{Glyph, GlyphCodes, GlyphPixels};
-
-/// The palette index a glyph leaves transparent.
-const TRANSPARENT_INDEX: u8 = 0;
-/// The alpha of a true-colour pixel that shows its whole colour.
-const OPAQUE_ALPHA: u8 = u8::MAX;
+use crate::{Glyph, GlyphCodes};
 
 /// Glyphs by character code, and the palette their indexed pixels are drawn with when no colour
 /// bank chooses one.
@@ -75,20 +70,7 @@ impl GlyphSet {
             if !codes.contains(char::from(code)) {
                 continue;
             }
-            let (GlyphPixels::Indexed { indices }, Some(sprite)) = (&glyph.pixels, &glyph.sprite_palette) else {
-                continue;
-            };
-            let rgba: Vec<u8> = indices
-                .iter()
-                .flat_map(|&index| match index {
-                    TRANSPARENT_INDEX => [0; 4],
-                    index => {
-                        let color = sprite.palette.color(index);
-                        [color.red, color.green, color.blue, OPAQUE_ALPHA]
-                    }
-                })
-                .collect();
-            glyph.pixels = GlyphPixels::TrueColor { rgba: rgba.into() };
+            glyph.drawn_in_own_palette = !glyph.source.is_true_color() && glyph.sprite_palette.is_some();
         }
         drawn
     }
@@ -117,12 +99,12 @@ impl GlyphSet {
 
     /// Whether any of its glyphs are true-colour. Only an FNT v2 font's can be.
     pub fn has_true_color_glyphs(&self) -> bool {
-        self.glyphs.values().any(|glyph| glyph.pixels.is_true_color())
+        self.glyphs.values().any(|glyph| glyph.is_true_color())
     }
 
     /// Whether any of its glyphs are palette indices.
     pub fn has_indexed_glyphs(&self) -> bool {
-        self.glyphs.values().any(|glyph| !glyph.pixels.is_true_color())
+        self.glyphs.values().any(|glyph| !glyph.is_true_color())
     }
 
     pub fn is_empty(&self) -> bool {

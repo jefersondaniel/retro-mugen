@@ -6,7 +6,8 @@ use engine::Renderer;
 use mugen_backgrounds::{sprite_bounds, BackgroundElement, BackgroundKind, ElementLook, TileArea};
 use mugen_geometry::{Rectangle, Size};
 
-use crate::images::{blend_mode, layer_clip, SpriteTexture};
+use crate::images::{blend_mode, layer_clip, SpriteTexture, SpriteUse};
+use crate::views::background::parallax::may_repeat_across;
 use crate::views::background_view::BackgroundSource;
 use crate::views::sprite_turn::turn_radians;
 
@@ -22,6 +23,16 @@ pub(crate) fn element_mask(element: &BackgroundElement) -> MaskPolicy {
         MaskPolicy::Index0Transparent
     } else {
         MaskPolicy::Opaque
+    }
+}
+
+/// How an element's sprite is drawn: a parallax's by a mesh that places the sprite's rows and
+/// can repeat them, which needs all of the sprite.
+pub(crate) fn element_use(element: &BackgroundElement) -> SpriteUse {
+    let mask = element_mask(element);
+    match element.kind {
+        BackgroundKind::Parallax { .. } => SpriteUse::whole(mask, may_repeat_across(element)),
+        _ => mask.into(),
     }
 }
 
@@ -188,7 +199,7 @@ impl CopyPlan {
             .position(position)
             .scale(self.draw_scale)
             .rotation(turn_radians(look.picture.angle))
-            .origin(texture.axis)
+            .origin(texture.origin())
             .flip_h(look.picture.flip.horizontal)
             .flip_v(look.picture.flip.vertical)
             .blend(blend_mode(look.picture.blending))

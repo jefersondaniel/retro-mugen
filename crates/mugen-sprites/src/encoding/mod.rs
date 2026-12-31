@@ -41,8 +41,11 @@ pub const MAXIMUM_PIXEL_COUNT: usize = 8192 * 8192;
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub(crate) enum DecodedPixels {
     Indices(DecodedIndices),
-    /// Red, green, blue and alpha bytes per pixel.
-    Rgba(Vec<u8>),
+    /// Red, green, blue and alpha bytes per pixel, and whether every pixel is known to be opaque.
+    Rgba {
+        rgba: Vec<u8>,
+        opaque: bool,
+    },
 }
 
 /// One palette index per pixel, and the largest of them where the decoder knows it from what it
@@ -75,7 +78,7 @@ pub(crate) trait PixelDecoder {
 }
 
 /// The encoding of a sprite's pixels.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub(crate) enum SpriteEncoding {
     /// An SFF v1 PCX image.
     Pcx,

@@ -21,12 +21,14 @@
 //! pen as [`mirrored_offset`] says. Only a font some text writes flipped is packed so, once, when
 //! that text is made.
 
+use std::collections::HashMap;
+
 use engine::prelude::UVec2;
 use mugen_animations::Flip;
-use mugen_fonts::{GlyphPixels, GlyphSet};
+use mugen_fonts::{Glyph, GlyphPicture, GlyphPixels, GlyphSet};
 use mugen_geometry::IVec2;
 
-use crate::images::true_color::premultiply;
+use crate::images::premultiply::premultiply;
 
 /// Index 0 of a glyph is transparent, and so is a true-colour pixel of alpha 0: a page starts
 /// with all its bytes 0.
@@ -55,10 +57,11 @@ pub(crate) enum GlyphKind {
 }
 
 impl GlyphKind {
-    fn of(pixels: &GlyphPixels) -> Self {
-        match pixels {
-            GlyphPixels::Indexed { .. } => Self::Indexed,
-            GlyphPixels::TrueColor { .. } => Self::TrueColor,
+    pub(crate) fn of(glyph: &Glyph) -> Self {
+        if glyph.is_true_color() {
+            Self::TrueColor
+        } else {
+            Self::Indexed
         }
     }
 
@@ -130,11 +133,10 @@ struct DrawnPart {
 
 /// The smallest rectangle holding every pixel `pixels` draws; `None` when it draws none. An
 /// indexed pixel draws unless it is index 0, a true-colour one unless its alpha is 0.
-fn drawn_part(pixels: &GlyphPixels, width: u32) -> Option<DrawnPart> {
+fn drawn_part(pixels: &GlyphPixels, kind: GlyphKind, width: u32) -> Option<DrawnPart> {
     if width == 0 {
         return None;
     }
-    let kind = GlyphKind::of(pixels);
     let pixel_bytes = kind.bytes_per_pixel();
     let mut lowest = UVec2::MAX;
     let mut highest = UVec2::ZERO;
@@ -224,137 +226,282 @@ fn kept_part(drawn: DrawnPart, kind: GlyphKind, glyph_size: UVec2) -> DrawnPart 
 }
 
 /// A true-colour glyph's pixels as they are sampled: each colour multiplied by its alpha, as a
-/// true-colour sprite's are, since a glyph of an FNT v2 font is a sprite. Made once, as the font
-/// is packed.
+/// true-colour sprite's are, since a glyph of an FNT v2 font is a sprite. Made as the font is
+/// packed.
 fn premultiplied(rgba: &[u8]) -> Vec<u8> {
     let mut pixels = rgba.to_vec();
     premultiply(&mut pixels);
     pixels
 }
 
+/// The pixels of one font's pictures, read before the font is packed.
+pub(crate) type ReadPictures = HashMap<GlyphPicture, GlyphPixels>;
+
+/// Reads the pictures of `glyphs` that draw something into `read`, from the glyph numbered `next`
+/// on, until those read have `pixels` or more: a larger one is still read. Gives the number of the
+/// next, `None` when no glyph is left.
+pub(crate) fn read_pictures(glyphs: &GlyphSet, read: &mut ReadPictures, next: usize, pixels: u64) -> Option<usize> {
+    let mut read_now = 0;
+    for (number, (_, glyph)) in glyphs.glyphs().enumerate().skip(next) {
+        if read_now >= pixels {
+            return Some(number);
+        }
+        let Some(picture) = glyph.picture() else {
+            continue;
+        };
+        if glyph.held.size.width == 0 || glyph.held.size.height == 0 || read.contains_key(&picture) {
+            continue;
+        }
+        read.insert(picture, glyph.pixels());
+        read_now += u64::from(glyph.size.width) * u64::from(glyph.size.height);
+    }
+    None
+}
+
+/// Where a glyph's picture is.
+#[derive(Clone, Copy)]
+enum Place {
+    /// It draws nothing.
+    Blank,
+    /// On a page.
+    On {
+        page: u32,
+        /// The part of it kept, on the page and from the glyph's corner.
+        corner: UVec2,
+        size: UVec2,
+        trim: IVec2,
+    },
+    /// Nowhere: it is bigger than a texture can be.
+    TooBig,
+}
+
+/// A picture to copy onto its page.
+struct PictureCopy {
+    /// Read once, `held` large.
+    pixels: GlyphPixels,
+    held: UVec2,
+    kept: DrawnPart,
+    page: usize,
+    corner: UVec2,
+}
+
+/// The pages of [`pack_glyphs`] being filled.
+struct Packer {
+    kind: GlyphKind,
+    page_limit: u32,
+    texture_limit: u32,
+    pages: Vec<OpenPage>,
+    /// The page glyphs are being packed on; pages of one big glyph are never it.
+    shelf: usize,
+    copies: Vec<PictureCopy>,
+}
+
+impl Packer {
+    /// Reads `glyph`'s picture, unless it is among those `read`, and finds it a place.
+    fn place(&mut self, glyph: &Glyph, read: &mut ReadPictures) -> Place {
+        let held = UVec2::new(glyph.held.size.width, glyph.held.size.height);
+        let pixels = glyph
+            .picture()
+            .and_then(|picture| read.remove(&picture))
+            .unwrap_or_else(|| glyph.pixels());
+        let Some(drawn) = drawn_part(&pixels, self.kind, held.x) else {
+            return Place::Blank;
+        };
+        let kept = kept_part(drawn, self.kind, held);
+        let size = kept.size;
+        // What it takes on its page: the part kept, and its ring.
+        let ring = UVec2::splat(self.kind.sampling_ring());
+        let space = size + ring * 2;
+        if space.max_element() > self.texture_limit {
+            return Place::TooBig;
+        }
+        let (page, space_corner) = self.make_room(space);
+        let corner = space_corner + ring;
+        let trim = glyph.held.corner + kept.offset.as_ivec2();
+        self.copies.push(PictureCopy {
+            pixels,
+            held,
+            kept,
+            page,
+            corner,
+        });
+        Place::On {
+            page: page as u32,
+            corner,
+            size,
+            trim,
+        }
+    }
+
+    /// The page and the corner of `space` pixels nothing else takes.
+    fn make_room(&mut self, space: UVec2) -> (usize, UVec2) {
+        if space.max_element() > self.page_limit {
+            let mut own = OpenPage::empty();
+            own.used = space;
+            self.pages.push(own);
+            return (self.pages.len() - 1, UVec2::ZERO);
+        }
+        let open = &mut self.pages[self.shelf];
+        if open.pen.x + space.x > self.page_limit {
+            open.pen = UVec2::new(0, open.pen.y + open.row_height + GUTTER);
+            open.row_height = 0;
+        }
+        if open.pen.y + space.y > self.page_limit {
+            self.pages.push(OpenPage::empty());
+            self.shelf = self.pages.len() - 1;
+        }
+        let open = &mut self.pages[self.shelf];
+        let corner = open.pen;
+        open.pen.x += space.x + GUTTER;
+        open.row_height = open.row_height.max(space.y);
+        open.used = open.used.max(corner + space);
+        (self.shelf, corner)
+    }
+
+    /// The pages, every picture copied where it was placed, mirrored as `flip` says.
+    fn into_pages(self, flip: Flip) -> Vec<PackedPage> {
+        let pixel_bytes = self.kind.bytes_per_pixel();
+        let mut pages: Vec<_> = self
+            .pages
+            .iter()
+            .map(|page| PackedPage {
+                size: page.used,
+                pixels: vec![TRANSPARENT; (page.used.x * page.used.y) as usize * pixel_bytes],
+            })
+            .collect();
+        // Each picture is let go of once copied: a large font's together take much memory.
+        for copy in self.copies {
+            copy.write(&mut pages[copy.page], self.kind, flip);
+        }
+        pages
+    }
+}
+
+impl PictureCopy {
+    fn write(&self, page: &mut PackedPage, kind: GlyphKind, flip: Flip) {
+        let pixel_bytes = kind.bytes_per_pixel();
+        let ring = kind.sampling_ring() as i32;
+        let source_pixels = match &self.pixels {
+            GlyphPixels::Indexed { indices } => std::borrow::Cow::Borrowed(&indices[..]),
+            GlyphPixels::TrueColor { rgba } => std::borrow::Cow::Owned(premultiplied(rgba)),
+        };
+        let kept = &self.kept;
+        let row_bytes = |width: u32| width as usize * pixel_bytes;
+        let mut line = vec![TRANSPARENT; row_bytes(kept.size.x + ring as u32 * 2)];
+        // The part kept and its ring, each pixel of the ring the glyph's own beside it, or, past
+        // the glyph's edge, its edge pixel, as sampling clamps to its sprite's edge.
+        for y in -ring..kept.size.y as i32 + ring {
+            let source_y = (kept.offset.y as i32 + y).clamp(0, self.held.y as i32 - 1);
+            let source = &source_pixels[source_y as usize * row_bytes(self.held.x)..][..row_bytes(self.held.x)];
+            self.write_line(source, &mut line, pixel_bytes, ring);
+            if flip.horizontal {
+                mirror_line(&mut line, pixel_bytes);
+            }
+            let target_y = self.corner.y as i32 + if flip.vertical { kept.size.y as i32 - 1 - y } else { y };
+            let target = target_y as usize * row_bytes(page.size.x) + row_bytes(self.corner.x - ring as u32);
+            page.pixels[target..target + line.len()].copy_from_slice(&line);
+        }
+    }
+
+    /// The part kept of `source`, a row of the glyph, and its ring, into `line`.
+    fn write_line(&self, source: &[u8], line: &mut [u8], pixel_bytes: usize, ring: i32) {
+        let last = self.held.x as i32 - 1;
+        let first = self.kept.offset.x as i32 - ring;
+        // Where the line is inside the glyph, it is the glyph's own pixels.
+        let before = (-first).max(0) as usize;
+        let own = (first.max(0) as usize * pixel_bytes)..;
+        let own = &source[own];
+        let copied = own.len().min(line.len() - before * pixel_bytes);
+        line[before * pixel_bytes..][..copied].copy_from_slice(&own[..copied]);
+        let edge = |x: i32| &source[x as usize * pixel_bytes..][..pixel_bytes];
+        for pixel in line[..before * pixel_bytes].chunks_exact_mut(pixel_bytes) {
+            pixel.copy_from_slice(edge(0));
+        }
+        for pixel in line[before * pixel_bytes + copied..].chunks_exact_mut(pixel_bytes) {
+            pixel.copy_from_slice(edge(last));
+        }
+    }
+}
+
+/// Mirrors a row of pixels, left to right.
+fn mirror_line(line: &mut [u8], pixel_bytes: usize) {
+    line.reverse();
+    // Each pixel's own bytes are back in order.
+    for pixel in line.chunks_exact_mut(pixel_bytes) {
+        pixel.reverse();
+    }
+}
+
 /// Packs the glyphs of `kind` among `glyphs` on pages at most `page_limit` pixels on a side, each mirrored
 /// as `flip` says ([`mirrored_offset`]). A glyph bigger than that gets a page of its own, up to
 /// `texture_limit`; one bigger still is left out. Its glyphs of the other kind are the blank
-/// pixel, as wide as they are.
+/// pixel, as wide as they are. Glyphs that show the same picture ([`Glyph::picture`]) share its
+/// place, and it is read once for all of them. Those already `read` aren't read again.
 pub(crate) fn pack_glyphs(
     glyphs: &GlyphSet,
+    read: &mut ReadPictures,
     kind: GlyphKind,
     page_limit: u32,
     texture_limit: u32,
     flip: Flip,
 ) -> PackedGlyphs {
-    let mut packed = PackedGlyphs {
+    let mut packer = Packer {
         kind,
-        pages: Vec::new(),
-        glyphs: Vec::new(),
-        left_out: Vec::new(),
+        page_limit,
+        texture_limit,
+        pages: vec![OpenPage::first()],
+        shelf: 0,
+        copies: Vec::new(),
     };
-    let ring = UVec2::splat(kind.sampling_ring());
-    // Glyph pixels to copy, by glyph: the part of it kept, and its page.
-    let mut copies: Vec<(usize, DrawnPart, u32)> = Vec::new();
-    let mut pages: Vec<OpenPage> = vec![OpenPage::first()];
-    // The page glyphs are being packed on; pages of one big glyph are never it.
-    let mut shelf = 0;
+    let mut places: HashMap<GlyphPicture, Place> = HashMap::new();
+    let mut packed = Vec::new();
+    let mut left_out = Vec::new();
     for (character, glyph) in glyphs.glyphs() {
-        let drawn = if GlyphKind::of(&glyph.pixels) == kind {
-            drawn_part(&glyph.pixels, glyph.held.size.width)
+        let place = if GlyphKind::of(glyph) != kind {
+            Place::Blank
+        } else if let Some(picture) = glyph.picture() {
+            *places.entry(picture).or_insert_with(|| packer.place(glyph, read))
         } else {
-            None
+            packer.place(glyph, read)
         };
-        let Some(drawn) = drawn else {
-            packed.glyphs.push(PackedGlyph {
+        let width = glyph.size.width;
+        packed.push(match place {
+            Place::Blank => PackedGlyph {
                 character,
                 page: 0,
                 corner: UVec2::ZERO,
                 size: UVec2::ONE,
                 offset: IVec2::ZERO,
-                width: glyph.size.width,
-            });
-            continue;
-        };
-        let kept = kept_part(drawn, kind, UVec2::new(glyph.held.size.width, glyph.held.size.height));
-        let size = kept.size;
-        // What it takes on its page: the part kept, and its ring.
-        let space = size + ring * 2;
-        let (page, space_corner) = if space.x > page_limit || space.y > page_limit {
-            if space.x > texture_limit || space.y > texture_limit {
-                packed.left_out.push(character);
+                width,
+            },
+            Place::On {
+                page,
+                corner,
+                size,
+                trim,
+            } => PackedGlyph {
+                character,
+                page,
+                corner,
+                size,
+                offset: IVec2::new(
+                    mirrored_offset(trim.x, glyph.axis.x, size.x, flip.horizontal),
+                    mirrored_offset(trim.y, glyph.axis.y, size.y, flip.vertical),
+                ),
+                width,
+            },
+            Place::TooBig => {
+                left_out.push(character);
                 continue;
             }
-            let mut own = OpenPage::empty();
-            own.used = space;
-            pages.push(own);
-            (pages.len() - 1, UVec2::ZERO)
-        } else {
-            let open = &mut pages[shelf];
-            if open.pen.x + space.x > page_limit {
-                open.pen = UVec2::new(0, open.pen.y + open.row_height + GUTTER);
-                open.row_height = 0;
-            }
-            if open.pen.y + space.y > page_limit {
-                pages.push(OpenPage::empty());
-                shelf = pages.len() - 1;
-            }
-            let open = &mut pages[shelf];
-            let corner = open.pen;
-            open.pen.x += space.x + GUTTER;
-            open.row_height = open.row_height.max(space.y);
-            open.used = open.used.max(corner + space);
-            (shelf, corner)
-        };
-        let trim = glyph.held.corner + kept.offset.as_ivec2();
-        packed.glyphs.push(PackedGlyph {
-            character,
-            page: page as u32,
-            corner: space_corner + ring,
-            size,
-            offset: IVec2::new(
-                mirrored_offset(trim.x, glyph.axis.x, size.x, flip.horizontal),
-                mirrored_offset(trim.y, glyph.axis.y, size.y, flip.vertical),
-            ),
-            width: glyph.size.width,
         });
-        copies.push((packed.glyphs.len() - 1, kept, page as u32));
     }
-    let pixel_bytes = kind.bytes_per_pixel();
-    packed.pages = pages
-        .iter()
-        .map(|page| PackedPage {
-            size: page.used,
-            pixels: vec![TRANSPARENT; (page.used.x * page.used.y) as usize * pixel_bytes],
-        })
-        .collect();
-    for (glyph_index, kept, page) in copies {
-        let PackedGlyph { character, corner, .. } = packed.glyphs[glyph_index];
-        let Some(glyph) = glyphs.glyph(character) else {
-            continue;
-        };
-        let glyph_size = UVec2::new(glyph.held.size.width, glyph.held.size.height);
-        let source_pixels = match &glyph.pixels {
-            GlyphPixels::Indexed { indices } => std::borrow::Cow::Borrowed(&indices[..]),
-            GlyphPixels::TrueColor { rgba } => std::borrow::Cow::Owned(premultiplied(rgba)),
-        };
-        let page = &mut packed.pages[page as usize];
-        // The part kept and its ring, each pixel of the ring the glyph's own beside it, or, past
-        // the glyph's edge, its edge pixel, as sampling clamps to its sprite's edge.
-        let space = kept.size.as_ivec2() + ring.as_ivec2() * 2;
-        for y in 0..space.y {
-            for x in 0..space.x {
-                let inside = IVec2::new(x, y) - ring.as_ivec2();
-                let source = (kept.offset.as_ivec2() + inside).clamp(IVec2::ZERO, glyph_size.as_ivec2() - IVec2::ONE);
-                let mirror = |at: i32, length: i32, mirrored: bool| if mirrored { length - 1 - at } else { at };
-                let target = corner.as_ivec2()
-                    + IVec2::new(
-                        mirror(inside.x, kept.size.x as i32, flip.horizontal),
-                        mirror(inside.y, kept.size.y as i32, flip.vertical),
-                    );
-                let source = (source.y as usize * glyph_size.x as usize + source.x as usize) * pixel_bytes;
-                let target = (target.y as usize * page.size.x as usize + target.x as usize) * pixel_bytes;
-                page.pixels[target..target + pixel_bytes].copy_from_slice(&source_pixels[source..source + pixel_bytes]);
-            }
-        }
+    PackedGlyphs {
+        kind,
+        pages: packer.into_pages(flip),
+        glyphs: packed,
+        left_out,
     }
-    packed
 }
 
 #[cfg(test)]
@@ -385,11 +532,48 @@ mod tests {
     fn pack_glyphs_indexed(font: &FontFile, page_limit: u32, texture_limit: u32) -> PackedGlyphs {
         pack_glyphs(
             font.group_glyphs(0).unwrap(),
+            &mut ReadPictures::new(),
             GlyphKind::Indexed,
             page_limit,
             texture_limit,
             Flip::default(),
         )
+    }
+
+    #[test]
+    fn letters_read_a_few_at_a_time_are_packed_as_those_read_at_once() {
+        let font = font(&[
+            ('A', 6, 10, 2..5),
+            ('B', 3, 5, 0..0),
+            ('C', 4, 8, 1..8),
+            ('D', 7, 7, 0..7),
+        ]);
+        let glyphs = font.group_glyphs(0).unwrap();
+        let (mut read, mut next, mut calls) = (ReadPictures::new(), Some(0), 0);
+        while let Some(from) = next {
+            next = read_pictures(glyphs, &mut read, from, 1);
+            calls += 1;
+        }
+        // A letter a call, and B, which draws nothing, isn't read.
+        assert_eq!((read.len(), calls), (3, 3));
+        let ahead = pack_glyphs(glyphs, &mut read, GlyphKind::Indexed, 64, 4096, Flip::default());
+        assert!(read.is_empty(), "each is used, and let go of");
+        let at_once = pack_glyphs_indexed(&font, 64, 4096);
+        let pages = |packed: &PackedGlyphs| -> Vec<_> {
+            packed
+                .pages
+                .iter()
+                .map(|page| (page.size, page.pixels.clone()))
+                .collect()
+        };
+        let places = |packed: &PackedGlyphs| -> Vec<_> {
+            let glyphs = packed.glyphs.iter();
+            glyphs
+                .map(|glyph| (glyph.character, glyph.page, glyph.corner, glyph.size, glyph.offset))
+                .collect()
+        };
+        assert_eq!(pages(&ahead), pages(&at_once));
+        assert_eq!(places(&ahead), places(&at_once));
     }
 
     #[test]
@@ -432,7 +616,15 @@ mod tests {
         let font = FontFile::from_version2(&definition, &file).unwrap();
         let packed = |horizontal: bool, vertical: bool| {
             let flip = Flip { horizontal, vertical };
-            pack_glyphs(font.group_glyphs(0).unwrap(), GlyphKind::Indexed, 64, 4096, flip).glyphs[0]
+            pack_glyphs(
+                font.group_glyphs(0).unwrap(),
+                &mut ReadPictures::new(),
+                GlyphKind::Indexed,
+                64,
+                4096,
+                flip,
+            )
+            .glyphs[0]
         };
         let upright = packed(false, false);
         assert_eq!((upright.offset, upright.size), (IVec2::new(0, 0), UVec2::new(2, 2)));
@@ -445,7 +637,14 @@ mod tests {
         assert_eq!(packed(true, true).offset, IVec2::new(-4, -4));
         for (horizontal, vertical) in [(false, false), (true, false), (false, true), (true, true)] {
             let flip = Flip { horizontal, vertical };
-            let glyphs = pack_glyphs(font.group_glyphs(0).unwrap(), GlyphKind::Indexed, 64, 4096, flip);
+            let glyphs = pack_glyphs(
+                font.group_glyphs(0).unwrap(),
+                &mut ReadPictures::new(),
+                GlyphKind::Indexed,
+                64,
+                4096,
+                flip,
+            );
             let glyph = glyphs.glyphs[0];
             let page = &glyphs.pages[glyph.page as usize];
             let at = |x: u32, y: u32| page.pixels[((glyph.corner.y + y) * page.size.x + glyph.corner.x + x) as usize];
@@ -463,6 +662,29 @@ mod tests {
             let expected: Vec<u8> = (0..4).map(|index| u8::from(index != blank)).collect();
             assert_eq!(drawn, expected, "{flip:?}");
         }
+    }
+
+    #[test]
+    fn letters_linked_to_one_picture_share_its_place_and_keep_their_own_axis() {
+        use crate::views::tests::sprite_file_bytes_of_sizes;
+        // Where an SFF v2 file keeps what makes its second sprite a link to its first, its axis
+        // 2 pixels in: after a header of 512 bytes and one sprite's node of 28.
+        const SECOND_SPRITE: usize = 512 + 28;
+        const AXIS_X: usize = SECOND_SPRITE + 8;
+        const LINKED_INDEX: usize = SECOND_SPRITE + 12;
+        const DATA_LENGTH: usize = SECOND_SPRITE + 20;
+        let letters = ['A', 'B', 'C'].map(|letter| (SpriteId::new(0, letter as i32), 6, 4));
+        let mut bytes = sprite_file_bytes_of_sizes(&letters);
+        bytes[AXIS_X..][..2].copy_from_slice(&2u16.to_le_bytes());
+        bytes[LINKED_INDEX..][..2].copy_from_slice(&0u16.to_le_bytes());
+        bytes[DATA_LENGTH..][..4].copy_from_slice(&0u32.to_le_bytes());
+        let file = mugen_sprites::SpriteFile::parse(bytes.into()).unwrap();
+        let definition = FontVersion2Definition::from_bytes(b"[FNT v2]\n[Def]\nSize = 6,4\nFile = font.sff\n").unwrap();
+        let packed = pack_glyphs_indexed(&FontFile::from_version2(&definition, &file).unwrap(), 64, 4096);
+        let [a, b, c] = [0, 1, 2].map(|index| packed.glyphs[index]);
+        assert_eq!((a.page, a.corner, a.size), (b.page, b.corner, b.size), "one place");
+        assert_eq!((a.offset, b.offset), (IVec2::ZERO, IVec2::new(-2, 0)));
+        assert_ne!(a.corner, c.corner, "another picture, though it looks the same");
     }
 
     #[test]
@@ -536,6 +758,7 @@ mod tests {
         let font = FontFile::from_version2(&definition, &file).unwrap();
         let packed = pack_glyphs(
             font.group_glyphs(0).unwrap(),
+            &mut ReadPictures::new(),
             GlyphKind::TrueColor,
             64,
             4096,
@@ -618,6 +841,7 @@ mod tests {
         let font = FontFile::from_version2(&definition, &file).unwrap();
         pack_glyphs(
             font.group_glyphs(0).unwrap(),
+            &mut ReadPictures::new(),
             GlyphKind::TrueColor,
             64,
             4096,

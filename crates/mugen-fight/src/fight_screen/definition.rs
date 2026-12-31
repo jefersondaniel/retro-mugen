@@ -12,9 +12,9 @@ use super::power_bar::SOUNDED_LEVELS;
 use super::win_icon::read_icons_shown;
 use super::{
     FightScreenCombo, FightScreenLayout, FightScreenRound, FightScreenTeammates, FightScreenTime, FightScreenWinIcons,
-    LayoutParts, PowerBar,
+    LayoutParts, PowerBar, WinIconPlaces,
 };
-use crate::SIDE_COUNT;
+use crate::{Teams, SIDE_COUNT};
 
 /// The language a `fight.def` is read in when none is given: `mugen.cfg`'s default.
 const DEFAULT_LANGUAGE: &str = "en";
@@ -181,45 +181,114 @@ impl FightScreenDefinition {
     }
 
     fn fonts(&self) -> impl Iterator<Item = FontSelection> + '_ {
-        self.drawn_elements().filter_map(ElementDefinition::font)
+        self.elements_of(DrawnParts::every())
+            .filter_map(ElementDefinition::font)
     }
 
-    /// Every element the fight screen can draw, of any kind, of the players each layout shows.
-    /// Portraits are left out: they draw only their characters' sprites. Follows Ikemen-GO: a
-    /// power bar draws its `mid`, as a life bar does.
-    fn drawn_elements(&self) -> impl Iterator<Item = &ElementDefinition> + '_ {
-        let layouts = FightScreenLayout::ALL.into_iter().flat_map(move |layout| {
+    /// Every element the fight screen can draw in a fight of `teams`, of any kind: each side's
+    /// own players' parts, in its own layout. Portraits are left out: they draw only their
+    /// characters' sprites.
+    pub fn elements_in(&self, teams: &Teams) -> impl Iterator<Item = &ElementDefinition> {
+        let icon_places = teams
+            .wins_needed(self.round.match_wins)
+            .map(|wins_needed| WinIconPlaces::most(wins_needed, self.win_icons_shown));
+        self.elements_of(DrawnParts::in_fight(teams, icon_places))
+    }
+
+    /// The elements of `drawn`, and those every fight shows. Follows Ikemen-GO: a power bar draws
+    /// its `mid`, as a life bar does.
+    fn elements_of(&self, drawn: DrawnParts) -> impl Iterator<Item = &ElementDefinition> {
+        let DrawnParts {
+            players,
+            teammates,
+            win_icons,
+            win,
+            win_two,
+        } = drawn;
+        let players = players.into_iter().flat_map(|(layout, player)| {
             let parts = self.layout(layout);
-            let shown = layout.players_shown();
-            let life_bars = parts.life_bars[..shown].iter().flat_map(|life| life.bar.elements());
-            let faces = parts.faces[..shown].iter().flat_map(|face| face.backgrounds.iter());
-            let names = parts.names[..shown]
-                .iter()
-                .flat_map(|name| [&name.background, &name.name]);
-            life_bars.chain(faces).chain(names)
+            let name = &parts.names[player];
+            parts.life_bars[player]
+                .bar
+                .elements()
+                .chain(parts.faces[player].backgrounds.iter())
+                .chain([&name.background, &name.name])
         });
         let teammates = self
             .teammates
             .iter()
-            .flat_map(|row| row.backgrounds.iter().chain([&row.knocked_out]));
+            .zip(teammates)
+            .filter(|(_, drawn)| *drawn)
+            .flat_map(|(row, _)| row.backgrounds.iter().chain([&row.knocked_out]));
         let power_bars = self
             .power_bars
             .iter()
             .flat_map(|power| power.bar.elements().chain([&power.counter]));
         let combos = self.combos.iter().flat_map(|combo| [&combo.counter, &combo.text]);
         let time = [&self.time.background, &self.time.counter];
-        let win_icons = self.win_icons.iter().flat_map(|icons| {
-            [&icons.background, &icons.counter, &icons.perfect]
+        let win_icons = self.win_icons.iter().zip(win_icons).flat_map(|(icons, drawn)| {
+            let places = [&icons.background, &icons.perfect]
                 .into_iter()
-                .chain(icons.icons.iter())
+                .chain(icons.icons.iter());
+            places.filter(move |_| drawn).chain([&icons.counter])
         });
-        layouts
+        let wins = [(&self.round.win, win), (&self.round.win_two, win_two)];
+        let wins = wins.into_iter().filter(|(_, drawn)| *drawn);
+        players
             .chain(teammates)
             .chain(power_bars)
             .chain(combos)
             .chain(time)
             .chain(win_icons)
-            .chain(self.round.elements())
+            .chain(self.round.elements_but_wins())
+            .chain(wins.map(|(announcement, _)| &announcement.element))
+    }
+}
+
+/// The parts of a fight screen that not every fight shows, as one shows them.
+struct DrawnParts {
+    /// The players whose life bars, faces and names are drawn, each by layout and index from `p1`.
+    players: Vec<(FightScreenLayout, usize)>,
+    /// Whether each side's row of teammates is drawn.
+    teammates: [bool; SIDE_COUNT],
+    /// Whether each side has places for the icons of its wins. Its counter is drawn without.
+    win_icons: [bool; SIDE_COUNT],
+    /// Whether a side can win alone, which `win` tells.
+    win: bool,
+    /// Whether a side can win with a partner, which `win2` tells.
+    win_two: bool,
+}
+
+impl DrawnParts {
+    /// All of them.
+    fn every() -> Self {
+        Self {
+            players: FightScreenLayout::ALL
+                .into_iter()
+                .flat_map(|layout| (0..layout.players_shown()).map(move |player| (layout, player)))
+                .collect(),
+            teammates: [true; SIDE_COUNT],
+            win_icons: [true; SIDE_COUNT],
+            win: true,
+            win_two: true,
+        }
+    }
+
+    /// Those of a fight of `teams`, with room for `icon_places` icons of wins on each side.
+    fn in_fight(teams: &Teams, icon_places: [i32; SIDE_COUNT]) -> Self {
+        let layouts = FightScreenLayout::of_each_side(teams);
+        let wins_together = |side: usize| teams.count_on(side) > 1;
+        Self {
+            players: teams
+                .roots()
+                .iter()
+                .map(|root| (layouts[root.side], root.player_number - 1))
+                .collect(),
+            teammates: layouts.map(|layout| layout == FightScreenLayout::Turns),
+            win_icons: icon_places.map(|places| places > 0),
+            win: !(0..SIDE_COUNT).all(wins_together),
+            win_two: (0..SIDE_COUNT).any(wins_together),
+        }
     }
 }
 
@@ -253,6 +322,39 @@ KO.font = 5,0
 [Begin Action 10]
 10,0, 0,0, 1
 ";
+
+    #[test]
+    fn a_fight_draws_its_own_players_parts_and_wins_only() {
+        use crate::{Controller, RootPlayer};
+        let parts = |section: &str, players: std::ops::RangeInclusive<usize>, action: usize| {
+            let keys = players.map(|player| format!("p{player}.bg0.anim = {}\n", action + player));
+            format!("[{section}]\n{}", keys.collect::<String>())
+        };
+        let text = format!(
+            "{}{}[Round]\nwin.anim = 91\nwin2.anim = 92\n",
+            parts("Lifebar", 1..=2, 10),
+            parts("Simul Lifebar", 1..=4, 20)
+        );
+        let definition = FightScreenDefinition::from_text("data/fight.def", &TextFile::parse(&text));
+        let actions = |teams: &Teams| {
+            let mut actions: Vec<i32> = definition
+                .elements_in(teams)
+                .filter_map(|element| match element.element_type {
+                    ElementType::Animation(action) => Some(action),
+                    _ => None,
+                })
+                .collect();
+            actions.sort_unstable();
+            actions
+        };
+        assert_eq!(actions(&Teams::versus()), [11, 12, 91]);
+        let against_two = Teams::new(&[
+            RootPlayer::alone_on(0),
+            RootPlayer::alone_on(1),
+            RootPlayer::partner_on(1, 2, Controller::Person { input: 1 }),
+        ]);
+        assert_eq!(actions(&against_two), [11, 22, 24, 91, 92]);
+    }
 
     #[test]
     fn the_language_picks_each_whole_section() {

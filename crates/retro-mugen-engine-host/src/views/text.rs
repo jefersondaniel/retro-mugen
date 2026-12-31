@@ -473,12 +473,8 @@ fn lay_out_letters(
         for character in line.text.chars() {
             if !moves_pen_only(character) {
                 if let Some(texture) = images.letter(renderer, font, selection.bank, character)? {
-                    // The whole glyph's axis: the sprite's is from the corner of the part the font
-                    // keeps, and the glyph is mirrored about its own.
-                    let axis = bitmap
-                        .drawn_glyph(selection.bank, character)
-                        .map_or(texture.axis, |glyph| glyph.axis.as_vec2());
-                    let pen = facing_glyph_axis(pen, axis, scale, flip);
+                    // The glyph is mirrored about its own axis.
+                    let pen = facing_glyph_axis(pen, texture.axis, scale, flip);
                     laid_out_letters.letters.push(PlacedLetter { texture, pen });
                 }
             }

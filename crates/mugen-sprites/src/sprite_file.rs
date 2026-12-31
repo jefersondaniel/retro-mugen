@@ -2,14 +2,26 @@
 //! sprite at a time.
 
 use std::collections::HashMap;
+use std::ops::Range;
 use std::sync::Arc;
 
 use mugen_file_system::FileBytes;
+use mugen_geometry::Size;
 
-use crate::encoding::DecodedPixels;
+use crate::encoding::{DecodedPixels, SpriteEncoding};
 use crate::format::{SpriteEntry, SpriteFileVersion, SpriteIndex};
 use crate::palette_table::PaletteTable;
 use crate::{IdentifiedPalette, Palette, PaletteId, Sprite, SpriteError, SpriteId, SpriteInfo, SpritePixels};
+
+/// Which picture of its file a sprite shows ([`SpriteFile::picture`]). Two sprites of one file with
+/// the same one decode to the same pixels and palette; only their ids and axes can differ.
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
+pub struct PictureId {
+    data: Range<usize>,
+    encoding: SpriteEncoding,
+    size: Size,
+    palette: Option<usize>,
+}
 
 /// A parsed sprite file: its index, palettes and undecoded data.
 #[derive(Clone, Debug)]
@@ -63,6 +75,17 @@ impl SpriteFile {
         self.entry(id).map(|entry| entry.info)
     }
 
+    /// Which picture `id` shows, from the index alone: the same for sprites that link to one
+    /// picture, which then needs decoding once. `None` for a sprite the file lacks.
+    pub fn picture(&self, id: SpriteId) -> Option<PictureId> {
+        self.entry(id).map(|entry| PictureId {
+            data: entry.data.clone(),
+            encoding: entry.encoding,
+            size: entry.info.size,
+            palette: entry.palette,
+        })
+    }
+
     /// The most bytes the pixels of `id` take once decoded, from the index alone, without
     /// decoding them: what making its image costs at most. `None` for a sprite the file lacks.
     /// Counted in 64 bits, and saturating, as a header can say any size.
@@ -105,7 +128,7 @@ impl SpriteFile {
                 palette: self.palettes.get_or_fallback(entry.palette).clone(),
                 largest_index: decoded.largest_index,
             },
-            DecodedPixels::Rgba(rgba) => SpritePixels::TrueColor { rgba },
+            DecodedPixels::Rgba { rgba, opaque } => SpritePixels::TrueColor { rgba, opaque },
         };
         Ok(Sprite {
             size: entry.info.size,

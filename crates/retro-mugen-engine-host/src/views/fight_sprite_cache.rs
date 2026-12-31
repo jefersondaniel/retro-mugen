@@ -35,7 +35,9 @@ use mugen_sprites::{Palette as SpritePalette, SpriteFile, SpriteId, SpritePixels
 use retro_mugen_game::FIGHT_SPRITE_BYTES;
 use retro_mugen_game::{CharacterSprites, FightSprites};
 
-use crate::images::{engine_palette, indexed_image_view, true_color_image, DecodeBuffer, ItemSource, SpriteTexture};
+use crate::images::{
+    drawn_true_color_image, engine_palette, indexed_image_view, DecodeBuffer, HeldPart, ItemSource, SpriteTexture,
+};
 use crate::views::background::copy_plan::ANIMATION_MASK;
 use entries::{CachedImage, Entries, EntryKey, EntryState, ResidentImage};
 use sources::{CachedSource, PaletteKey, SpriteFileSource};
@@ -494,6 +496,7 @@ impl FightSpriteCache {
             source,
             size: entry.size,
             axis: entry.axis,
+            held: entry.held,
         })
     }
 
@@ -552,17 +555,12 @@ impl FightSpriteCache {
         // Its header says what it takes: one that can't fit isn't read. What the atlas's pages
         // have free counts as room too, which a sprite may not fit in whole: then it is read and
         // passed over. Only pages no frame on the GPU still reads take images, so only their
-        // free bytes count.
-        let memory = renderer.atlas_memory(self.atlas)?;
-        let room = self
-            .allowance
-            .saturating_sub(self.total_bytes(renderer)?)
-            .saturating_add(memory.idle_free_bytes);
-        let fits = self.sources[next.source as usize]
-            .as_ref()
-            .and_then(|source| source.footprint(next.sprite))
-            .is_some_and(|footprint| footprint.bytes() <= room);
-        if !fits {
+        // free bytes count, summed only for a sprite the allowance hasn't room for.
+        let Some(needed) = source.footprint(next.sprite).map(|footprint| footprint.bytes()) else {
+            return Ok(false);
+        };
+        let left = self.allowance.saturating_sub(self.total_bytes(renderer)?);
+        if needed > left && needed > left.saturating_add(renderer.atlas_memory(self.atlas)?.idle_free_bytes) {
             return Ok(false);
         }
         let (index, _) = self.entries.find_or_add(key);
@@ -840,6 +838,7 @@ impl FightSpriteCache {
         let sprite = decoded.sprite;
         let size = Vec2::new(sprite.size.width as f32, sprite.size.height as f32);
         let axis = Vec2::new(sprite.axis.x as f32, sprite.axis.y as f32);
+        let mut held = HeldPart::whole(size);
         let mut own_palette = None;
         // The indices the image is made from, lent to the engine and given back once it is made.
         let mut indices = Vec::new();
@@ -853,8 +852,10 @@ impl FightSpriteCache {
                 indices = decoded;
                 AdmittedData::Indexed(indexed_image_view(sprite.size, &indices, largest_index)?)
             }
-            SpritePixels::TrueColor { rgba } => {
-                AdmittedData::TrueColor(true_color_image(sprite.size.width, sprite.size.height, rgba)?)
+            SpritePixels::TrueColor { rgba, opaque } => {
+                let (part, data) = drawn_true_color_image(sprite.size, rgba, opaque)?;
+                held = part;
+                AdmittedData::TrueColor(data)
             }
         };
         let atlas = if key.portrait { self.portraits } else { self.atlas };
@@ -907,6 +908,7 @@ impl FightSpriteCache {
         let entry = self.entries.get_mut(index);
         entry.size = size;
         entry.axis = axis;
+        entry.held = held;
         entry.state = EntryState::Resident(ResidentImage {
             image,
             page,
@@ -928,7 +930,7 @@ impl FightSpriteCache {
         own: Option<&Arc<SpritePalette>>,
     ) -> anyhow::Result<Option<SpriteTexture>> {
         let entry = self.entries.get(index);
-        let (size, axis, key) = (entry.size, entry.axis, entry.key);
+        let (size, axis, held, key) = (entry.size, entry.axis, entry.held, entry.key);
         let EntryState::Resident(resident) = &entry.state else {
             return Ok(None);
         };
@@ -938,6 +940,7 @@ impl FightSpriteCache {
                     source: ItemSource::Image(image),
                     size,
                     axis,
+                    held,
                 }))
             }
             CachedImage::Indexed(image) => image,
@@ -947,6 +950,7 @@ impl FightSpriteCache {
                 source: ItemSource::PaletteVariant(variant),
                 size,
                 axis,
+                held,
             }));
         }
         let engine = match palette {
@@ -985,6 +989,7 @@ impl FightSpriteCache {
             source: ItemSource::PaletteVariant(variant),
             size,
             axis,
+            held,
         }))
     }
 
@@ -1002,6 +1007,9 @@ impl FightSpriteCache {
         self.page_uses.resize(self.pages.len(), NEVER_DRAWN);
         let frame = self.frame;
         let mut coldest_alone: Option<(u32, u64)> = None;
+        // Images made one after another mostly lie on the same page, so it is looked for only
+        // where the last one's isn't it.
+        let mut at = 0;
         for index in 0..self.entries.slot_count() {
             let Some(entry) = self.entries.slot(index) else {
                 continue;
@@ -1020,9 +1028,13 @@ impl FightSpriteCache {
             };
             match resident.page {
                 Some(page) => {
-                    if let Some(at) = self.pages.iter().position(|known| known.page == page) {
-                        self.page_uses[at] = self.page_uses[at].max(used);
+                    if self.pages.get(at).is_none_or(|known| known.page != page) {
+                        let Some(found) = self.pages.iter().position(|known| known.page == page) else {
+                            continue;
+                        };
+                        at = found;
                     }
+                    self.page_uses[at] = self.page_uses[at].max(used);
                 }
                 None if !drawn_lately(used, frame) && coldest_alone.is_none_or(|(_, coldest)| used < coldest) => {
                     coldest_alone = Some((index as u32, used));

@@ -7,6 +7,7 @@ use mugen_sprites::SpriteId;
 use retro_mugen_game::IntegerKeyMap;
 
 use super::sources::PaletteKey;
+use crate::images::HeldPart;
 
 /// Which sprite an entry is: the slot of its source and the source's generation there, so that a
 /// sprite of a source that went never names the next one's, and whether it is a portrait, kept
@@ -57,6 +58,8 @@ pub(super) struct Entry {
     /// Its size and axis, as its texture says them.
     pub(super) size: Vec2,
     pub(super) axis: Vec2,
+    /// The part of it its image holds.
+    pub(super) held: HeldPart,
     /// The frame it was last asked for in, from one; none yet. What a frame asks for isn't let
     /// go of during it, and the page drawn from longest ago goes first.
     pub(super) used_in_frame: u64,
@@ -95,6 +98,7 @@ impl Entries {
             state: EntryState::Unread,
             size: Vec2::ZERO,
             axis: Vec2::ZERO,
+            held: HeldPart::whole(Vec2::ZERO),
             used_in_frame: 0,
             guarded_in_frame: 0,
         };

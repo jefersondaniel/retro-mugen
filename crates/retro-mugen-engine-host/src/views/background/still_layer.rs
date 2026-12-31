@@ -8,7 +8,7 @@ use engine::Renderer;
 use mugen_backgrounds::{tile_positions, BackgroundElement, BackgroundKind, ElementLook};
 
 use crate::images::{item_clip, ScreenImages};
-use crate::views::background::copy_plan::{element_mask, element_window, CopyPlan};
+use crate::views::background::copy_plan::{element_use, element_window, CopyPlan};
 use crate::views::background::parallax::{rows_vertical_scale, warm_up_repeating, ParallaxMesh};
 use crate::views::background_view::BackgroundSource;
 
@@ -48,7 +48,7 @@ impl StillLayer {
             None => None,
         };
         let sprite = look.picture.sprite;
-        let Some(texture) = images.sprite(renderer, source.sprites, sprite, element_mask(element))? else {
+        let Some(texture) = images.sprite(renderer, source.sprites, sprite, element_use(element))? else {
             return Ok(());
         };
         if let BackgroundKind::Parallax { widths, .. } = element.kind {

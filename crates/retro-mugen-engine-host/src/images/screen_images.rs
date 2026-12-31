@@ -8,13 +8,15 @@ use engine::{AtlasConfig, Renderer};
 use mugen_fonts::Font as MugenFont;
 use mugen_sprites::{Palette as SpritePalette, Sprite, SpriteFile, SpriteId, SpritePixels};
 
+use crate::images::gpu_budget::no_longer_kept;
 use crate::images::illustrations::Illustration;
 use crate::images::letter_sprites::{LetterImages, LetterSprites};
 use crate::images::palette_cache::PaletteCache;
 use crate::images::screen_fonts::ScreenFonts;
 use crate::images::sprite_images::{HeldSprite, SpriteFileImages};
-use crate::images::sprite_texture::{ItemSource, SpriteTexture};
-use crate::images::true_color::true_color_image;
+use crate::images::sprite_texture::{HeldPart, ItemSource, SpriteTexture};
+use crate::images::sprite_use::SpriteUse;
+use crate::images::true_color::{drawn_true_color_image, true_color_image};
 use crate::images::warm_up::WarmUp;
 use crate::images::{indexed_image_view, DecodeBuffer, SharedFonts};
 
@@ -36,6 +38,11 @@ pub(crate) const SCREEN_PAGE_SIZE: u32 = AtlasConfig::SMALLEST_PAGE_SIZE;
 /// many, however much the screen draws: a counter's digits or a short animation aren't read again
 /// from their file each time they change.
 const LATELY_ASKED_PART: u64 = 8;
+
+/// The most a screen may be allowed to keep for its large true-colour sprites to be held by the GPU
+/// alone. A device that may keep more has the memory for both, and drawing one the GPU let go of
+/// then costs it no decode. Our own choice: about 550 MiB free.
+const MOST_ONLY_ON_THE_GPU: u64 = 160 * 1024 * 1024;
 
 /// The images of one screen: its sprites and a plain white image, the small ones in
 /// one engine atlas so they draw in few batches, and the fonts it writes with. Every image is
@@ -123,6 +130,12 @@ impl ScreenImages {
         self.allowance == u64::MAX || !self.lets_go && self.atlas_bytes(renderer) < self.allowance
     }
 
+    /// Whether only the GPU holds the pixels of its large true-colour sprites, which are read from
+    /// their file again if they are needed: where memory is short enough to bound the screen.
+    fn reads_again(&self) -> bool {
+        self.allowance <= MOST_ONLY_ON_THE_GPU
+    }
+
     /// Makes a sprite ahead, so that no frame does, unless there is no room to keep it: it is then
     /// made when it is first asked for.
     pub(crate) fn prepare(
@@ -130,10 +143,10 @@ impl ScreenImages {
         renderer: &mut Renderer,
         file: &Arc<SpriteFile>,
         id: SpriteId,
-        mask: MaskPolicy,
+        drawn: impl Into<SpriteUse>,
     ) -> anyhow::Result<()> {
         if self.has_room(renderer) {
-            self.sprite(renderer, file, id, mask)?;
+            self.sprite(renderer, file, id, drawn)?;
         }
         Ok(())
     }
@@ -162,7 +175,7 @@ impl ScreenImages {
             self.held.pop();
         }
         for held in &self.held {
-            self.sprite_files[held.file].let_go_if_unused(renderer, held.sprite, &mut self.warm_up)?;
+            self.sprite_files[held.file].let_go_if_unused(renderer, held.image, &mut self.warm_up)?;
             if self.atlas_bytes(renderer) <= self.allowance {
                 break;
             }
@@ -170,17 +183,17 @@ impl ScreenImages {
         Ok(())
     }
 
-    /// A sprite ready to draw with `mask`, made the first time. Absent when
+    /// A sprite ready to draw as `drawn` says, made the first time. Absent when
     /// the sprite is missing or can't be decoded.
     pub fn sprite(
         &mut self,
         renderer: &mut Renderer,
         file: &Arc<SpriteFile>,
         id: SpriteId,
-        mask: MaskPolicy,
+        drawn: impl Into<SpriteUse>,
     ) -> anyhow::Result<Option<SpriteTexture>> {
         let bound = self.bind(file);
-        self.bound_sprite(renderer, bound, id, mask)
+        self.bound_sprite(renderer, bound, id, drawn)
     }
 
     /// The images of `file`, found or made once, for a view that draws from it every tick to
@@ -206,10 +219,18 @@ impl ScreenImages {
         renderer: &mut Renderer,
         bound: BoundSpriteFile,
         id: SpriteId,
-        mask: MaskPolicy,
+        drawn: impl Into<SpriteUse>,
     ) -> anyhow::Result<Option<SpriteTexture>> {
         self.asked += 1;
-        let found = self.sprite_files[bound.0].texture(renderer, id, mask, &mut self.decode_buffer, self.asked)?;
+        let read_again = self.reads_again();
+        let found = self.sprite_files[bound.0].texture(
+            renderer,
+            id,
+            drawn.into(),
+            read_again,
+            &mut self.decode_buffer,
+            self.asked,
+        )?;
         // Each texture is added once, when it is made: no search through those made before.
         Ok(found.map(|found| {
             if found.made_now {
@@ -241,6 +262,7 @@ impl ScreenImages {
         }
         let size = Vec2::new(sprite.size.width as f32, sprite.size.height as f32);
         let axis = Vec2::new(sprite.axis.x as f32, sprite.axis.y as f32);
+        let mut held = HeldPart::whole(size);
         let mut sources = Vec::with_capacity(palettes.len());
         match sprite.pixels {
             SpritePixels::Indexed {
@@ -259,8 +281,9 @@ impl ScreenImages {
                     sources.push(source);
                 }
             }
-            SpritePixels::TrueColor { rgba } => {
-                let data = true_color_image(sprite.size.width, sprite.size.height, rgba)?;
+            SpritePixels::TrueColor { rgba, opaque } => {
+                let (part, data) = drawn_true_color_image(sprite.size, rgba, opaque)?;
+                held = part;
                 let source = ItemSource::Image(renderer.create_image_in(self.atlas, data)?);
                 self.warm_up.add_new(source);
                 sources.resize(palettes.len(), source);
@@ -268,7 +291,12 @@ impl ScreenImages {
         }
         Ok(sources
             .into_iter()
-            .map(|source| SpriteTexture { source, size, axis })
+            .map(|source| SpriteTexture {
+                source,
+                size,
+                axis,
+                held,
+            })
             .collect())
     }
 
@@ -302,7 +330,10 @@ impl ScreenImages {
         if let Some(white) = self.white {
             return Ok(white);
         }
-        let image = renderer.create_image_in(self.atlas, true_color_image(1, 1, vec![WHITE_CHANNEL; RGBA_BYTES])?)?;
+        let image = renderer.create_image_in(
+            self.atlas,
+            true_color_image(1, 1, vec![WHITE_CHANNEL; RGBA_BYTES], true)?,
+        )?;
         let white = ItemSource::Image(image);
         self.white = Some(white);
         self.warm_up.add(white);
@@ -324,10 +355,12 @@ impl ScreenImages {
             .with_filter(TextureFilter::Linear);
         let source = ItemSource::Image(renderer.create_image_in(self.atlas, data)?);
         self.warm_up.add_new(source);
+        let size = Vec2::new(pixels.size.width as f32, pixels.size.height as f32);
         Ok(SpriteTexture {
             source,
-            size: Vec2::new(pixels.size.width as f32, pixels.size.height as f32),
+            size,
             axis: Vec2::ZERO,
+            held: HeldPart::whole(size),
         })
     }
 
@@ -343,6 +376,12 @@ impl ScreenImages {
     /// slowed by uploads.
     pub fn warm_up(&mut self, renderer: &mut Renderer) -> bool {
         self.warm_up.advance(renderer)
+    }
+
+    /// Asks this frame's render to upload the images made so far of a screen still being made,
+    /// which nothing waits for.
+    pub(crate) fn send(&mut self, renderer: &mut Renderer) {
+        self.warm_up.send(renderer);
     }
 
     /// Stops the warm-up: images asked for from now on upload when they arrive, as once a warm-up
@@ -367,21 +406,26 @@ impl ScreenImages {
 
     /// Frees every image and font, with the palette variants and items showing them.
     pub fn destroy(self, renderer: &mut Renderer) -> anyhow::Result<()> {
+        let only_on_the_gpu = self.sprite_files.iter().map(SpriteFileImages::only_on_the_gpu).sum();
         self.fonts.destroy(renderer)?;
         for images in self.sprite_files {
             images.destroy_own_textures(renderer)?;
         }
         renderer.destroy_atlas(self.atlas)?;
+        no_longer_kept(renderer, only_on_the_gpu);
         Ok(())
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use engine::RendererConfig;
+    use engine::{RendererBackendCaps, RendererConfig};
+    use mugen_geometry::IVec2;
 
     use super::*;
-    use crate::views::tests::sprite_file_bytes_of_sizes;
+    use crate::views::tests::{
+        sprite_file_bytes_of_sizes, sprite_file_with_true_color, WrittenSprite, WrittenTrueColorSprite,
+    };
 
     fn sprite(image: i32) -> SpriteId {
         SpriteId::new(0, image)
@@ -530,6 +574,122 @@ mod tests {
         // One that went is made again.
         assert!(images.sprite(&mut renderer, &file, sprite(1), mask).unwrap().is_some());
         assert_eq!(images.atlas_bytes(&renderer), 3 * LARGE_BYTES);
+    }
+
+    /// A side whose true-colour image has a texture of its own.
+    const TRUE_COLOR_SIDE: u16 = SCREEN_PAGE_SIZE as u16 + 1;
+    const TRUE_COLOR_BYTES: u64 = TRUE_COLOR_SIDE as u64 * TRUE_COLOR_SIDE as u64 * RGBA_BYTES as u64;
+
+    /// Sprites 0 and 1 are large and indexed, 2 and 3 large and true-colour, 4 small and true-colour.
+    fn sprites_of_both_kinds() -> Arc<SpriteFile> {
+        let true_color = |image, side: u16| WrittenTrueColorSprite {
+            id: sprite(image),
+            width: side,
+            height: side,
+            axis: IVec2::ZERO,
+            rgba: vec![u8::MAX; usize::from(side) * usize::from(side) * RGBA_BYTES],
+        };
+        let indexed = |image| WrittenSprite {
+            id: sprite(image),
+            width: LARGE_SIDE,
+            height: LARGE_SIDE,
+            axis: IVec2::ZERO,
+            indices: vec![1; usize::from(LARGE_SIDE) * usize::from(LARGE_SIDE)],
+        };
+        sprite_file_with_true_color(
+            &[indexed(0), indexed(1)],
+            &[
+                true_color(2, TRUE_COLOR_SIDE),
+                true_color(3, TRUE_COLOR_SIDE),
+                true_color(4, SIDE),
+            ],
+        )
+    }
+
+    #[test]
+    fn with_little_memory_the_gpu_keeps_more_by_the_pictures_only_it_holds() {
+        let mut renderer = renderer();
+        let usual = renderer.texture_budget().resident_bytes;
+        let mut images = ScreenImages::new(&mut renderer, &SharedFonts::default())
+            .unwrap()
+            .with_allowance(TRUE_COLOR_BYTES);
+        let file = sprites_of_both_kinds();
+        let mask = MaskPolicy::Index0Transparent;
+        for (image, raised) in [(0, 0), (4, 0), (2, 1), (1, 1), (3, 2), (2, 2)] {
+            assert!(images
+                .sprite(&mut renderer, &file, sprite(image), mask)
+                .unwrap()
+                .is_some());
+            assert_eq!(
+                renderer.texture_budget().resident_bytes,
+                usual + raised * TRUE_COLOR_BYTES,
+                "after sprite {image}"
+            );
+        }
+
+        // The one asked for longest ago goes, with what it raised the budget by.
+        images.fit(&mut renderer).unwrap();
+        assert_eq!(renderer.texture_budget().resident_bytes, usual + TRUE_COLOR_BYTES);
+        images.destroy(&mut renderer).unwrap();
+        assert_eq!(renderer.texture_budget().resident_bytes, usual);
+    }
+
+    #[test]
+    fn a_picture_the_engine_copies_is_not_read_again() {
+        let mask = MaskPolicy::Index0Transparent;
+        let raised = |renderer: &mut Renderer, uses: &[SpriteUse]| {
+            let usual = renderer.texture_budget().resident_bytes;
+            let mut images = ScreenImages::new(renderer, &SharedFonts::default())
+                .unwrap()
+                .with_allowance(TRUE_COLOR_BYTES);
+            let file = sprites_of_both_kinds();
+            for &drawn in uses {
+                assert!(images.sprite(renderer, &file, sprite(2), drawn).unwrap().is_some());
+            }
+            let raised = renderer.texture_budget().resident_bytes - usual;
+            images.destroy(renderer).unwrap();
+            assert_eq!(renderer.texture_budget().resident_bytes, usual);
+            raised
+        };
+        let (still, repeated) = (SpriteUse::whole(mask, false), SpriteUse::whole(mask, true));
+
+        let mut usual = renderer();
+        assert_eq!(raised(&mut usual, &[still]), TRUE_COLOR_BYTES);
+        assert_eq!(raised(&mut usual, &[repeated]), 0);
+        // Used both ways it has one image, made as its first use asks.
+        assert_eq!(raised(&mut usual, &[still, repeated]), TRUE_COLOR_BYTES);
+        assert_eq!(raised(&mut usual, &[repeated, still]), 0);
+
+        // Larger than a texture can be: drawn from tiles.
+        let mut small = engine::host::RuntimeBuilder::new()
+            .unwrap()
+            .take_renderer(RendererConfig {
+                backend_caps: RendererBackendCaps {
+                    max_texture_size: UVec2::splat(u32::from(TRUE_COLOR_SIDE) - 1),
+                    ..RendererBackendCaps::default()
+                },
+                ..RendererConfig::default()
+            })
+            .unwrap();
+        assert_eq!(raised(&mut small, &[still]), 0);
+    }
+
+    #[test]
+    fn with_plenty_of_memory_the_program_keeps_the_pixels_and_the_gpu_its_usual_budget() {
+        let mut renderer = renderer();
+        let usual = renderer.texture_budget();
+        let mut images = ScreenImages::new(&mut renderer, &SharedFonts::default())
+            .unwrap()
+            .with_allowance(MOST_ONLY_ON_THE_GPU + 1);
+        let file = sprites_of_both_kinds();
+        for image in 0..5 {
+            images
+                .sprite(&mut renderer, &file, sprite(image), MaskPolicy::Index0Transparent)
+                .unwrap();
+        }
+        assert_eq!(renderer.texture_budget(), usual);
+        images.destroy(&mut renderer).unwrap();
+        assert_eq!(renderer.texture_budget(), usual);
     }
 
     #[test]

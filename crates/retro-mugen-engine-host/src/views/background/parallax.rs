@@ -11,7 +11,7 @@ use mugen_geometry::Size;
 use mugen_sprites::Blending;
 
 use crate::images::{blend_mode, BoundSpriteFile, ScreenImages, SpriteTexture};
-use crate::views::background::copy_plan::{element_mask, element_window, LayerWindow};
+use crate::views::background::copy_plan::{element_use, element_window, LayerWindow};
 use crate::views::background_view::BackgroundSource;
 use crate::views::layer_priorities::LayerPriorities;
 use crate::views::view_layers::ViewLayers;
@@ -222,7 +222,7 @@ fn top_row_stretch(widths: ParallaxWidths, sprite_width: u32) -> f32 {
 /// then. Such an element warms up the copy of each picture that repeating samples, with the
 /// screen's images, so showing it makes and uploads nothing. Follows Ikemen-GO, which repeats a
 /// parallax element across by its `tile` alone, whatever widths its rows stretch to.
-fn may_repeat_across(element: &BackgroundElement) -> bool {
+pub(crate) fn may_repeat_across(element: &BackgroundElement) -> bool {
     element.tiling.x != TileCount::Once
 }
 
@@ -291,7 +291,7 @@ impl MovingParallax {
         let layer = view_layers.create_layer(renderer, priorities)?;
         let mut window = LayerWindow::default();
         window.follow(renderer, layer, element, source)?;
-        let texture = images.sprite(renderer, source.sprites, look.picture.sprite, element_mask(element))?;
+        let texture = images.sprite(renderer, source.sprites, look.picture.sprite, element_use(element))?;
         // Made now, hidden, even when the first frame is blank, so no frame makes it.
         let mut mesh = ParallaxMesh::default();
         let vertical_scale = rows_vertical_scale(element, source);
@@ -364,7 +364,7 @@ impl MovingParallax {
                 .is_some_and(|applied| applied.picture.sprite != look.picture.sprite);
         self.applied = Some(look);
         if picture_changed {
-            self.texture = images.bound_sprite(renderer, self.sprites, look.picture.sprite, element_mask(element))?;
+            self.texture = images.bound_sprite(renderer, self.sprites, look.picture.sprite, element_use(element))?;
         }
         let Some(item) = self.item else {
             return Ok(());
@@ -438,7 +438,7 @@ fn tallest_picture(
         if tallest.is_some() && !images.has_room(renderer) {
             break;
         }
-        let Some(texture) = images.sprite(renderer, source.sprites, sprite, element_mask(element))? else {
+        let Some(texture) = images.sprite(renderer, source.sprites, sprite, element_use(element))? else {
             continue;
         };
         warm_up_repeating(images, element, widths, &texture);

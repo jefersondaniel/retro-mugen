@@ -21,6 +21,7 @@ mod face_view;
 mod fade_bars_view;
 mod fade_colors;
 mod fade_cover_view;
+mod fight_making;
 mod fight_screen_view;
 mod fight_sprite_cache;
 mod fight_sprites_view;
@@ -101,6 +102,8 @@ mod storyboard_view_tests;
 pub(crate) mod tests;
 #[cfg(test)]
 mod text_tests;
+#[cfg(test)]
+mod trimmed_sprite_tests;
 #[cfg(test)]
 mod true_color_glyph_tests;
 #[cfg(test)]

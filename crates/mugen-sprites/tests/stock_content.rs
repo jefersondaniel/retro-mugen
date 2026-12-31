@@ -28,7 +28,7 @@ fn decodes_every_sprite_of_the_content_folder() {
             );
             let decoded = match &image.pixels {
                 SpritePixels::Indexed { indices, .. } => indices.len() as u64,
-                SpritePixels::TrueColor { rgba } => rgba.len() as u64,
+                SpritePixels::TrueColor { rgba, .. } => rgba.len() as u64,
             };
             let most = file.most_decoded_bytes(id).unwrap();
             assert!(

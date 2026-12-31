@@ -7,7 +7,7 @@ use anyhow::{bail, Context};
 use mugen_geometry::Size;
 
 use crate::images::area_average::shrink_by_area;
-use crate::images::true_color::premultiply;
+use crate::images::premultiply::premultiply;
 
 /// A finger tapping a phone's screen. Made for retro-mugen; see `illustrations/README.md`.
 const TAP: &[u8] = include_bytes!("../../illustrations/tap.png");

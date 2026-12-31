@@ -3519,20 +3519,21 @@ dependencies = [
 
 [[package]]
 name = "rge-audio"
-version = "0.12.1"
+version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f16f2e2da305c5e6eb295fd36378bb3f2d26a461a07d4bba22a3cb9909cf7140"
+checksum = "607d920d345e8e0ce4dd726ace5bdce5cd2e628787680e5e2795dd4a3df30f23"
 dependencies = [
  "anyhow",
  "rge-core",
+ "ringbuf",
  "symphonia",
 ]
 
 [[package]]
 name = "rge-core"
-version = "0.12.1"
+version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "743d49013b76e34698bac3424f6838b420a2605450ada6db1f649561e322b46f"
+checksum = "b08d9ef174bcfa2e6c3940e7614cda789297a0f161f4853dd0fdfc9ede4b87c9"
 dependencies = [
  "ab_glyph_rasterizer",
  "anyhow",
@@ -3550,9 +3551,9 @@ dependencies = [
 
 [[package]]
 name = "rge-engine"
-version = "0.12.1"
+version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5476abfbde22bace4bbb89cdd4c0fdfc5aaa24ac6060479a5684608c65342f9c"
+checksum = "4432cd83db7ea5cc546fd737203b2dcb62b757bfd6724973ac527eb980afd6f1"
 dependencies = [
  "anyhow",
  "rge-core",
@@ -3563,9 +3564,9 @@ dependencies = [
 
 [[package]]
 name = "rge-files"
-version = "0.12.1"
+version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7baaeebd03fde6ed068d002a7b76c7e7c23d5162c493717a0a7e484398ba650c"
+checksum = "227e50b32dcc8880a9f16e38ee025b2ff7b79176ac8fa1ccdc5be0ffc76b9dd6"
 dependencies = [
  "memmap2",
  "rge-core",
@@ -3573,9 +3574,9 @@ dependencies = [
 
 [[package]]
 name = "rge-gl"
-version = "0.12.1"
+version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "de25c7e7dd00320af3395fd441e17c176c959144cf2eddb676c035fbf9367ca2"
+checksum = "d8fd42da760468d340f26409e0e59369794986a5523e2931b1a3e5d72bda6f41"
 dependencies = [
  "anyhow",
  "rge-core",
@@ -3584,9 +3585,9 @@ dependencies = [
 
 [[package]]
 name = "rge-glow"
-version = "0.12.1"
+version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "38e986449c62f817516221211a2917c218c45e80b78f4380af8d3e16d14644b3"
+checksum = "44795f0117e015bf76a5be03ab05d3aad19d978588ae94a9aac11060bd950b15"
 dependencies = [
  "anyhow",
  "glow",
@@ -3597,9 +3598,9 @@ dependencies = [
 
 [[package]]
 name = "rge-libretro"
-version = "0.12.1"
+version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e7225e0556f1d763b3051629de485c1faef7fecd2dc831fbcfdd42e359a9eb26"
+checksum = "6508f6645f23fecf18199b94ae955bb9b8d0fa7972a9daa772b7c317efa11dd7"
 dependencies = [
  "anyhow",
  "glow",
@@ -3615,9 +3616,9 @@ dependencies = [
 
 [[package]]
 name = "rge-native"
-version = "0.12.1"
+version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a4b630a4a9e2e3d4482a6e7f46cab4bb3d52e5ddb58d049c7b57bc320707ff34"
+checksum = "b84a2a6b81e2b924ba61174efad1ea5125226f9101c7c2277df79b42a8718d66"
 dependencies = [
  "anyhow",
  "cpal",
@@ -3644,9 +3645,9 @@ dependencies = [
 
 [[package]]
 name = "rge-soft"
-version = "0.12.1"
+version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "771ecc7c3302bcea9cfa06a72201467960c26efa7abdface22f19f8fe43d9491"
+checksum = "06e2777cd8976579ed011b38886ca059e4bfa879faf46c0c0135fe6bce3927a2"
 dependencies = [
  "anyhow",
  "rge-core",
@@ -3654,9 +3655,9 @@ dependencies = [
 
 [[package]]
 name = "rge-sunxi"
-version = "0.12.1"
+version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "eb17c9390f36f513ea08e29d5bd4af4e6b5c8f94b546b6d7530fbaf6189ce893"
+checksum = "1523a1dbee5310644914270a43214a87dfd84577b013d47dd33eefe590e5e2e6"
 dependencies = [
  "anyhow",
  "libc",
@@ -3668,9 +3669,9 @@ dependencies = [
 
 [[package]]
 name = "rge-wasm"
-version = "0.12.1"
+version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "969ab2f827cfa217c6f7aae8d7560452f68ca5b68568463e5c7071f32f9d76b9"
+checksum = "a5c347456dfa8e69553740294ac899cbaa2750dd711f4147dd642ff9f9c4964c"
 dependencies = [
  "anyhow",
  "js-sys",

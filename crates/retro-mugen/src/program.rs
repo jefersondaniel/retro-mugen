@@ -19,7 +19,7 @@ use retro_mugen_engine_host::move_catalogs::{MoveCatalogCourier, MoveCatalogWork
 use retro_mugen_engine_host::play_logs::{keeps_play_logs, PlayLogShelf};
 use retro_mugen_engine_host::saved_settings::SaveFollower;
 use retro_mugen_engine_host::views::{BeforeGame, Presentation};
-use retro_mugen_game::{MemoryBudget, RetroMugenGame};
+use retro_mugen_game::{GameEvent, MemoryBudget, RetroMugenGame};
 
 use crate::deferred_preparations::DeferredPreparation;
 use crate::frame_rate_meter::FrameRateMeter;
@@ -45,6 +45,8 @@ pub struct RetroMugen {
     pub(crate) play_logs: PlayLogShelf,
     /// Screens to make again once the face their texts wait for is here.
     pub(crate) deferred: Vec<DeferredPreparation>,
+    /// The sounds and rumbles of a fight's first tick, until the fight is drawn.
+    held_sounds: Vec<GameEvent>,
     /// Carries online play's transport desk to the network.
     pub(crate) online: OnlineCarrier,
     /// The prompts that tell what a phone's or a tablet's browser needs: a tap to start the
@@ -171,6 +173,7 @@ impl Game for RetroMugen {
             save_follower: SaveFollower::default(),
             play_logs: PlayLogShelf::default(),
             deferred: Vec::new(),
+            held_sounds: Vec::new(),
             online,
             host_prompts: HostPrompts::new(),
             held_memory: HeldMemoryReport::default(),
@@ -240,7 +243,10 @@ impl RetroMugen {
                 return Ok(());
             }
             // Drawn below without a tick, its music starting with it.
-            BeforeGame::ShowFirst => self.audio.update(context.audio)?,
+            BeforeGame::ShowFirst => {
+                self.play_held_sounds(context)?;
+                self.audio.update(context.audio)?;
+            }
             BeforeGame::Run => {
                 let game_started = self.screen_making.now();
                 self.run_game(context)?;
@@ -285,6 +291,8 @@ impl RetroMugen {
         self.presentation
             .show_host_prompt(context.renderer, self.game.resources(), host_prompt)?;
         self.presentation.show(context.renderer, &shown)?;
+        self.presentation
+            .make_fight_ahead(context.renderer, self.game.resources(), self.game.fight())?;
         if self.held_memory.is_due(&shown) {
             let images = self.presentation.held_memory(context.renderer);
             let beside = HeldBesideImages {
@@ -324,6 +332,8 @@ impl RetroMugen {
 impl RetroMugen {
     /// Runs the game for this frame and carries out its events.
     fn run_game(&mut self, context: &mut FrameContext<'_>) -> anyhow::Result<()> {
+        // For a fight drawn in the frame it started in, or left before it was drawn.
+        self.play_held_sounds(context)?;
         // The engine reports what the host's input can do with each frame's input, not before
         // the first, so the game is told here; it never changes during a run.
         let capabilities = context.input.capabilities();
@@ -349,9 +359,43 @@ impl RetroMugen {
                 return Err(error.into());
             }
         };
+        // Once a fight starts that isn't all made, even one loaded among these events, what is left
+        // of it is made, and its first tick's sounds wait until it is drawn: they would play over
+        // the screen before it. Nothing else waits: its music loads and the portraits go meanwhile.
+        let mut fight_held = self.finish_shown_fight(context.renderer)?;
         for event in events {
+            if fight_held && is_heard_or_felt(&event) {
+                self.held_sounds.push(event);
+                continue;
+            }
+            self.handle(context, event)?;
+            fight_held |= self.finish_shown_fight(context.renderer)?;
+        }
+        Ok(())
+    }
+
+    fn finish_shown_fight(&mut self, renderer: &mut engine::Renderer) -> anyhow::Result<bool> {
+        self.presentation
+            .finish_shown_fight(renderer, &self.game.shown_screen())
+    }
+
+    /// Plays what was held for a fight's first drawing.
+    fn play_held_sounds(&mut self, context: &mut FrameContext<'_>) -> anyhow::Result<()> {
+        for event in std::mem::take(&mut self.held_sounds) {
             self.handle(context, event)?;
         }
         Ok(())
     }
+}
+
+/// Whether `event` is about a fight's sounds or its rumbles.
+fn is_heard_or_felt(event: &GameEvent) -> bool {
+    matches!(
+        event,
+        GameEvent::PlayFightSound(_)
+            | GameEvent::PanFightSound { .. }
+            | GameEvent::StopFightSound(_)
+            | GameEvent::StopFightSounds
+            | GameEvent::Rumble(_)
+    )
 }

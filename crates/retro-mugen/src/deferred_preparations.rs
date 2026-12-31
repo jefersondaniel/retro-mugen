@@ -8,33 +8,41 @@
 
 use engine::prelude::*;
 use retro_mugen_engine_host::views::Prepared;
-use retro_mugen_game::FightSprites;
 
 use crate::RetroMugen;
 
-/// A screen to make again, from what its event brought.
+/// A screen to make again.
 pub(crate) enum DeferredPreparation {
     /// The motif's screens (`GameEvent::Loaded`).
     Motif,
     /// The storyboard between screens (`GameEvent::StoryboardLoaded`).
     Storyboard,
-    /// The fight's screen (`GameEvent::FightLoaded`).
-    Fight(FightSprites),
 }
 
 impl RetroMugen {
     /// Keeps `prepared`'s screen to make again, when it waits for fonts.
-    pub(crate) fn defer_if_waiting<Retry>(
-        &mut self,
-        prepared: Prepared<Retry>,
-        deferred: impl FnOnce(Retry) -> DeferredPreparation,
-    ) {
-        if let Prepared::WaitsForFonts(retry) = prepared {
-            self.deferred.push(deferred(retry));
+    pub(crate) fn defer_if_waiting(&mut self, prepared: Prepared, deferred: DeferredPreparation) {
+        if let Prepared::WaitsForFonts = prepared {
+            self.deferred.push(deferred);
         }
     }
 
-    /// Makes again the screens that waited, once nothing waits for a face.
+    /// Makes all that is left of an online match's fight. The match may start as soon as the
+    /// other side hears that this one has loaded, which it is told after the frame's events:
+    /// made later, the fight would leave the other side waiting without a word.
+    pub(crate) fn finish_online_fight(&mut self, renderer: &mut engine::Renderer) -> anyhow::Result<()> {
+        match (
+            self.game.state().online.is_some(),
+            self.game.resources(),
+            self.game.fight(),
+        ) {
+            (true, Some(resources), Some(fight)) => self.presentation.finish_fight(renderer, resources, fight),
+            _ => Ok(()),
+        }
+    }
+
+    /// Makes again the screens that waited, once nothing waits for a face, and what is left of a
+    /// fight that has to be whole.
     pub(crate) fn prepare_deferred(&mut self, context: &mut FrameContext<'_>) -> anyhow::Result<()> {
         if self.presentation.fonts_waiting() {
             return Ok(());
@@ -47,26 +55,18 @@ impl RetroMugen {
             match deferred {
                 DeferredPreparation::Motif => {
                     let prepared = self.presentation.prepare(context.renderer, resources)?;
-                    self.defer_if_waiting(prepared, |()| DeferredPreparation::Motif);
+                    self.defer_if_waiting(prepared, DeferredPreparation::Motif);
                 }
                 DeferredPreparation::Storyboard => {
                     if let Some(storyboard) = self.game.storyboard() {
                         let prepared = self
                             .presentation
                             .prepare_storyboard(context.renderer, resources, storyboard)?;
-                        self.defer_if_waiting(prepared, |()| DeferredPreparation::Storyboard);
-                    }
-                }
-                DeferredPreparation::Fight(sprites) => {
-                    if let Some(fight) = self.game.fight() {
-                        let prepared = self
-                            .presentation
-                            .prepare_fight(context.renderer, resources, fight, sprites)?;
-                        self.defer_if_waiting(prepared, DeferredPreparation::Fight);
+                        self.defer_if_waiting(prepared, DeferredPreparation::Storyboard);
                     }
                 }
             }
         }
-        Ok(())
+        self.finish_online_fight(context.renderer)
     }
 }

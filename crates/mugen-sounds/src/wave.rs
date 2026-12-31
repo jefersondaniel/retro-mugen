@@ -9,6 +9,8 @@ use crate::SoundError;
 
 /// Moves an 8-bit sample into the high byte of a 16-bit one.
 const EIGHT_TO_SIXTEEN_BIT_SHIFT: u32 = 8;
+/// What an 8-bit sample, stored unsigned, holds for silence.
+const EIGHT_BIT_SILENCE: i16 = 128;
 
 /// Decoded PCM audio: interleaved signed 16-bit samples.
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -27,20 +29,28 @@ impl SoundSample {
         if format.sample_format != SampleFormat::Int {
             return Err(SoundError::UnsupportedWave("only PCM is supported"));
         }
-        let shift = match format.bits_per_sample {
-            8 => EIGHT_TO_SIXTEEN_BIT_SHIFT,
-            16 => 0,
+        let count = reader.len() as usize;
+        // The reader has read up to the samples. Reading them through it takes several times as
+        // long, on the frame that first plays the sound.
+        let start = reader.into_inner().position() as usize;
+        let data = bytes.get(start..).unwrap_or_default();
+        let samples = match format.bits_per_sample {
+            8 => data
+                .iter()
+                .take(count)
+                .map(|&sample| (i16::from(sample) - EIGHT_BIT_SILENCE) << EIGHT_TO_SIXTEEN_BIT_SHIFT)
+                .collect(),
+            16 => data
+                .chunks_exact(2)
+                .take(count)
+                .map(|sample| i16::from_le_bytes([sample[0], sample[1]]))
+                .collect(),
             _ => {
                 return Err(SoundError::UnsupportedWave(
                     "only 8-bit and 16-bit samples are supported",
                 ))
             }
         };
-        let samples = reader
-            .into_samples::<i16>()
-            .map_while(Result::ok)
-            .map(|sample| sample << shift)
-            .collect();
         Ok(Self {
             channels: format.channels,
             sample_rate: format.sample_rate,

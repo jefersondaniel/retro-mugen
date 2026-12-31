@@ -76,5 +76,5 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 - Open the Rust API from the checkout with `cargo doc -p netplay-protocol --open`. [Public exports](src/lib.rs)
 - Look up each route, reply and refusal. [Lobby API](https://jefersondaniel.com/retro-mugen/host/lobby-api/)
 - Learn how a whole online match works, from the room code to rollback. [How online play works](../netplay/online-play.md)
-- Find another part of the engine. [Workspace crate map](../../README.md#explore-the-code)
+- Find another part of the engine. [Workspace crate map](../../CONTRIBUTING.md#explore-the-code)
 - Check the terms for reuse. [MIT licence](../../LICENSE) · [Third-party notices](../../THIRD-PARTY-NOTICES.md)

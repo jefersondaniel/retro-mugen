@@ -100,5 +100,5 @@ It holds the game while images upload or a screen is being made. [program.rs](..
 - Open the Rust API from the checkout with `cargo doc -p retro-mugen-engine-host --open`. [Public modules](src/lib.rs)
 - Learn the engine's `Game` trait, and how it runs on each platform. [retro-game-engine documentation](https://jefersondaniel.com/retro-game-engine/)
 - Check what the game supports on each platform. [Supported games and platforms](https://jefersondaniel.com/retro-mugen/play/compatibility/)
-- Start from the game itself, or find another part of the engine. [retro-mugen-game](../retro-mugen-game/) · [Workspace crate map](../../README.md#explore-the-code)
+- Start from the game itself, or find another part of the engine. [retro-mugen-game](../retro-mugen-game/) · [Workspace crate map](../../CONTRIBUTING.md#explore-the-code)
 - Check the terms for reuse. The fonts keep their own licences. [MIT licence](../../LICENSE) · [Font licences](fonts/README.md) · [Third-party notices](../../THIRD-PARTY-NOTICES.md)

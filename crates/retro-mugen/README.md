@@ -22,7 +22,7 @@ cargo run -p retro-mugen --release --features native -- --content ../godot-mugen
 
 A window opens on the title menu, which begins with **ARCADE** and **VS MODE**. Leave the menu alone and a fight between two computer players starts. To play, press Enter on **ARCADE** and choose the character with `,`. Press Esc on the title menu to quit.
 
-To run your own game, pass its folder to `--content`. A game made on Windows may lose characters or sounds, because file names must match in uppercase and lowercase. [Pack it first](../retro-mugen-packer/) to fix that.
+To run your own game, pass its folder to `--content`. On Linux, a game made on Windows may lose characters or sounds, because file names must match in uppercase and lowercase. [Pack it first](../retro-mugen-packer/) to fix that.
 
 ## Using it in a host
 
@@ -36,7 +36,7 @@ The game is the same on every platform. Each one starts it differently and finds
 | Android | `native` | Inside the app | `[package.metadata.rge]` in [Cargo.toml](Cargo.toml), packaged by [package-android-app.sh](../../scripts/package-android-app.sh) |
 | Libretro | `libretro` | The folder of the `.rge` file the player opens | [libretro/](libretro/): the text file that gives RetroArch the core's name |
 
-[Build from source](../../README.md#build-from-source) has the command for each one. The `native` feature includes `netplay`, which connects online play to the network.
+[Build from source](../../CONTRIBUTING.md#build-from-source) has the command for each one. The `native` feature includes `netplay`, which connects online play to the network.
 
 The library exports one type, `RetroMugen`, which implements the engine's `Game` trait. Another program built on retro-game-engine can run it: [retro-mugen-h133](../retro-mugen-h133/) does so in one line for devices with no graphics processor. Read [src/program.rs](src/program.rs) for what happens in each frame, and [src/events.rs](src/events.rs) for how each request from the game becomes a sound, an image or a saved setting.
 
@@ -51,7 +51,7 @@ Two more features help compare builds on a device. `measurement-window` logs the
 ## Further reading
 
 - Look up the command-line flags, the online service setting and the build options. [Starting the engine](https://jefersondaniel.com/retro-mugen/reference/tools/starting-the-engine/)
-- Prepare and play your own game on each platform. [Run your M.U.G.E.N game](https://jefersondaniel.com/retro-mugen/play/) · [Controls](https://jefersondaniel.com/retro-mugen/play/controls/)
+- Prepare and play your own game on each platform. [Download and play](https://jefersondaniel.com/retro-mugen/play/) · [Controls](https://jefersondaniel.com/retro-mugen/play/controls/)
 - Open the Rust API from the checkout with `cargo doc -p retro-mugen --lib --open`. [Public exports](src/lib.rs)
-- See the adapters between the game and the engine, or find another part of the project. [retro-mugen-engine-host](../retro-mugen-engine-host/) · [Workspace crate map](../../README.md#explore-the-code)
+- See the adapters between the game and the engine, or find another part of the project. [retro-mugen-engine-host](../retro-mugen-engine-host/) · [Workspace crate map](../../CONTRIBUTING.md#explore-the-code)
 - Check the terms for reuse. [MIT licence](../../LICENSE) · [Third-party notices](../../THIRD-PARTY-NOTICES.md)

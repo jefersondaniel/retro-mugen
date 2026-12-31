@@ -157,7 +157,15 @@ impl Fetching {
             BeforeGame::Wait => return Frame::Waited,
             BeforeGame::ShowFirst => {}
             BeforeGame::Run => {
-                for event in self.game.update(TICK, input).unwrap() {
+                let events = self.game.update(TICK, input).unwrap();
+                self.presentation
+                    .finish_shown_fight(&mut self.renderer, &self.game.shown_screen())
+                    .unwrap();
+                // A fight's sounds are among the events: none plays before all it shows is made.
+                let starts_whole = !matches!(self.game.shown_screen(), ShownScreen::Fight { .. })
+                    || self.presentation.fight_making.is_none();
+                assert!(starts_whole, "a fight's events come while it is being made");
+                for event in events {
                     self.carry_out(event);
                 }
                 if self.presentation.fonts_waiting() {

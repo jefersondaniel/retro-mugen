@@ -343,6 +343,10 @@ impl RetroMugen {
                 return Err(error.into());
             }
         };
+        // A fight that has just started, ahead of its first tick's events: its sounds would play
+        // while what is left of it is made.
+        self.presentation
+            .finish_shown_fight(context.renderer, &self.game.shown_screen())?;
         for event in events {
             self.handle(context, event)?;
         }

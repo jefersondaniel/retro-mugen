@@ -552,12 +552,10 @@ impl Presentation {
     /// has just changed to is made, a share a frame, while it waits; then drawn once before the
     /// game runs on it. What is left to make of a fight is made at once.
     pub fn before_game(&mut self, renderer: &mut Renderer, screen: &ShownScreen) -> anyhow::Result<BeforeGame> {
-        if let ShownScreen::Fight { resources, fight, .. } = screen {
-            if self.fight_making.is_some() {
-                self.finish_fight(renderer, resources, fight)?;
-                self.hold_for_screen(renderer);
-                return Ok(BeforeGame::Wait);
-            }
+        if self.finish_shown_fight(renderer, screen)? {
+            return Ok(BeforeGame::Wait);
+        }
+        if matches!(screen, ShownScreen::Fight { .. }) {
             return Ok(if self.holding {
                 BeforeGame::ShowFirst
             } else {
@@ -582,7 +580,7 @@ impl Presentation {
     /// waits for it, and its music doesn't start before it shows.
     pub fn screen_waits(&self, screen: &ShownScreen) -> bool {
         if matches!(screen, ShownScreen::Fight { .. }) {
-            return self.fight_making.is_some();
+            return self.fight_making.is_some() || self.holding;
         }
         match (MenuScreen::of(screen), motif_resources(screen)) {
             (Some(menu), Some(resources)) => !self.menu_shows_now(menu, resources),
@@ -750,12 +748,8 @@ impl Presentation {
                 return Ok(());
             }
         }
-        if let ShownScreen::Fight { resources, fight, .. } = screen {
-            if self.fight_making.is_some() {
-                self.finish_fight(renderer, resources, fight)?;
-                self.hold_for_screen(renderer);
-                return Ok(());
-            }
+        if self.finish_shown_fight(renderer, screen)? {
+            return Ok(());
         }
         self.show_views(renderer, screen)?;
         self.fit_showing_screen(renderer, screen)?;
@@ -1120,6 +1114,19 @@ impl Presentation {
             self.advance_fight(renderer, resources, fight, PreparationBudget::WHOLE)?;
         }
         Ok(())
+    }
+
+    /// Makes all that is left of the fight `screen` shows. True when there was some: what was on
+    /// screen then stays, and the fight is drawn before the game runs on it.
+    pub fn finish_shown_fight(&mut self, renderer: &mut Renderer, screen: &ShownScreen) -> anyhow::Result<bool> {
+        match screen {
+            ShownScreen::Fight { resources, fight, .. } if self.fight_making.is_some() => {
+                self.finish_fight(renderer, resources, fight)?;
+                self.hold_for_screen(renderer);
+                Ok(true)
+            }
+            _ => Ok(false),
+        }
     }
 
     /// Makes the fight's view, hidden, with what `making` has made. When one of its texts has

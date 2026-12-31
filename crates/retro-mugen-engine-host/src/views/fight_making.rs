@@ -7,7 +7,6 @@ use std::sync::Arc;
 use engine::Renderer;
 use mugen_animations::{AnimationFile, Flip};
 use mugen_elements::{ElementDefinition, ElementPicture};
-use mugen_fight::{FightScreenLayout, SIDE_COUNT};
 use mugen_fonts::Font;
 use mugen_sprites::SpriteFile;
 use retro_mugen_game::{FightResources, FightSprites, MemoryBudget, MotifResources};
@@ -56,8 +55,7 @@ impl FightMaking {
             animations: &fight.fight_screen.animations,
             fonts: &fight.fonts,
         };
-        let layouts: [FightScreenLayout; SIDE_COUNT] = FightScreenLayout::of_each_side(&fight.teams);
-        for element in fight.fight_screen.elements_of(&layouts) {
+        for element in fight.fight_screen.elements_in(&fight.teams) {
             shown.list(element, of_the_fight_screen)?;
         }
         // The screens played on the stage once the match is over.

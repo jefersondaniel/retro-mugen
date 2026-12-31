@@ -27,7 +27,22 @@ impl RetroMugen {
         }
     }
 
-    /// Makes again the screens that waited, once nothing waits for a face.
+    /// Makes all that is left of an online match's fight. The match may start as soon as the
+    /// other side hears that this one has loaded, which it is told after the frame's events:
+    /// made later, the fight would leave the other side waiting without a word.
+    pub(crate) fn finish_online_fight(&mut self, renderer: &mut engine::Renderer) -> anyhow::Result<()> {
+        match (
+            self.game.state().online.is_some(),
+            self.game.resources(),
+            self.game.fight(),
+        ) {
+            (true, Some(resources), Some(fight)) => self.presentation.finish_fight(renderer, resources, fight),
+            _ => Ok(()),
+        }
+    }
+
+    /// Makes again the screens that waited, once nothing waits for a face, and what is left of a
+    /// fight that has to be whole.
     pub(crate) fn prepare_deferred(&mut self, context: &mut FrameContext<'_>) -> anyhow::Result<()> {
         if self.presentation.fonts_waiting() {
             return Ok(());
@@ -52,6 +67,6 @@ impl RetroMugen {
                 }
             }
         }
-        Ok(())
+        self.finish_online_fight(context.renderer)
     }
 }

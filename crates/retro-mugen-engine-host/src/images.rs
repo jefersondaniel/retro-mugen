@@ -13,6 +13,7 @@ mod engine_values;
 mod font_pages;
 mod font_reports;
 mod font_substitutes;
+mod gpu_budget;
 mod illustrations;
 mod indexed_view;
 mod japanese_coverage;

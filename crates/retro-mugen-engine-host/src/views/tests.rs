@@ -18,7 +18,7 @@ use mugen_text::TextFile;
 
 use crate::images::ScreenImages;
 use crate::views::background::copy_plan::{element_mask, element_window, ANIMATION_MASK};
-use crate::views::background_view::{viewport, BackgroundSource, BackgroundView};
+use crate::views::background_view::{background_pictures, viewport, BackgroundSource, BackgroundView};
 use crate::views::layer_priorities::LayerPriorities;
 use crate::views::view_layers::ViewLayers;
 
@@ -1325,6 +1325,35 @@ fn a_moving_sprite_parallax_makes_room_for_the_action_a_controller_gives_it() {
     running.step();
     let (vertices, _) = drawn_mesh(&mut running).unwrap();
     assert_eq!(vertices.len(), 8 * 4, "a quad for each of the action's frame's 8 rows");
+}
+
+#[test]
+fn the_frames_a_controller_gives_a_parallax_are_made_ahead_as_it_draws_them() {
+    // Action 10 goes to a parallax, which needs all of a sprite, and to a sprite, which needs only
+    // what draws.
+    let text = TextFile::parse(
+        "[BGdef]\n[BG floor]\ntype = parallax\nspriteno = 1,0\nwidth = 1,2\nid = 1\n\
+         [BG sky]\ntype = normal\nspriteno = 1,0\nid = 2\n\
+         [BGCtrlDef]\n[BGCtrl Floor]\ntype = Anim\nvalue = 10\ntime = 0\nctrlid = 1\n\
+         [BGCtrl Sky]\ntype = Anim\nvalue = 11\ntime = 0\nctrlid = 2\n\
+         [Begin Action 10]\n1,1, 0,0, 2\n[Begin Action 11]\n1,2, 0,0, 2\n",
+    );
+    let definition = BackgroundDefinition::from_text(&text, "BG", "en", SCREEN);
+    let animations = AnimationFile::from_text(&text);
+    let mut listed = Vec::new();
+    background_pictures(&definition, &animations, |sprite, drawn| {
+        listed.push((sprite, drawn.whole));
+        Ok(())
+    })
+    .unwrap();
+    let frame = |image| {
+        listed
+            .iter()
+            .filter(|(sprite, _)| *sprite == SpriteId::new(1, image))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(frame(1), [&(SpriteId::new(1, 1), true)]);
+    assert_eq!(frame(2), [&(SpriteId::new(1, 2), false)]);
 }
 
 #[test]

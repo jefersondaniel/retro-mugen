@@ -250,8 +250,22 @@ pub(crate) fn background_pictures(
         let BackgroundControllerKind::Animation(action) = controller.kind else {
             continue;
         };
-        if let Some(animation) = animations.get(action) {
-            animation_pictures(animation, &mut each)?;
+        let Some(animation) = animations.get(action) else {
+            continue;
+        };
+        for target in controller
+            .targets
+            .iter()
+            .filter_map(|&target| definition.elements.get(target))
+        {
+            match target.kind {
+                BackgroundKind::Parallax { .. } => {
+                    for sprite in animation.sprites() {
+                        each(sprite, element_use(target))?;
+                    }
+                }
+                _ => animation_pictures(animation, &mut each)?,
+            }
         }
     }
     Ok(())

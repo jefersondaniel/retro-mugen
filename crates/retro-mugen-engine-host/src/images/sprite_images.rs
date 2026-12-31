@@ -13,6 +13,7 @@ use engine::prelude::*;
 use engine::Renderer;
 use mugen_sprites::{SpriteFile, SpriteId, SpritePixels};
 
+use crate::images::gpu_budget::{create_kept_by_the_gpu, no_longer_kept};
 use crate::images::palette_cache::{variant, PaletteCache};
 use crate::images::sprite_texture::{HeldPart, ItemSource, SpriteTexture};
 use crate::images::sprite_use::SpriteUse;
@@ -29,6 +30,8 @@ struct SpriteImages {
     size: Vec2,
     axis: Vec2,
     held: HeldPart,
+    /// What only the GPU holds of it, by which it raised the GPU's budget.
+    only_on_the_gpu: u64,
     /// When it was last asked for, counted in the sprites its screen asked for.
     last_asked: u64,
 }
@@ -188,6 +191,7 @@ impl SpriteFileImages {
         let Some(Some(images)) = self.sprites.get(&key) else {
             return Ok(());
         };
+        let only_on_the_gpu = images.only_on_the_gpu;
         match images.image {
             EngineImage::Indexed {
                 image, masked, opaque, ..
@@ -207,7 +211,17 @@ impl SpriteFileImages {
             }
         }
         self.sprites.remove(&key);
+        no_longer_kept(renderer, only_on_the_gpu);
         Ok(())
+    }
+
+    /// What only the GPU holds of its images.
+    pub(crate) fn only_on_the_gpu(&self) -> u64 {
+        self.sprites
+            .values()
+            .flatten()
+            .map(|images| images.only_on_the_gpu)
+            .sum()
     }
 }
 
@@ -238,6 +252,7 @@ fn make_images(
     };
     let size = Vec2::new(image.size.width as f32, image.size.height as f32);
     let axis = Vec2::new(image.axis.x as f32, image.axis.y as f32);
+    let mut only_on_the_gpu = 0;
     let (held, engine_image) = match image.pixels {
         SpritePixels::Indexed {
             indices,
@@ -262,11 +277,15 @@ fn make_images(
             } else {
                 drawn_true_color_image(image.size, rgba)?
             };
-            let data = match read_again {
-                true => read_again_from(data, file, id, whole),
-                false => data,
+            let made = if read_again {
+                let data = read_again_from(data, file, id, whole);
+                let (made, bytes) = create_kept_by_the_gpu(renderer, atlas, data)?;
+                only_on_the_gpu = bytes;
+                made
+            } else {
+                renderer.create_image_in(atlas, data)?
             };
-            (held, EngineImage::TrueColor(renderer.create_image_in(atlas, data)?))
+            (held, EngineImage::TrueColor(made))
         }
     };
     Ok(Some(SpriteImages {
@@ -274,6 +293,7 @@ fn make_images(
         size,
         axis,
         held,
+        only_on_the_gpu,
         last_asked: 0,
     }))
 }

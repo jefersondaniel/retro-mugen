@@ -15,11 +15,21 @@ use mugen_sprites::{SpriteFile, SpriteId, SpritePixels};
 
 use crate::images::gpu_budget::{create_kept_by_the_gpu, no_longer_kept};
 use crate::images::palette_cache::{variant, PaletteCache};
+use crate::images::screen_images::SCREEN_PAGE_SIZE;
 use crate::images::sprite_texture::{HeldPart, ItemSource, SpriteTexture};
 use crate::images::sprite_use::SpriteUse;
 use crate::images::true_color::{drawn_true_color_image, read_again_from, true_color_image};
 use crate::images::warm_up::WarmUp;
 use crate::images::{indexed_image_view, DecodeBuffer};
+
+/// The most texels on a side of a sprite that shares a page. Few larger ones fit on a page, and what
+/// they leave empty can be more than they take: only two of 100 by 140 stand on a page of 256.
+const SHARED_PAGE_SIDE: u32 = SCREEN_PAGE_SIZE / 4;
+
+/// Whether an image of `size` texels takes a texture of its own, of its size alone.
+fn takes_own_texture(size: Vec2) -> bool {
+    size.max_element() > SHARED_PAGE_SIDE as f32
+}
 
 /// Bytes per pixel of a true-colour image.
 const RGBA_BYTES: usize = 4;
@@ -34,17 +44,26 @@ struct SpriteImages {
     only_on_the_gpu: u64,
     /// When it was last asked for, counted in the sprites its screen asked for.
     last_asked: u64,
+    /// Whether its image has a texture of its own, outside the atlas.
+    own_texture: bool,
 }
 
 impl SpriteImages {
     /// What its pixels take.
     fn bytes(&self) -> u64 {
-        let pixels = self.held.size.x as u64 * self.held.size.y as u64;
         match self.image {
-            EngineImage::Indexed { .. } => pixels,
-            EngineImage::TrueColor(_) => pixels * RGBA_BYTES as u64,
+            EngineImage::Indexed { .. } => pixels(self.held.size),
+            EngineImage::TrueColor(_) => true_color_bytes(self.held.size),
         }
     }
+}
+
+fn pixels(size: Vec2) -> u64 {
+    size.x as u64 * size.y as u64
+}
+
+fn true_color_bytes(size: Vec2) -> u64 {
+    pixels(size) * RGBA_BYTES as u64
 }
 
 /// Which image of a file: a sprite's, of all of it or of what it draws.
@@ -90,6 +109,8 @@ pub(crate) struct SpriteFileImages {
     /// not tried again.
     sprites: HashMap<ImageKey, Option<SpriteImages>>,
     palettes: PaletteCache,
+    /// What the images with a texture of their own take, which the atlas doesn't count.
+    own_texture_bytes: u64,
 }
 
 impl SpriteFileImages {
@@ -99,7 +120,34 @@ impl SpriteFileImages {
             atlas,
             sprites: HashMap::new(),
             palettes: PaletteCache::default(),
+            own_texture_bytes: 0,
         }
+    }
+
+    /// What its images outside the atlas take.
+    pub(crate) fn own_texture_bytes(&self) -> u64 {
+        self.own_texture_bytes
+    }
+
+    /// Frees the images outside the atlas, with what still shows them.
+    pub(crate) fn destroy_own_textures(self, renderer: &mut Renderer) -> anyhow::Result<()> {
+        let images = self.sprites.into_values().flatten();
+        for images in images.filter(|images| images.own_texture) {
+            // The items are gone but for a screen left midway: only then is every item looked at.
+            match images.image {
+                EngineImage::Indexed { image, .. } => {
+                    if !renderer.unload_indexed_image_if_unused(image)? {
+                        renderer.unload_indexed_image(image)?;
+                    }
+                }
+                EngineImage::TrueColor(image) => {
+                    if !renderer.unload_image_if_unused(image)? {
+                        renderer.unload_image(image)?;
+                    }
+                }
+            }
+        }
+        Ok(())
     }
 
     pub(crate) fn holds(&self, file: &Arc<SpriteFile>) -> bool {
@@ -126,7 +174,7 @@ impl SpriteFileImages {
             Entry::Occupied(entry) => entry.into_mut(),
             Entry::Vacant(entry) => {
                 made_now = true;
-                entry.insert(make_images(
+                let made = make_images(
                     renderer,
                     self.atlas,
                     &self.file,
@@ -135,7 +183,11 @@ impl SpriteFileImages {
                     read_again && !repeats,
                     &mut self.palettes,
                     buffer,
-                )?)
+                )?;
+                if let Some(made) = made.as_ref().filter(|made| made.own_texture) {
+                    self.own_texture_bytes += made.bytes();
+                }
+                entry.insert(made)
             }
         };
         let Some(images) = images else { return Ok(None) };
@@ -211,6 +263,9 @@ impl SpriteFileImages {
                 warm_up.forget(ItemSource::Image(image));
             }
         }
+        if images.own_texture {
+            self.own_texture_bytes -= images.bytes();
+        }
         self.sprites.remove(&key);
         no_longer_kept(renderer, only_on_the_gpu);
         Ok(())
@@ -226,9 +281,10 @@ impl SpriteFileImages {
     }
 }
 
-/// Decodes a sprite into `buffer` and makes its engine image in `atlas`, of all of it when
-/// `whole`, else of what it draws where its pixels are true-colour, then gives its indices
-/// back. `None` when the sprite is missing, can't be decoded or is empty.
+/// Decodes a sprite into `buffer` and makes its engine image, of all of it when `whole`, else of
+/// what it draws where its pixels are true-colour, in `atlas` or with a texture of its own
+/// ([`takes_own_texture`]). Then gives its indices back. `None` when the sprite is missing, can't
+/// be decoded or is empty.
 #[allow(clippy::too_many_arguments)]
 fn make_images(
     renderer: &mut Renderer,
@@ -254,14 +310,19 @@ fn make_images(
     let size = Vec2::new(image.size.width as f32, image.size.height as f32);
     let axis = Vec2::new(image.axis.x as f32, image.axis.y as f32);
     let mut only_on_the_gpu = 0;
+    let own_texture;
     let (held, engine_image) = match image.pixels {
         SpritePixels::Indexed {
             indices,
             palette,
             largest_index,
         } => {
-            let made = renderer
-                .create_indexed_image_in_from_view(atlas, indexed_image_view(image.size, &indices, largest_index)?)?;
+            own_texture = takes_own_texture(size);
+            let view = indexed_image_view(image.size, &indices, largest_index)?;
+            let made = match own_texture {
+                true => renderer.create_indexed_image_from_view(view)?,
+                false => renderer.create_indexed_image_in_from_view(atlas, view)?,
+            };
             buffer.give_back(indices);
             let image = EngineImage::Indexed {
                 image: made,
@@ -278,16 +339,17 @@ fn make_images(
             } else {
                 drawn_true_color_image(image.size, rgba)?
             };
+            own_texture = takes_own_texture(held.size);
             // The engine draws a larger one from tiles the program holds, so the GPU needn't keep
             // more for it.
             let one_texture = held.size.max_element() <= renderer.max_texture_size() as f32;
-            let made = if read_again && one_texture {
-                let data = read_again_from(data, file, id, whole);
-                let (made, bytes) = create_kept_by_the_gpu(renderer, atlas, data)?;
-                only_on_the_gpu = bytes;
-                made
-            } else {
-                renderer.create_image_in(atlas, data)?
+            let made = match own_texture {
+                true if read_again && one_texture => {
+                    only_on_the_gpu = true_color_bytes(held.size);
+                    create_kept_by_the_gpu(renderer, read_again_from(data, file, id, whole), only_on_the_gpu)?
+                }
+                true => renderer.create_image(data)?,
+                false => renderer.create_image_in(atlas, data)?,
             };
             (held, EngineImage::TrueColor(made))
         }
@@ -299,5 +361,6 @@ fn make_images(
         held,
         only_on_the_gpu,
         last_asked: 0,
+        own_texture,
     }))
 }

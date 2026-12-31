@@ -49,14 +49,16 @@ pub(crate) struct SceneImages {
 }
 
 impl SceneImages {
-    /// The images of scene `index`, none made yet.
+    /// The images of scene `index`, none made yet, which may take `allowance` bytes beyond what
+    /// the scene draws.
     pub(crate) fn new(
         renderer: &mut Renderer,
         shared_fonts: &SharedFonts,
         index: usize,
         plan: &ScenePlan,
+        allowance: u64,
     ) -> anyhow::Result<Self> {
-        let mut images = ScreenImages::new(renderer, shared_fonts)?;
+        let mut images = ScreenImages::new(renderer, shared_fonts)?.with_allowance(allowance);
         let progress = PlanProgress::new(&mut images, &plan.pictures);
         Ok(Self {
             index,
@@ -77,9 +79,9 @@ impl SceneImages {
         self.uploaded
     }
 
-    /// Whether every image of the scene is made, uploaded or not.
+    /// Whether every image of the scene is made, or as many as there was room for, uploaded or not.
     pub(crate) fn is_made(&self) -> bool {
-        self.left_to_make() == 0
+        self.left_to_make() == 0 || self.progress.is_out_of_room()
     }
 
     /// How many images the scene can show, and how many of them are still to make.
@@ -96,7 +98,8 @@ impl SceneImages {
         &mut self.images
     }
 
-    /// Makes the next of the scene's images that `budget` allows. Whether all are made.
+    /// Makes the next of the scene's images that `budget` allows. Whether nothing is left to make
+    /// ahead.
     pub(crate) fn make(
         &mut self,
         renderer: &mut Renderer,

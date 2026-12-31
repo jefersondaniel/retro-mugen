@@ -16,9 +16,9 @@ pub const FIGHT_SPRITE_BYTES: u64 = MemoryBudget::DEFAULT.fight_sprites();
 const BYTES_PER_KILOBYTE: u64 = 1024;
 
 /// Whether every character of a fight can show its largest sprite at once within `allowance`,
-/// [`FIGHT_SPRITE_BYTES`] by default, which a fight needs before it starts. Effects and helpers
-/// don't count: what they show at once can't be known before, and goes over the allowance while
-/// it shows.
+/// [`FIGHT_SPRITE_BYTES`] or more ([`MemoryBudget::largest_fight_sprites`]), which a fight needs
+/// before it starts. Effects and helpers don't count: what they show at once can't be known
+/// before, and goes over the allowance while it shows.
 pub(super) fn check_largest_sprites_fit(sprites: &FightSprites, allowance: u64) -> Result<(), LoadError> {
     let needed = sprites
         .characters

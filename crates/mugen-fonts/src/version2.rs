@@ -11,8 +11,9 @@ use mugen_sprites::{Palette, PaletteId, SpriteFile, SpritePixels};
 use mugen_text::{TextFile, TextSection, ValueSource};
 
 use crate::font_file::HIGHEST_ASCII_CODE;
+use crate::glyph_part::{trimmed_indices, trimmed_true_color};
 use crate::glyph_set::{PaletteBank, SpriteBank};
-use crate::{BankType, FontError, FontFile, Glyph, GlyphPixels, GlyphSet, SpritePalette};
+use crate::{BankType, FontError, FontFile, Glyph, GlyphSet, SpritePalette};
 
 /// The sprite group of the glyphs text is measured with, and the palette group of the banks.
 const GLYPH_GROUP: i32 = 0;
@@ -167,8 +168,8 @@ struct GlyphGroups {
 }
 
 /// The glyph sets of the font's sprite groups. A sprite numbered 1 to 127 is the glyph of that
-/// character code; others are no glyph. Every glyph is decoded now: a font is small, and its
-/// file isn't kept.
+/// character code; others are no glyph. Every glyph is decoded now, and what it draws is kept:
+/// its file isn't.
 fn read_glyph_groups(bank_type: BankType, sprites: &SpriteFile) -> Result<GlyphGroups, FontError> {
     let mut groups: BTreeMap<i32, GroupBeingRead> = BTreeMap::new();
     // The palette of the first indexed glyph, in file order: the font's palette in a file that
@@ -196,23 +197,21 @@ fn read_glyph_groups(bank_type: BankType, sprites: &SpriteFile) -> Result<GlyphG
             .map_or(mugen_sprites::NO_COLOR_DEPTH, |info| info.color_depth);
         // A glyph is drawn as the sprite it is: through the font's banks when it is indexed,
         // as its own colours and alpha when it is true-colour.
-        let (pixels, sprite_palette) = match image.pixels {
+        let (trimmed, sprite_palette) = match image.pixels {
             SpritePixels::Indexed { indices, palette, .. } => {
                 first_glyph_palette.get_or_insert(palette.clone());
-                let pixels = GlyphPixels::Indexed {
-                    indices: indices.into(),
-                };
                 let sprite_palette = lists_palettes.then_some(SpritePalette { palette, color_depth });
-                (pixels, sprite_palette)
+                (trimmed_indices(image.size, indices), sprite_palette)
             }
-            SpritePixels::TrueColor { rgba } => (GlyphPixels::TrueColor { rgba: rgba.into() }, None),
+            SpritePixels::TrueColor { rgba } => (trimmed_true_color(image.size, rgba), None),
         };
         group.glyphs.insert(
             code,
             Glyph {
                 size: image.size,
                 axis: image.axis,
-                pixels,
+                held: trimmed.part,
+                pixels: trimmed.pixels,
                 sprite_palette,
             },
         );
@@ -294,6 +293,7 @@ fn read_palette_banks(sprites: &SpriteFile, glyphs: &GlyphSet) -> Vec<PaletteBan
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::GlyphPixels;
 
     use mugen_sprites::{Color, PaletteId, SpriteId};
 

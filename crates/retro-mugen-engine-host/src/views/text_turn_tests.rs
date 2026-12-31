@@ -319,7 +319,8 @@ fn a_turned_space_only_moves_the_pen_even_when_the_font_has_a_sprite_for_it() {
 fn a_text_turned_in_depth_turns_as_one_piece_about_its_origin() {
     // Seen straight on, a turn about the upright axis narrows everything across by its cosine
     // about the origin, and one about the horizontal axis everything down: as sprites of the
-    // letters turned the same way, their axes brought that much nearer the origin.
+    // letters turned the same way, their axes brought that much nearer the origin. Letters inked to
+    // every edge: the corners of a letter's mesh are then its sprite's.
     let depth_turns = [
         (Vec2::new(0.0, 60.0), Vec2::new(0.5, 1.0)),
         (Vec2::new(60.0, 0.0), Vec2::new(1.0, 0.5)),
@@ -336,10 +337,10 @@ fn a_text_turned_in_depth_turns_as_one_piece_about_its_origin() {
                 axis_angles,
             };
             let case = format!("{flip:?} {axis_angles}");
-            let written = drawn(&[text_element("12", look, turn)], None);
+            let written = drawn(&[text_element("11", look, turn)], None);
             assert!(quads(&written).is_empty(), "{case}: every letter is a mesh");
             let origin = turn_origin(look, ELEMENT_AT);
-            let pens = expected_pens("12", look, ELEMENT_AT)
+            let pens = expected_pens("11", look, ELEMENT_AT)
                 .into_iter()
                 .map(|(character, pen)| (character, origin + (pen - origin) * narrowing))
                 .collect();

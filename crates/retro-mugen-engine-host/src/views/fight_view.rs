@@ -11,7 +11,7 @@ use mugen_geometry::{Rectangle, Size, Vec2};
 use mugen_screens::ScreenFade;
 use mugen_sprites::{Color as SpriteColor, SpriteId};
 use mugen_stages::{Camera, StageCamera};
-use retro_mugen_game::{first_frame, CombatScreenState, FightResources, FightSprites, MotifResources};
+use retro_mugen_game::{first_frame, CombatScreenState, FightResources, FightSprites, MemoryBudget, MotifResources};
 
 use crate::images::ScreenImages;
 use crate::images::SharedFonts;
@@ -296,9 +296,9 @@ impl FightView {
         resources: &MotifResources,
         fight: &FightResources,
         sprites: FightSprites,
-        sprite_allowance: u64,
+        budget: MemoryBudget,
     ) -> anyhow::Result<Self> {
-        let mut images = ScreenImages::new(renderer, shared_fonts)?;
+        let mut images = ScreenImages::new(renderer, shared_fonts)?.with_allowance(budget.showing_screen());
         let mut view_layers = ViewLayers::new();
         let data = fight.data();
         let output = viewport(&resources.space);
@@ -444,7 +444,7 @@ impl FightView {
             sprites,
             fight.effects_sprites.clone(),
             prepared,
-            sprite_allowance,
+            budget.fight_sprites(),
         )?;
         Ok(Self {
             images,
@@ -486,6 +486,12 @@ impl FightView {
             shown: cache.shown + self.images.held_bytes(renderer),
             ..cache
         }
+    }
+
+    /// Lets go of the stage's and the fight screen's images it doesn't draw while they take more
+    /// than they may, once it has shown.
+    pub(crate) fn fit_images(&mut self, renderer: &mut Renderer) -> anyhow::Result<()> {
+        self.images.fit(renderer)
     }
 
     pub(crate) fn hide(&mut self, renderer: &mut Renderer) -> anyhow::Result<()> {

@@ -106,6 +106,12 @@ impl MemoryBudget {
         self.fight_sprites().max(Self::DEFAULT.fight_sprites())
     }
 
+    /// What all the images the shares bound may take together. Unbounded with the screen showing.
+    pub const fn images(&self) -> u64 {
+        self.showing_screen
+            .saturating_add(self.fight_sprites() + self.resting_screens() + self.storyboard_scenes())
+    }
+
     /// What is left for what the game holds whole: files, decoded sounds, the screen showing.
     pub const fn held_whole(&self) -> u64 {
         self.total - self.fight_sprites() - self.resting_screens() - self.storyboard_scenes()
@@ -129,6 +135,7 @@ mod tests {
     #[test]
     fn the_default_keeps_a_fights_sprites_at_what_they_had() {
         assert_eq!(MemoryBudget::DEFAULT.fight_sprites(), 32 * MEBIBYTE);
+        assert_eq!(MemoryBudget::DEFAULT.images(), u64::MAX);
         let budget = MemoryBudget::DEFAULT;
         assert_eq!(
             budget.fight_sprites() + budget.resting_screens() + budget.storyboard_scenes() + budget.held_whole(),
@@ -143,7 +150,8 @@ mod tests {
         assert!(budget.total() < available);
         assert!(budget.fight_sprites() < MemoryBudget::DEFAULT.fight_sprites());
         let shares = budget.fight_sprites() + budget.resting_screens() + budget.storyboard_scenes();
-        assert!(shares + budget.showing_screen() < budget.total(), "room for files");
+        assert!(budget.images() < budget.total(), "room for files");
+        assert_eq!(budget.images(), shares + budget.showing_screen());
         assert_eq!(
             budget.largest_fight_sprites(),
             MemoryBudget::DEFAULT.largest_fight_sprites(),

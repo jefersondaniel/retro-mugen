@@ -117,6 +117,26 @@ fn memory_budget() -> MemoryBudget {
 
 const BYTES_PER_MEBIBYTE: u64 = 1024 * 1024;
 
+/// The most image memory the GPU is asked to keep instead of the engine's usual budget: more
+/// than a screen of large true-colour animations takes, and little enough for a device of 1 GiB.
+/// Our own choice.
+const MOST_KEPT_ON_THE_GPU: u64 = 256 * BYTES_PER_MEBIBYTE;
+
+/// How much the GPU keeps of a game planned from `budget`. Where that bounds the images to little
+/// memory, the GPU keeps them all, so that a true-colour picture need be nowhere else and none is
+/// uploaded twice. Elsewhere it is the engine's usual budget, and the program keeps the pixels of
+/// what the GPU lets go of.
+fn texture_budget(budget: MemoryBudget) -> TextureBudget {
+    let usual = TextureBudget::default();
+    TextureBudget {
+        resident_bytes: match budget.images() {
+            images if images <= MOST_KEPT_ON_THE_GPU => images.max(usual.resident_bytes),
+            _ => usual.resident_bytes,
+        },
+        ..usual
+    }
+}
+
 impl Game for RetroMugen {
     fn config() -> GameConfig {
         GameConfig {
@@ -155,6 +175,7 @@ impl Game for RetroMugen {
         // One budget, which the game checks a fight against and the views keep their images in.
         let budget = memory_budget();
         game.set_memory_budget(budget);
+        context.renderer.set_texture_budget(texture_budget(budget));
         let online = OnlineCarrier::new(&mut game);
         Ok(Self {
             game,
@@ -345,5 +366,33 @@ impl RetroMugen {
             self.handle(context, event)?;
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_gpu_keeps_every_image_of_a_game_planned_for_little_memory() {
+        for available in [0, 150, 420] {
+            let budget = MemoryBudget::for_available(available * BYTES_PER_MEBIBYTE);
+            assert!(
+                texture_budget(budget).resident_bytes >= budget.images(),
+                "{available} MiB"
+            );
+        }
+    }
+
+    #[test]
+    fn a_game_planned_for_plenty_asks_the_gpu_for_no_more_than_any_game() {
+        for budget in [
+            MemoryBudget::DEFAULT,
+            MemoryBudget::for_available(4096 * BYTES_PER_MEBIBYTE),
+        ] {
+            assert_eq!(texture_budget(budget), TextureBudget::default());
+            // So a screen's true-colour pictures keep their pixels.
+            assert!(budget.showing_screen() > texture_budget(budget).resident_bytes);
+        }
     }
 }

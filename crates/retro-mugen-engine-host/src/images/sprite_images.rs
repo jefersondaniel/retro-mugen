@@ -105,12 +105,14 @@ impl SpriteFileImages {
 
     /// A sprite ready to draw as `drawn` says. The sprite is decoded, into `buffer`, and its
     /// image made the first time; the variant for a mask the first time
-    /// that mask is asked for. `asked` counts the sprites its screen asked for.
+    /// that mask is asked for. With `read_again`, a true-colour sprite's pixels are read from the
+    /// file when the GPU needs them again, not held for it. `asked` counts the sprites its screen asked for.
     pub(crate) fn texture(
         &mut self,
         renderer: &mut Renderer,
         id: SpriteId,
         drawn: SpriteUse,
+        read_again: bool,
         buffer: &mut DecodeBuffer,
         asked: u64,
     ) -> anyhow::Result<Option<FoundTexture>> {
@@ -126,6 +128,7 @@ impl SpriteFileImages {
                     &self.file,
                     id,
                     whole,
+                    read_again,
                     &mut self.palettes,
                     buffer,
                 )?)
@@ -218,6 +221,7 @@ fn make_images(
     file: &Arc<SpriteFile>,
     id: SpriteId,
     whole: bool,
+    read_again: bool,
     palettes: &mut PaletteCache,
     buffer: &mut DecodeBuffer,
 ) -> anyhow::Result<Option<SpriteImages>> {
@@ -258,7 +262,10 @@ fn make_images(
             } else {
                 drawn_true_color_image(image.size, rgba)?
             };
-            let data = read_again_from(data, file, id, whole);
+            let data = match read_again {
+                true => read_again_from(data, file, id, whole),
+                false => data,
+            };
             (held, EngineImage::TrueColor(renderer.create_image_in(atlas, data)?))
         }
     };

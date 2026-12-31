@@ -118,6 +118,13 @@ impl ScreenImages {
         self.allowance == u64::MAX || self.atlas_bytes(renderer) < self.allowance
     }
 
+    /// Whether the GPU keeps all it may hold, so that only the GPU need hold the pixels of its
+    /// true-colour sprites. If it held more, the GPU would let go of some: an animation of large
+    /// ones would then read a picture from its file every frame.
+    fn fits_the_gpu(&self, renderer: &Renderer) -> bool {
+        self.allowance <= renderer.texture_budget().resident_bytes
+    }
+
     /// Makes a sprite ahead, so that no frame does, unless there is no room to keep it: it is then
     /// made when it is first asked for.
     pub(crate) fn prepare(
@@ -201,8 +208,15 @@ impl ScreenImages {
         drawn: impl Into<SpriteUse>,
     ) -> anyhow::Result<Option<SpriteTexture>> {
         self.asked += 1;
-        let found =
-            self.sprite_files[bound.0].texture(renderer, id, drawn.into(), &mut self.decode_buffer, self.asked)?;
+        let read_again = self.fits_the_gpu(renderer);
+        let found = self.sprite_files[bound.0].texture(
+            renderer,
+            id,
+            drawn.into(),
+            read_again,
+            &mut self.decode_buffer,
+            self.asked,
+        )?;
         // Each texture is added once, when it is made: no search through those made before.
         Ok(found.map(|found| {
             if found.made_now {

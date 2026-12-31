@@ -181,14 +181,19 @@ impl FightScreenDefinition {
     }
 
     fn fonts(&self) -> impl Iterator<Item = FontSelection> + '_ {
-        self.drawn_elements().filter_map(ElementDefinition::font)
+        self.elements_of(&FightScreenLayout::ALL)
+            .filter_map(ElementDefinition::font)
     }
 
-    /// Every element the fight screen can draw, of any kind, of the players each layout shows.
-    /// Portraits are left out: they draw only their characters' sprites. Follows Ikemen-GO: a
-    /// power bar draws its `mid`, as a life bar does.
-    fn drawn_elements(&self) -> impl Iterator<Item = &ElementDefinition> + '_ {
-        let layouts = FightScreenLayout::ALL.into_iter().flat_map(move |layout| {
+    /// Every element the fight screen can draw in a fight whose sides have `layouts`, of any kind,
+    /// of the players each layout shows. Portraits are left out: they draw only their characters'
+    /// sprites. Follows Ikemen-GO: a power bar draws its `mid`, as a life bar does.
+    pub fn elements_of<'a>(
+        &'a self,
+        layouts: &'a [FightScreenLayout],
+    ) -> impl Iterator<Item = &'a ElementDefinition> + 'a {
+        let in_turns = layouts.contains(&FightScreenLayout::Turns);
+        let layouts = layouts.iter().flat_map(move |&layout| {
             let parts = self.layout(layout);
             let shown = layout.players_shown();
             let life_bars = parts.life_bars[..shown].iter().flat_map(|life| life.bar.elements());
@@ -201,6 +206,7 @@ impl FightScreenDefinition {
         let teammates = self
             .teammates
             .iter()
+            .filter(move |_| in_turns)
             .flat_map(|row| row.backgrounds.iter().chain([&row.knocked_out]));
         let power_bars = self
             .power_bars

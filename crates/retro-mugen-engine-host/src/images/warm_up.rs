@@ -70,18 +70,35 @@ impl WarmUp {
         self.finished = true;
     }
 
-    /// Asks this frame's render to upload every prepared image. True while
-    /// the renderer has not caught up; once it has, the lists are emptied.
-    pub(crate) fn advance(&mut self, renderer: &mut Renderer) -> bool {
-        if self.sources.is_empty() && self.meshes.is_empty() {
-            return false;
+    /// Asks this frame's render to upload the images prepared so far, of a screen still being
+    /// made: nothing waits for them, and those made later are followed too.
+    pub(crate) fn send(&mut self, renderer: &mut Renderer) {
+        if self.finished {
+            return;
         }
+        self.prewarm(renderer);
+        if !renderer.has_pending_work() {
+            self.sources.clear();
+            self.meshes.clear();
+        }
+    }
+
+    fn prewarm(&self, renderer: &mut Renderer) {
         for source in &self.sources {
             renderer.prewarm(&source.sprite());
         }
         for &(source, wrap) in &self.meshes {
             renderer.prewarm_mesh(source.mesh(), wrap);
         }
+    }
+
+    /// Asks this frame's render to upload every prepared image. True while
+    /// the renderer has not caught up; once it has, the lists are emptied.
+    pub(crate) fn advance(&mut self, renderer: &mut Renderer) -> bool {
+        if self.sources.is_empty() && self.meshes.is_empty() {
+            return false;
+        }
+        self.prewarm(renderer);
         self.frames += 1;
         if renderer.has_pending_work() && self.frames < MAXIMUM_WARM_UP_FRAMES {
             return true;

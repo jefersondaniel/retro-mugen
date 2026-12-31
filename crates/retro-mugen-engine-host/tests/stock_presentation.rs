@@ -297,6 +297,9 @@ impl Running {
             .show(&mut self.renderer, &self.game.shown_screen())
             .unwrap();
         self.presentation
+            .make_fight_ahead(&mut self.renderer, self.game.resources(), self.game.fight())
+            .unwrap();
+        self.presentation
             .show_screen_pause(&mut self.renderer, self.game.resources(), self.game.screen_paused())
             .unwrap();
         match before_game {
@@ -337,6 +340,9 @@ impl Running {
             }
             self.presentation
                 .show(&mut self.renderer, &self.game.shown_screen())
+                .unwrap();
+            self.presentation
+                .make_fight_ahead(&mut self.renderer, self.game.resources(), self.game.fight())
                 .unwrap();
             self.presentation
                 .show_screen_pause(&mut self.renderer, self.game.resources(), self.game.screen_paused())

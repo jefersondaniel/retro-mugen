@@ -281,6 +281,8 @@ impl RetroMugen {
         self.presentation
             .show_host_prompt(context.renderer, self.game.resources(), host_prompt)?;
         self.presentation.show(context.renderer, &shown)?;
+        self.presentation
+            .make_fight_ahead(context.renderer, self.game.resources(), self.game.fight())?;
         if self.held_memory.is_due(&shown) {
             let images = self.presentation.held_memory(context.renderer);
             let beside = HeldBesideImages {

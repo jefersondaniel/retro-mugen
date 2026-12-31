@@ -14,7 +14,6 @@ use mugen_stages::{Camera, StageCamera};
 use retro_mugen_game::{first_frame, CombatScreenState, FightResources, FightSprites, MemoryBudget, MotifResources};
 
 use crate::images::ScreenImages;
-use crate::images::SharedFonts;
 use crate::views::announcements_view::AnnouncementsView;
 use crate::views::background_view::{prepare_background, viewport, BackgroundSource, BackgroundView};
 use crate::views::debug_view::DebugView;
@@ -123,7 +122,7 @@ impl SceneOverlay {
 
 /// What the fight screen's elements are drawn from. Follows Ikemen-GO: they are seen straight on,
 /// without perspective.
-fn element_source<'a>(resources: &MotifResources, fight: &'a FightResources) -> ElementSource<'a> {
+pub(crate) fn element_source<'a>(resources: &MotifResources, fight: &'a FightResources) -> ElementSource<'a> {
     ElementSource {
         sprites: &fight.fight_sprites,
         animations: &fight.fight_screen.animations,
@@ -288,17 +287,19 @@ pub(crate) struct FightView {
 }
 
 impl FightView {
-    /// Makes the images and items of the fight, hidden.
+    /// Makes the items of the fight, hidden, with `images`, where [`FightMaking`] has made what
+    /// the stage and the fight screen show: what is missing is made now.
+    ///
+    /// [`FightMaking`]: crate::views::fight_making::FightMaking
     pub(crate) fn create(
         renderer: &mut Renderer,
-        shared_fonts: &SharedFonts,
+        mut images: ScreenImages,
         priorities: &mut LayerPriorities,
         resources: &MotifResources,
         fight: &FightResources,
         sprites: FightSprites,
         budget: MemoryBudget,
     ) -> anyhow::Result<Self> {
-        let mut images = ScreenImages::new(renderer, shared_fonts)?.with_allowance(budget.showing_screen());
         let mut view_layers = ViewLayers::new();
         let data = fight.data();
         let output = viewport(&resources.space);

@@ -11,6 +11,7 @@ use retro_mugen_game::{
 use crate::images::PortraitImages;
 use crate::images::{ScreenImages, SharedFonts};
 
+use crate::views::fight_making::FightMaking;
 use crate::views::fight_view::FightView;
 use crate::views::host_prompt_view::{HostPrompt, HostPromptView};
 use crate::views::layer_priorities::LayerPriorities;
@@ -31,12 +32,12 @@ use crate::views::waiting_view::WaitingView;
 
 /// What making a screen's views came to.
 #[derive(Debug)]
-pub enum Prepared<Retry> {
+pub enum Prepared {
     Done,
     /// A text or font of the screens waits for a face being fetched: they were let go, and are
-    /// to be made again from `Retry` once [`Presentation::fonts_waiting`] says no more, so that
+    /// to be made again once [`Presentation::fonts_waiting`] says no more, so that
     /// their texts are laid out once, with the fonts they keep.
-    WaitsForFonts(Retry),
+    WaitsForFonts,
 }
 
 /// What the program does with the game this frame, as [`Presentation::before_game`] says.
@@ -137,7 +138,9 @@ pub struct Presentation {
     select: Option<SelectView>,
     versus: Option<VersusView>,
     victory: Option<VictoryView>,
-    /// Made when a fight has loaded, and gone with it.
+    /// The fight that has loaded, while its images are being made, before its view is.
+    fight_making: Option<FightMaking>,
+    /// Made once a loaded fight's images are, and gone with the fight.
     fight: Option<FightView>,
     /// A session's portraits. Their images don't wait for a warm-up: they show as
     /// they arrive.
@@ -177,14 +180,14 @@ impl Presentation {
     /// Makes the logo's view, images included. Decoding now, while nothing animates, keeps that
     /// work out of its first frames. The title is made ahead while the logo plays, and each menu
     /// screen while one it can follow shows.
-    pub fn prepare(&mut self, renderer: &mut Renderer, resources: &MotifResources) -> anyhow::Result<Prepared<()>> {
+    pub fn prepare(&mut self, renderer: &mut Renderer, resources: &MotifResources) -> anyhow::Result<Prepared> {
         let waits = self.shared_fonts.japanese_face.waits();
         self.make_logo(renderer, resources)?;
         if self.shared_fonts.japanese_face.waits() == waits {
             return Ok(Prepared::Done);
         }
         self.release_motif_screens(renderer)?;
-        Ok(Prepared::WaitsForFonts(()))
+        Ok(Prepared::WaitsForFonts)
     }
 
     fn make_logo(&mut self, renderer: &mut Renderer, resources: &MotifResources) -> anyhow::Result<()> {
@@ -492,7 +495,7 @@ impl Presentation {
         let Some(resources) = motif_resources(screen) else {
             return Ok(());
         };
-        if !MenuScreen::makes_ahead_during(screen) {
+        if !MenuScreen::makes_ahead_during(screen) || self.fight_making.is_some() {
             return Ok(());
         }
         let following = MenuScreen::can_follow(screen);
@@ -528,16 +531,28 @@ impl Presentation {
         Ok(())
     }
 
-    /// Before the game runs: whether it may, as the menu screen it shows says. One the game has
-    /// just changed to is made, a share a frame, while it waits; then drawn once before the game
-    /// runs on it.
+    /// Before the game runs: whether it may, as the screen it shows says. A menu screen the game
+    /// has just changed to is made, a share a frame, while it waits; then drawn once before the
+    /// game runs on it. What is left to make of a fight is made at once.
     pub fn before_game(&mut self, renderer: &mut Renderer, screen: &ShownScreen) -> anyhow::Result<BeforeGame> {
+        if let ShownScreen::Fight { resources, fight, .. } = screen {
+            if self.fight_making.is_some() {
+                self.finish_fight(renderer, resources, fight)?;
+                self.hold_for_screen(renderer);
+                return Ok(BeforeGame::Wait);
+            }
+            return Ok(if self.holding {
+                BeforeGame::ShowFirst
+            } else {
+                BeforeGame::Run
+            });
+        }
         let (Some(menu), Some(resources)) = (MenuScreen::of(screen), motif_resources(screen)) else {
             return Ok(BeforeGame::Run);
         };
         let budget = PreparationBudget::WHILE_WAITING;
         if !self.advance_menu(renderer, menu, resources, budget, true)? {
-            self.hold_for_menu(renderer);
+            self.hold_for_screen(renderer);
             return Ok(BeforeGame::Wait);
         }
         if self.drawn != Some(Drawn::Menu(menu)) || self.holding {
@@ -546,18 +561,21 @@ impl Presentation {
         Ok(BeforeGame::Run)
     }
 
-    /// Whether the menu screen `screen` shows, if it shows one, can show now: when it can't, the
-    /// game waits for it, and its music doesn't start before it shows.
+    /// Whether the menu screen or the fight `screen` shows isn't ready to show: the game then
+    /// waits for it, and its music doesn't start before it shows.
     pub fn screen_waits(&self, screen: &ShownScreen) -> bool {
+        if matches!(screen, ShownScreen::Fight { .. }) {
+            return self.fight_making.is_some();
+        }
         match (MenuScreen::of(screen), motif_resources(screen)) {
             (Some(menu), Some(resources)) => !self.menu_shows_now(menu, resources),
             _ => false,
         }
     }
 
-    /// Keeps what is on screen while the game waits for a menu screen, as [`hold`](Self::hold)
+    /// Keeps what is on screen while the game waits for a menu screen or a fight, as [`hold`](Self::hold)
     /// does, and notes that the screen, once made, is drawn before the game runs.
-    fn hold_for_menu(&mut self, renderer: &mut Renderer) {
+    fn hold_for_screen(&mut self, renderer: &mut Renderer) {
         self.holding = true;
         self.hold(renderer);
     }
@@ -610,6 +628,9 @@ impl Presentation {
             let storyboard = storyboard.held_bytes(renderer);
             held.shown_screen += storyboard.shown;
             held.storyboards += storyboard.ahead;
+        }
+        if let Some(making) = &self.fight_making {
+            held.shown_screen += making.held_bytes(renderer);
         }
         if let Some(fight) = &self.fight {
             let fight = fight.held_bytes(renderer);
@@ -708,7 +729,14 @@ impl Presentation {
         if let (Some(menu), Some(resources)) = (menu, motif_resources(screen)) {
             let budget = PreparationBudget::WHILE_WAITING;
             if !self.advance_menu(renderer, menu, resources, budget, true)? {
-                self.hold_for_menu(renderer);
+                self.hold_for_screen(renderer);
+                return Ok(());
+            }
+        }
+        if let ShownScreen::Fight { resources, fight, .. } = screen {
+            if self.fight_making.is_some() {
+                self.finish_fight(renderer, resources, fight)?;
+                self.hold_for_screen(renderer);
                 return Ok(());
             }
         }
@@ -1010,39 +1038,101 @@ impl Presentation {
         }
     }
 
-    /// Makes what a fight shows, hidden. Decoding now, while the versus screen waits
-    /// for it, keeps that work out of the fight's first frames.
+    /// Starts making what a fight that has loaded shows. [`make_fight_ahead`] goes on a share a
+    /// frame, while the screen before the fight shows; what is left when the fight starts is made
+    /// then, while the game waits.
+    ///
+    /// [`make_fight_ahead`]: Self::make_fight_ahead
     pub fn prepare_fight(
         &mut self,
         renderer: &mut Renderer,
         resources: &MotifResources,
         fight: &FightResources,
         sprites: FightSprites,
-    ) -> anyhow::Result<Prepared<FightSprites>> {
+    ) -> anyhow::Result<()> {
         // The fight's images may need the room of the menu screens not showing; nothing half made
         // is held through it.
         self.drop_making(renderer)?;
         self.fit_resting_screens(renderer, MenuScreen::AFTER_FIGHT)?;
+        let making = FightMaking::new(renderer, &self.shared_fonts, resources, fight, sprites, self.budget)?;
+        self.fight_making = Some(making);
+        Ok(())
+    }
+
+    /// Makes a frame's share of the fight that has loaded, if it is still being made, once the
+    /// screen before it has been shown.
+    pub fn make_fight_ahead(
+        &mut self,
+        renderer: &mut Renderer,
+        resources: Option<&MotifResources>,
+        fight: Option<&FightResources>,
+    ) -> anyhow::Result<()> {
+        if let (Some(resources), Some(fight)) = (resources, fight) {
+            self.advance_fight(renderer, resources, fight, PreparationBudget::WHILE_PLAYING)?;
+        }
+        Ok(())
+    }
+
+    /// Moves the making of the fight on: its images, `budget` at a time, then its view with them.
+    fn advance_fight(
+        &mut self,
+        renderer: &mut Renderer,
+        resources: &MotifResources,
+        fight: &FightResources,
+        budget: PreparationBudget,
+    ) -> anyhow::Result<()> {
+        if let Some(mut making) = self.fight_making.take() {
+            match making.advance(renderer, budget)? {
+                true => self.make_fight_view(renderer, resources, fight, making)?,
+                false => self.fight_making = Some(making),
+            }
+        }
+        Ok(())
+    }
+
+    /// Makes all that is left of the fight, now that the game has changed to it, or as much as
+    /// can be until a face being fetched is here.
+    fn finish_fight(
+        &mut self,
+        renderer: &mut Renderer,
+        resources: &MotifResources,
+        fight: &FightResources,
+    ) -> anyhow::Result<()> {
+        while self.fight_making.is_some() && !self.fonts_waiting() {
+            self.advance_fight(renderer, resources, fight, PreparationBudget::WHOLE)?;
+        }
+        Ok(())
+    }
+
+    /// Makes the fight's view, hidden, with what `making` has made. When one of its texts has
+    /// just started waiting for a face being fetched, it is let go again and made from the start:
+    /// the game holds until the face is here.
+    fn make_fight_view(
+        &mut self,
+        renderer: &mut Renderer,
+        resources: &MotifResources,
+        fight: &FightResources,
+        making: FightMaking,
+    ) -> anyhow::Result<()> {
+        let (images, sprites) = making.into_parts();
         // Kept to make it again only where a face may still be fetched: the web, before it has
         // one.
         let retry = self.shared_fonts.japanese_face.may_wait().then(|| sprites.clone());
         let waits = self.shared_fonts.japanese_face.waits();
         self.fight = Some(FightView::create(
             renderer,
-            &self.shared_fonts,
+            images,
             &mut self.priorities,
             resources,
             fight,
             sprites,
             self.budget,
         )?);
-        match retry {
-            Some(sprites) if self.shared_fonts.japanese_face.waits() != waits => {
-                self.release_fight(renderer)?;
-                Ok(Prepared::WaitsForFonts(sprites))
-            }
-            _ => Ok(Prepared::Done),
+        if let Some(sprites) = retry.filter(|_| self.shared_fonts.japanese_face.waits() != waits) {
+            self.release_fight(renderer)?;
+            self.prepare_fight(renderer, resources, fight, sprites)?;
         }
+        Ok(())
     }
 
     /// Survival's next member of the computer's team has arrived in the fight.
@@ -1060,6 +1150,9 @@ impl Presentation {
 
     /// Lets go of what a fight shows, with its images.
     pub fn release_fight(&mut self, renderer: &mut Renderer) -> anyhow::Result<()> {
+        if let Some(making) = self.fight_making.take() {
+            making.destroy(renderer)?;
+        }
         match self.fight.take() {
             Some(fight) => fight.destroy(renderer),
             None => Ok(()),
@@ -1091,7 +1184,7 @@ impl Presentation {
         renderer: &mut Renderer,
         resources: &MotifResources,
         storyboard: &Storyboard,
-    ) -> anyhow::Result<Prepared<()>> {
+    ) -> anyhow::Result<Prepared> {
         self.release_storyboard(renderer)?;
         let waits = self.shared_fonts.japanese_face.waits();
         self.storyboard = Some(StoryboardView::create(
@@ -1105,7 +1198,7 @@ impl Presentation {
             return Ok(Prepared::Done);
         }
         self.release_storyboard(renderer)?;
-        Ok(Prepared::WaitsForFonts(()))
+        Ok(Prepared::WaitsForFonts)
     }
 
     /// Lets go of what the storyboard between screens shows, with its images.

@@ -45,6 +45,8 @@ struct Fetching {
     scratch: Vec<RenderPrimitive>,
     /// Whether the last frame asked the host to show the frame before again.
     repeated: bool,
+    /// Whether a fight that has loaded is made while the screen before it shows.
+    makes_fight_ahead: bool,
     /// Where a fight's move catalogs are worked out, in the test's own thread.
     workers: Workers,
     move_catalogs: MoveCatalogCourier,
@@ -82,6 +84,7 @@ impl Fetching {
             renderer,
             scratch: Vec::new(),
             repeated: false,
+            makes_fight_ahead: true,
             workers: Workers::inline(registry),
             move_catalogs: MoveCatalogCourier::new(WorkersWanted::Anywhere, WORKER_COUNT),
         }
@@ -162,6 +165,11 @@ impl Fetching {
         self.presentation
             .show(&mut self.renderer, &self.game.shown_screen())
             .unwrap();
+        if self.makes_fight_ahead {
+            self.presentation
+                .make_fight_ahead(&mut self.renderer, self.game.resources(), self.game.fight())
+                .unwrap();
+        }
         // The program's end of a frame: one in which nothing new was drawn is held.
         let first_drawing = before_game == BeforeGame::ShowFirst;
         if !first_drawing && (self.game.ticks_in_last_update() == 0 || self.presentation.fonts_waiting()) {
@@ -545,4 +553,62 @@ fn a_screen_made_stays_when_only_the_least_likely_next_one_wants_its_room() {
     }
     assert!(fetching.presentation.menu_made(MenuScreen::Versus), "it stays");
     assert!(!fetching.presentation.menu_made(MenuScreen::Options));
+}
+
+/// Plays from the title to a fight. Gives the most frames a fight was being made on the screen
+/// before it, and what the frames did from the game's change to the fight to the first it ran on.
+fn frames_into_a_fight(fetching: &mut Fetching) -> (usize, Vec<Frame>) {
+    fetching.reach_title_item(MainMenuOption::Arcade);
+    let confirm = FrameInput {
+        held: [ButtonSet::EMPTY.with(PlayerButton::A); 2],
+        exit_held: false,
+        ..FrameInput::NONE
+    };
+    let (mut making, mut into) = (0, Vec::new());
+    for frame in 0..10_000 {
+        let choosing = matches!(
+            fetching.game.shown_screen(),
+            ShownScreen::Title { .. } | ShownScreen::Select { .. }
+        );
+        let done = fetching.frame(if choosing && frame % 2 == 0 {
+            confirm
+        } else {
+            FrameInput::NONE
+        });
+        if matches!(fetching.game.shown_screen(), ShownScreen::Fight { .. }) {
+            into.push(done);
+            if into.len() > 1 && done == Frame::Ran {
+                assert!(fetching.presentation.fight.is_some());
+                return (making, into);
+            }
+        } else if fetching.presentation.fight_making.is_some() {
+            making += 1;
+        }
+    }
+    panic!("the fight never started");
+}
+
+#[test]
+fn a_fight_is_made_over_the_frames_of_the_screen_before_it() {
+    let Some(content) = content() else { return };
+    let mut fetching = Fetching::new(&content, MemoryBudget::DEFAULT, WantsFace::Nothing);
+    let (making, into) = frames_into_a_fight(&mut fetching);
+    assert!(making > 1, "made in more than one frame: {making}");
+    assert_eq!(into, [Frame::Ran; 2], "the game never waits for it");
+}
+
+#[test]
+fn a_fight_not_made_when_it_starts_is_made_before_the_game_runs_on_it() {
+    let Some(content) = content() else { return };
+    let mut fetching = Fetching::new(&content, MemoryBudget::DEFAULT, WantsFace::Nothing);
+    fetching.makes_fight_ahead = false;
+    let (_, into) = frames_into_a_fight(&mut fetching);
+    let [.., drawn, ran] = into[..] else {
+        panic!("the fight ran at once: {into:?}")
+    };
+    assert_eq!(
+        [drawn, ran],
+        [Frame::DrawnFirst, Frame::Ran],
+        "drawn, then run: {into:?}"
+    );
 }

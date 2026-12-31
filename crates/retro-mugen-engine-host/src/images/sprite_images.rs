@@ -110,7 +110,7 @@ impl SpriteFileImages {
     /// image made the first time; the variant for a mask the first time
     /// that mask is asked for. With `read_again`, a true-colour sprite's pixels are read from the
     /// file when the GPU needs them again, not held for it, unless the use that makes it repeats
-    /// it. A sprite repeated in one place and not in another still has one image. `asked` counts the sprites its screen asked for.
+    /// it. A sprite has one image for each `whole`, repeated or not. `asked` counts the sprites its screen asked for.
     pub(crate) fn texture(
         &mut self,
         renderer: &mut Renderer,

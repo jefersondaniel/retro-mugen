@@ -1,0 +1,81 @@
+---
+title: Download and play
+description: Download retro-mugen for Windows, macOS, Linux, RetroArch or an H133 device, and follow the steps to play a M.U.G.E.N game you have.
+---
+
+import Download from '../../../components/Download.astro';
+
+Play a M.U.G.E.N 1.1 game you already have, on your computer or in RetroArch on an Android device or a
+handheld. Download retro-mugen here, then follow the guide beside it.
+
+To try a fight first, without your own game, [open the demo](../demo/) in your browser.
+
+## Download
+
+### For computers
+
+| Your computer | Download | Then follow |
+|---|---|---|
+| Windows | <Download file="windows-x86_64.zip" label="Windows" /> | [Play on Windows](windows/) |
+| macOS | <Download file="macos-universal.tar.gz" label="macOS" /> | [Play on macOS](macos/) |
+| Linux | <Download file="linux-x86_64.tar.gz" label="Linux" /> | [Play on Linux](linux/) |
+
+### For RetroArch
+
+| Your device | Download | Then follow |
+|---|---|---|
+| Android phone, tablet or TV | <Download file="retroarch-android-arm64.zip" label="Android 64-bit" /> <Download file="retroarch-android-armv7.zip" label="Android 32-bit" /> | [Play in RetroArch](retroarch/) |
+| Linux handheld, such as an R36S | <Download file="retroarch-linux-arm64.zip" label="Handheld 64-bit" /> <Download file="retroarch-linux-armv7.zip" label="Handheld 32-bit" /> | [Play in RetroArch](retroarch/) |
+
+Choose 64-bit or 32-bit to match RetroArch. If you don't know which one you have, start with 64-bit.
+
+### For other devices
+
+| Your device | Download | Then follow |
+|---|---|---|
+| A stick or handheld with an Allwinner H133 chip, such as the SJGAM M22 Pro | <Download file="h133.tar.gz" label="H133" /> | [Play on an H133 device](h133/) |
+| Android, to try a fight without RetroArch | <Download file="android-demo.apk" label="Demo app" /> | [About the demo app](#the-demo-app-for-android) |
+
+The buttons download the latest version. [All
+versions](https://github.com/jefersondaniel/retro-mugen/releases) are on GitHub.
+
+## What you need
+
+You need the **game**. retro-mugen is the program that runs it, and comes without one.
+
+A M.U.G.E.N game is a folder. It contains a `data` folder with the file `mugen.cfg` in it, and usually
+the folders `chars` and `stages`:
+
+```text
+MyGame/
+├── chars/
+├── data/
+│   └── mugen.cfg
+└── stages/
+```
+
+If you downloaded the game as a `.zip`, `.7z` or `.rar` file, extract it first to play on Windows or macOS.
+The packer, below, reads these files directly. The game may already contain a `mugen.exe`. You can leave it
+there.
+
+For RetroArch, Linux and H133 devices, the **packer** makes a copy of the game with corrected file names. The guides say
+when, and [Pack a game](pack/) shows how.
+
+## When the game is running
+
+- **Buttons.** See [Controls](controls/).
+- **Difficulty, volume and controls.** Change them in **Options**, and save them with **Options File →
+  Save**. See [Game options](options/).
+- **Online.** See [Play online](online/).
+- **A character, a sound or a picture is missing.** See [If something goes wrong](problems/).
+
+[Supported games and platforms](compatibility/) says what each platform can do.
+
+## The demo app for Android
+
+The app contains the [demo's](../demo/) game and can't open another one. It needs Android 5.1 or newer and a
+**gamepad**, because it has no buttons on the screen. Android asks you to allow the installation, because the
+app doesn't come from a store.
+
+To play your own game on Android, use [RetroArch](retroarch/). If you make games, you can also [make an app
+that contains yours](../host/publish-a-game/#make-an-android-app).

@@ -7,7 +7,7 @@ A M.U.G.E.N game is a folder of files. retro-mugen reads them to find out which 
 choose, where they fight and what the game looks like. You change most of a game by editing text
 files, with any text editor.
 
-Work in the folder you use to run the game. If you [packed the game](../play/#1-pack-the-game), that
+Work in the folder you use to run the game. If you [packed the game](../play/pack/), that
 is the packed copy. Make a copy of a file before you change it for the first time.
 
 ## Look inside the game folder

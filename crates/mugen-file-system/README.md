@@ -109,5 +109,5 @@ Answer `NotFound` only when the file isn't there, because it sends the search to
 - Open the Rust API from the checkout with `cargo doc -p mugen-file-system --open`. It covers reading part of a file, memory-mapped files and reports of missing files. [Public exports](src/lib.rs)
 - Read where a screenpack's files are looked for. [Search order](https://jefersondaniel.com/retro-mugen/reference/screenpacks/system-def/#where-the-engine-looks-for-files)
 - See a complete host that reads files through a game engine. [retro-mugen-engine-host](../retro-mugen-engine-host/)
-- Read the text or the sprites in the bytes you loaded, or find another part of the engine. [mugen-text](../mugen-text/) · [mugen-sprites](../mugen-sprites/) · [Workspace crate map](../../README.md#explore-the-code)
+- Read the text or the sprites in the bytes you loaded, or find another part of the engine. [mugen-text](../mugen-text/) · [mugen-sprites](../mugen-sprites/) · [Workspace crate map](../../CONTRIBUTING.md#explore-the-code)
 - Check the terms for reuse. [MIT licence](../../LICENSE) · [Third-party notices](../../THIRD-PARTY-NOTICES.md)

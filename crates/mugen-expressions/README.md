@@ -104,5 +104,5 @@ Keep one `Machine`. On a tick, give `evaluate` the index of the player whose cod
 
 - Open the Rust API from the checkout with `cargo doc -p mugen-expressions --open`. [Public exports](src/lib.rs)
 - Read how conditions are written in character files. [Expression reference](https://jefersondaniel.com/retro-mugen/reference/expressions/)
-- See how to load whole character states, or find another part of the engine. [mugen-states](../mugen-states/) · [Workspace crate map](../../README.md#explore-the-code)
+- See how to load whole character states, or find another part of the engine. [mugen-states](../mugen-states/) · [Workspace crate map](../../CONTRIBUTING.md#explore-the-code)
 - Check the terms for reuse. [MIT licence](../../LICENSE) · [Third-party notices](../../THIRD-PARTY-NOTICES.md)

@@ -57,5 +57,5 @@ Keep the generator inside the state that you save and restore, and pass it as `&
 
 - Open the Rust API from the checkout with `cargo doc -p mugen-random --open`. [Public exports](src/lib.rs)
 - Read how character files use the number. [`Random` trigger](https://jefersondaniel.com/retro-mugen/reference/triggers/random/)
-- See the fight state that holds this generator, or find another part of the engine. [mugen-fight](../mugen-fight/) · [Workspace crate map](../../README.md#explore-the-code)
+- See the fight state that holds this generator, or find another part of the engine. [mugen-fight](../mugen-fight/) · [Workspace crate map](../../CONTRIBUTING.md#explore-the-code)
 - Check the terms for reuse. The arithmetic follows Ikemen-GO. [MIT licence](../../LICENSE) · [Third-party notices](../../THIRD-PARTY-NOTICES.md)

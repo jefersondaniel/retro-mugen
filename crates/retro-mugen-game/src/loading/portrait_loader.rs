@@ -144,7 +144,7 @@ struct CharacterPortraits {
     /// By [`LargePortraitPlace::index`]. A sprite several places show is read once for those that
     /// want it.
     large: [PortraitRead; LargePortraitPlace::COUNT],
-    /// Whether the cache holds bytes fetched for a read that hasn't finished.
+    /// Whether the cache holds bytes fetched for a read that hasn't finished, or waits for them.
     holds_bytes: bool,
 }
 
@@ -232,8 +232,10 @@ impl CharacterPortraits {
             let PortraitReader::File(reader) = &mut self.reader else {
                 return;
             };
-            match advance_reader(reader, path, files, reads_in_flight) {
-                ReaderStep::Moved => self.holds_bytes = reader.is_busy(),
+            let step = advance_reader(reader, path, files, reads_in_flight);
+            self.holds_bytes = reader.is_busy();
+            match step {
+                ReaderStep::Moved => {}
                 ReaderStep::Waiting | ReaderStep::Idle => return,
                 ReaderStep::Missing => self.try_next_candidate(sprites),
             }
@@ -1289,6 +1291,26 @@ mod tests {
             "{:?}",
             visit.changes
         );
+    }
+
+    #[test]
+    fn reads_answered_after_the_cursor_moved_on_leave_no_bytes_behind() {
+        const DELAY: usize = 3;
+        const CHARACTERS: usize = 6;
+        let sprites = PortraitSprites {
+            grid: None,
+            ..PortraitSprites::default()
+        };
+        // Left at each point of the read: before its first answer, and between two.
+        for stay in 1..3 * DELAY {
+            let mut visit = Visit::new(CHARACTERS, sprites, every_portrait(), DELAY);
+            for number in 0..CHARACTERS {
+                visit.frames(Some(CharacterReference(number)), stay);
+            }
+            visit.frames(None, FRAMES);
+            assert!(visit.in_flight.is_empty());
+            assert_eq!(visit.files.held_bytes(), 0, "{stay} frames on each");
+        }
     }
 
     #[test]

@@ -786,8 +786,8 @@ impl RetroMugenGame {
         };
         let needed = self.state.needed_portraits(session);
         let mut changes = Vec::new();
-        portraits.poll(&mut self.files, &needed, &mut changes);
-        portraits.poll_victory(&mut self.files, self.state.victory_character(), &mut changes);
+        let winner = self.state.victory_character();
+        portraits.poll(&mut self.files, &needed, winner, &mut changes);
         events.extend(changes.into_iter().map(GameEvent::Portrait));
     }
 

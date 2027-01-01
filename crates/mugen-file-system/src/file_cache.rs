@@ -30,8 +30,8 @@ pub enum ReadAhead {
 struct RangeInFlight {
     range: ByteRange,
     read_ahead: ReadAhead,
-    /// Whether the file was let go of since, and not asked for again: nobody waits for the bytes.
-    released: bool,
+    /// Whether the file was abandoned since, and not asked for again: nobody waits for the bytes.
+    abandoned: bool,
 }
 
 /// What the cache knows about a file that is being read in parts.
@@ -85,9 +85,9 @@ impl RangedFile {
         })
     }
 
-    /// Keeps the answer to `read` where that read belongs, unless it was let go of.
+    /// Keeps the answer to `read` where that read belongs, unless it was abandoned.
     fn hold(&mut self, read: RangeInFlight, bytes: RangeBytes) {
-        if read.released {
+        if read.abandoned {
             return;
         }
         match read.read_ahead {
@@ -319,7 +319,7 @@ impl FileCache {
             return RangeLookup::Ready(held.clone());
         }
         if let Some(read) = &mut file.in_flight {
-            read.released = false;
+            read.abandoned = false;
             return RangeLookup::Pending;
         }
         let fetched = match read_ahead {
@@ -333,7 +333,7 @@ impl FileCache {
         file.in_flight = Some(RangeInFlight {
             range: fetched,
             read_ahead,
-            released: false,
+            abandoned: false,
         });
         let necessity = file.necessity;
         self.request(FileRequest {
@@ -373,16 +373,21 @@ impl FileCache {
         self.host_ignores_ranges
     }
 
-    /// Drops the bytes held for the file at `path`, and those on their way as they arrive, unless
-    /// the file is asked for again before. What is known about it stays, so a later read goes on
-    /// from there.
+    /// Drops the bytes held for the file at `path`. What is known about it
+    /// stays, so a later read goes on from there.
     pub fn release_range(&mut self, path: &str) {
         if let Some(file) = self.ranged.get_mut(path) {
             file.held_ahead = None;
             file.held_exact = None;
-            if let Some(read) = &mut file.in_flight {
-                read.released = true;
-            }
+        }
+    }
+
+    /// [`Self::release_range`] for a reader that goes before it has what it asked for: the bytes on
+    /// their way are dropped too as they arrive, unless the file is asked for again before.
+    pub fn abandon_range(&mut self, path: &str) {
+        self.release_range(path);
+        if let Some(read) = self.ranged.get_mut(path).and_then(|file| file.in_flight.as_mut()) {
+            read.abandoned = true;
         }
     }
 
@@ -912,13 +917,13 @@ mod tests {
     }
 
     #[test]
-    fn an_answer_to_a_range_released_on_its_way_is_discarded_unless_asked_for_again() {
+    fn an_answer_to_a_range_abandoned_on_its_way_is_discarded_unless_asked_for_again() {
         let mut cache = FileCache::new();
         let range = ByteRange::new(0, 28);
         for asked_again in [false, true] {
             cache.read_range(FILE, range, ReadAhead::None);
             let request = cache.take_requests().remove(0);
-            cache.release_range(FILE);
+            cache.abandon_range(FILE);
             if asked_again {
                 assert!(matches!(
                     cache.read_range(FILE, range, ReadAhead::None),
@@ -930,6 +935,16 @@ mod tests {
             assert!(!cache.is_waiting());
             assert_eq!(cache.held_bytes(), if asked_again { 28 } else { 0 });
         }
+    }
+
+    #[test]
+    fn a_reader_that_finishes_leaves_what_another_waits_for() {
+        let mut cache = FileCache::new();
+        cache.read_range(FILE, ByteRange::new(0, 28), ReadAhead::None);
+        let request = cache.take_requests().remove(0);
+        cache.release_range(FILE);
+        cache.complete(request, part(0, &[1; 28], None));
+        assert_eq!(cache.held_bytes(), 28);
     }
 
     #[test]

@@ -488,33 +488,68 @@ impl PortraitLoader {
         }
     }
 
-    /// Reads the victory screen's portrait of `winner`, and lets go of the last one when it
-    /// changes.
-    pub fn poll_victory(
+    /// Moves reads on: that of the victory screen's portrait of `winner`, those of the characters
+    /// `needed`, then the grid's. What nobody reads any more is let go of before anything is asked
+    /// for, as both may be of one file.
+    pub fn poll(
+        &mut self,
+        files: &mut FileCache,
+        needed: &NeededPortraits,
+        winner: Option<CharacterReference>,
+        changes: &mut Vec<PortraitChange>,
+    ) {
+        self.let_go_of_victory_but(winner, files, changes);
+        self.let_go_of_reads_left(needed, files);
+        self.read_victory(files, winner, changes);
+        self.read_needed(files, needed, changes);
+    }
+
+    /// Lets go of the victory screen's portrait when it isn't `winner`'s.
+    fn let_go_of_victory_but(
+        &mut self,
+        winner: Option<CharacterReference>,
+        files: &mut FileCache,
+        changes: &mut Vec<PortraitChange>,
+    ) {
+        let Some(victory) = self.victory.take_if(|victory| Some(victory.character) != winner) else {
+            return;
+        };
+        if victory.done {
+            changes.push(PortraitChange::VictoryDropped {
+                character: victory.character,
+            });
+        } else if let Some(path) = victory.path() {
+            files.abandon_range(path);
+        }
+    }
+
+    /// Lets go of what was fetched for characters no cursor is on any more: it needn't wait for one
+    /// to come back. Only once, as another reader may be going through the same file.
+    fn let_go_of_reads_left(&mut self, needed: &NeededPortraits, files: &mut FileCache) {
+        for (index, portraits) in self.characters.iter_mut().enumerate() {
+            let left = portraits.holds_bytes
+                && !portraits.needs_reading_for_the_grid()
+                && needed.places_of(CharacterReference(index)).is_empty();
+            if !left {
+                continue;
+            }
+            portraits.holds_bytes = false;
+            if let Some(path) = portraits.path() {
+                files.abandon_range(path);
+            }
+        }
+    }
+
+    /// Reads the victory screen's portrait of `winner`.
+    fn read_victory(
         &mut self,
         files: &mut FileCache,
         winner: Option<CharacterReference>,
         changes: &mut Vec<PortraitChange>,
     ) {
-        let reading = self.victory.as_ref().map(|victory| victory.character);
-        if reading != winner {
-            if let Some(victory) = self.victory.take() {
-                if let Some(path) = victory.path() {
-                    files.release_range(path);
-                }
-                if victory.done {
-                    changes.push(PortraitChange::VictoryDropped {
-                        character: victory.character,
-                    });
-                }
-            }
-            if let (Some(character), Some(sprite)) = (winner, self.victory_sprite) {
-                self.victory = Some(VictoryPortrait::new(
-                    character,
-                    self.candidates[character.0].clone(),
-                    sprite,
-                ));
-            }
+        if let (None, Some(character), Some(sprite)) = (&self.victory, winner, self.victory_sprite) {
+            let candidates = self.candidates[character.0].clone();
+            self.victory = Some(VictoryPortrait::new(character, candidates, sprite));
         }
         let Some(victory) = &mut self.victory else { return };
         if victory.done {
@@ -522,24 +557,12 @@ impl PortraitLoader {
         }
         victory.advance(files, reads_in_flight(files));
         if let Some(result) = victory.take_result() {
-            let character = victory.character;
-            changes.push(match result {
-                Ok(sprite) => PortraitChange::Loaded {
-                    character,
-                    kind: PortraitKind::Victory,
-                    sprite,
-                },
-                Err(error) => PortraitChange::Unavailable {
-                    character,
-                    kind: PortraitKind::Victory,
-                    reason: error,
-                },
-            });
+            changes.push(portrait_change(victory.character, PortraitKind::Victory, result));
         }
     }
 
-    /// Moves reads on, those of the characters `needed` first.
-    pub fn poll(&mut self, files: &mut FileCache, needed: &NeededPortraits, changes: &mut Vec<PortraitChange>) {
+    /// Reads the portraits of the characters `needed`, then the grid's.
+    fn read_needed(&mut self, files: &mut FileCache, needed: &NeededPortraits, changes: &mut Vec<PortraitChange>) {
         if needed.no_others && self.only_kept_for != Some(*needed) {
             self.drop_all_but(needed, changes);
         }
@@ -552,20 +575,9 @@ impl PortraitLoader {
         }
         for index in 0..self.characters.len() {
             let character = CharacterReference(index);
-            if !needed.places_of(character).is_empty() {
-                continue;
-            }
-            if self.characters[index].needs_reading_for_the_grid() {
-                if budget > 0 {
-                    self.advance(character, files, reads_in_flight, needed, &mut budget, changes);
-                }
-            } else if self.characters[index].holds_bytes {
-                // Waiting for a cursor to come back: what it fetched needn't wait too.
-                // Only once, as another reader may be going through the same file.
-                self.characters[index].holds_bytes = false;
-                if let Some(path) = self.characters[index].path() {
-                    files.release_range(path);
-                }
+            let needed_now = !needed.places_of(character).is_empty();
+            if !needed_now && self.characters[index].needs_reading_for_the_grid() && budget > 0 {
+                self.advance(character, files, reads_in_flight, needed, &mut budget, changes);
             }
         }
     }
@@ -812,8 +824,7 @@ mod tests {
         let mut files = FileCache::new();
         let mut changes = Vec::new();
         for _ in 0..FRAMES {
-            loader.poll(&mut files, &under_cursors([shown, None]), &mut changes);
-            loader.poll_victory(&mut files, shown, &mut changes);
+            loader.poll(&mut files, &under_cursors([shown, None]), shown, &mut changes);
             serve(&mut files, file);
         }
         changes
@@ -836,8 +847,7 @@ mod tests {
         let mut files = FileCache::new();
         let mut changes = Vec::new();
         for _ in 0..FRAMES {
-            loader.poll(&mut files, &under_cursors([shown, None]), &mut changes);
-            loader.poll_victory(&mut files, shown, &mut changes);
+            loader.poll(&mut files, &under_cursors([shown, None]), shown, &mut changes);
             serve(&mut files, file);
         }
         changes.into_iter().map(outcome).collect()
@@ -869,8 +879,7 @@ mod tests {
             let mut loader = PortraitLoader::new(&data(), &PortraitSprites::default(), None);
             let mut changes = Vec::new();
             for _ in 0..FRAMES {
-                loader.poll(&mut files, &under_cursors([Some(ONE), None]), &mut changes);
-                loader.poll_victory(&mut files, Some(ONE), &mut changes);
+                loader.poll(&mut files, &under_cursors([Some(ONE), None]), Some(ONE), &mut changes);
                 for request in files.take_requests() {
                     files.complete(request, FileAnswer::NotFound);
                 }
@@ -936,7 +945,7 @@ mod tests {
         let mut files = FileCache::new();
         let mut changes = Vec::new();
         for _ in 0..FRAMES {
-            loader.poll(&mut files, &under_cursors([Some(ONE), None]), &mut changes);
+            loader.poll(&mut files, &under_cursors([Some(ONE), None]), None, &mut changes);
             assert!(files.take_requests().is_empty(), "nothing is fetched");
         }
         changes
@@ -1017,7 +1026,7 @@ mod tests {
         let mut files = FileCache::new();
         let mut changes = Vec::new();
         for _ in 0..FRAMES {
-            loader.poll(&mut files, &under_cursors([Some(ONE), None]), &mut changes);
+            loader.poll(&mut files, &under_cursors([Some(ONE), None]), None, &mut changes);
             serve(&mut files, &file);
         }
         let widths: Vec<(PortraitKind, u32)> = changes
@@ -1090,7 +1099,7 @@ mod tests {
         let mut loader = PortraitLoader::new(&data(), &sprites, None);
         let mut files = FileCache::new();
         let mut changes = Vec::new();
-        loader.poll(&mut files, &NeededPortraits::default(), &mut changes);
+        loader.poll(&mut files, &NeededPortraits::default(), None, &mut changes);
         assert!(files.take_requests().is_empty());
         assert!(changes.is_empty());
     }
@@ -1187,8 +1196,13 @@ mod tests {
 
         /// `frames` frames with the screen needing `needed`.
         fn frames_needing(&mut self, needed: NeededPortraits, frames: usize) {
+            self.frames_with_winner(needed, None, frames);
+        }
+
+        /// [`frames_needing`](Self::frames_needing), with the victory screen showing `winner`.
+        fn frames_with_winner(&mut self, needed: NeededPortraits, winner: Option<CharacterReference>, frames: usize) {
             for _ in 0..frames {
-                self.loader.poll(&mut self.files, &needed, &mut self.changes);
+                self.loader.poll(&mut self.files, &needed, winner, &mut self.changes);
                 for request in self.files.take_requests() {
                     self.in_flight.push((self.delay, request));
                 }
@@ -1324,6 +1338,44 @@ mod tests {
             visit.frames(None, FRAMES);
             assert!(visit.in_flight.is_empty());
             assert_eq!(visit.files.held_bytes(), 0, "{stay} frames on each");
+        }
+    }
+
+    /// Two characters of one sprite file, and the victory screen's portrait of one of them.
+    #[test]
+    fn letting_go_of_a_read_discards_nothing_the_next_one_of_the_same_file_asks_for() {
+        const DELAY: usize = 3;
+        let nobody = NeededPortraits::default();
+        let second = CharacterReference(1);
+        for from_victory in [true, false] {
+            // Left at each point of the read, before it has finished.
+            for stay in 1..4 * DELAY {
+                let mut visit = Visit::new(2, PortraitSprites::default(), every_portrait(), DELAY);
+                visit.loader.characters[1].candidates = visit.loader.characters[0].candidates.clone();
+                visit.loader.victory_sprite = Some(LARGE_PORTRAIT);
+                // The grid's have been read.
+                visit.frames(None, 2 * FRAMES);
+                visit.files = FileCache::recording();
+                match from_victory {
+                    true => visit.frames_with_winner(nobody, Some(ONE), stay),
+                    false => visit.frames(Some(ONE), stay),
+                }
+                let on_its_way = visit.in_flight.first().and_then(|(_, request)| request.range);
+                let asked_before = visit.files.history().len();
+                visit.frames(Some(second), 2 * FRAMES);
+                assert_eq!(visit.large_arrivals_and_drops(second), (1, 0));
+                let asked_next = visit
+                    .files
+                    .history()
+                    .get(asked_before)
+                    .and_then(|request| request.range);
+                if let (Some(on_its_way), Some(next)) = (on_its_way, asked_next) {
+                    assert!(
+                        !(on_its_way.start..on_its_way.end()).contains(&next.start),
+                        "{next:?} was in {on_its_way:?}, {stay} frames in, from the victory screen: {from_victory}"
+                    );
+                }
+            }
         }
     }
 

@@ -4,7 +4,7 @@ use crate::layout::drawn_character_width;
 use crate::FontFile;
 
 /// What breaks a text into lines, whether wrapped or not.
-const LINE_BREAK: char = '\n';
+pub(crate) const LINE_BREAK: char = '\n';
 
 /// How a text is broken into lines that fit a room.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]

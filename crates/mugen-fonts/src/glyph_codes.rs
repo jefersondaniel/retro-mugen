@@ -1,5 +1,7 @@
 //! [`GlyphCodes`]: a set of a font's character codes.
 
+use crate::wrap::LINE_BREAK;
+
 /// Character codes 1 to 127, one bit each: the glyphs a colour bank draws in their own sprite's
 /// palette rather than its own, or the letters a text is written with. A plain value.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
@@ -13,11 +15,12 @@ impl GlyphCodes {
     /// Every character a font can have a glyph for.
     pub const ALL: Self = Self { bits: u128::MAX };
 
-    /// The letters that write `text`, a tab written as spaces. A character no bitmap font can have
-    /// a glyph for isn't among them.
+    /// The letters that write `text`, a tab written as spaces. A line break, which only parts lines,
+    /// isn't among them, so a text wrapped onto more lines has no others. Nor is a character no
+    /// bitmap font can have a glyph for.
     pub fn of_text(text: &str) -> Self {
         let mut codes = Self::NONE;
-        for character in text.chars() {
+        for character in text.chars().filter(|&character| character != LINE_BREAK) {
             let written = if character == '\t' { ' ' } else { character };
             if let Ok(code) = u8::try_from(written) {
                 codes.insert(code);
@@ -77,6 +80,7 @@ mod tests {
         }
         assert!(!codes.contains('\t') && !codes.contains('Y') && !codes.contains('é'));
         assert!(codes.contains_all(GlyphCodes::of_text("o N")));
+        assert_eq!(GlyphCodes::of_text("N\no"), GlyphCodes::of_text("No"), "on two lines");
         assert!(!codes.contains_all(GlyphCodes::of_text("Yes")));
         assert!(codes
             .and(GlyphCodes::of_text("Yes"))

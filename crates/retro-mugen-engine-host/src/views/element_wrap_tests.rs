@@ -12,6 +12,8 @@ use mugen_text::TextFile;
 use crate::views::element_view::{
     element_wrap, ElementSource, ElementView, MOTIF_FLIP_PIXEL, MOTIF_FRAME_ANGLE_FOLLOWS_FACING,
 };
+use crate::views::fight_making::{DrawnFrom, ElementMaking, Shown};
+use crate::views::picture_plan::PreparationBudget;
 use crate::views::tests::sprite_file_of;
 use crate::views::text::{screen_pixel_shift, LineWrap};
 use crate::views::text_tests::Page;
@@ -189,5 +191,60 @@ fn words_wrap_between_words_and_the_screens_edge_counts_without_a_window() {
     assert_eq!(
         lines_of("match.text = \"ABCD\"\nmatch.textwrap = c\nmatch.offset = 300,0\n"),
         [vec![300.0, 308.0], vec![300.0, 308.0]],
+    );
+}
+
+/// A text of a screen played on the stage after a match is made with its own letters alone, and
+/// written with those though it wraps.
+#[test]
+fn a_wrapped_text_is_written_with_the_letters_made_for_it() {
+    let mut page = Page::new(font());
+    let text = TextFile::parse(
+        "[Screen]\nmatch.font = 1,0,1\nmatch.text = \"ABAB\"\nmatch.textwrap = c\nmatch.window = 0,0,16,100\n",
+    );
+    let element = ElementDefinition::from_section(text.section("Screen").unwrap(), "match");
+    let sprites = sprite_file_of(&[], |_| 0);
+    let animations = AnimationFile::default();
+    let space = CoordinateSpace::fit_width(Size::new(320, 240), 320);
+    let mut shown = Shown::default();
+    let from = DrawnFrom {
+        sprites: &sprites,
+        animations: &animations,
+        fonts: &page.fonts,
+    };
+    shown.list_unchanging(&element, from).unwrap();
+    let mut making = ElementMaking::new(&mut page.images, shown);
+    while !making
+        .advance(&mut page.renderer, &mut page.images, PreparationBudget::WHOLE)
+        .unwrap()
+    {}
+    let made_for_it = page.images.fonts().held_bytes();
+    assert!(made_for_it > 0);
+
+    let source = ElementSource {
+        sprites: &sprites,
+        animations: &animations,
+        fonts: &page.fonts,
+        space,
+        perspective: None,
+        flip_pixel: MOTIF_FLIP_PIXEL,
+        frame_angle_follows_facing: MOTIF_FRAME_ANGLE_FOLLOWS_FACING,
+        right_aligned_shift: screen_pixel_shift(&space),
+    };
+    let mut view = ElementView::create_on_layer(
+        &mut page.renderer,
+        &mut page.images,
+        &mut page.layer,
+        source,
+        &element,
+        ANCHOR,
+    )
+    .unwrap();
+    view.set_visible(&mut page.renderer, true).unwrap();
+    assert_eq!(page.quads().len(), 4, "AB, then AB");
+    assert_eq!(
+        page.images.fonts().held_bytes(),
+        made_for_it,
+        "no other font is made for it"
     );
 }

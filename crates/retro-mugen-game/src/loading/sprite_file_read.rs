@@ -35,14 +35,30 @@ pub(super) enum ReaderStep {
 }
 
 /// Drops what was fetched for a reader that needs nothing more now.
-fn let_go_when_finished(reader: &SpriteFileReader, path: &str, files: &mut FileCache) {
+pub(super) fn let_go_when_finished(reader: &SpriteFileReader, path: &str, files: &mut FileCache) {
     if !reader.is_busy() {
         files.release_range(path);
     }
 }
 
-/// Gives `reader` what it needs next from the file at `path`.
+/// Gives `reader` what it needs next from the file at `path`, and lets go of the file's bytes once
+/// it has finished.
 pub(super) fn advance_reader(
+    reader: &mut SpriteFileReader,
+    path: &str,
+    files: &mut FileCache,
+    reads_in_flight: usize,
+) -> ReaderStep {
+    let step = give_what_is_next(reader, path, files, reads_in_flight);
+    if step == ReaderStep::Moved {
+        let_go_when_finished(reader, path, files);
+    }
+    step
+}
+
+/// [`advance_reader`] for a caller that may want more of the file once the reader has finished, and
+/// lets go of its bytes itself ([`let_go_when_finished`]).
+pub(super) fn give_what_is_next(
     reader: &mut SpriteFileReader,
     path: &str,
     files: &mut FileCache,
@@ -50,7 +66,7 @@ pub(super) fn advance_reader(
 ) -> ReaderStep {
     let (range, read_ahead) = match reader.next_step() {
         // Another reader may be going through this file: only a reader that has just
-        // finished lets go of the bytes, below.
+        // finished lets go of the bytes.
         ReadStep::Idle => return ReaderStep::Idle,
         ReadStep::Walk(range) => (range, ReadAhead::Growing),
         ReadStep::Read(range) => (range, ReadAhead::None),
@@ -65,12 +81,10 @@ pub(super) fn advance_reader(
             // A reader only asks for what is next: an answer that doesn't reach it
             // says the same as the file ending first.
             reader.supply(part.part(range).unwrap_or_default());
-            let_go_when_finished(reader, path, files);
             ReaderStep::Moved
         }
         RangeLookup::PastEnd => {
             reader.reached_end();
-            let_go_when_finished(reader, path, files);
             ReaderStep::Moved
         }
         RangeLookup::Missing => ReaderStep::Missing,

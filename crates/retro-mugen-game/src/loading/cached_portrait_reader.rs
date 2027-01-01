@@ -40,6 +40,15 @@ impl CachedPortraitReader {
         }
     }
 
+    pub(super) fn want_no_sprite_but(&mut self, kept: Option<SpriteId>) {
+        self.wanted.retain(|&id| Some(id) == kept);
+    }
+
+    /// Whether any sprite wanted isn't decoded yet.
+    pub(super) fn is_busy(&self) -> bool {
+        !self.wanted.is_empty()
+    }
+
     /// Whether a portrait the cache holds failed to decode, so the cache can't be read for this
     /// character any more.
     pub(super) fn is_damaged(&self) -> bool {

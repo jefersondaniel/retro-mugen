@@ -10,6 +10,8 @@ struct Pair {
     transport: ScriptedTransport,
     other: Box<RetroMugenGame>,
     here: Box<RetroMugenGame>,
+    /// Every event of `here`.
+    heard: Vec<GameEvent>,
 }
 
 const DOWN: FrameInput = FrameInput {
@@ -19,6 +21,12 @@ const DOWN: FrameInput = FrameInput {
 
 impl Pair {
     fn fighting() -> Option<Self> {
+        let mut pair = Self::new()?;
+        pair.reach(|screen| matches!(screen, Screen::Fight(_)));
+        Some(pair)
+    }
+
+    fn new() -> Option<Self> {
         if engine_version().is_none() {
             eprintln!("this build doesn't know its engine version, so it isn't offered online play; skipping");
             return None;
@@ -31,38 +39,43 @@ impl Pair {
             game.set_online_service(Some("scripted".to_string()));
             game
         });
-        let mut pair = Self {
+        Some(Self {
             host,
             transport: ScriptedTransport::new(1, TransportScript::PERFECT),
             other,
             here,
-        };
-        // Walk to Online. South chooses it, accepts the notice, chooses Quick match and picks.
+            heard: Vec::new(),
+        })
+    }
+
+    /// Both walk to Online. South chooses it, accepts the notice, chooses Quick match and picks,
+    /// until each is on a screen `arrived` takes.
+    fn reach(&mut self, arrived: impl Fn(&Screen) -> bool) {
         for frame in 0..10 * TICKS_PER_SECOND {
-            if [&pair.other, &pair.here]
-                .iter()
-                .all(|game| matches!(game.screen(), Screen::Fight(_)))
-            {
-                return Some(pair);
+            if [&self.other, &self.here].iter().all(|game| arrived(game.screen())) {
+                return;
             }
-            for game in [&mut pair.other, &mut pair.here] {
+            for (is_here, game) in [(false, &mut self.other), (true, &mut self.here)] {
                 let input = match game.screen() {
                     _ if frame % 2 == 1 => FrameInput::NONE,
                     Screen::Title(_) if title_item(game) != MainMenuOption::Online => DOWN,
                     Screen::Title(_) | Screen::Online(_) | Screen::Select(_) => pad_south(),
                     _ => FrameInput::NONE,
                 };
-                pair.host.frame(game, input);
+                let events = self.host.frame(game, input);
+                if is_here {
+                    self.heard.extend(events);
+                }
             }
-            pair.transport.step(&mut pair.other.online, &mut pair.here.online);
+            self.transport.step(&mut self.other.online, &mut self.here.online);
         }
-        panic!("the games took over ten seconds to reach the fight");
+        panic!("the games took over ten seconds to get there");
     }
 
     fn hold(&mut self, input: FrameInput, frames: u32) {
         for _ in 0..frames {
             self.host.frame(&mut self.other, FrameInput::NONE);
-            self.host.frame(&mut self.here, input);
+            self.heard.extend(self.host.frame(&mut self.here, input));
             self.transport.step(&mut self.other.online, &mut self.here.online);
         }
     }
@@ -169,4 +182,42 @@ fn losing_the_other_player_ends_the_fight_even_as_start_is_held() {
     pair.hold(pad_start(), 1);
     assert!(matches!(pair.here.screen(), Screen::Online(screen) if screen.page == OnlinePage::Message));
     assert!(pair.here.online_overlay().is_none());
+}
+
+/// A host holds each portrait it was handed until it is told to let go of it.
+#[test]
+fn a_match_abandoned_before_its_fight_leaves_no_portrait_the_game_forgot() {
+    use mugen_screens::{LARGE_PORTRAIT, SMALL_PORTRAIT};
+    let Some(mut pair) = Pair::new() else { return };
+    for path in [PORTRAIT_FILE, "chars/two/two.sff"] {
+        let portraits = sprite_file_of_widths(&[(SMALL_PORTRAIT, 1), (LARGE_PORTRAIT, 2)]);
+        pair.host.files.insert(path.to_string(), portraits);
+    }
+    for _match in 0..2 {
+        pair.reach(|screen| matches!(screen, Screen::Versus(_)));
+        pair.hold(FrameInput::NONE, 5);
+        pair.here.online.deliver(TransportEvent::PeerLeft).unwrap();
+        pair.other.online.deliver(TransportEvent::PeerLeft).unwrap();
+        pair.hold(FrameInput::NONE, 5);
+        assert!(
+            matches!(pair.here.screen(), Screen::Online(_)),
+            "{:?}",
+            pair.here.screen()
+        );
+    }
+    let mut held: Vec<(mugen_screens::CharacterReference, PortraitKind)> = Vec::new();
+    for event in &pair.heard {
+        match event {
+            GameEvent::Portrait(PortraitChange::Loaded { character, kind, .. }) => {
+                assert!(!held.contains(&(*character, *kind)), "{kind:?} came twice: {held:?}");
+                held.push((*character, *kind));
+            }
+            GameEvent::Portrait(PortraitChange::Dropped { character, .. }) => {
+                held.retain(|(of, kind)| of != character || !matches!(kind, PortraitKind::Large(_)));
+            }
+            GameEvent::PortraitsReleased | GameEvent::VersusSessionEnded => held.clear(),
+            _ => {}
+        }
+    }
+    assert!(!held.is_empty());
 }

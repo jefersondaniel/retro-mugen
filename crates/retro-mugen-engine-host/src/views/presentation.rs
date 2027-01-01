@@ -2,10 +2,11 @@
 
 use engine::prelude::*;
 use engine::Renderer;
-use mugen_screens::OfferedRows;
+use mugen_screens::{CharacterReference, LargePortraitPlaces, OfferedRows};
 use retro_mugen_game::online::{OnlineStatisticsReading, OnlineView};
 use retro_mugen_game::{
-    FightResources, FightSprites, MemoryBudget, MotifResources, PortraitChange, ShownScreen, Storyboard,
+    FightResources, FightSprites, MemoryBudget, MotifResources, PortraitChange, PortraitKind, ShownScreen, Storyboard,
+    VersusSession,
 };
 
 use crate::images::PortraitImages;
@@ -22,6 +23,7 @@ use crate::views::online_screen_view::OnlineScreenView;
 use crate::views::online_statistics_view::OnlineStatisticsView;
 use crate::views::options_view::OptionsView;
 use crate::views::picture_plan::{PicturePlan, PlanProgress, PreparationBudget};
+use crate::views::portrait_part::{large_portrait_parts, victory_portrait_part};
 use crate::views::screen_clear::clear_to_black;
 use crate::views::screen_pause_view::ScreenPauseView;
 use crate::views::select_view::SelectView;
@@ -653,6 +655,7 @@ impl Presentation {
             held.fight_files = fight.files;
             held.fight_mapped_files = fight.mapped_files;
         }
+        held.large_portraits = self.portraits.large_bytes();
         held.other_screens = [
             self.online.as_ref().map(|view| view.held_bytes(renderer)),
             self.screen_pause.as_ref().map(|view| view.held_bytes(renderer)),
@@ -1033,16 +1036,39 @@ impl Presentation {
             .show(renderer, &self.shared_fonts, resources.space, frames_per_second)
     }
 
-    /// Keeps the portraits' images in step with the game.
-    pub fn portrait_change(&mut self, renderer: &mut Renderer, change: PortraitChange) -> anyhow::Result<()> {
+    /// Keeps the portraits' images in step with the game. `resources` and `session` are the ones
+    /// the portraits are of: an image holds only what the motif shows of a character's sprite.
+    pub fn portrait_change(
+        &mut self,
+        renderer: &mut Renderer,
+        resources: &MotifResources,
+        session: &VersusSession,
+        change: PortraitChange,
+    ) -> anyhow::Result<()> {
+        let portraits = &mut self.portraits;
         match change {
             PortraitChange::Loaded {
                 character,
                 kind,
                 sprite,
-            } => self.portraits.add(renderer, character, kind, sprite),
+            } => match kind {
+                PortraitKind::Small(shown) => portraits.add_small(renderer, character, shown, sprite),
+                PortraitKind::Large(places) => {
+                    let parts = large_portrait_parts(resources, &session.data, character, places, &sprite);
+                    portraits.add_large(renderer, character, places, &parts, sprite)
+                }
+                PortraitKind::Victory => {
+                    let part = victory_portrait_part(resources, &session.data, character, &sprite);
+                    portraits.add_victory(renderer, character, part, sprite)
+                }
+            },
             PortraitChange::Unavailable { character, kind, .. } => {
-                self.portraits.mark_unavailable(character, kind);
+                match kind {
+                    PortraitKind::Small(shown) => portraits.mark_small_unavailable(character, shown),
+                    PortraitKind::Large(places) => portraits.mark_large_unavailable(character, places),
+                    // Nothing shows in its place.
+                    PortraitKind::Victory => {}
+                }
                 Ok(())
             }
             PortraitChange::VictoryDropped { .. } => {
@@ -1051,16 +1077,24 @@ impl Presentation {
                 }
                 self.portraits.drop_victory(renderer)
             }
-            PortraitChange::Dropped { character } => {
+            PortraitChange::Dropped { character, kept } => {
                 if let Some(select) = &mut self.select {
-                    select.forget_face(renderer, character)?;
+                    select.forget_faces(renderer, character, kept)?;
                 }
                 if let Some(versus) = &mut self.versus {
-                    versus.forget_face(renderer, character)?;
+                    versus.forget_faces(renderer, character, kept)?;
                 }
-                self.portraits.drop_large(renderer, character)
+                self.portraits.drop_large(renderer, character, kept)
             }
         }
+    }
+
+    /// The places `character`'s large portrait needn't be read for. The game is told them after each
+    /// [`PortraitChange`] ([`RetroMugenGame::large_portraits_held`]).
+    ///
+    /// [`RetroMugenGame::large_portraits_held`]: retro_mugen_game::RetroMugenGame::large_portraits_held
+    pub fn large_portrait_places(&self, character: CharacterReference) -> LargePortraitPlaces {
+        self.portraits.large_places(character)
     }
 
     /// Starts making what a fight that has loaded shows. [`make_fight_ahead`] goes on a share a
@@ -1278,6 +1312,9 @@ pub struct HeldImages {
     /// Those of them that are mapped, which the system reads in as they are touched and can
     /// drop again: outside what the game holds.
     pub fight_mapped_files: u64,
+    /// The large portraits of the select and versus screens and the victory screen's: outside the
+    /// budget, which bounds what is held through a fight, as they go when it starts.
+    pub large_portraits: u64,
     /// The online screens and the word PAUSE.
     pub other_screens: u64,
 }

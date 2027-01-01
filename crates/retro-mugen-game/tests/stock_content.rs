@@ -17,7 +17,8 @@ use mugen_geometry::{IVec2, Size};
 use mugen_input::TickInput;
 use mugen_input::{ButtonSet, FrameInput, PlayerButton};
 use mugen_screens::{
-    options_font_height, CellPosition, CharacterReference, MainMenuOption, SelectCell, LARGE_PORTRAIT, SMALL_PORTRAIT,
+    options_font_height, CellPosition, CharacterReference, LargePortraitPlace, MainMenuOption, SelectCell,
+    LARGE_PORTRAIT, SMALL_PORTRAIT,
 };
 use mugen_sounds::SoundId;
 use mugen_sprites::{SpriteError, SpriteId};
@@ -530,14 +531,14 @@ fn stock_kfm_goes_through_select_and_versus_to_the_fight() {
         sprite_requests[0].range.is_some(),
         "portraits only read parts of it: {sprite_requests:?}"
     );
-    let loaded = |wanted: PortraitKind| {
+    let loaded = |wanted: fn(PortraitKind) -> bool| {
         driven.events.iter().any(|event| {
             matches!(event, GameEvent::Portrait(PortraitChange::Loaded { character, kind, .. })
-                if *character == kfm && *kind == wanted)
+                if *character == kfm && wanted(*kind))
         })
     };
-    assert!(loaded(PortraitKind::Small(SMALL_PORTRAIT)));
-    assert!(loaded(PortraitKind::Large(LARGE_PORTRAIT)));
+    assert!(loaded(|kind| kind == PortraitKind::Small(SMALL_PORTRAIT)));
+    assert!(loaded(is_large));
     // A character's other files are only read to fight, and only the chosen ones'.
     assert!(!driven
         .requests
@@ -749,24 +750,21 @@ fn with_a_select_cache_select_and_versus_read_no_characters_file_until_the_fight
     );
     let file = std::fs::read(driven.content.join("chars/kfm/kfm.sff")).unwrap();
     let file = mugen_sprites::SpriteFile::parse(file.as_slice().into()).unwrap();
-    let loaded = |wanted: PortraitKind| {
+    let loaded = |wanted: fn(PortraitKind) -> bool| {
         driven.events.iter().find_map(|event| match event {
             GameEvent::Portrait(PortraitChange::Loaded {
                 character,
                 kind,
                 sprite,
-            }) if *character == kfm && *kind == wanted => Some(sprite.clone()),
+            }) if *character == kfm && wanted(*kind) => Some(sprite.clone()),
             _ => None,
         })
     };
     assert_eq!(
-        loaded(PortraitKind::Small(SMALL_PORTRAIT)),
+        loaded(|kind| kind == PortraitKind::Small(SMALL_PORTRAIT)),
         file.decode(SMALL_PORTRAIT).ok()
     );
-    assert_eq!(
-        loaded(PortraitKind::Large(LARGE_PORTRAIT)),
-        file.decode(LARGE_PORTRAIT).ok()
-    );
+    assert_eq!(loaded(is_large), file.decode(LARGE_PORTRAIT).ok());
     let warnings: Vec<&GameEvent> = driven
         .events
         .iter()
@@ -813,6 +811,10 @@ fn a_select_cache_made_from_another_select_def_is_ignored_and_said_so() {
     assert_eq!(told.len(), 1, "{:?}", driven.events);
 }
 
+fn is_large(kind: PortraitKind) -> bool {
+    matches!(kind, PortraitKind::Large(_))
+}
+
 /// Its first face names 9000,2, which the cache wasn't made from and the character lacks: the
 /// cache isn't taken to say so, and nothing shows in its place.
 #[test]
@@ -844,7 +846,9 @@ fn a_select_cache_made_for_a_motif_naming_other_portraits_is_ignored_and_said_so
         .filter_map(|event| match event {
             GameEvent::Portrait(
                 change @ (PortraitChange::Loaded { kind, .. } | PortraitChange::Unavailable { kind, .. }),
-            ) if *kind == PortraitKind::Large(NAMED) => Some(change),
+            ) if matches!(kind, PortraitKind::Large(places) if places.contains(LargePortraitPlace::Face(0))) => {
+                Some(change)
+            }
             _ => None,
         })
         .collect();

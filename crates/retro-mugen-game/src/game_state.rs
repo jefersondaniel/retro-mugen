@@ -14,14 +14,14 @@ use mugen_input::{FrameInput, TickInput};
 use mugen_random::Random;
 use mugen_screens::{
     anyone_pressed, demo_parameters, ArcadeRun, CharacterReference, ComputerSettings, ContinueChoice,
-    ContinueScreenEvent, GameParameters, MainMenuOption, OfferedRows, OptionsScreenEvent, OptionsScreenState,
-    PadsGoingBack, SelectMemory, SelectMode, SelectScreenEvent, SelectScreenState, StoryboardEvent, StoryboardState,
-    TeamMode, TitleScreenEvent, TitleScreenState, VersusScreenEvent, VersusScreenState, VictoryScreenState,
-    VictoryWinner,
+    ContinueScreenEvent, GameParameters, LargePortraitPlace, MainMenuOption, OfferedRows, OptionsScreenEvent,
+    OptionsScreenState, PadsGoingBack, SelectMemory, SelectMode, SelectScreenEvent, SelectScreenState, StoryboardEvent,
+    StoryboardState, TeamMode, TitleScreenEvent, TitleScreenState, VersusScreenEvent, VersusScreenState,
+    VictoryScreenState, VictoryWinner,
 };
 
 use crate::events::FightEvents;
-use crate::loading::{fight_members, FightResources, VersusSession};
+use crate::loading::{fight_members, FightResources, NeededPortraits, VersusSession};
 use crate::online::{OnlineChange, OnlineSeating};
 use crate::survival_run::{survival_level, FIRST_MEMBER};
 use crate::AfterVictory;
@@ -1264,17 +1264,38 @@ impl GameState {
         }
     }
 
-    /// The characters whose large portraits show: on the select screen, those the cursors are
-    /// on; on the versus screen, each side's first pick.
-    pub fn shown_characters(&self, session: &VersusSession) -> [Option<CharacterReference>; 2] {
+    /// Whose large portraits the screen shown needs. On the select screen, each side's face shows
+    /// the character its cursor is on, or its last pick, and the versus screen will show its first
+    /// pick, for now the one its cursor is on. Any of them may come to show in the places that can
+    /// still change: the other player's cursor may come to it, or the computer pick it. On the
+    /// versus screen, each side's first pick.
+    pub fn needed_portraits(&self, session: &VersusSession) -> NeededPortraits {
+        let mut needed = NeededPortraits::default();
         match &self.screen {
-            Screen::Select(state) => [
-                state.shown_character(0, &session.data),
-                state.shown_character(1, &session.data),
-            ],
-            Screen::Versus(state) => [0, 1].map(|side| Some(state.parameters.leader(side).character.reference)),
-            _ => [None, None],
+            Screen::Select(state) => {
+                for side in [0, 1] {
+                    let shown = state.shown_character(side, &session.data);
+                    let first_pick = state.players[side].first_pick().map(|pick| pick.character.reference);
+                    needed = needed
+                        .with(LargePortraitPlace::Face(side), shown)
+                        .with(LargePortraitPlace::Versus(side), first_pick.or(shown));
+                }
+                needed = needed
+                    .that_may_be_needed_in(state.portraits_that_may_change())
+                    .with_no_others(state.picks_are_final());
+            }
+            Screen::Versus(state) => {
+                for side in [0, 1] {
+                    let leader = state.parameters.leader(side).character.reference;
+                    needed = needed.with(LargePortraitPlace::Versus(side), Some(leader));
+                }
+                // The select screen's stay until the versus screen has been drawn, as a host may
+                // still show the select screen's last frame while it makes the versus screen.
+                needed = needed.with_no_others(state.tick > 0);
+            }
+            _ => {}
         }
+        needed
     }
 }
 

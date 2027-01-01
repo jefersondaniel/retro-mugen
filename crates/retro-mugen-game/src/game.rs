@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use mugen_file_system::FileCache;
 use mugen_input::{FrameInput, InputLatch};
-use mugen_screens::{GameParameters, MenuItem, OfferedRows, SelectCache};
+use mugen_screens::{CharacterReference, GameParameters, LargePortraitPlaces, MenuItem, OfferedRows, SelectCache};
 use netplay::TransportDesk;
 
 use crate::loading::{
@@ -728,11 +728,12 @@ impl RetroMugenGame {
         }
     }
 
-    /// Back at select after a match: the fight goes, and portraits are read again as cursors
-    /// come to them.
+    /// After a match: the fight goes, and portraits are read again as cursors come to them. After
+    /// an online one that ended before its fight, those the host holds are still what it was told
+    /// of: their reader goes on, and lets go of them as it would have.
     fn end_match(&mut self, events: &mut Vec<GameEvent>) {
         self.release_fight(events);
-        if let Some(session) = &self.session {
+        if let (Some(session), None) = (&self.session, &self.portraits) {
             self.portraits = Some(self.portrait_loader(session));
         }
     }
@@ -783,11 +784,21 @@ impl RetroMugenGame {
         let (Some(portraits), Some(session)) = (&mut self.portraits, &self.session) else {
             return;
         };
-        let shown = self.state.shown_characters(session);
+        let needed = self.state.needed_portraits(session);
         let mut changes = Vec::new();
-        portraits.poll(&mut self.files, shown, &mut changes);
-        portraits.poll_victory(&mut self.files, self.state.victory_character(), &mut changes);
+        let winner = self.state.victory_character();
+        portraits.poll(&mut self.files, &needed, winner, &mut changes);
         events.extend(changes.into_iter().map(GameEvent::Portrait));
+    }
+
+    /// The host holds `character`'s large portraits in `places`, and in no others. It says so after
+    /// each [`PortraitChange`](crate::PortraitChange), as one image may serve more places than the
+    /// portrait was read for, and stay when some of them are let go of: it isn't read again for
+    /// those. Without a word from the host, it is.
+    pub fn large_portraits_held(&mut self, character: CharacterReference, places: LargePortraitPlaces) {
+        if let Some(portraits) = &mut self.portraits {
+            portraits.large_portraits_held(character, places);
+        }
     }
 
     /// The logo doesn't show again: its files are let go of, those in the cache too.

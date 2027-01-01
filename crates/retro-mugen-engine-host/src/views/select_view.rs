@@ -5,10 +5,11 @@ use engine::Renderer;
 use mugen_backgrounds::BackgroundLayer;
 use mugen_elements::ElementDefinition;
 use mugen_screens::{
-    CursorLook, ScreenFade, SelectCell, SelectScreenState, StageChoice, StageFont, StageLook, MOST_TEAM_MEMBERS,
+    CharacterReference, CursorLook, LargePortraitPlace, LargePortraitPlaces, ScreenFade, SelectCell, SelectScreenState,
+    StageChoice, StageFont, StageLook, MOST_TEAM_MEMBERS,
 };
 use mugen_sprites::Color as SpriteColor;
-use retro_mugen_game::{MotifResources, PortraitKind, VersusSession};
+use retro_mugen_game::{MotifResources, VersusSession};
 
 use crate::images::{PortraitImages, ScreenImages};
 use crate::views::background_view::{prepare_background, viewport, BackgroundSource, BackgroundView};
@@ -513,11 +514,11 @@ impl SelectView {
             }
             cells.texts_wait = waiting;
         }
-        let kind = motif.portrait_sprites.grid.map(PortraitKind::Small);
+        let sprite = motif.portrait_sprites.grid;
         if cells.applied_revision != Some(portraits.revision()) {
             cells.applied_revision = Some(portraits.revision());
             for cell in &mut cells.portraits {
-                let shown = portraits.look(cell.character, kind);
+                let shown = portraits.small(cell.character, sprite);
                 let anchor = cell.anchor;
                 cell.portrait.show(
                     renderer,
@@ -554,7 +555,7 @@ impl SelectView {
         let frame = state.portrait_loading_frame(definition, &motif.animations);
         if frame.is_some() {
             for cell in &mut cells.portraits {
-                if portraits.look(cell.character, kind).waiting {
+                if portraits.small(cell.character, sprite).waiting {
                     cell.loading
                         .show_frame(renderer, &mut self.images, &resources.motif_sprites, frame)?;
                 }
@@ -598,6 +599,7 @@ impl SelectView {
                 portraits,
                 FaceLook {
                     character: state.shown_character(player, &session.data),
+                    place: LargePortraitPlace::Face(player),
                     sprite: motif.portrait_sprites.faces[player],
                     loading_frame: state.face_loading_frame(player, definition, &motif.animations),
                     data: &session.data,
@@ -666,14 +668,18 @@ impl SelectView {
             .update(renderer, &mut self.images, &background, &state.background)
     }
 
-    /// Lets go of a large portrait about to be freed.
-    pub(crate) fn forget_face(
+    /// Lets go of large portraits about to be freed: those of `character` but in the places
+    /// `kept`.
+    pub(crate) fn forget_faces(
         &mut self,
         renderer: &mut Renderer,
-        character: mugen_screens::CharacterReference,
+        character: CharacterReference,
+        kept: LargePortraitPlaces,
     ) -> anyhow::Result<()> {
-        for face in &mut self.faces {
-            face.forget(renderer, character)?;
+        for (player, face) in self.faces.iter_mut().enumerate() {
+            if !kept.contains(LargePortraitPlace::Face(player)) {
+                face.forget(renderer, character)?;
+            }
         }
         Ok(())
     }

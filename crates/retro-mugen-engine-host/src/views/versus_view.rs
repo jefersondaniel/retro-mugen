@@ -4,7 +4,9 @@ use engine::Renderer;
 use mugen_backgrounds::BackgroundLayer;
 use mugen_elements::{ElementDefinition, ElementType};
 use mugen_geometry::{CoordinateSpace, Vec2};
-use mugen_screens::{CharacterReference, ScreenFade, VersusScreenState, MOST_TEAM_MEMBERS};
+use mugen_screens::{
+    CharacterReference, LargePortraitPlace, LargePortraitPlaces, ScreenFade, VersusScreenState, MOST_TEAM_MEMBERS,
+};
 use mugen_sprites::Color as SpriteColor;
 use retro_mugen_game::{MotifResources, VersusSession};
 
@@ -221,6 +223,7 @@ impl VersusView {
                 portraits,
                 FaceLook {
                     character: Some(character),
+                    place: LargePortraitPlace::Versus(player),
                     sprite: motif.portrait_sprites.versus[player],
                     loading_frame: state.portrait_loading_frame(player, definition, &motif.animations),
                     data: &session.data,
@@ -260,10 +263,18 @@ impl VersusView {
             .update(renderer, &mut self.images, &background, &state.background)
     }
 
-    /// Lets go of a large portrait about to be freed.
-    pub(crate) fn forget_face(&mut self, renderer: &mut Renderer, character: CharacterReference) -> anyhow::Result<()> {
-        for face in &mut self.faces {
-            face.forget(renderer, character)?;
+    /// Lets go of large portraits about to be freed: those of `character` but in the places
+    /// `kept`.
+    pub(crate) fn forget_faces(
+        &mut self,
+        renderer: &mut Renderer,
+        character: CharacterReference,
+        kept: LargePortraitPlaces,
+    ) -> anyhow::Result<()> {
+        for (side, face) in self.faces.iter_mut().enumerate() {
+            if !kept.contains(LargePortraitPlace::Versus(side)) {
+                face.forget(renderer, character)?;
+            }
         }
         Ok(())
     }

@@ -290,6 +290,16 @@ impl SpriteFileReader {
         }
     }
 
+    /// Wants no sprite any more but `kept`, if that was wanted, and lets go of the pixels of
+    /// another being read. Where the file's sprites are stays known, so one wanted later is read
+    /// from there.
+    pub fn want_no_sprite_but(&mut self, kept: Option<SpriteId>) {
+        self.current.take_if(|read| Some(read.id) != kept);
+        self.wanted.retain(|&id| Some(id) == kept);
+        self.wanted_ids.retain(|&id| Some(id) == kept);
+        self.advance();
+    }
+
     /// Asks where a sprite is, without reading it. The reader goes on through the
     /// file until it knows, and [`Self::palette_source_of`] then says which palette
     /// the sprite uses.

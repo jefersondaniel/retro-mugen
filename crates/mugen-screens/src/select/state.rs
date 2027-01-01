@@ -18,9 +18,9 @@ use crate::select::select_character::FIRST_PALETTE;
 use crate::select::team_menu::{TeamMenuMove, TEAM_MENU_ELEMENTS};
 use crate::{
     ArcadeMatch, ArcadeRun, CellPosition, CharacterCursor, CharacterReference, ComputerSettings, Fade, GameParameters,
-    PlayerSelectDefinition, SelectCell, SelectData, SelectMemory, SelectMode, SelectScreenDefinition,
-    SelectedCharacter, SelectedMember, SelectedTeam, StageChoice, StageSelectState, SurvivalRoster, TeamChoice,
-    TeamMenuState, TeamMenuTitle, TeamMode, MOST_TEAM_MEMBERS,
+    LargePortraitPlace, LargePortraitPlaces, PlayerSelectDefinition, SelectCell, SelectData, SelectMemory, SelectMode,
+    SelectScreenDefinition, SelectedCharacter, SelectedMember, SelectedTeam, StageChoice, StageSelectState,
+    SurvivalRoster, TeamChoice, TeamMenuState, TeamMenuTitle, TeamMode, MOST_TEAM_MEMBERS,
 };
 
 /// The first row of the grid, and its first column.
@@ -128,6 +128,11 @@ impl PlayerSelectionState {
 
     pub fn pick_count(&self) -> usize {
         self.picks.iter().flatten().count()
+    }
+
+    /// The side's first pick, if any.
+    pub fn first_pick(&self) -> Option<Pick> {
+        self.picks().next()
     }
 
     /// The side's last pick, if any.
@@ -997,6 +1002,23 @@ impl SelectScreenState {
     /// Whether `side`'s cursor shows: while someone picks for it.
     pub fn shows_cursor(&self, side: usize) -> bool {
         self.is_picking_for(side)
+    }
+
+    /// Whether every pick is final and the screen is on its way to the match.
+    pub fn picks_are_final(&self) -> bool {
+        self.leaving == Some(Leaving::Proceeding)
+    }
+
+    /// The large portraits that may still come to show another character, on this screen and on the
+    /// versus screen after it: the face of a side someone still picks for, and the versus screen's
+    /// of a side with no first pick yet. None once the screen is leaving.
+    pub fn portraits_that_may_change(&self) -> LargePortraitPlaces {
+        let may_change = |place: &LargePortraitPlace| match *place {
+            LargePortraitPlace::Face(side) => self.mode.chooser(side).is_some() && !self.players[side].is_done(),
+            LargePortraitPlace::Versus(side) => self.players[side].first_pick().is_none(),
+        };
+        let places = LargePortraitPlace::ALL.into_iter().filter(may_change);
+        places.filter(|_| self.leaving.is_none()).collect()
     }
 
     /// The character `side`'s large portrait shows: the one under its cursor while it picks, else

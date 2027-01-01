@@ -36,7 +36,7 @@ pub use engine_values::blend_mode;
 pub(crate) use engine_values::{engine_color, engine_palette, item_clip, layer_clip, MAXIMUM_CHANNEL_VALUE};
 pub(crate) use illustrations::Illustration;
 pub(crate) use indexed_view::indexed_image_view;
-pub use portrait_images::{PortraitImages, PortraitLook};
+pub use portrait_images::{PortraitImages, PortraitLook, PortraitPart};
 pub(crate) use screen_fonts::{BitmapGlyphKinds, ScreenFont};
 pub(crate) use screen_images::BoundSpriteFile;
 pub use screen_images::ScreenImages;

@@ -555,6 +555,34 @@ mod tests {
     }
 
     #[test]
+    fn a_sprite_no_longer_wanted_keeps_nothing_and_reads_the_same_when_wanted_again() {
+        let bytes = sprite_file_bytes(&[
+            TestSprite::new(9000, 0, pcx_bytes(2, 2, &[1, 2, 3, 4])),
+            TestSprite::new(1, 0, pcx_bytes_without_palette(2, 1, &[5, 6])).sharing_palette(),
+        ]);
+        let id = SpriteId::new(1, 0);
+        let whole = SpriteFile::parse(bytes.as_slice().into()).unwrap().decode(id).unwrap();
+        // Left at each step of the read, one of them with its pixels waiting for their palette.
+        for steps in 0.. {
+            let mut reader = crate::SpriteFileReader::new(&[id]);
+            reader.want(id);
+            for _ in 0..steps {
+                if let crate::ReadStep::Walk(range) | crate::ReadStep::Read(range) = reader.next_step() {
+                    let end = range.end().min(bytes.len() as u64) as usize;
+                    reader.supply(&bytes[range.start as usize..end]);
+                }
+            }
+            if !reader.is_busy() {
+                assert!(steps > 3, "it takes the walk, the pixels and the palette");
+                break;
+            }
+            reader.want_no_sprite_but(None);
+            assert!(!reader.is_busy(), "{steps} steps in");
+            assert_eq!(read_in_parts(&mut reader, &bytes, id).0, whole, "{steps} steps in");
+        }
+    }
+
+    #[test]
     fn a_sprite_the_file_lacks_is_reported_once_the_walk_ends() {
         let bytes = sprite_file_bytes(&[TestSprite::new(1, 0, pcx_bytes(1, 1, &[1]))]);
         let missing = SpriteId::new(9000, 1);

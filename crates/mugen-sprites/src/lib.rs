@@ -45,4 +45,6 @@ pub use sprite_file::{PictureId, SpriteFile};
 pub use sprite_file_reader::{
     ListedPalette, PaletteSource, ReadPalette, ReadSprite, ReadStep, SpriteFileReader, SpriteLookup,
 };
-pub use sprite_part::{trim_indices, trim_true_color, SpritePart};
+pub use sprite_part::{
+    copy_true_color_part, drawn_part, keep_true_color_part, trim_indices, trim_true_color, SpritePart,
+};

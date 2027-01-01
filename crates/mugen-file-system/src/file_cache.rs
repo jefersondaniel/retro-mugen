@@ -30,6 +30,8 @@ pub enum ReadAhead {
 struct RangeInFlight {
     range: ByteRange,
     read_ahead: ReadAhead,
+    /// Whether the file was abandoned since, and not asked for again: nobody waits for the bytes.
+    abandoned: bool,
 }
 
 /// What the cache knows about a file that is being read in parts.
@@ -83,9 +85,12 @@ impl RangedFile {
         })
     }
 
-    /// Keeps an answer where the read it answers belongs.
-    fn hold(&mut self, read_ahead: ReadAhead, bytes: RangeBytes) {
-        match read_ahead {
+    /// Keeps the answer to `read` where that read belongs, unless it was abandoned.
+    fn hold(&mut self, read: RangeInFlight, bytes: RangeBytes) {
+        if read.abandoned {
+            return;
+        }
+        match read.read_ahead {
             ReadAhead::None => self.held_exact = Some(bytes),
             ReadAhead::Growing => self.held_ahead = Some(bytes),
         }
@@ -313,7 +318,8 @@ impl FileCache {
             }
             return RangeLookup::Ready(held.clone());
         }
-        if file.in_flight.is_some() {
+        if let Some(read) = &mut file.in_flight {
+            read.abandoned = false;
             return RangeLookup::Pending;
         }
         let fetched = match read_ahead {
@@ -327,6 +333,7 @@ impl FileCache {
         file.in_flight = Some(RangeInFlight {
             range: fetched,
             read_ahead,
+            abandoned: false,
         });
         let necessity = file.necessity;
         self.request(FileRequest {
@@ -372,6 +379,15 @@ impl FileCache {
         if let Some(file) = self.ranged.get_mut(path) {
             file.held_ahead = None;
             file.held_exact = None;
+        }
+    }
+
+    /// [`Self::release_range`] for a reader that goes before it has what it asked for: the bytes on
+    /// their way are dropped too as they arrive, unless the file is asked for again before.
+    pub fn abandon_range(&mut self, path: &str) {
+        self.release_range(path);
+        if let Some(read) = self.ranged.get_mut(path).and_then(|file| file.in_flight.as_mut()) {
+            read.abandoned = true;
         }
     }
 
@@ -563,10 +579,10 @@ impl FileCache {
                 if bytes.bytes.len() as u64 > range.length {
                     self.host_ignores_ranges = true;
                 }
-                file.hold(read.read_ahead, bytes);
+                file.hold(read, bytes);
             }
             FileAnswer::Found(bytes) => file.hold(
-                read.read_ahead,
+                read,
                 RangeBytes {
                     start: range.start,
                     bytes,
@@ -898,6 +914,37 @@ mod tests {
             cache.read_range(FILE, ByteRange::new(0, 28), ReadAhead::None),
             RangeLookup::Pending
         ));
+    }
+
+    #[test]
+    fn an_answer_to_a_range_abandoned_on_its_way_is_discarded_unless_asked_for_again() {
+        let mut cache = FileCache::new();
+        let range = ByteRange::new(0, 28);
+        for asked_again in [false, true] {
+            cache.read_range(FILE, range, ReadAhead::None);
+            let request = cache.take_requests().remove(0);
+            cache.abandon_range(FILE);
+            if asked_again {
+                assert!(matches!(
+                    cache.read_range(FILE, range, ReadAhead::None),
+                    RangeLookup::Pending
+                ));
+                assert!(cache.take_requests().is_empty(), "it is on its way already");
+            }
+            cache.complete(request, part(0, &[1; 28], None));
+            assert!(!cache.is_waiting());
+            assert_eq!(cache.held_bytes(), if asked_again { 28 } else { 0 });
+        }
+    }
+
+    #[test]
+    fn a_reader_that_finishes_leaves_what_another_waits_for() {
+        let mut cache = FileCache::new();
+        cache.read_range(FILE, ByteRange::new(0, 28), ReadAhead::None);
+        let request = cache.take_requests().remove(0);
+        cache.release_range(FILE);
+        cache.complete(request, part(0, &[1; 28], None));
+        assert_eq!(cache.held_bytes(), 28);
     }
 
     #[test]

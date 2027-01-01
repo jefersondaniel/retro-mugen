@@ -28,8 +28,8 @@ use retro_mugen_engine_host::images::blend_mode;
 use retro_mugen_engine_host::move_catalogs::{MoveCatalogCourier, MoveCatalogWorker, WorkersWanted, WORKER_COUNT};
 use retro_mugen_engine_host::views::{BeforeGame, Presentation};
 use retro_mugen_game::{
-    output_size, CombatScreenState, FightRequests, GameEvent, MemoryBudget, RetroMugenGame, ShownScreen, SoundRequest,
-    TICK,
+    output_size, CombatScreenState, FightRequests, GameEvent, MemoryBudget, PortraitChange, PortraitKind,
+    RetroMugenGame, ShownScreen, SoundRequest, TICK,
 };
 
 #[allow(dead_code)]
@@ -104,6 +104,8 @@ struct Running {
     /// Whether the last frame asked the host to show the frame before again.
     repeated: bool,
     logo_released: bool,
+    /// How many large portraits the game read and handed on.
+    large_portraits_read: usize,
     /// Keys added to a section of a file, as the file is read: its path, the section's header,
     /// and the keys.
     added_keys: Option<(String, String, String)>,
@@ -174,6 +176,7 @@ impl Running {
             render_scratch: Vec::new(),
             repeated: false,
             logo_released: false,
+            large_portraits_read: 0,
             added_keys,
         };
         while running.game.resources().is_none() {
@@ -241,11 +244,28 @@ impl Running {
                     .presentation
                     .fight_characters_arrived(&mut self.renderer, self.game.fight(), sprites)
                     .unwrap(),
-                GameEvent::Portrait(change) => self.presentation.portrait_change(&mut self.renderer, change).unwrap(),
+                GameEvent::Portrait(change) => self.carry_out_portrait(change),
                 GameEvent::PortraitsReleased => self.presentation.release_portraits(&mut self.renderer).unwrap(),
                 _ => {}
             }
         }
+    }
+
+    fn carry_out_portrait(&mut self, change: PortraitChange) {
+        if let PortraitChange::Loaded {
+            kind: PortraitKind::Large(_),
+            ..
+        } = change
+        {
+            self.large_portraits_read += 1;
+        }
+        let character = change.character();
+        let (resources, session) = (self.game.resources().unwrap(), self.game.session().unwrap());
+        self.presentation
+            .portrait_change(&mut self.renderer, resources, session, change)
+            .unwrap();
+        let held = self.presentation.large_portrait_places(character);
+        self.game.large_portraits_held(character, held);
     }
 
     /// One frame, in the order the program runs one (`RetroMugen::frame_steps` in `retro-mugen`):
@@ -623,6 +643,11 @@ fn the_logo_gives_way_to_the_title_and_is_released() {
 
 /// Goes from the settled title through select and versus, into a fight.
 fn reach_fight(running: &mut Running) {
+    reach_versus_mode(running, |shown| matches!(shown, ShownScreen::Fight { .. }));
+}
+
+/// Chooses versus mode, then picks for both players until the screen is `arrived`.
+fn reach_versus_mode(running: &mut Running, arrived: impl Fn(&ShownScreen) -> bool) {
     running.reach_settled_title();
     for _ in 0..12 {
         if matches!(running.menu().selected, 1) {
@@ -634,6 +659,7 @@ fn reach_fight(running: &mut Running) {
     for _ in 0..3000 {
         running.idle(1);
         match running.game.shown_screen() {
+            shown if arrived(&shown) => return,
             ShownScreen::Select { .. } => {
                 let held = ButtonSet::EMPTY.with(PlayerButton::A);
                 running.frame(
@@ -646,11 +672,10 @@ fn reach_fight(running: &mut Running) {
                 );
                 running.idle(1);
             }
-            ShownScreen::Fight { .. } => return,
             _ => {}
         }
     }
-    panic!("the fight never started");
+    panic!("versus mode never got there");
 }
 
 /// Everything a frame shows: each quad as drawn, what the frame starts from and how it is
@@ -935,6 +960,47 @@ fn survival_shows_each_new_opponent_in_its_own_images_then_its_results() {
         running.idle(1);
     }
     assert!(matches!(running.game.shown_screen(), ShownScreen::Title { .. }));
+}
+
+/// The stock motifs show one sprite on both screens, and a portrait whole on each: one image.
+#[test]
+fn going_back_from_versus_to_select_reads_no_portrait_whose_image_stayed() {
+    let Some(content) = content() else { return };
+    let mut running = Running::new(&content, "data/mugen1/system.def");
+    reach_versus_mode(&mut running, |shown| matches!(shown, ShownScreen::Select { .. }));
+    running.idle(60);
+    // The first player picks, so what the second one comes to after is read for their places.
+    running.tap(PlayerButton::A);
+    let second_presses = |button: PlayerButton| FrameInput {
+        held: [ButtonSet::EMPTY, ButtonSet::EMPTY.with(button)],
+        ..FrameInput::NONE
+    };
+    let first_read = running.large_portraits_read;
+    for _ in 0..10 {
+        running.frame(TICK, second_presses(PlayerButton::Right));
+        running.idle(10);
+        if running.large_portraits_read > first_read {
+            break;
+        }
+    }
+    assert!(running.large_portraits_read > first_read, "another character");
+    while !matches!(running.game.shown_screen(), ShownScreen::Versus { .. }) {
+        running.frame(TICK, second_presses(PlayerButton::A));
+        running.idle(1);
+    }
+    // Past the first drawing, after which the select screen's portraits go.
+    running.idle(5);
+    let read = running.large_portraits_read;
+    let exit = FrameInput {
+        exit_held: true,
+        ..FrameInput::NONE
+    };
+    running.frame(TICK, exit);
+    while !matches!(running.game.shown_screen(), ShownScreen::Select { .. }) {
+        running.idle(1);
+    }
+    running.idle(60);
+    assert_eq!(running.large_portraits_read, read);
 }
 
 #[test]

@@ -9,7 +9,8 @@
 //! - [`SelectScreenDefinition`] and [`SelectScreenState`]: choosing teams, characters and a
 //!   stage, from [`SelectData`], into [`GameParameters`].
 //! - [`VersusScreenDefinition`] and [`VersusScreenState`]: the versus screen.
-//! - [`PortraitSprites`]: which of a character's sprites each portrait shows.
+//! - [`PortraitSprites`]: which of a character's sprites each portrait shows, and
+//!   [`LargePortraitPlace`]: where the large ones show.
 //! - [`SelectCache`] and [`SelectCacheWriter`]: the select cache, a file of this engine's
 //!   holding what the select and versus screens show of every character, so they load faster.
 //! - [`OptionScreenDefinition`] and [`OptionsScreenState`]: the options screen, which changes
@@ -26,6 +27,7 @@ mod arcade;
 mod choose_buttons;
 mod demo;
 mod fade;
+mod large_portrait_place;
 mod local_size;
 mod motif;
 mod options;
@@ -47,6 +49,7 @@ pub use arcade::{
 };
 pub use demo::{anyone_pressed, demo_parameters, DemoModeDefinition, DEMO_FADE_TIME};
 pub use fade::{Fade, ScreenFade, UNFADED_LEVEL};
+pub use large_portrait_place::{LargePortraitPlace, LargePortraitPlaces};
 pub use local_size::DEFAULT_LOCAL_SIZE;
 pub use motif::{MotifFile, MotifFiles};
 pub use mugen_fonts::FONT_COUNT;

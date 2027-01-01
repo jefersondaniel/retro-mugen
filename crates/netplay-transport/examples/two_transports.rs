@@ -1,11 +1,18 @@
-//! Two transports in one process, through a running service, over the whole path: a room made and
-//! joined with its code, then the queue; each time both peers connect, exchange messages and
-//! datagrams both ways, and one leaves while the other sees it go. Each side sends its first
-//! message in the frame it is told the peer connected, as a game sends its greeting.
+//! Two transports in one process, through a running service, over the whole path. Each scenario
+//! makes new connections, and with a number of rounds it runs that often:
 //!
-//!     cargo run -p netplay-transport --example two_transports -- ws://127.0.0.1:8787 [room|queue]
+//! - `room`: a room made and joined with its code. Both peers connect, exchange messages and
+//!   datagrams both ways, and one leaves while the other sees it go. Each side sends its first
+//!   message in the frame it is told the peer connected, as a game sends its greeting.
+//! - `queue`: the same through the queue.
+//! - `farewell`: one side sends messages and leaves in the same frame. The other still gets them
+//!   all, before it hears that the peer left.
+//! - `abandon`: one side leaves while the two connect, later each round. The other is told, and
+//!   the next room works.
 //!
-//! Prints a summary and exits with 1 on a failure, or when the whole run takes over a minute.
+//!     cargo run -p netplay-transport --example two_transports -- ws://127.0.0.1:8787 [scenario] [rounds]
+//!
+//! Prints a summary and exits with 1 on a failure, or when a round takes over a minute.
 
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -13,7 +20,7 @@ use netplay::{DatagramBytes, TransportDesk, TransportEvent, TransportRequest, WI
 use netplay_protocol::{GameDataDigest, LobbyReply, MatchKey, Seat, GAME_DATA_DIGEST_LENGTH};
 use netplay_transport::NetplayTransport;
 
-const WHOLE_RUN_TIMEOUT: Duration = Duration::from_secs(60);
+const ROUND_TIMEOUT: Duration = Duration::from_secs(60);
 /// A frame at 60 frames a second, as a game carries its desk.
 const FRAME: Duration = Duration::from_millis(16);
 const MESSAGES_EACH_WAY: u32 = 20;
@@ -24,6 +31,10 @@ const DATAGRAMS_EXPECTED_PERCENT: u32 = 90;
 const PERCENT: u32 = 100;
 /// How long to wait for the last datagrams after the last one was sent.
 const DATAGRAM_GRACE: Duration = Duration::from_secs(3);
+/// What one side says in the frame it leaves in.
+const FAREWELL_MESSAGES: u32 = 5;
+/// How many frames more each round of `abandon` lets the two connect for before one leaves.
+const ABANDON_STEP_FRAMES: u32 = 2;
 /// Any version: the service only compares it.
 const ENGINE_VERSION: &str = "0.1.0+two-transports";
 /// The bytes of a message or datagram: the sender's seat, then its number.
@@ -124,9 +135,16 @@ fn packet(seat: u8, number: u32) -> Vec<u8> {
     bytes
 }
 
+/// One round of a scenario: what it found, or what went wrong.
+type Scenario = fn(&mut Run, &MatchKey) -> Result<String, String>;
+
 struct Run {
     started: Instant,
     players: [Player; 2],
+    round: u32,
+    round_started: Instant,
+    /// How long each round's peers took to connect, from the second's request.
+    connected_in: Vec<Duration>,
 }
 
 impl Run {
@@ -143,8 +161,8 @@ impl Run {
                 return Err(format!("{}: {failure}", player.name));
             }
         }
-        if self.started.elapsed() > WHOLE_RUN_TIMEOUT {
-            return Err(format!("the run took over {} seconds", WHOLE_RUN_TIMEOUT.as_secs()));
+        if self.round_started.elapsed() > ROUND_TIMEOUT {
+            return Err(format!("the round took over {} seconds", ROUND_TIMEOUT.as_secs()));
         }
         std::thread::sleep(FRAME);
         Ok(())
@@ -216,36 +234,85 @@ impl Run {
         Ok(summary)
     }
 
-    fn room(&mut self, key: &MatchKey) -> Result<String, String> {
+    /// A room of the first's, which the second has asked to join.
+    fn meet_in_room(&mut self, key: &MatchKey) -> Result<(), String> {
         self.players[0].request(TransportRequest::CreateRoom { key: key.clone() });
         self.wait_until("the room is made", |players| players[0].seat.is_some())?;
         let code = self.players[0].seat.as_ref().map(|seat| seat.code).expect("seated");
-        let joined_at = Instant::now();
         self.players[1].request(TransportRequest::JoinRoom { code, key: key.clone() });
+        Ok(())
+    }
+
+    fn wait_until_connected(&mut self) -> Result<String, String> {
+        let asked_at = Instant::now();
         self.wait_until("both peers connect", |players| {
             players.iter().all(|player| player.connected_at.is_some())
         })?;
-        let connected_in = joined_at.elapsed().as_millis();
+        let took = asked_at.elapsed();
+        self.connected_in.push(took);
+        Ok(format!("connected {} ms after the second's request", took.as_millis()))
+    }
+
+    fn room(&mut self, key: &MatchKey) -> Result<String, String> {
+        self.meet_in_room(key)?;
+        let connected = self.wait_until_connected()?;
         self.check_seats(false)?;
-        let summary = self.exchange()?;
-        Ok(format!(
-            "room {code}: connected {connected_in} ms after joining; {summary}"
-        ))
+        Ok(format!("{connected}; {}", self.exchange()?))
     }
 
     fn queue(&mut self, key: &MatchKey) -> Result<String, String> {
         self.players[0].request(TransportRequest::JoinQueue { key: key.clone() });
         self.wait_until("the first is queued", |players| players[0].queued)?;
-        let joined_at = Instant::now();
         self.players[1].request(TransportRequest::JoinQueue { key: key.clone() });
-        self.wait_until("both peers connect", |players| {
-            players.iter().all(|player| player.connected_at.is_some())
-        })?;
-        let connected_in = joined_at.elapsed().as_millis();
+        let connected = self.wait_until_connected()?;
         self.check_seats(true)?;
-        let summary = self.exchange()?;
+        Ok(format!("{connected}; {}", self.exchange()?))
+    }
+
+    fn farewell(&mut self, key: &MatchKey) -> Result<String, String> {
+        self.meet_in_room(key)?;
+        self.wait_until_connected()?;
+        let leaver = (self.round % 2) as usize;
+        let other = 1 - leaver;
+        // The first of its messages went as the peer connected.
+        for number in 1..=FAREWELL_MESSAGES {
+            self.players[leaver].request(TransportRequest::Message(packet(leaver as u8, number)));
+        }
+        self.players[leaver].request(TransportRequest::Leave);
+        self.wait_until("the other sees it leave", |players| players[other].left)?;
+        let expected: Vec<u32> = (0..=FAREWELL_MESSAGES).collect();
+        let player = &mut self.players[other];
+        if player.messages != expected {
+            return Err(format!(
+                "{} got messages {:?} of a farewell",
+                player.name, player.messages
+            ));
+        }
+        player.request(TransportRequest::Leave);
+        self.frame()?;
+        Ok("the whole farewell came before the end".into())
+    }
+
+    fn abandon(&mut self, key: &MatchKey) -> Result<String, String> {
+        self.meet_in_room(key)?;
+        let frames = self.round * ABANDON_STEP_FRAMES;
+        for _ in 0..frames {
+            self.frame()?;
+        }
+        let leaver = (self.round % 2) as usize;
+        let other = 1 - leaver;
+        self.players[leaver].request(TransportRequest::Leave);
+        // The other may be told at once, or only when the connection's time is over: it doesn't wait.
+        self.frame()?;
+        self.players[other].request(TransportRequest::Leave);
+        for player in &mut self.players {
+            player.reset();
+        }
+        self.meet_in_room(key)?;
+        let connected = self.wait_until_connected()?;
         Ok(format!(
-            "queue: connected {connected_in} ms after the second joined; {summary}"
+            "left after {frames} frames, then {connected}; {}",
+            self.exchange()?
         ))
     }
 
@@ -285,35 +352,60 @@ fn main() {
         std::process::exit(2);
     };
     let only = std::env::args().nth(2);
+    let rounds = std::env::args()
+        .nth(3)
+        .map_or(1, |rounds| rounds.parse().expect("a number of rounds"));
     let mut run = Run {
         started: Instant::now(),
         players: [Player::new("first", 0, &service), Player::new("second", 1, &service)],
+        round: 0,
+        round_started: Instant::now(),
+        connected_in: Vec::new(),
     };
     let key = fresh_key();
-    let mut failed = false;
-    for (name, scenario) in [
-        ("room", Run::room as fn(&mut Run, &MatchKey) -> _),
+    let scenarios: [(&str, Scenario); 4] = [
+        ("room", Run::room),
         ("queue", Run::queue),
-    ]
-    .into_iter()
-    .filter(|(name, _)| only.as_deref().is_none_or(|only| only == *name))
-    {
-        for player in &mut run.players {
-            player.reset();
+        ("farewell", Run::farewell),
+        ("abandon", Run::abandon),
+    ];
+    let mut failures = 0;
+    for (name, scenario) in scenarios {
+        if only.as_deref().is_some_and(|only| only != name) {
+            continue;
         }
-        match scenario(&mut run, &key) {
-            Ok(summary) => println!("pass  {summary}"),
-            Err(error) => {
-                println!("FAIL  {name}: {error}");
-                failed = true;
-                break;
+        for round in 0..rounds {
+            run.round = round;
+            run.round_started = Instant::now();
+            for player in &mut run.players {
+                player.reset();
+            }
+            match scenario(&mut run, &key) {
+                Ok(summary) => println!("pass  {name}: {summary}"),
+                Err(error) => {
+                    println!("FAIL  {name}: {error}");
+                    failures += 1;
+                    for player in &mut run.players {
+                        player.reset();
+                        player.request(TransportRequest::Leave);
+                    }
+                    let _ = run.frame();
+                }
             }
         }
     }
-    println!(
-        "{} in {} ms",
-        if failed { "failed" } else { "passed" },
-        run.started.elapsed().as_millis()
-    );
-    std::process::exit(i32::from(failed));
+    run.connected_in.sort();
+    if let (Some(median), Some(longest)) = (
+        run.connected_in.get(run.connected_in.len() / 2),
+        run.connected_in.last(),
+    ) {
+        println!(
+            "{} connections: median {} ms, longest {} ms",
+            run.connected_in.len(),
+            median.as_millis(),
+            longest.as_millis()
+        );
+    }
+    println!("{failures} failed, in {} ms", run.started.elapsed().as_millis());
+    std::process::exit(i32::from(failures > 0));
 }

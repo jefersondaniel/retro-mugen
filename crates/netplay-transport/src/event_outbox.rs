@@ -8,8 +8,8 @@ use netplay::{TransportDesk, TransportEvent, TRANSPORT_QUEUE_CAPACITY};
 /// when the game stops taking its events.
 const USUAL_WAITING_EVENTS: usize = 8;
 
-/// Everything but datagrams, in order. A datagram that finds no room is dropped, as the
-/// unreliable lane may do anyway.
+/// Everything but datagrams, in order. Those go straight to the desk, where a new one takes the
+/// place of the oldest when there is no room.
 pub(crate) struct EventOutbox {
     waiting: VecDeque<TransportEvent>,
 }
@@ -23,6 +23,10 @@ impl EventOutbox {
 
     pub(crate) fn push(&mut self, event: TransportEvent) {
         self.waiting.push_back(event);
+    }
+
+    pub(crate) fn len(&self) -> usize {
+        self.waiting.len()
     }
 
     pub(crate) fn is_empty(&self) -> bool {
@@ -47,7 +51,7 @@ impl EventOutbox {
 }
 
 /// Whether the desk takes one more event of any kind.
-pub(crate) fn desk_has_room(desk: &TransportDesk) -> bool {
+fn desk_has_room(desk: &TransportDesk) -> bool {
     desk.waiting_events() < TRANSPORT_QUEUE_CAPACITY
 }
 

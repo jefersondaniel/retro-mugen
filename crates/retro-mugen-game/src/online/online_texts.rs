@@ -87,6 +87,8 @@ pub const GAME_DATA_DIFFERS: &str = "The other player's game data differs from y
 pub const SERVICE_BUSY: &str = "The online service is busy. Try again later.";
 pub const BAD_REQUEST: &str = "The online service didn't understand the request.";
 pub const SERVICE_UNREACHABLE: &str = "The online service can't be reached.";
+/// Under [`SERVICE_UNREACHABLE`].
+pub const CHECK_CLOCK: &str = "Check this device's date and time.";
 pub const SERVICE_CLOSED: &str = "The online service closed the connection.";
 pub const CANNOT_REACH_PEER: &str = "No way to the other player's machine was found.";
 pub const NO_PEER: &str = "The other player isn't connected.";

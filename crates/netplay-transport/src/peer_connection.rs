@@ -1,86 +1,62 @@
-//! [`PeerConnection`]: the WebRTC connection to the other seat, through `matchbox_socket`, with
-//! two lanes: channel 0 reliable and ordered for messages, channel 1 unreliable and unordered for
-//! datagrams.
+//! [`PeerConnection`]: the connection to the other seat, from the room's signal socket to the link's
+//! end.
 //!
-//! matchbox's loop runs on its own: on a thread of its own on native, as a task of the page on the
-//! web, which the transport also runs at once after it sent (see `message_loop`). The frame loop
-//! only polls channels. Closing is letting go: once the outgoing channels are dropped the loop
-//! ends, its peer connections close, and so does the signal socket. Letting go cancels a handshake
-//! in flight, which matchbox 0.15's browser code does not survive (a callback it leaves behind
-//! expects what the cancelled handshake dropped), so a connection is let go only once
-//! [`handshake_in_flight`](PeerConnection::handshake_in_flight) is false; see
-//! [`ClosingConnections`](crate::closing_connections::ClosingConnections).
+//! The link is `engine_net`'s, which runs on its own: on a thread on native hosts, in the browser on
+//! the web. This is what the game adds to it:
 //!
-//! matchbox's "connected" does not mean the peer can read yet. On native (webrtc-rs 0.21), a side
-//! opens its negotiated channels only when it handles the end of the SCTP handshake, and a data
-//! chunk the peer sent in between is acknowledged and then thrown away ("data channel not
-//! existed"). The side that connects first loses its first message that way now and then. So the
-//! transport greets the peer first (see `peer_watch`), and only greeted peers carry the game's
-//! packets.
+//! - **Who waits how long.** A seat whose room has the other player already expects them, and has
+//!   [`PEER_CONNECT_DEADLINE_MILLISECONDS`] from the moment its signal socket opens. The one who made
+//!   the room waits as long as they like, and the deadline starts when the other player comes.
+//! - **The signal socket** ([`RoomSignalling`] reads it). Without it nobody can come, so losing it
+//!   ends the wait. Once the two games know of each other the link goes on without it. It stays open
+//!   until the end, though: the room tells the other game when it closes, and that game may still be
+//!   connecting.
+//! - **Order.** A message the link has no room for waits and keeps its place. What the other player
+//!   sent reaches the game before the news that they left.
+//! - **Leaving.** Messages the link took arrive before it ends ([`PeerConnection::leave`]).
 //!
-//! The connection log's outcome is written here: a line once the peer is greeted, with the time
-//! since it was announced, one with the candidate pair once matchbox knows it, and a warning with
-//! how far the handshake got when the deadline passes or the handshake fails (`handshake_timeline`
-//! has the steps).
+//! The connection log is written here, each line `online play: …`. `crates/netplay/online-play.md`
+//! says how to read it.
 
-use std::sync::Arc;
+use std::collections::VecDeque;
+use std::time::Duration;
 
-use futures::channel::mpsc::{UnboundedReceiver, UnboundedSender};
-use matchbox_socket::{ChannelConfig, Packet, PeerId, PeerState, WebRtcSocket, WebRtcSocketBuilder};
+use engine_net::{CloseReason, Event, Link, LinkConfig, Path, SendError, Server, Side};
 use netplay::{DatagramBytes, TransportDesk, TransportEvent, TransportFailure};
 use netplay_protocol::Seat;
 
-use crate::candidate_summary::CandidateKind;
-use crate::event_outbox::{desk_has_room, EventOutbox};
-use crate::handshake_timeline::DescriptionExchange;
-use crate::ice_configuration::ice_configuration;
-use crate::message_loop::MessageLoop;
-use crate::peer_path::{PeerPath, SeatNote};
-use crate::peer_watch::{PeerStep, PeerWatch, PEER_CONNECT_DEADLINE_MILLISECONDS};
-use crate::reliable_inbox::ReliableInbox;
-use crate::reliable_packet::{ReliablePacket, READY_ACKNOWLEDGED_PACKET, READY_PACKET};
-use crate::reliable_reader::{FrameRead, PacketFlow, ReliableReader};
-use crate::service_signaller::{ServiceSignallerBuilder, SignalWatch};
+use crate::event_outbox::EventOutbox;
+use crate::room_signalling::{RoomEvent, RoomRequest, RoomSignalling, RoomStep};
+use crate::web_socket::{WebSocketConnection, WebSocketEvent, WEB_SOCKET_CONNECT_TIMEOUT};
 
-const RELIABLE_CHANNEL: usize = 0;
-const UNRELIABLE_CHANNEL: usize = 1;
+/// How long the peer may take to connect once it is known to be there. A direct connection between
+/// two machines that can reach each other takes a second or two.
+pub const PEER_CONNECT_DEADLINE_MILLISECONDS: u64 = 30_000;
 
-/// One try at the signal socket: a refused one fails at once instead of after matchbox's waits
-/// of three seconds between tries.
-const SIGNAL_SOCKET_ATTEMPTS: u16 = 1;
+/// How long the link may hear nothing of the other game. It is as long as the longest step of a match
+/// with a limit, picking a character, because a browser may stop a page that is out of sight. The
+/// match has its own, shorter limits for a player who does nothing. A player whose machine or network
+/// is gone is noticed in about half a minute all the same: no packet gets through to them.
+const SILENCE_LIMIT: Duration = Duration::from_secs(180);
 
-/// How often the log asks matchbox for the candidate pair until it can tell it: matchbox learns
-/// it about once a second, so a few looks a second tell it soon without a look every frame. A host
-/// whose WebRTC never says keeps being asked while the peer is connected, at this pace.
-const CANDIDATE_PAIR_LOOK_INTERVAL_MILLISECONDS: u64 = 250;
+/// How long a connection that is left may take to hand over its last messages.
+const FAREWELL_LIMIT_MILLISECONDS: u64 = 2_000;
 
-/// The end of a lane this side holds: what it sends, what it receives.
-struct Lane {
-    outgoing: UnboundedSender<(PeerId, Packet)>,
-    incoming: UnboundedReceiver<(PeerId, Packet)>,
-}
+/// How often the room hears from this seat.
+const KEEP_ALIVE_INTERVAL_MILLISECONDS: u64 = 10_000;
 
-impl Lane {
-    fn take(socket: &mut WebRtcSocket, channel: usize) -> Self {
-        let (outgoing, incoming) = socket
-            .take_channel(channel)
-            .expect("the socket is built with both channels")
-            .split();
-        Self { outgoing, incoming }
-    }
-}
+/// How often the link is asked which way its packets go. It can change during a match.
+const PATH_LOOK_INTERVAL_MILLISECONDS: u64 = 1_000;
 
-/// How far the connection log's outcome is told.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum OutcomeLog {
-    /// The peer is not greeted yet.
-    Waiting,
-    /// The greeting's line is out; the candidate pair's waits, and is looked for again at
-    /// `next_look_at` on the host's clock.
-    Connected { next_look_at: u64 },
-    /// All is told.
-    Told,
-}
+/// The longest signalling frame read. The service passes on frames of at most 16 KiB from the
+/// other seat (`LARGEST_TEXT_FRAME` in `lobby-service`), wrapped with the sender's id.
+const LARGEST_SIGNAL_FRAME_BYTES: usize = 32 * 1024;
+
+/// How many events may wait for the game before the link is read no further. It then lets the other
+/// side wait, and keeps only the newest datagrams.
+const MOST_WAITING_EVENTS: usize = 64;
+
+const SOCKET_TIMEOUT_MILLISECONDS: u64 = WEB_SOCKET_CONNECT_TIMEOUT.as_millis() as u64;
 
 /// What a frame's polling found.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -90,360 +66,311 @@ pub(crate) enum PeerConnectionState {
     Ended,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum SignalSocket {
+    Opening { since: u64 },
+    Open { next_keep_alive: u64 },
+    Lost,
+}
+
 pub(crate) struct PeerConnection {
-    socket: WebRtcSocket,
-    message_loop: MessageLoop,
-    reliable: Lane,
-    unreliable: Lane,
-    signal: Arc<SignalWatch>,
-    watch: PeerWatch<PeerId>,
-    /// The game has been told [`TransportEvent::PeerConnected`]: nothing from the peer reaches the
-    /// desk before. What comes earlier waits in its channel.
+    socket: WebSocketConnection,
+    socket_state: SignalSocket,
+    room: RoomSignalling,
+    /// The other seat is taken already.
+    expects_peer: bool,
+    /// When the peer was known to be there.
+    peer_known_at: Option<u64>,
+    /// The peer's signal socket closed.
+    peer_gone: bool,
+    servers: Vec<Server>,
+    /// From the moment the peer is there.
+    link: Option<Link>,
+    connected: bool,
+    /// The game has taken [`TransportEvent::PeerConnected`]: no datagram may come before.
     connected_told: bool,
-    /// matchbox is done with the handshake: it connected, it failed, or the loop ended.
-    handshake_settled: bool,
-    /// The peer's messages, in order, until the game takes them.
-    waiting_messages: ReliableInbox,
-    reader: ReliableReader<(PeerId, Packet)>,
-    /// The relay the service gave this seat, by name, when it was usable.
-    relay_name: Option<String>,
-    /// How many of the seat's ICE servers were left out as unusable.
-    unusable_ice_servers: usize,
-    browser_refusal: Option<String>,
-    /// The URLs the peer connection is given, which hold no credentials.
-    ice_servers: Vec<String>,
-    outcome_log: OutcomeLog,
+    /// Messages the link had no room for yet, in order.
+    unsent: VecDeque<Vec<u8>>,
+    path: Option<Path>,
+    next_path_look: u64,
+    /// The link was asked to end, once `unsent` is empty.
+    finish_asked: bool,
+    leave_by: u64,
 }
 
 impl PeerConnection {
     /// Starts connecting to the other seat of `seat`'s room through its signal socket at
-    /// `signal_address`, and returns at once.
-    pub(crate) fn open(signal_address: String, seat: &Seat) -> Self {
-        let signal = Arc::new(SignalWatch::new());
-        let configuration = ice_configuration(&seat.ice_servers);
-        let ice_servers = configuration.entry.urls.clone();
-        #[cfg(target_arch = "wasm32")]
-        crate::browser_peer_watch::watch_browser_peer_connections();
-        let (mut socket, message_loop) = WebRtcSocketBuilder::new(signal_address)
-            .ice_server(configuration.entry)
-            .reconnect_attempts(Some(SIGNAL_SOCKET_ATTEMPTS))
-            .signaller_builder(Arc::new(ServiceSignallerBuilder { watch: signal.clone() }))
-            .add_channel(ChannelConfig::reliable())
-            .add_channel(ChannelConfig::unreliable())
-            .build();
-        let message_loop = MessageLoop::start(message_loop);
-        let reliable = Lane::take(&mut socket, RELIABLE_CHANNEL);
-        let unreliable = Lane::take(&mut socket, UNRELIABLE_CHANNEL);
+    /// `signal_address`, over `servers`, and returns at once.
+    pub(crate) fn open(signal_address: String, seat: &Seat, servers: Vec<Server>, now: u64) -> Self {
+        let socket = WebSocketConnection::open(signal_address, LARGEST_SIGNAL_FRAME_BYTES);
         // The second seat, and both seats of a queue, find the other seat taken already.
-        let expects_peer = seat.seat != 0 || seat.quick_match;
+        Self::over(socket, seat.seat != 0 || seat.quick_match, servers, now)
+    }
+
+    fn over(socket: WebSocketConnection, expects_peer: bool, servers: Vec<Server>, now: u64) -> Self {
         Self {
             socket,
-            message_loop,
-            reliable,
-            unreliable,
-            signal,
-            watch: PeerWatch::new(expects_peer),
+            socket_state: SignalSocket::Opening { since: now },
+            room: RoomSignalling::default(),
+            expects_peer,
+            peer_known_at: None,
+            peer_gone: false,
+            servers,
+            link: None,
+            connected: false,
             connected_told: false,
-            handshake_settled: false,
-            waiting_messages: ReliableInbox::new(),
-            reader: ReliableReader::new(),
-            relay_name: configuration.relay_name,
-            unusable_ice_servers: configuration.left_out,
-            browser_refusal: configuration.browser_refusal,
-            ice_servers,
-            outcome_log: OutcomeLog::Waiting,
+            unsent: VecDeque::new(),
+            path: None,
+            next_path_look: now,
+            finish_asked: false,
+            leave_by: 0,
         }
     }
 
-    /// What the host's log says of this seat.
-    pub(crate) fn seat_note(&self) -> SeatNote {
-        SeatNote {
-            relay: self.relay_name.clone(),
-            unusable_ice_servers: self.unusable_ice_servers,
-            browser_refusal: self.browser_refusal.clone(),
-            ice_servers: self.ice_servers.clone(),
-        }
+    /// Which way the packets go, once the link knows.
+    pub(crate) fn path(&self) -> Option<Path> {
+        self.path
     }
 
-    /// How the greeted peer is reached, once matchbox knows the candidate pair.
-    pub(crate) fn path(&self) -> Option<PeerPath> {
-        let peer = self.watch.connected_peer()?;
-        let relayed = self.socket.is_relayed(peer)?;
-        Some(if relayed { PeerPath::Relayed } else { PeerPath::Direct })
-    }
-
-    /// Whether letting go of the connection now would cancel a handshake matchbox is still
-    /// making. None is made before the room announces a peer.
-    pub(crate) fn handshake_in_flight(&self) -> bool {
-        self.signal.peer_announced() && !self.handshake_settled
-    }
-
-    /// Keeps matchbox's changes and the peer's packets moving for a connection the game no longer
-    /// has, without telling it anything, until the handshake is settled.
-    pub(crate) fn drive_silently(&mut self) {
-        match self.socket.try_update_peers() {
-            Ok(changes) => {
-                for (_peer, state) in changes {
-                    self.note_handshake(state);
-                }
-            }
-            Err(_) => self.handshake_settled = true,
-        }
-        while self.reliable.incoming.try_recv().is_ok() {}
-        while self.unreliable.incoming.try_recv().is_ok() {}
-    }
-
-    /// A connection says the handshake is over; a disconnection does too, unless the room said
-    /// the peer left, which matchbox reports at once while the handshake goes on until ICE gives
-    /// up.
-    fn note_handshake(&mut self, state: PeerState) {
-        if state == PeerState::Connected || !self.signal.peer_left() {
-            self.handshake_settled = true;
-        }
-    }
-
-    /// Brings in what came since the last frame: the peer's changes, the greeting, the deadline's
-    /// verdict, and the peer's messages and datagrams.
+    /// Brings in what came since the last frame.
     pub(crate) fn poll(&mut self, desk: &mut TransportDesk, outbox: &mut EventOutbox, now: u64) -> PeerConnectionState {
-        if self.signal.opened() {
-            self.watch.signal_opened(now);
-        }
-        if self.signal.peer_announced() {
-            self.watch.peer_announced(now);
-        }
-        let mut state = self.update_peers(outbox, now);
-        if state == PeerConnectionState::Open {
-            state = self.receive_reliable(outbox);
-        }
-        outbox.flush(desk);
-        if state == PeerConnectionState::Ended {
-            return state;
-        }
-        // The outbox is empty only once the `PeerConnected` it was given is on the desk.
-        if self.watch.connected_peer().is_some() && outbox.is_empty() {
-            self.connected_told = true;
-        }
-        if self.outcome_log != OutcomeLog::Told {
-            self.log_outcome(now);
-        }
-        self.receive_datagrams(desk);
-        if self.connected_told {
-            self.deliver_messages(desk, outbox);
-        }
-        state
-    }
-
-    fn update_peers(&mut self, outbox: &mut EventOutbox, now: u64) -> PeerConnectionState {
-        // Empty unless something changed: no allocation on a quiet frame.
-        let changes = match self.socket.try_update_peers() {
-            Ok(changes) => changes,
-            Err(_) => {
-                self.handshake_settled = true;
-                let step = self.watch.signalling_ended();
-                return self.take_step(step, outbox);
+        let ended = match self.poll_socket(now) {
+            Err(failure) => Some(TransportEvent::Failed(failure)),
+            Ok(()) => {
+                self.send_unsent();
+                let closed = self.poll_link(desk, outbox, now);
+                closed.or_else(|| self.overdue(now))
             }
         };
-        for (peer, state) in changes {
-            self.note_handshake(state);
-            let step = self.watch.peer_changed(peer, state == PeerState::Connected, now);
-            if matches!(step, PeerStep::Failed(_)) {
-                log::warn!(
-                    "online play: the peer connection to the other player failed before it was greeted; {}",
-                    self.signal.progress()
-                );
-            }
-            if self.take_step(step, outbox) == PeerConnectionState::Ended {
-                return PeerConnectionState::Ended;
-            }
+        if let Some(event) = ended {
+            outbox.push(event);
+            return PeerConnectionState::Ended;
         }
-        let step = self.watch.tick(now);
-        // The tick fails only for the deadline.
-        if matches!(step, PeerStep::Failed(_)) {
-            let progress = self.signal.progress();
-            // The tick ended the connection: a departed peer is one matchbox had connected.
-            let unfinished = if self.watch.departed_peer().is_some() {
-                "its peer connection was up, but the greeting did not finish"
-            } else {
-                // matchbox says a peer connected only once its data channels are open.
-                match progress.description_exchange() {
-                    DescriptionExchange::Crossed => {
-                        "the descriptions crossed, but the connection (ICE, DTLS or the data channels) did not open"
-                    }
-                    DescriptionExchange::AnswerHandedOver => {
-                        "the offer arrived and this game's answer was handed to the signal socket, but the connection did not open"
-                    }
-                    DescriptionExchange::Incomplete => "the descriptions did not cross",
-                }
-            };
-            log::warn!(
-                "online play: the other player was not reached {PEER_CONNECT_DEADLINE_MILLISECONDS} ms after it was known to be there, {unfinished}; {progress}"
-            );
-        }
-        self.take_step(step, outbox)
+        self.look_at_path(now);
+        PeerConnectionState::Open
     }
 
-    /// The connection log's outcome: a line once the peer is greeted, and one with the candidate
-    /// pair once matchbox knows it, looked for every [`CANDIDATE_PAIR_LOOK_INTERVAL_MILLISECONDS`]
-    /// while the peer stays connected. A look reads matchbox's own copy of the pair: no lock, no
-    /// allocation.
-    fn log_outcome(&mut self, now: u64) {
-        let Some(peer) = self.watch.connected_peer() else {
-            return;
-        };
-        match self.outcome_log {
-            OutcomeLog::Waiting => {
-                let trickled = self.signal.trickled();
-                match self.signal.since_announced() {
-                    Some(since) => log::info!(
-                        "online play: connected to the other player {since} ms after it was announced; {trickled}"
-                    ),
-                    None => log::info!("online play: connected to the other player; {trickled}"),
-                }
-                self.outcome_log = OutcomeLog::Connected { next_look_at: now };
-            }
-            OutcomeLog::Connected { next_look_at } if now >= next_look_at => {
-                if let Some(pair) = self.socket.candidate_pair(peer) {
-                    let local = CandidateKind::from(pair.local);
-                    let remote = CandidateKind::from(pair.remote);
-                    if pair.is_relayed() {
-                        log::info!(
-                            "online play: the connection to the other player goes through a relay, {local} to {remote}"
-                        );
-                    } else {
-                        log::info!("online play: the connection to the other player is direct, {local} to {remote}");
-                    }
-                    self.outcome_log = OutcomeLog::Told;
-                } else {
-                    self.outcome_log = OutcomeLog::Connected {
-                        next_look_at: now + CANDIDATE_PAIR_LOOK_INTERVAL_MILLISECONDS,
+    /// Reads the signal socket. An error is the end of the attempt.
+    fn poll_socket(&mut self, now: u64) -> Result<(), TransportFailure> {
+        while let Some(event) = self.socket.next_event() {
+            match event {
+                WebSocketEvent::Opened => {
+                    log::info!("online play: the signal socket is open");
+                    self.socket_state = SignalSocket::Open {
+                        next_keep_alive: now + KEEP_ALIVE_INTERVAL_MILLISECONDS,
                     };
-                }
-            }
-            OutcomeLog::Connected { .. } | OutcomeLog::Told => {}
-        }
-    }
-
-    /// Reads the reliable lane: the greeting's packets, and the game's messages, held until the
-    /// game is told the peer connected. At most
-    /// [`MOST_RELIABLE_PACKETS_PER_FRAME`](crate::MOST_RELIABLE_PACKETS_PER_FRAME) a frame, the
-    /// rest the next; a peer that keeps the transport behind for a second is let go (see
-    /// `reliable_reader`).
-    fn receive_reliable(&mut self, outbox: &mut EventOutbox) -> PeerConnectionState {
-        let incoming = &mut self.reliable.incoming;
-        let outgoing = &self.reliable.outgoing;
-        let watch = &mut self.watch;
-        let inbox = &mut self.waiting_messages;
-        let read = self.reader.read_frame(
-            || incoming.try_recv().ok(),
-            |(sender, packet)| {
-                let outcome = inbox.read_packet(watch, *sender, packet);
-                if let Some(peer) = outcome.acknowledge {
-                    let _ = outgoing.unbounded_send((peer, Packet::from_static(&READY_ACKNOWLEDGED_PACKET)));
-                }
-                match outcome.step {
-                    // A full inbox: this message waits until the game took some.
-                    _ if outcome.held_back => PacketFlow::HoldBack,
-                    PeerStep::Wait => PacketFlow::Next,
-                    PeerStep::Connected => {
-                        outbox.push(TransportEvent::PeerConnected);
-                        PacketFlow::Next
+                    if self.expects_peer {
+                        self.peer_known_at.get_or_insert(now);
                     }
-                    step => PacketFlow::Stop(step),
                 }
-            },
-        );
-        match read {
-            FrameRead::CaughtUp | FrameRead::Behind => PeerConnectionState::Open,
-            FrameRead::Stopped(step) => self.take_step(step, outbox),
-            FrameRead::Flooding => {
-                let step = self.watch.bounds_broken();
-                self.take_step(step, outbox)
+                WebSocketEvent::Text(text) => match serde_json::from_str::<RoomEvent>(&text) {
+                    Ok(event) => self.room_event(event, now),
+                    Err(_) => log::warn!("online play: a frame of the signal socket was not understood"),
+                },
+                WebSocketEvent::WrongClock => return Err(self.socket_lost(TransportFailure::WrongClock)),
+                WebSocketEvent::TooLong(_) | WebSocketEvent::Closed | WebSocketEvent::Failed => {
+                    let failure = match self.socket_state {
+                        SignalSocket::Opening { .. } => TransportFailure::ServiceUnreachable,
+                        SignalSocket::Open { .. } | SignalSocket::Lost => TransportFailure::ServiceClosed,
+                    };
+                    self.socket_state = SignalSocket::Lost;
+                    if self.link.is_none() {
+                        return Err(self.socket_lost(failure));
+                    }
+                    log::info!("online play: the signal socket closed; the connection goes on without it");
+                }
+            }
+        }
+        match &mut self.socket_state {
+            SignalSocket::Opening { since } if now.saturating_sub(*since) >= SOCKET_TIMEOUT_MILLISECONDS => {
+                Err(self.socket_lost(TransportFailure::ServiceUnreachable))
+            }
+            SignalSocket::Open { next_keep_alive } if now >= *next_keep_alive => {
+                *next_keep_alive = now + KEEP_ALIVE_INTERVAL_MILLISECONDS;
+                self.tell_room(&RoomRequest::KeepAlive);
+                Ok(())
+            }
+            _ => Ok(()),
+        }
+    }
+
+    /// The socket is gone, or never opened, and the attempt with it.
+    fn socket_lost(&self, failure: TransportFailure) -> TransportFailure {
+        log::warn!("online play: the signal socket was lost before the other player came: {failure:?}");
+        failure
+    }
+
+    fn room_event(&mut self, event: RoomEvent, now: u64) {
+        match self.room.event(event) {
+            RoomStep::Wait => {}
+            RoomStep::Meet { side, signal } => {
+                let does = match side {
+                    Side::Offer => "offers",
+                    Side::Answer => "answers",
+                };
+                log::info!("online play: the other player is there; this game {does} the connection");
+                let known_at = *self.peer_known_at.get_or_insert(now);
+                let passed = now.saturating_sub(known_at);
+                let mut config = LinkConfig::new(side);
+                config.connect_timeout =
+                    Duration::from_millis(PEER_CONNECT_DEADLINE_MILLISECONDS.saturating_sub(passed));
+                config.silence_timeout = SILENCE_LIMIT;
+                config.servers = std::mem::take(&mut self.servers);
+                let link = self.link.insert(Link::new(config));
+                if let Some(signal) = signal {
+                    link.signal(&signal);
+                }
+            }
+            RoomStep::Signal(signal) => {
+                if let Some(link) = &mut self.link {
+                    link.signal(&signal);
+                }
+            }
+            RoomStep::PeerGone => self.peer_gone = true,
+        }
+    }
+
+    fn tell_room(&self, request: &RoomRequest) {
+        if let Ok(text) = serde_json::to_string(request) {
+            let _ = self.socket.outgoing.unbounded_send(text);
+        }
+    }
+
+    /// Reads the link while the game keeps up. Returns the event that ends the connection.
+    fn poll_link(&mut self, desk: &mut TransportDesk, outbox: &mut EventOutbox, now: u64) -> Option<TransportEvent> {
+        while outbox.len() < MOST_WAITING_EVENTS {
+            let Some(event) = self.link.as_mut().and_then(Link::poll) else {
+                break;
+            };
+            match event {
+                Event::Signal(signal) => {
+                    if let Some(request) = self.room.request(signal) {
+                        self.tell_room(&request);
+                    }
+                }
+                Event::Connected => {
+                    let took = now.saturating_sub(self.peer_known_at.unwrap_or(now));
+                    log::info!(
+                        "online play: connected to the other player, {took} ms after they were known to be there"
+                    );
+                    self.connected = true;
+                    self.next_path_look = now;
+                    outbox.push(TransportEvent::PeerConnected);
+                }
+                Event::Message(message) => outbox.push(TransportEvent::Message(message)),
+                Event::Datagram(datagram) => {
+                    let datagram = DatagramBytes::from_slice(&datagram).filter(|_| self.connected_told);
+                    if let Some(datagram) = datagram {
+                        let _ = desk.deliver(TransportEvent::Datagram(datagram));
+                    }
+                }
+                Event::Closed(reason) => return Some(self.link_closed(&reason)),
+            }
+            outbox.flush(desk);
+            self.connected_told |= self.connected && outbox.is_empty();
+        }
+        None
+    }
+
+    fn link_closed(&self, reason: &CloseReason) -> TransportEvent {
+        if self.connected {
+            log::info!("online play: the connection to the other player ended: {reason}");
+            return TransportEvent::PeerLeft;
+        }
+        log::warn!("online play: the other player was not reached: {reason}");
+        TransportEvent::Failed(TransportFailure::CannotReachPeer)
+    }
+
+    /// The end of an attempt that did not connect: the peer went away, or never came. A link has
+    /// the same deadline itself, and says more about it.
+    fn overdue(&self, now: u64) -> Option<TransportEvent> {
+        let deadline = self.peer_known_at? + PEER_CONNECT_DEADLINE_MILLISECONDS;
+        let reason = match self.link {
+            _ if self.connected => return None,
+            _ if self.peer_gone => "they left before the connection was made",
+            None if now >= deadline => "they did not come to the room in time",
+            _ => return None,
+        };
+        log::warn!("online play: the other player was not reached: {reason}");
+        Some(TransportEvent::Failed(TransportFailure::CannotReachPeer))
+    }
+
+    fn look_at_path(&mut self, now: u64) {
+        if !self.connected || now < self.next_path_look {
+            return;
+        }
+        self.next_path_look = now + PATH_LOOK_INTERVAL_MILLISECONDS;
+        let path = self.link.as_mut().and_then(Link::path);
+        if path.is_some() && path != self.path {
+            self.path = path;
+            match path {
+                Some(Path::Relayed) => log::info!("online play: the connection goes through a relay"),
+                _ => log::info!("online play: the connection is direct"),
             }
         }
     }
 
-    fn take_step(&mut self, step: PeerStep, outbox: &mut EventOutbox) -> PeerConnectionState {
-        match step {
-            PeerStep::Wait => PeerConnectionState::Open,
-            PeerStep::SendReady => {
-                if let Some(peer) = self.watch.linked_peer() {
-                    self.send_reliable(peer, Packet::from_static(&READY_PACKET));
-                }
-                PeerConnectionState::Open
-            }
-            PeerStep::Connected => {
-                outbox.push(TransportEvent::PeerConnected);
-                PeerConnectionState::Open
-            }
-            PeerStep::Left => {
-                self.keep_last_messages(outbox);
-                outbox.push(TransportEvent::PeerLeft);
-                PeerConnectionState::Ended
-            }
-            PeerStep::Failed(failure) => {
-                outbox.push(TransportEvent::Failed(failure));
-                PeerConnectionState::Ended
-            }
-        }
-    }
-
-    fn send_reliable(&mut self, peer: PeerId, packet: Packet) {
-        let _ = self.reliable.outgoing.unbounded_send((peer, packet));
-    }
-
-    /// Sends `message` on the reliable lane, or says there is no peer to send it to.
+    /// Sends `message`, or says there is no peer to send it to.
     pub(crate) fn send_message(&mut self, message: Vec<u8>) -> Result<(), TransportFailure> {
-        let peer = self.watch.connected_peer().ok_or(TransportFailure::NoPeer)?;
-        self.send_reliable(peer, Packet::from(ReliablePacket::game_message(&message)));
+        if !self.connected {
+            return Err(TransportFailure::NoPeer);
+        }
+        self.unsent.push_back(message);
+        self.send_unsent();
         Ok(())
     }
 
-    /// Sends `datagram` on the unreliable lane, or drops it while the game knows no peer.
-    /// matchbox takes owned packets, so each datagram costs a copy of its bytes on the heap, and
-    /// the channel to matchbox's loop a node of its queue.
-    pub(crate) fn send_datagram(&mut self, datagram: &DatagramBytes) {
-        if let Some(peer) = self.watch.connected_peer() {
-            let packet = Packet::copy_from_slice(datagram.as_slice());
-            let _ = self.unreliable.outgoing.unbounded_send((peer, packet));
-        }
-    }
-
-    /// Hands what was just sent to the data channels now, where that waits otherwise (the web:
-    /// see `message_loop`).
-    pub(crate) fn hand_over(&self) {
-        self.message_loop.run_now();
-    }
-
-    /// Datagrams onto the desk as they come, once the game knows the peer. One before, one longer
-    /// than a datagram holds, and one from another peer are dropped.
-    fn receive_datagrams(&mut self, desk: &mut TransportDesk) {
-        let connected_peer = self.watch.connected_peer().filter(|_| self.connected_told);
-        while let Ok((peer, packet)) = self.unreliable.incoming.try_recv() {
-            let datagram = DatagramBytes::from_slice(&packet).filter(|_| Some(peer) == connected_peer);
-            if let Some(datagram) = datagram {
-                let _ = desk.deliver(TransportEvent::Datagram(datagram));
+    /// Gives the link the messages that wait, as many as it takes now.
+    fn send_unsent(&mut self) {
+        let Some(link) = &mut self.link else {
+            return;
+        };
+        while let Some(message) = self.unsent.front() {
+            match link.send_message(message) {
+                Ok(()) => {
+                    self.unsent.pop_front();
+                }
+                Err(error) => {
+                    if matches!(error, SendError::TooLarge { .. }) {
+                        // No message may be missing between two others.
+                        log::error!("online play: a message can't be sent: {error}");
+                        link.close();
+                    }
+                    return;
+                }
             }
         }
     }
 
-    /// Messages onto the desk while it has room and nothing older waits; the rest wait, in
-    /// order.
-    fn deliver_messages(&mut self, desk: &mut TransportDesk, outbox: &mut EventOutbox) {
-        while outbox.is_empty() && desk_has_room(desk) {
-            let Some(message) = self.waiting_messages.take() else {
-                return;
-            };
-            let _ = desk.deliver(TransportEvent::Message(message));
+    /// Sends `datagram`, or drops it while there is no peer.
+    pub(crate) fn send_datagram(&mut self, datagram: &DatagramBytes) {
+        if let Some(link) = self.link.as_mut().filter(|_| self.connected) {
+            let _ = link.send_datagram(datagram.as_slice());
         }
     }
 
-    /// The messages the departed peer sent before it left, which must reach the game before it
-    /// hears that the peer left, and after it heard that the peer connected: the outbox keeps
-    /// that order whether or not `PeerConnected` reached the desk yet.
-    fn keep_last_messages(&mut self, outbox: &mut EventOutbox) {
-        let incoming = &mut self.reliable.incoming;
-        let unread = self.reader.last_packets(move || incoming.try_recv().ok());
-        self.waiting_messages
-            .keep_last_messages(unread, self.watch.departed_peer(), outbox);
+    /// Starts to end the connection, for a game that is done with it. It has to be driven with
+    /// [`drive_out`](Self::drive_out) from then on.
+    pub(crate) fn leave(&mut self, now: u64) {
+        self.leave_by = now + FAREWELL_LIMIT_MILLISECONDS;
+    }
+
+    /// Hands over the last messages of a connection that was left, and says whether it may be
+    /// dropped. One that never connected has none.
+    pub(crate) fn drive_out(&mut self, now: u64) -> bool {
+        self.send_unsent();
+        let Some(link) = self.link.as_mut().filter(|_| self.connected) else {
+            return true;
+        };
+        if self.unsent.is_empty() && !self.finish_asked {
+            self.finish_asked = true;
+            link.finish(Duration::from_millis(self.leave_by.saturating_sub(now)));
+        }
+        let closed = std::iter::from_fn(|| link.poll()).any(|event| matches!(event, Event::Closed(_)));
+        closed || now >= self.leave_by
     }
 }
+
+#[cfg(test)]
+#[path = "peer_connection/tests.rs"]
+mod tests;

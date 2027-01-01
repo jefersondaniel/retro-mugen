@@ -11,6 +11,7 @@ use mugen_geometry::Size;
 use crate::encoding::{DecodedPixels, SpriteEncoding};
 use crate::format::{SpriteEntry, SpriteFileVersion, SpriteIndex};
 use crate::palette_table::PaletteTable;
+use crate::sprite_rows::SpriteRows;
 use crate::{IdentifiedPalette, Palette, PaletteId, Sprite, SpriteError, SpriteId, SpriteInfo, SpritePixels};
 
 /// Which picture of its file a sprite shows ([`SpriteFile::picture`]). Two sprites of one file with
@@ -135,6 +136,17 @@ impl SpriteFile {
             axis: entry.info.axis,
             pixels,
         })
+    }
+
+    /// The pixels [`decode`](Self::decode) gives for the true-colour sprite `id`, decoded a row at a
+    /// time. `None` for a sprite the file lacks, an indexed one, and one whose rows can only be
+    /// decoded together: `decode` is then the way.
+    pub fn rows(&self, id: SpriteId) -> Option<SpriteRows> {
+        let entry = self.entry(id)?;
+        match entry.encoding {
+            SpriteEncoding::Png => SpriteRows::of_png(&self.bytes, entry.data.clone(), entry.info.size.width),
+            _ => None,
+        }
     }
 
     fn entry(&self, id: SpriteId) -> Option<&SpriteEntry> {

@@ -233,10 +233,9 @@ impl Running {
                     self.logo_released = true;
                 }
                 GameEvent::FightLoaded(sprites) => {
-                    let resources = self.game.resources().unwrap();
                     let fight = self.game.fight().unwrap();
                     self.presentation
-                        .prepare_fight(&mut self.renderer, resources, fight, sprites)
+                        .prepare_fight(&mut self.renderer, fight, sprites)
                         .unwrap();
                 }
                 GameEvent::FightReleased => self.presentation.release_fight(&mut self.renderer).unwrap(),

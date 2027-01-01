@@ -75,6 +75,13 @@ impl GlyphSet {
         drawn
     }
 
+    /// The same set with the glyphs of `codes` alone.
+    pub fn only(&self, codes: GlyphCodes) -> GlyphSet {
+        let mut kept = self.clone();
+        kept.glyphs.retain(|&code, _| codes.contains(char::from(code)));
+        kept
+    }
+
     /// A set without glyphs: everything in it is drawn as nothing, taking a cell's room. It draws
     /// no indexed glyph, so its palette is never seen: a neutral ramp.
     pub fn empty() -> Self {

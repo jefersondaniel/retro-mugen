@@ -30,6 +30,7 @@ use crate::views::item_colors::LayerEffect;
 use crate::views::layer_priorities::LayerPriorities;
 use crate::views::overdraw_fill_view::OverdrawFillView;
 use crate::views::pause_view::PauseView;
+use crate::views::picture_plan::PreparationBudget;
 use crate::views::screen_clear::clear_to_black;
 use crate::views::stage_scene_view::StageSceneView;
 use crate::views::text::FIGHT_SCREEN_SHIFT;
@@ -425,13 +426,7 @@ impl FightView {
             std::array::from_fn(|side| fight.win_names(side)),
         )?;
         let fade_bars = FadeBarsView::create(renderer, &mut images, &mut view_layers, priorities, output)?;
-        let scene = StageSceneView::create(
-            renderer,
-            &mut images,
-            [scene_under, scene_over_players, scene_over_stage],
-            resources,
-            fight,
-        )?;
+        let scene = StageSceneView::new([scene_under, scene_over_players, scene_over_stage]);
         let pause = PauseView::create(renderer, &mut images, &mut view_layers, priorities, resources, source)?;
         let debug = DebugView::new(priorities.next());
         let shown: Vec<usize> = sprites
@@ -478,6 +473,29 @@ impl FightView {
             return Ok(true);
         }
         Ok(self.images.warm_up(renderer))
+    }
+
+    /// Makes the next of what the screen played on the stage after the match shows, `budget` of it.
+    /// True while some was left to make: `state` can't show yet.
+    pub(crate) fn make_scene(
+        &mut self,
+        renderer: &mut Renderer,
+        resources: &MotifResources,
+        fight: &FightResources,
+        state: &CombatScreenState,
+        budget: PreparationBudget,
+    ) -> anyhow::Result<bool> {
+        match &state.scene {
+            Some(scene) => self
+                .scene
+                .advance(renderer, &mut self.images, resources, fight, scene, budget),
+            None => Ok(false),
+        }
+    }
+
+    /// Whether `state` plays a screen on the stage that isn't made yet.
+    pub(crate) fn scene_waits(&self, state: &CombatScreenState) -> bool {
+        state.scene.is_some() && !self.scene.is_made()
     }
 
     /// What the fight holds: its sprite cache's, and its stage's and screen's images and fonts.

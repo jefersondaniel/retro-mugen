@@ -33,8 +33,8 @@ use mugen_animations::Flip;
 use mugen_fonts::TAB_SPACE_COUNT;
 use mugen_fonts::{
     pen_advance, place_bitmap_lines, place_truetype_line, wrap_text_into, write_bitmap_line_text, BitmapLineMeasure,
-    Font as MugenFont, FontFile, FontSelection, GlyphSet, LineMeasure, PrefixLineMeasure, RightAlignedShift,
-    TextAlignment, TextWrap, Tint, FULL_INTENSITY,
+    Font as MugenFont, FontFile, FontSelection, GlyphCodes, GlyphSet, LineMeasure, PrefixLineMeasure,
+    RightAlignedShift, TextAlignment, TextWrap, Tint, FULL_INTENSITY,
 };
 use mugen_geometry::CoordinateSpace;
 use mugen_screens::FONT_COUNT;
@@ -205,6 +205,8 @@ struct TextLook {
     flip_pixel: f32,
     /// How it turns, when it does: kept apart, as few texts turn.
     turn: Option<Box<LetterTurn>>,
+    /// Whether its text never changes once written: see [`TextLine::written_once`].
+    written_once: bool,
 }
 
 impl TextLook {
@@ -216,6 +218,7 @@ impl TextLook {
             flip: Flip::default(),
             flip_pixel: 0.0,
             turn: None,
+            written_once: false,
         }
     }
 
@@ -255,9 +258,13 @@ fn lay_out(
         return lay_out_letters(renderer, images, font, bitmap, look, *turn, text, position, laid_out);
     }
     let screen_fonts = images.fonts();
+    let letters = match look.written_once {
+        true => GlyphCodes::of_text(text),
+        false => GlyphCodes::ALL,
+    };
     match (
         font.as_ref(),
-        screen_fonts.facing(renderer, font, flip, selection.bank)?,
+        screen_fonts.facing(renderer, font, flip, selection.bank, letters)?,
     ) {
         (
             MugenFont::Bitmap(bitmap),
@@ -841,6 +848,13 @@ impl TextLine {
         self
     }
 
+    /// The same text line, for a text that never changes: an engine font that has its letters
+    /// writes it, though it may not have others.
+    pub(crate) fn written_once(mut self) -> Self {
+        self.look.written_once = true;
+        self
+    }
+
     /// The same text line, turned as `turn` says, when it says it turns: as an element's text
     /// with an `angle`, `xangle` or `yangle` is drawn, as one piece about its origin.
     pub(crate) fn turned(mut self, turn: Option<LetterTurn>) -> Self {
@@ -870,9 +884,13 @@ impl TextLine {
         if self.writes_letters(fonts) {
             return make_letters(renderer, images, font, self.look.selection);
         }
-        images
-            .fonts()
-            .facing(renderer, font, self.look.flip, self.look.selection.bank)?;
+        images.fonts().facing(
+            renderer,
+            font,
+            self.look.flip,
+            self.look.selection.bank,
+            GlyphCodes::ALL,
+        )?;
         Ok(())
     }
 

@@ -925,7 +925,7 @@ mod tests {
 
     /// [`select_cache_of`], for a motif whose portraits show `named`.
     fn select_cache_for(named: &PortraitSprites, file: &[u8]) -> Arc<SelectCache> {
-        Arc::new(SelectCache::from_bytes(&select_cache_bytes(named, file)).unwrap())
+        Arc::new(SelectCache::from_bytes(select_cache_bytes(named, file).into()).unwrap())
     }
 
     /// The bytes of [`select_cache_for`].
@@ -1035,7 +1035,7 @@ mod tests {
         // A byte of the first portrait's compressed pixels, in the cache's own sprite file.
         let pixels = bytes.windows(4).position(|window| window == b"IDAT").unwrap() + 4;
         bytes[pixels] ^= 0xFF;
-        let cache = Arc::new(SelectCache::from_bytes(&bytes).unwrap());
+        let cache = Arc::new(SelectCache::from_bytes(bytes.into()).unwrap());
         let mut loader = PortraitLoader::new(&data(), &PortraitSprites::default(), Some(&cache));
         let mut files = FileCache::new();
         let mut changes = Vec::new();

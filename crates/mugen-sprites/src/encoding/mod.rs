@@ -25,7 +25,7 @@ mod rle8;
 
 pub(crate) use lz5::Lz5Decoder;
 pub(crate) use pcx::PcxDecoder;
-pub(crate) use png::PngDecoder;
+pub(crate) use png::{PngDecoder, PngRows};
 pub(crate) use raw::RawDecoder;
 pub(crate) use rle5::Rle5Decoder;
 pub(crate) use rle8::Rle8Decoder;

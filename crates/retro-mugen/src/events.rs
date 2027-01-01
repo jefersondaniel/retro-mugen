@@ -125,10 +125,8 @@ impl RetroMugen {
                 self.game.large_portraits_held(character, held);
             }
             GameEvent::FightLoaded(sprites) => {
-                let resources = self.game.resources().expect("loaded");
                 let fight = self.game.fight().expect("just loaded");
-                self.presentation
-                    .prepare_fight(context.renderer, resources, fight, sprites)?;
+                self.presentation.prepare_fight(context.renderer, fight, sprites)?;
                 self.finish_online_fight(context.renderer)?;
             }
             GameEvent::StopFightSounds => self.audio.stop_fight_sounds(context.audio),

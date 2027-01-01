@@ -259,7 +259,9 @@ impl SessionLoader {
         if self.select_cache_candidates.is_empty() {
             return Some(SelectCacheRead::NotNamed);
         }
-        match files.first_found(&self.select_cache_candidates) {
+        // Kept, as its portraits are decoded from it as they show: where the host maps it, the
+        // session holds none of it in memory.
+        match files.first_found_kept(&self.select_cache_candidates) {
             FirstFound::Pending => None,
             FirstFound::Missing => Some(SelectCacheRead::Ignored {
                 path: self.select_cache_candidates[0].clone(),
@@ -271,7 +273,7 @@ impl SessionLoader {
             }),
             FirstFound::Ready { path, bytes } => {
                 let path = path.to_string();
-                let read = SelectCache::from_bytes(&bytes).map(Box::new);
+                let read = SelectCache::from_bytes(bytes).map(Box::new);
                 files.release(&path);
                 Some(SelectCacheRead::Read { path, read })
             }
@@ -495,6 +497,25 @@ mod tests {
             ],
             "the second and third lines are past the one cell"
         );
+    }
+
+    #[test]
+    fn the_select_cache_is_asked_for_as_a_file_that_is_kept() {
+        let mut loader = SessionLoader {
+            select_cache_candidates: vec!["data/select.cache".to_string()],
+            ..loader_of_one_cell()
+        };
+        let mut files = FileCache::new();
+        assert!(matches!(loader.poll(&mut files), Ok(Progress::Waiting)));
+        let asked = files.take_requests();
+        let kept = |path: &str| {
+            asked
+                .iter()
+                .find(|request| request.path == path)
+                .map(|request| request.kept)
+        };
+        assert_eq!(kept("data/select.cache"), Some(true), "the host may map it");
+        assert_eq!(kept("data/select.def"), Some(false));
     }
 
     #[test]

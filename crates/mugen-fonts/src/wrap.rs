@@ -4,7 +4,7 @@ use crate::layout::drawn_character_width;
 use crate::FontFile;
 
 /// What breaks a text into lines, whether wrapped or not.
-const LINE_BREAK: char = '\n';
+pub(crate) const LINE_BREAK: char = '\n';
 
 /// How a text is broken into lines that fit a room.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -175,7 +175,7 @@ fn wrap_words(paragraph: &str, room: f32, word_end: WordEnd, measure: &mut impl 
 
 /// Whether `letter` is a space between words: a space or a tab. Follows Ikemen-GO, which breaks
 /// lines only at those, so a hyphen is part of its word.
-fn is_space(letter: char) -> bool {
+pub(crate) fn is_space(letter: char) -> bool {
     matches!(letter, ' ' | '\t')
 }
 

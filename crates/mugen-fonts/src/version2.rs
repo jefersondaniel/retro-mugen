@@ -9,7 +9,8 @@ use std::sync::Arc;
 
 use mugen_geometry::{IVec2, Size};
 use mugen_sprites::{
-    trim_indices, trim_true_color, Palette, PaletteId, PictureId, SpriteFile, SpriteId, SpritePart, SpritePixels,
+    drawn_indices_part, trim_indices, trim_true_color, Palette, PaletteId, PictureId, SpriteFile, SpriteId, SpritePart,
+    SpritePixels,
 };
 use mugen_text::{TextFile, TextSection, ValueSource};
 
@@ -175,6 +176,8 @@ struct GlyphGroups {
 struct ReadPicture {
     /// The part of it that draws.
     held: SpritePart,
+    /// The part of an indexed one that draws, without what is held around it ([`Glyph::drawn`]).
+    drawn: SpritePart,
     /// The palette of one of indices; `None` for a true-colour one.
     palette: Option<Arc<Palette>>,
 }
@@ -184,13 +187,18 @@ impl ReadPicture {
         let image = sprites.decode(id)?;
         Ok(match image.pixels {
             SpritePixels::Indexed { indices, palette, .. } => Self {
+                drawn: drawn_indices_part(image.size, &indices),
                 held: trim_indices(image.size, indices).0,
                 palette: Some(palette),
             },
-            SpritePixels::TrueColor { rgba, opaque } => Self {
-                held: trim_true_color(image.size, rgba, opaque).0,
-                palette: None,
-            },
+            SpritePixels::TrueColor { rgba, opaque } => {
+                let held = trim_true_color(image.size, rgba, opaque).0;
+                Self {
+                    held,
+                    drawn: held,
+                    palette: None,
+                }
+            }
         })
     }
 }
@@ -250,6 +258,7 @@ fn read_glyph_groups(bank_type: BankType, sprites: &SpriteFile) -> Result<GlyphG
                 size: info.size,
                 axis: info.axis,
                 held: read.held,
+                drawn: read.drawn,
                 source: GlyphSource::Sprite(SpriteGlyph {
                     file: Arc::clone(&file),
                     id,

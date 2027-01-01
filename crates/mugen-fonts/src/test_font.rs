@@ -51,6 +51,7 @@ fn glyphs_of_widths(height: u32, widths: &[(char, u32)]) -> GlyphSet {
                 size: Size::new(width, height),
                 axis: IVec2::ZERO,
                 held: SpritePart::whole(Size::new(width, height)),
+                drawn: SpritePart::whole(Size::new(width, height)),
                 source: GlyphSource::Held(GlyphPixels::Indexed { indices: pixels.into() }),
                 sprite_palette: None,
                 drawn_in_own_palette: false,

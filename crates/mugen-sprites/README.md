@@ -68,6 +68,7 @@ Parse the file once and keep the `SpriteFile`. Parsing reads the list of sprites
 - **Transparency.** `to_rgba(true)` makes palette colour 0 transparent. Pass `false` for a picture that should cover what is behind it, such as a solid background. A true-colour sprite keeps its own alpha either way.
 - **Position.** `Sprite::axis` is the point of the picture that goes at the sprite's position. At normal size and facing, draw the top-left corner at the position minus the axis.
 - **Other colours.** To recolour a character, keep the `indices` from `SpritePixels::Indexed` and look them up in another `Palette`. `SpriteFile::palette` finds one in an SFF v2 file, and `Palette::from_act` reads an `.act` file.
+- **Large pictures.** `SpriteFile::rows` decodes a true-colour PNG sprite a row at a time, so a program can spread one over several frames. It gives `None` for a sprite that has to be decoded whole.
 - **Large files.** `SpriteFileReader` finds a few sprites without the whole file in memory. It asks for byte ranges and your host supplies them.
 
 ## Limits

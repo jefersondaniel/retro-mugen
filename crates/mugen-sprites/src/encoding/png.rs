@@ -180,18 +180,72 @@ fn rgba_by_rows<R: std::io::BufRead + std::io::Seek>(
     // Every row is read, those past the sprite too: a PNG cut short is refused whole.
     while reader.read_row(&mut line).map_err(invalid)?.is_some() {
         let left = (rgba_length - rgba.len()) / RGBA_BYTES;
-        match color_type {
-            png::ColorType::Grayscale => widen(&line, left, &mut rgba, |[gray]| [gray, gray, gray, OPAQUE_ALPHA]),
-            png::ColorType::GrayscaleAlpha => widen(&line, left, &mut rgba, |[gray, alpha]| [gray, gray, gray, alpha]),
-            _ => widen(&line, left, &mut rgba, |[red, green, blue]| {
-                [red, green, blue, OPAQUE_ALPHA]
-            }),
-        }
+        widen_line(color_type, &line, left, &mut rgba);
     }
     let opaque = color_type != png::ColorType::GrayscaleAlpha && rgba.len() == rgba_length;
     // Pixels the PNG doesn't cover are transparent black.
     rgba.resize(rgba_length, 0);
     Ok(DecodedPixels::Rgba { rgba, opaque })
+}
+
+/// Appends the first `most` pixels of `line`, a row of 8-bit gray, gray and alpha, or red, green and
+/// blue, to `rgba`.
+fn widen_line(color_type: png::ColorType, line: &[u8], most: usize, rgba: &mut Vec<u8>) {
+    match color_type {
+        png::ColorType::Grayscale => widen(line, most, rgba, |[gray]| [gray, gray, gray, OPAQUE_ALPHA]),
+        png::ColorType::GrayscaleAlpha => widen(line, most, rgba, |[gray, alpha]| [gray, gray, gray, alpha]),
+        _ => widen(line, most, rgba, |[red, green, blue]| [red, green, blue, OPAQUE_ALPHA]),
+    }
+}
+
+/// A true-colour PNG decoded a row at a time, as [`PngDecoder`] decodes it whole.
+pub(crate) struct PngRows<T: AsRef<[u8]>> {
+    reader: png::Reader<Cursor<T>>,
+    color_type: png::ColorType,
+    /// The row last read, as the PNG has it: empty for one that has all four bytes a pixel.
+    line: Vec<u8>,
+    rgba: Vec<u8>,
+}
+
+impl<T: AsRef<[u8]>> PngRows<T> {
+    /// Reads the PNG in `data`, `width` pixels wide. `None` for one whose rows aren't those of its
+    /// sprite as they are stored: one of another width, an indexed one, an interlaced one, and one
+    /// that can't be read.
+    pub(crate) fn new(data: T, width: u32) -> Option<Self> {
+        let mut decoder = png::Decoder::new(Cursor::new(data));
+        decoder.set_transformations(png::Transformations::STRIP_16);
+        let reader = decoder.read_info().ok()?;
+        let (color_type, png::BitDepth::Eight) = reader.output_color_type() else {
+            return None;
+        };
+        let info = reader.info();
+        if color_type == png::ColorType::Indexed || info.interlaced || info.width != width {
+            return None;
+        }
+        let line_size = match color_type {
+            png::ColorType::Rgba => 0,
+            _ => reader.output_line_size(width)?,
+        };
+        Some(Self {
+            line: vec![0; line_size],
+            rgba: vec![0; width as usize * RGBA_BYTES],
+            reader,
+            color_type,
+        })
+    }
+
+    /// The next row, as red, green, blue and alpha bytes. `None` after the last, and where the PNG
+    /// can't be read any further.
+    pub(crate) fn next_row(&mut self) -> Option<&[u8]> {
+        if self.color_type == png::ColorType::Rgba {
+            self.reader.read_row(&mut self.rgba).ok()??;
+            return Some(&self.rgba);
+        }
+        self.reader.read_row(&mut self.line).ok()??;
+        self.rgba.clear();
+        widen_line(self.color_type, &self.line, usize::MAX, &mut self.rgba);
+        Some(&self.rgba)
+    }
 }
 
 /// Appends the first `most` pixels of `line` to `rgba`, each as `color` widens it. Written over
@@ -406,6 +460,40 @@ pub(crate) mod tests {
             (false, true),
             "not looked at"
         );
+    }
+
+    /// The rows [`PngRows`] gives of `bytes`, one after the other, when it reads them by rows.
+    fn rows(bytes: &[u8], width: u32) -> Option<Vec<u8>> {
+        let mut rows = PngRows::new(bytes, width)?;
+        let mut read = Vec::new();
+        while let Some(row) = rows.next_row() {
+            read.extend_from_slice(row);
+        }
+        Some(read)
+    }
+
+    #[test]
+    fn a_true_colour_picture_read_by_rows_has_the_pixels_of_one_read_whole() {
+        let size = Size::new(3, 4);
+        for (color, channels) in [
+            (png::ColorType::Rgba, 4),
+            (png::ColorType::Rgb, 3),
+            (png::ColorType::GrayscaleAlpha, 2),
+            (png::ColorType::Grayscale, 1),
+        ] {
+            let pixels: Vec<u8> = (0..size.width * size.height * channels)
+                .map(|at| at as u8 * 5)
+                .collect();
+            let bytes = png_bytes(size.width, size.height, color, png::BitDepth::Eight, &pixels);
+            let DecodedPixels::Rgba { rgba, .. } = decode(&bytes, size) else {
+                panic!("true colour");
+            };
+            assert_eq!(rows(&bytes, size.width), Some(rgba), "{color:?}");
+            assert_eq!(rows(&bytes, size.width + 1), None, "another width than its sprite's");
+        }
+        let indexed = png_bytes(2, 1, png::ColorType::Indexed, png::BitDepth::Eight, &[1, 2]);
+        assert_eq!(rows(&indexed, 2), None);
+        assert_eq!(rows(b"not a png", 2), None);
     }
 
     #[test]

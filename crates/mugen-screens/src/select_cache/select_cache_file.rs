@@ -37,8 +37,9 @@ pub struct SelectCache {
 }
 
 impl SelectCache {
-    /// Reads a whole select cache. Its portraits are only decoded when asked for.
-    pub fn from_bytes(bytes: &[u8]) -> Result<Self, SelectCacheError> {
+    /// Reads a whole select cache. Its portraits are only decoded when asked for, from `bytes`,
+    /// which it keeps.
+    pub fn from_bytes(bytes: FileBytes) -> Result<Self, SelectCacheError> {
         let end_of_text = bytes
             .iter()
             .position(|&byte| byte == END_OF_TEXT)
@@ -85,8 +86,7 @@ impl SelectCache {
             characters.push(character);
         }
 
-        let sprites_start = end_of_text + 1;
-        let sprites = SpriteFile::parse(FileBytes::from(&bytes[sprites_start..])).map_err(SelectCacheError::Sprites)?;
+        let sprites = SpriteFile::parse(bytes.from_offset(end_of_text + 1)).map_err(SelectCacheError::Sprites)?;
         for character in &characters {
             if !character.stored_ids().all(|id| sprites.contains(id)) {
                 return Err(SelectCacheError::Unreadable(format!(

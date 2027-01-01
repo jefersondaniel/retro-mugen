@@ -596,7 +596,8 @@ impl ElementView {
                 .flipped(element.flip)
                 .shifted_when_flipped(source.flip_pixel)
                 .wrapped(element_wrap(element, &space))
-                .turned(LetterTurn::of(element, source.perspective));
+                .turned(LetterTurn::of(element, source.perspective))
+                .written_once();
                 line.set_visible(renderer, false)?;
                 line.set_text(renderer, images, layer, source.fonts, text)?;
                 if line.waiting() {

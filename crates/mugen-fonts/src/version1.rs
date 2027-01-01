@@ -8,7 +8,7 @@
 use std::sync::Arc;
 
 use mugen_geometry::{IVec2, Size};
-use mugen_sprites::{Palette, Sprite, SpritePart, SpritePixels, MAXIMUM_PIXEL_COUNT};
+use mugen_sprites::{drawn_indices_part, Palette, Sprite, SpritePart, SpritePixels, MAXIMUM_PIXEL_COUNT};
 use mugen_text::{value::parse_integer, TextFile, TextSection, ValueSource};
 
 use crate::font_file::HIGHEST_ASCII_CODE;
@@ -287,11 +287,13 @@ fn crop(indices: &[u8], image_size: Size, start: i32, width: u32, pixels_left: &
             glyph_row[first..end].copy_from_slice(&image_row[image_columns.clone()]);
         }
     }
+    let size = Size::new(width, height);
     Ok(Glyph {
-        size: Size::new(width, height),
+        size,
         // A column of one picture, drawn from its top-left corner.
         axis: IVec2::ZERO,
-        held: SpritePart::whole(Size::new(width, height)),
+        held: SpritePart::whole(size),
+        drawn: drawn_indices_part(size, &glyph),
         source: GlyphSource::Held(GlyphPixels::Indexed { indices: glyph.into() }),
         // An FNT v1 font's picture lists no palettes: its banks draw every glyph.
         sprite_palette: None,

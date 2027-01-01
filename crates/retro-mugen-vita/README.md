@@ -53,7 +53,8 @@ This crate is a workspace of its own, because Cargo reads a release profile only
 
 ## Limits
 
-- There is no online play and no rumble, and only one player has controls.
+- Online play has been tried in the emulator only, against a desktop computer in the same network. Nobody has tried it on a console or over the Internet. It needs a game whose `mugen.cfg` names a service.
+- There is no rumble, and only one player has controls.
 - The program has 160 MiB for what it allocates: the game's files, decoded pictures and sounds, and everything else. The images on the graphics chip have memory of their own. The game plans what it keeps from those 160 MiB, and a program that still runs out closes without a message.
 - `title-id` in [Cargo.toml](Cargo.toml) must never change: the console would take the next version for another app.
 

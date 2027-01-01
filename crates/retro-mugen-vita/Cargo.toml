@@ -1,0 +1,29 @@
+# A workspace of its own, which takes nothing from the one it is in.
+[package]
+name = "retro-mugen-vita"
+description = "The retro-mugen program for the PlayStation Vita"
+version = "0.1.3"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/jefersondaniel/retro-mugen"
+
+# The host only exists on the console; elsewhere the program says so and stops.
+[target.'cfg(target_os = "vita")'.dependencies]
+anyhow = "1"
+# The engine's host for the console, which is in beta. Its library is named `engine_vita`. The version
+# is the one the game has of `rge-engine`. It is exact because the game's lock file, which the build
+# starts from, doesn't have this crate: Cargo would take a newer one, and newer engine crates with it.
+rge-vita = "=0.14.0"
+retro-mugen = { path = "../retro-mugen" }
+
+# The console's processor is slow, so the whole program is optimised as one unit.
+[profile.release]
+lto = "fat"
+codegen-units = 1
+
+# Read by the engine's scripts/vita/build.sh.
+[package.metadata.rge.vita]
+# Never change it: the console would take the next release for another program.
+title-id = "RMGN00001"
+label = "retro-mugen"
+icon = "../retro-mugen/icons/vita.png"

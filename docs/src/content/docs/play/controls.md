@@ -76,6 +76,12 @@ While the game asks for a button:
 - Press Space to leave the button unused.
 - Press Esc to stop. If you chose **Config all**, this also puts back the buttons you had before.
 - If you press a key that another of your buttons uses, that other button becomes unused.
+- In **Key Config**, East on a gamepad stops too, as Esc does, so you can leave without a keyboard.
+- In **Joystick Config**, East is a button like the others. On a PlayStation Vita or an H133 device,
+  **Config all** therefore asks for every button before it ends. To change only a few, choose each of them
+  instead.
+- A gamepad's Start is kept for pausing or leaving a fight, whatever you choose here. Give M.U.G.E.N's
+  Start button another one, such as Select.
 
 On a keyboard, F1 starts **Config all** for player 1 and F2 starts it for player 2. **Default**
 restores a player's original buttons, and **Exit** goes back.
@@ -117,5 +123,11 @@ names](../../reference/game-files/input-names/) for every name.
 - Two gamepads control players 1 and 2.
 - A TV remote controls player 1 until a gamepad connects. Its center button is South, Back goes back
   and Menu pauses.
+
+## PlayStation Vita
+
+The console's own buttons are player 1's gamepad, and there is no player 2. Cross is South, Circle is East,
+Square is West and Triangle is North. L and R are the shoulder buttons. Change them in **Joystick Config**. [Play on a
+PlayStation Vita](../vita/#buttons) lists what each button does.
 
 **Source:** [`key_config.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-screens/src/options/key_config.rs#L1-L15)

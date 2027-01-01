@@ -418,8 +418,8 @@ impl GameState {
                 change
             }
             Screen::Options(state) => {
-                // While the key config asks for an input, a pad's East is one to bind; only the
-                // host's back button cancels it.
+                // While the key config asks for an input, a pad's East may be one to bind: the key
+                // config itself decides whether it goes back.
                 let options_input = if state.is_capturing() {
                     self.fallback_menu_input.with_exit_of(&self.input)
                 } else {

@@ -10,6 +10,7 @@
 // | window.png              | the game's window (crates/retro-mugen/src/program.rs)            |
 // | android.png             | the Android app, on Android 7 and older                          |
 // | android-foreground.png  | the Android app since Android 8, over the color in the Cargo.toml |
+// | vita.png                | the PlayStation Vita's home screen                               |
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import sharp from 'sharp';
@@ -55,6 +56,16 @@ const androidForeground = svg(around((LIGHT_RING_RADIUS * 108) / 66), whole);
 
 const drawn = (drawing, size) => sharp(drawing, { density: 300 }).resize(size, size);
 const png = (drawing, size) => drawn(drawing, size).png({ compressionLevel: 9 }).toBuffer();
+
+/**
+ * The Vita's home screen cuts the picture to a disc, so the mark fills it. The console takes only
+ * 128 by 128 pixels with a palette of 8 bits and nothing transparent.
+ */
+const vita = () =>
+  drawn(round(128), 128)
+    .flatten({ background: RING_COLOR })
+    .png({ palette: true, colors: 256, dither: 0, compressionLevel: 9 })
+    .toBuffer();
 
 /** A Windows icon: old programs read only bitmaps, so just the largest size is a PNG. */
 async function ico(sizes) {
@@ -135,6 +146,7 @@ const files = {
   'window.png': png(round(128), 128),
   'android.png': png(round(192), 192),
   'android-foreground.png': png(androidForeground, 432),
+  'vita.png': vita(),
 };
 for (const [name, bytes] of Object.entries(files)) {
   writeFileSync(new URL(name, icons), await bytes);

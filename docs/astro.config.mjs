@@ -44,6 +44,7 @@ export default defineConfig({
 						'play/linux',
 						'play/retroarch',
 						'play/h133',
+						'play/vita',
 						'play/pack',
 						'demo',
 						'play/online',

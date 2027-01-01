@@ -177,7 +177,7 @@ impl OptionsScreenState {
     }
 
     /// Whether the key config is asking for an input to bind, which takes every key and pad input
-    /// but the host's back button.
+    /// but those that end the asking.
     pub fn is_capturing(&self) -> bool {
         self.key_config().is_some_and(|key_config| key_config.asked().is_some())
     }

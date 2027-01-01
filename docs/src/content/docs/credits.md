@@ -19,6 +19,7 @@ licence](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc
 | [retro-game-engine](https://github.com/jefersondaniel/retro-game-engine), the host engine (the `rge-*` crates) | The retro-game-engine contributors | MIT or Apache-2.0 |
 | Game logic that follows [Ikemen-GO](https://github.com/ikemen-engine/Ikemen-GO), written again in Rust | The Ikemen GO contributors | MIT |
 | The Rust crates the programs use, about 480 of them | Their authors, crate by crate | Each crate's own, most of them MIT or Apache-2.0 |
+| [pthread-embedded](https://github.com/vitasdk/pthread-embedded), a thread library, only in the PlayStation Vita app | Its authors | LGPL, version 2 or later. The text is in the app's `THIRD-PARTY-NOTICES.txt` |
 | The dojo of the stage lesson, [`dojo.sff`](../examples/dojo.sff) | Made for retro-mugen | MIT |
 | The two pictures in the game's own messages (a tapping finger, a controller) | Made for retro-mugen | MIT |
 

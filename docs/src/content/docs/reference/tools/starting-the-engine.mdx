@@ -57,6 +57,8 @@ You can also set the game folder with the `RGE_CONTENT_DIR` environment variable
 - **Libretro:** the game folder is the one that contains the `.rge` file you load. This is an empty
   file that you put in the game folder. See [Play in
   RetroArch](../../../play/retroarch/#how-it-works).
+- **PlayStation Vita:** the game folder is always `ux0:data/retro-mugen` on the memory card. See [Play on a
+  PlayStation Vita](../../../play/vita/).
 
 retro-game-engine, the library retro-mugen runs on, reads `--content` and `RGE_CONTENT_DIR`. [Asset
 paths](https://jefersondaniel.com/retro-game-engine/advanced/host-integration/#asset-paths) in its
@@ -77,7 +79,8 @@ you can choose a service without changing the game's files.
 
 If the value is missing or empty, the engine uses the address in `mugen.cfg`.
 
-Libretro builds have no online play, so they read neither.
+Libretro builds, and the programs for the PlayStation Vita and the Allwinner H133, have no online play, so
+they read neither.
 
 ## The web page
 
@@ -98,7 +101,8 @@ These options choose what the build contains.
 
 ### Cargo features
 
-Choose the feature of the `retro-mugen` crate for your platform.
+Choose the feature of the `retro-mugen` crate for your platform. The programs for the PlayStation Vita and the
+Allwinner H133 are crates of their own, `retro-mugen-vita` and `retro-mugen-h133`.
 
 | Feature | What it builds |
 |---|---|
@@ -167,13 +171,14 @@ describes them.
 
 - **Memory.** The game plans to use 200 MiB. A fight's sprites, the menu screens that aren't showing
   and a storyboard's scenes get 32 MiB each. On Linux and Android, including handhelds and
-  RetroArch, the game reads how much memory the device has free when it starts. With less than about
+  RetroArch, the game reads how much memory the device has free when it starts. On a PlayStation Vita, where a
+  program has a fixed part of the memory, it reads how much of that is free. With less than about
   270 MiB free, it plans for three quarters of what is free and makes those shares smaller. However
   much is free, it limits the pictures the showing screen keeps ready, to about 30 MiB with 150 MiB
   free and 340 MiB with 1 GiB: a picture beyond the limit is decoded when it appears, so a large one
   can take a moment. The program's log says how much memory was free and what
   the game plans to use. If the largest sprites of a fight's characters need more than 32 MiB
-  together, the fight doesn't load and the game says so. The engine doesn't read the `[Misc]` cache
+  together, the fight doesn't load and the program's log says why. The engine doesn't read the `[Misc]` cache
   keys of M.U.G.E.N 1.1.
 - **Sound quality.** The game always mixes sound at 44,100 Hz in stereo, or at the device's own rate
   if it can't play that one.
@@ -189,4 +194,4 @@ describes them.
 [`mugen-ai/tests/support/test_content.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-ai/tests/support/test_content.rs),
 [`mugen-sprites/tests/partial_reads.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/mugen-sprites/tests/partial_reads.rs#L33-L39),
 [`memory_budget.rs`](https://github.com/jefersondaniel/retro-mugen/blob/289d1f749f839609e33e91ba6d29ab877f55c885/crates/retro-mugen-game/src/memory_budget.rs#L20-L79),
-[`program.rs`](https://github.com/jefersondaniel/retro-mugen/blob/289d1f749f839609e33e91ba6d29ab877f55c885/crates/retro-mugen/src/program.rs#L99-L116)
+[`program.rs`](https://github.com/jefersondaniel/retro-mugen/blob/15e3f108d9f625b9e239465da44bdde0932957ac/crates/retro-mugen/src/program.rs#L104-L122)

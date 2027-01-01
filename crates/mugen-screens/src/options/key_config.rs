@@ -7,7 +7,9 @@
 //! input binds the button asked for and leaves any other button of the column bound to it unused,
 //! Space leaves the button unused, and Esc ends the asking. The cursor then is where it was when the
 //! asking started. Esc puts the column back as it was when the asking began, which is our own rule:
-//! Ikemen-GO puts it back as it was when the screen opened.
+//! Ikemen-GO puts it back as it was when the screen opened. A pad's East ends the asking for a key
+//! as Esc does, so that a person without a keyboard isn't left waiting; the asking for a pad's
+//! button takes it as one to bind. This is our own rule too.
 
 use mugen_config::{PlayerControls, DEFAULT_KEYS, DEFAULT_PAD_LAYOUT};
 use mugen_input::{ButtonBindings, FunctionKey, InputSource, KeyCode, PlayerButton, TickInput};
@@ -254,8 +256,8 @@ struct AskedInput {
     /// Whose button it is.
     player: usize,
     button: PlayerButton,
-    /// While Config all asks: the player's controls as they were when it started, which Esc
-    /// puts back. `None` for a button asked for alone.
+    /// While Config all asks: the player's controls as they were when it started, which going
+    /// back puts back. `None` for a button asked for alone.
     before_config_all: Option<PlayerControls>,
 }
 
@@ -370,13 +372,14 @@ impl KeyConfigState {
         KeyConfigOutcome::Stays(Some(MenuSound::Done))
     }
 
-    /// A tick while the screen asks for an input. Esc ends the asking and puts back what Config all
-    /// changed since it began, our own rule, as the [module](self) says. Otherwise the tick's first
+    /// A tick while the screen asks for an input. Esc, or a pad's East while a key is asked for,
+    /// ends the asking and puts back what Config all changed since it began, our own rules, as the
+    /// [module](self) says. Otherwise the tick's first
     /// input from the configured device binds the button asked for, and Space leaves it unused;
     /// either way Config all goes on to the next button, and ends after the last, as a button asked
     /// for alone does at once. Anything else waits.
     /// Gives the sound of what it did: `cursor.done.snd` for a binding, `cancel.snd` for a button
-    /// left unused or Esc. The rest follows Ikemen-GO.
+    /// left unused or the asking ended. The rest follows Ikemen-GO.
     fn follow_asked_input(
         &mut self,
         input: &TickInput,
@@ -384,7 +387,8 @@ impl KeyConfigState {
         controls: &mut [PlayerControls; 2],
     ) -> Option<MenuSound> {
         let controls = &mut controls[asked.player];
-        if input.exit.pressed {
+        let pad_goes_back = self.device == KeyConfigDevice::Keyboard && input.menu_back.pressed;
+        if input.exit.pressed || pad_goes_back {
             if let Some(before) = asked.before_config_all {
                 *controls = before;
             }

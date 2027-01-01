@@ -35,6 +35,7 @@ both players need:
 | Web browser | Yes, if it supports WebRTC and Web Workers |
 | Android | Android 7.0 and later, in [an app you make](../../host/publish-a-game/#make-an-android-app) from a game that names a service. The demo app you can download doesn't name one. |
 | RetroArch and other libretro frontends | No. A frontend can pause, rewind or speed up the game, and an online match can't follow that. |
+| PlayStation Vita and devices with an Allwinner H133 | No |
 
 ## Play a match
 
@@ -94,7 +95,8 @@ The online service never receives your buttons, and the game's log never contain
 
 ## If Online is missing
 
-The title menu shows **Online** only when the game knows the address of an online service.
+First check that [your platform has online play](../compatibility/#where-it-runs). There, the title menu shows
+**Online** only when the game knows the address of an online service.
 
 ### Enable online play for your game
 

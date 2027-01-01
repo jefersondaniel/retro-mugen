@@ -6,7 +6,8 @@ name: Compile programs
 # - the Android app, with the free demo game inside;
 # - the libretro cores for the devices people play RetroArch on: Android and ARM Linux handhelds.
 #   Computers have the desktop programs instead;
-# - the program for Allwinner H133 devices, which have no RetroArch.
+# - the program for Allwinner H133 devices, which have no RetroArch;
+# - the PlayStation Vita app, an experiment.
 #
 # publish-release.yml calls it with the release's tag, once for macOS and once for the others, as
 # GitHub's macOS machines can take long to be free. It also runs on pull requests that change
@@ -34,6 +35,7 @@ on:
       - scripts/link-armv7-handheld.sh
       - scripts/package-*
       - crates/retro-mugen-h133/**
+      - crates/retro-mugen-vita/**
       - crates/retro-mugen/Cargo.toml
       - crates/retro-mugen/icons/**
       - crates/retro-mugen/macos/**
@@ -289,6 +291,63 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: download-h133
+          path: dist/*
+          if-no-files-found: error
+
+  # An experiment. If it fails, publish-release.yml attaches the other files all the same.
+  vita:
+    name: PlayStation Vita (experimental)
+    if: inputs.programs != 'macos'
+    runs-on: ubuntu-latest
+    # The files are attached once every job has ended, so this one doesn't keep them long.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - name: Find the engine's release
+        id: engine
+        run: |
+          version="$(sed -n 's/^rge-vita = "=\(.*\)"$/\1/p' crates/retro-mugen-vita/Cargo.toml)"
+          test -n "$version"
+          echo "tag=v$version" >>"$GITHUB_OUTPUT"
+      - name: Check out the engine, for its packaging scripts
+        uses: actions/checkout@v7
+        with:
+          repository: jefersondaniel/retro-game-engine
+          ref: refs/tags/${{ steps.engine.outputs.tag }}
+          path: retro-game-engine
+          persist-credentials: false
+      - name: Move the engine out of the game's repository
+        run: |
+          mv retro-game-engine "$RUNNER_TEMP/retro-game-engine"
+          echo "ENGINE=$RUNNER_TEMP/retro-game-engine" >>"$GITHUB_ENV"
+      - name: Install the nightly Rust its script needs
+        run: |
+          toolchain="$(grep -om 1 'nightly-[0-9-]*' "$ENGINE/scripts/vita/build.sh")"
+          rustup toolchain install "$toolchain" --profile minimal --component rust-src
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: programs-vita
+          workspaces: crates/retro-mugen-vita
+      - name: Install VitaSDK
+        run: |
+          "$ENGINE/scripts/vita/install_sdk.sh" "$RUNNER_TEMP/vitasdk"
+          echo "VITASDK=$RUNNER_TEMP/vitasdk" >>"$GITHUB_ENV"
+      - name: Package the app
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)"
+          scripts/package-vita-app.sh "$ENGINE" "dist/retro-mugen-v$version-vita.vpk"
+      - name: Check the app is whole
+        run: |
+          unzip -l dist/*.vpk | tee files.txt
+          for file in eboot.bin sce_sys/param.sfo sce_sys/icon0.png THIRD-PARTY-NOTICES.txt licences/LICENSE; do
+            grep -qF "$file" files.txt || { echo "::error::The app has no $file."; exit 1; }
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: download-vita
           path: dist/*
           if-no-files-found: error
 

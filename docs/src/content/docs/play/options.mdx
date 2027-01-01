@@ -58,7 +58,7 @@ This page is <Badge text="retro-mugen" variant="tip" />'s own.
 |---|---|
 | Online Statistics | On or Off. Shows a line of [connection numbers](../../host/#how-to-read-the-statistics) during online fights (`[Online] ShowStatistics`). This row appears only where the game offers online play. |
 | Show FPS | On or Off. Shows how many frames were drawn in the last second, in the bottom right corner of every screen (`[Video] ShowFPS`). |
-| Gamepad Vibration | On or Off. With Off, gamepads never [rumble](../../reference/game-files/input-names/#gamepad-rumble-forcefeedback) (`[Input] GamepadVibration`). |
+| Gamepad Vibration | On or Off. With Off, gamepads never [rumble](../../reference/game-files/input-names/#gamepad-rumble-forcefeedback) (`[Input] GamepadVibration`). It does nothing on a PlayStation Vita or an H133 device, which have no vibration. |
 | Stereo Sound | On or Off. With Off, sounds no longer come from the side where they happen (`[Sound] StereoEffects`). Music and sounds recorded in stereo keep their own left and right. |
 | Default Values | Resets this page. |
 | Return (Esc) | Goes back to the main page. |
@@ -154,6 +154,7 @@ All games share one storage place, called `mugen-engine`.
 | Android | `mugen-engine/` in the app's private data folder |
 | Libretro | The frontend's save folder, or the game folder if the frontend has none |
 | Allwinner H133 | `save/mugen-engine/` in the game folder |
+| PlayStation Vita | `ux0:data/rge/mugen-engine/` |
 | Web | The browser's IndexedDB for the page's site, in the database `retro-game-engine/mugen-engine` |
 
 A browser may clear its storage when space runs low.

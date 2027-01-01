@@ -69,6 +69,11 @@ step on your device, and for what works in RetroArch.
 A device with an Allwinner H133 chip, such as the SJGAM M22 Pro, has no RetroArch. [Use its own
 program](https://jefersondaniel.com/retro-mugen/play/h133/).
 
+## Play on a PlayStation Vita (experimental)
+
+There is an app for the PlayStation Vita and PlayStation TV, tried only in an emulator so far. It isn't
+in a release yet, but you can [build it from source](crates/retro-mugen-vita/) on a Linux computer.
+
 ## If something doesn't work
 
 - [Find what you see](https://jefersondaniel.com/retro-mugen/play/problems/), such as a game that

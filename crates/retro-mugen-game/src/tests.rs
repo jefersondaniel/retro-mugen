@@ -3312,6 +3312,55 @@ fn a_volume_change_on_the_options_screen_is_applied_at_once() {
     assert!(events.contains(&GameEvent::VolumesChanged(volumes)), "{events:?}");
 }
 
+/// A person with a pad and no keyboard opens Key Config, whose Config all waits for a key.
+#[test]
+fn a_pads_east_leaves_key_config_and_is_bound_in_joystick_config() {
+    use mugen_input::{InputSource, PadInput};
+    use mugen_screens::{KeyConfigItem, OptionRow};
+    let east = FrameInput {
+        menu_back_held: true,
+        first_pressed: Some(InputSource::Pad(PadInput::East)),
+        ..FrameInput::NONE
+    };
+    let asked = |game: &RetroMugenGame| options_state(game).key_config().map(|key_config| key_config.asked());
+    let mut host = Host::new();
+    let mut game = RetroMugenGame::new(1);
+    open_the_options(&mut host, &mut game);
+    let open_row = |host: &mut Host, game: &mut RetroMugenGame, row: OptionRow| {
+        for input in taps_to_the_row(options_state(game), row) {
+            host.input(game, input);
+        }
+        host.tap(game, PlayerButton::A);
+    };
+    let press_east = |host: &mut Host, game: &mut RetroMugenGame| {
+        host.input(game, east);
+        host.input(game, FrameInput::NONE);
+    };
+    let first = KeyConfigItem::Button {
+        player: 0,
+        button: PlayerButton::Up,
+    };
+    let controls = game.state().settings.controls;
+    open_row(&mut host, &mut game, OptionRow::InputConfig);
+    open_row(&mut host, &mut game, OptionRow::KeyConfig);
+    host.tap(&mut game, PlayerButton::A);
+    assert_eq!(asked(&game), Some(Some(first)));
+    press_east(&mut host, &mut game);
+    assert_eq!(asked(&game), Some(None), "it stays on the key config");
+    press_east(&mut host, &mut game);
+    assert_eq!(asked(&game), None, "back on the input page");
+    assert_eq!(game.state().settings.controls, controls);
+
+    open_row(&mut host, &mut game, OptionRow::JoystickConfig);
+    host.tap(&mut game, PlayerButton::Down);
+    host.tap(&mut game, PlayerButton::A);
+    assert_eq!(asked(&game), Some(Some(first)));
+    press_east(&mut host, &mut game);
+    assert_eq!(asked(&game), Some(None));
+    let pad = game.state().settings.controls[0].pad;
+    assert_eq!(pad.input(PlayerButton::Up), Some(PadInput::East));
+}
+
 #[test]
 fn save_and_load_on_the_options_screen_keep_and_take_back_the_settings() {
     use mugen_screens::{OptionRow, OptionSetting, OptionsMessage, SaveStatus};

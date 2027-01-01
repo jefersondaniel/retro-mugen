@@ -12,9 +12,9 @@ Find what you see, then follow the link or the advice. The guide for each device
 |---|---|
 | The game doesn't start, or closes at once | retro-mugen must know where the game is: the folder that contains `data`, with `mugen.cfg` in it. Then read [the messages](#read-the-messages). |
 | A character, stage, sound or picture is missing | [Read the messages](#read-the-messages) to find the file's name. [Pack the game](../pack/) if the file is there but written with other uppercase or lowercase letters. |
-| The select screen has no characters | `select.def` is missing or has none. [Read the messages](#read-the-messages). |
+| The select screen has no characters | `select.def` is missing or names none, or the game couldn't read the characters it names. [Read the messages](#read-the-messages) to find out. |
 | The buttons do nothing, or do something else | See [Controls](../controls/). |
-| **Online** isn't on the title menu | Check that [your platform has online play](../compatibility/#where-it-runs). If it does, the game doesn't name an online service. See [If Online is missing](../online/#if-online-is-missing). |
+| **Online** isn't on the title menu | Check that [your platform has online play](../compatibility/#where-it-runs). If it does, see [If Online is missing](../online/#if-online-is-missing). |
 | Something looks different from M.U.G.E.N 1.1 | See [Supported games and platforms](../compatibility/#how-close-it-is-to-mugen-11). |
 
 If a game works in M.U.G.E.N 1.1 but not here, [open an

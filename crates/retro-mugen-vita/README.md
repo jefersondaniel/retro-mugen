@@ -5,7 +5,7 @@ Use it to build the app you install on the console.
 
 You supply the game: the app reads it from a folder on the memory card. It is an experiment. It has run in a corrected build of the [Vita3K](https://vita3k.org) emulator, and never on a console.
 
-No release of retro-mugen has the app yet, so building it is the only way to get it.
+No release of retro-mugen has the app yet. Until one does, build it with the steps below.
 
 ## Run from the checkout
 
@@ -43,7 +43,7 @@ The folder with its files is missing: ux0:data/retro-mugen
 
 To install the same file on a console, follow the steps under *On a console* in the engine's guide, with this file in place of the demo's.
 
-**3. Play a game.** Pack your game with [retro-mugen-packer](../retro-mugen-packer/). Copy what is in the packed folder to `ux0:data/retro-mugen`, so that `data/` is directly inside. In Vita3K on Linux, that is the folder `~/.local/share/Vita3K/Vita3K/ux0/data/retro-mugen`, unless you chose another place for its files. Start **retro-mugen** again: it opens with the game's logo or title screen. When you leave with **Exit**, Vita3K itself crashes. The app has already ended by then, and nothing is lost.
+**3. Play a game.** Pack your game with [retro-mugen-packer](../retro-mugen-packer/). Copy what is in the packed folder to `ux0:data/retro-mugen`, so that `data/` is directly inside. In Vita3K on Linux, that is the folder `~/.local/share/Vita3K/Vita3K/ux0/data/retro-mugen`, unless you chose another place for its files. Start **retro-mugen** again: it opens with the game's logo or title screen. When you leave with **Exit**, the app ends normally, and then Vita3K itself crashes.
 
 ## Using it in a host
 

@@ -576,7 +576,7 @@ mod tests {
                 assert!(steps > 3, "it takes the walk, the pixels and the palette");
                 break;
             }
-            reader.want_no_sprite();
+            reader.want_no_sprite_but(None);
             assert!(!reader.is_busy(), "{steps} steps in");
             assert_eq!(read_in_parts(&mut reader, &bytes, id).0, whole, "{steps} steps in");
         }

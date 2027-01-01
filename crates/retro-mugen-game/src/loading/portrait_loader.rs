@@ -136,10 +136,10 @@ impl PortraitReader {
         }
     }
 
-    fn want_no_sprite(&mut self) {
+    fn want_no_sprite_but(&mut self, kept: Option<SpriteId>) {
         match self {
-            Self::File(reader) => reader.want_no_sprite(),
-            Self::Cache(reader) => reader.want_no_sprite(),
+            Self::File(reader) => reader.want_no_sprite_but(kept),
+            Self::Cache(reader) => reader.want_no_sprite_but(kept),
         }
     }
 
@@ -230,10 +230,11 @@ impl CharacterPortraits {
         }
     }
 
-    /// Stops reading, as no cursor is on it any more: those wanted are wanted again when one comes
-    /// back.
-    fn want_nothing(&mut self) {
-        self.reader.want_no_sprite();
+    /// Reads no large portrait, as no cursor is on it any more: those wanted are wanted again when
+    /// one comes back. The grid's goes on.
+    fn want_no_large(&mut self, sprites: &ReadSprites) {
+        let for_the_grid = sprites.small.filter(|_| self.needs_reading_for_the_grid());
+        self.reader.want_no_sprite_but(for_the_grid);
         for read in &mut self.large {
             if *read == PortraitRead::Wanted {
                 *read = PortraitRead::NotWanted;
@@ -524,18 +525,22 @@ impl PortraitLoader {
         }
     }
 
-    /// Lets go of what was fetched and decoded for characters no cursor is on any more: it needn't
-    /// wait for one to come back. Only once, as another reader may be going through the same file.
+    /// Stops reading the large portraits of characters no cursor is on any more, so that each that
+    /// arrives is needed. What was fetched and decoded for them goes: it needn't wait for a cursor
+    /// to come back. Only once, as another reader may be going through the same file.
     fn let_go_of_reads_left(&mut self, needed: &NeededPortraits, files: &mut FileCache) {
         for (index, portraits) in self.characters.iter_mut().enumerate() {
+            let for_the_grid = portraits.needs_reading_for_the_grid();
+            let for_a_cursor = portraits.large.contains(&PortraitRead::Wanted);
             let left = portraits.reader.is_busy()
-                && !portraits.needs_reading_for_the_grid()
+                && (for_a_cursor || !for_the_grid)
                 && needed.places_of(CharacterReference(index)).is_empty();
             if !left {
                 continue;
             }
-            portraits.want_nothing();
-            if let Some(path) = portraits.path() {
+            portraits.want_no_large(&self.sprites);
+            // The grid's read goes on in the same file.
+            if let (false, Some(path)) = (for_the_grid, portraits.path()) {
                 files.abandon_range(path);
             }
         }
@@ -662,7 +667,8 @@ impl PortraitLoader {
         changes.push(portrait_change(character, PortraitKind::Large(places), result));
     }
 
-    /// Makes room for one more character's large portraits: the oldest not needed goes.
+    /// Makes room for one more character's large portraits: the oldest not needed goes. There is one,
+    /// as only portraits needed arrive, and there are no more places than characters kept.
     fn keep_large(
         &mut self,
         character: CharacterReference,
@@ -1156,6 +1162,8 @@ mod tests {
         files: FileCache,
         contents: HashMap<String, Vec<u8>>,
         delay: usize,
+        /// A file whose answers stay on their way until let through.
+        held_back: Option<&'static str>,
         /// Reads on their way, with the frames left before their answer.
         in_flight: Vec<(usize, FileRequest)>,
         changes: Vec<PortraitChange>,
@@ -1180,6 +1188,7 @@ mod tests {
                 files: FileCache::new(),
                 contents,
                 delay,
+                held_back: None,
                 in_flight: Vec::new(),
                 changes: Vec::new(),
             }
@@ -1209,8 +1218,9 @@ mod tests {
                 }
                 let mut index = 0;
                 while index < self.in_flight.len() {
-                    if self.in_flight[index].0 > 0 {
-                        self.in_flight[index].0 -= 1;
+                    let (frames_left, request) = &mut self.in_flight[index];
+                    if *frames_left > 0 || self.held_back == Some(request.path.as_str()) {
+                        *frames_left = frames_left.saturating_sub(1);
                         index += 1;
                         continue;
                     }
@@ -1418,6 +1428,30 @@ mod tests {
             "{reached:?} of {}",
             file.len()
         );
+    }
+
+    /// Both players have picked a leader and are on a partner, as in Team Versus, when the file of
+    /// a character passed over before answers with every portrait at once.
+    #[test]
+    fn a_character_passed_over_before_its_grid_portrait_came_makes_no_fifth_large_one() {
+        use LargePortraitPlace::{Face, Versus};
+        let passed_over = CharacterReference(4);
+        let mut visit = Visit::new(5, PortraitSprites::default(), every_portrait(), 0);
+        visit.held_back = Some("chars/c4/c4.sff");
+        visit.frames(Some(passed_over), 1);
+        let needed = [Face(0), Face(1), Versus(0), Versus(1)]
+            .into_iter()
+            .enumerate()
+            .fold(NeededPortraits::default(), |needed, (index, place)| {
+                needed.with(place, Some(CharacterReference(index)))
+            });
+        visit.frames_needing(needed, FRAMES);
+        assert_eq!(visit.loader.large_kept.len(), LARGE_PORTRAITS_KEPT);
+        visit.held_back = None;
+        visit.frames_needing(needed, FRAMES);
+        assert!(!visit.loader.characters[passed_over.0].needs_reading_for_the_grid());
+        assert_eq!(visit.loader.large_kept.len(), LARGE_PORTRAITS_KEPT);
+        assert_eq!(visit.large_arrivals_and_drops(passed_over), (0, 0));
     }
 
     #[test]

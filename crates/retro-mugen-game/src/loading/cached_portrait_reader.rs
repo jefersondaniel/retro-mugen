@@ -40,8 +40,8 @@ impl CachedPortraitReader {
         }
     }
 
-    pub(super) fn want_no_sprite(&mut self) {
-        self.wanted.clear();
+    pub(super) fn want_no_sprite_but(&mut self, kept: Option<SpriteId>) {
+        self.wanted.retain(|&id| Some(id) == kept);
     }
 
     /// Whether any sprite wanted isn't decoded yet.

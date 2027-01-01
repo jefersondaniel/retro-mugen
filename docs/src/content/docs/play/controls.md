@@ -76,7 +76,9 @@ While the game asks for a button:
 - Press Space to leave the button unused.
 - Press Esc to stop. If you chose **Config all**, this also puts back the buttons you had before.
 - If you press a key that another of your buttons uses, that other button becomes unused.
-- Without a keyboard, press the gamepad button it has now to keep it.
+- In **Key Config**, East on a gamepad stops too, as Esc does, so you can leave without a keyboard.
+- In **Joystick Config**, East is a button like the others. To keep a button as it is, press what it
+  has now.
 
 On a keyboard, F1 starts **Config all** for player 1 and F2 starts it for player 2. **Default**
 restores a player's original buttons, and **Exit** goes back.

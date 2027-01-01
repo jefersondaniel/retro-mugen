@@ -599,6 +599,69 @@ fn esc_puts_back_the_column_and_ends_on_config_all() {
     assert_eq!(binding.cursor(), KeyConfigItem::ConfigAll { player: 1 });
 }
 
+/// A pad's East as the host gives it: what goes back in menus, and the input pressed.
+fn east() -> FrameInput {
+    FrameInput {
+        menu_back_held: true,
+        ..pressing(InputSource::Pad(PadInput::East))
+    }
+}
+
+#[test]
+fn a_pads_east_ends_the_asking_for_a_key_as_esc_does() {
+    let mut binding = Binding::on(KeyConfigDevice::Keyboard);
+    let before = binding.controls;
+    binding.run(function_key(FunctionKey::F1));
+    binding.run(key(KeyCode::KeyI));
+    assert_ne!(binding.controls, before);
+    assert_eq!(binding.run(east()), CANCEL_SOUND);
+    assert_eq!(binding.controls, before, "what Config all changed is put back");
+    assert_eq!(binding.asked(), None);
+    assert_eq!(binding.cursor(), KeyConfigItem::ConfigAll { player: 0 });
+
+    // A button asked for alone, from its row.
+    binding.press(PlayerButton::Down, 1);
+    binding.run(held(PlayerButton::A));
+    assert_eq!(binding.asked(), Some(button(0, PlayerButton::Up)));
+    assert_eq!(binding.run(east()), CANCEL_SOUND);
+    assert_eq!(binding.controls, before);
+    assert_eq!(binding.asked(), None);
+    assert_eq!(binding.cursor(), button(0, PlayerButton::Up));
+    assert_eq!(binding.run(east()), KeyConfigOutcome::Leaves, "the next one leaves");
+}
+
+#[test]
+fn only_a_pads_east_ends_the_asking_for_a_key_and_no_other_pad_input_does() {
+    let mut binding = Binding::on(KeyConfigDevice::Keyboard);
+    binding.run(function_key(FunctionKey::F1));
+    for input in [PadInput::South, PadInput::North, PadInput::LeftShoulder] {
+        assert_eq!(binding.run(pressing(InputSource::Pad(input))), NOTHING, "{input:?}");
+    }
+    assert_eq!(binding.asked(), Some(button(0, PlayerButton::Up)));
+    // A key already bound to B, the button a pad's East is, binds as any other.
+    let period = FrameInput {
+        first_pressed: Some(InputSource::Key(KeyCode::Period)),
+        ..held(PlayerButton::B)
+    };
+    assert_eq!(binding.run(period), DONE_SOUND);
+    assert_eq!(
+        binding.bound(0, PlayerButton::Up),
+        Some(InputSource::Key(KeyCode::Period))
+    );
+}
+
+#[test]
+fn a_pads_east_is_bound_while_a_pads_button_is_asked_for() {
+    let mut binding = Binding::on(KeyConfigDevice::Joystick);
+    binding.run(function_key(FunctionKey::F1));
+    assert_eq!(binding.run(east()), DONE_SOUND);
+    assert_eq!(
+        binding.bound(0, PlayerButton::Up),
+        Some(InputSource::Pad(PadInput::East))
+    );
+    assert_eq!(binding.asked(), Some(button(0, PlayerButton::Down)), "it goes on");
+}
+
 #[test]
 fn joystick_config_takes_pad_inputs_and_space_and_leaves_the_keys_alone() {
     let mut binding = Binding::on(KeyConfigDevice::Joystick);

@@ -124,9 +124,10 @@ struct TrueTypeFaces {
     name: String,
 }
 
-/// An engine font, and what it was made from.
-struct MadeFont {
-    from: Arc<MugenFont>,
+/// How an engine font draws a M.U.G.E.N font's glyphs: texts for which it is the same are written
+/// with one engine font, whatever bank each is in.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) struct DrawnGlyphs {
     /// How its glyphs are mirrored, each about its own axis: always not, for a TrueType font,
     /// whose text mirrors as a whole.
     flip: Flip,
@@ -137,6 +138,31 @@ struct MadeFont {
     /// The glyphs it holds drawn in their own sprite's palette, as true-colour pixels
     /// (`FontFile::own_palette_glyphs`): none for most fonts, whose banks then share it.
     own_palette: GlyphCodes,
+}
+
+impl DrawnGlyphs {
+    /// Those of a text in colour bank `bank` of `font`, facing as `flip` says.
+    pub(crate) fn of(font: &MugenFont, flip: Flip, bank: i32) -> Self {
+        match font {
+            MugenFont::Bitmap(bitmap) => Self {
+                flip,
+                group: bitmap.drawn_group(bank),
+                own_palette: bitmap.own_palette_glyphs(bank),
+            },
+            // It has no palettes.
+            MugenFont::TrueType(_) => Self {
+                flip: Flip::default(),
+                group: Some(0),
+                own_palette: GlyphCodes::NONE,
+            },
+        }
+    }
+}
+
+/// An engine font, and what it was made from.
+struct MadeFont {
+    from: Arc<MugenFont>,
+    drawn: DrawnGlyphs,
     /// The letters it was made for: every one, unless it was made for one text alone.
     letters: GlyphCodes,
     font: ScreenFont,
@@ -207,7 +233,7 @@ impl ScreenFonts {
         };
         let group = bitmap.drawn_group(bank);
         let made = |made: &MadeFont| {
-            Arc::ptr_eq(&made.from, font) && made.group == group && made.letters.contains_all(letters)
+            Arc::ptr_eq(&made.from, font) && made.drawn.group == group && made.letters.contains_all(letters)
         };
         let Some(glyphs) = group.and_then(|group| bitmap.group_glyphs(group)) else {
             return false;
@@ -263,18 +289,13 @@ impl ScreenFonts {
     /// Where the engine font of a bitmap font is that [`facing`](Self::facing) gives, when one made
     /// before has `letters`.
     fn made_index(&self, font: &Arc<MugenFont>, flip: Flip, bank: i32, letters: GlyphCodes) -> Option<usize> {
-        let MugenFont::Bitmap(bitmap) = font.as_ref() else {
+        if matches!(font.as_ref(), MugenFont::TrueType(_)) {
             return None;
-        };
-        let group = bitmap.drawn_group(bank);
-        let own_palette = bitmap.own_palette_glyphs(bank);
-        self.fonts.iter().position(|made| {
-            Arc::ptr_eq(&made.from, font)
-                && made.flip == flip
-                && made.group == group
-                && made.own_palette == own_palette
-                && made.letters.contains_all(letters)
-        })
+        }
+        let drawn = DrawnGlyphs::of(font, flip, bank);
+        self.fonts
+            .iter()
+            .position(|made| Arc::ptr_eq(&made.from, font) && made.drawn == drawn && made.letters.contains_all(letters))
     }
 
     /// The engine font [`facing`](Self::facing) gives, but made with `letters` alone when none made
@@ -297,27 +318,21 @@ impl ScreenFonts {
                 })
             }
         };
-        let group = bitmap.drawn_group(bank);
-        let own_palette = bitmap.own_palette_glyphs(bank);
+        let drawn = DrawnGlyphs::of(font, flip, bank);
         let index = match self.made_index(font, flip, bank, letters) {
             Some(index) => index,
             None => {
-                let shown = ShownGlyphs {
-                    group,
-                    own_palette,
-                    letters,
-                };
                 let mut read = self
                     .reading
-                    .take_if(|reading| reading.is_of(font, group, letters) && own_palette.is_empty())
+                    .take_if(|reading| reading.is_of(font, drawn.group, letters) && drawn.own_palette.is_empty())
                     .map_or_else(ReadPictures::new, |reading| reading.pictures);
                 let made = match bitmap_font(
                     renderer,
                     bitmap,
-                    shown,
+                    drawn,
+                    letters,
                     &mut read,
                     &mut self.palettes,
-                    flip,
                     &mut self.held_bytes,
                 ) {
                     Ok(made) => made,
@@ -328,9 +343,7 @@ impl ScreenFonts {
                 };
                 self.fonts.push(MadeFont {
                     from: font.clone(),
-                    flip,
-                    group,
-                    own_palette,
+                    drawn,
                     letters,
                     font: made,
                     truetype: None,
@@ -436,10 +449,7 @@ impl ScreenFonts {
         };
         Ok(Some(MadeFont {
             from: font.clone(),
-            flip: Flip::default(),
-            group: Some(0),
-            // A TrueType font has no palettes.
-            own_palette: GlyphCodes::NONE,
+            drawn: DrawnGlyphs::of(font, Flip::default(), 0),
             letters: GlyphCodes::ALL,
             font: ScreenFont::TrueType {
                 font: renderer.create_ttf_font(drawn)?,
@@ -516,41 +526,30 @@ fn lacks_japanese_letters(face: &TtfFontData, text: &str) -> bool {
         .any(|letter| !letter.is_control() && !face.has_glyph(letter) && japanese_face_may_draw(letter))
 }
 
-/// Which of a bitmap font's glyphs an engine font holds, and how.
-#[derive(Clone, Copy)]
-struct ShownGlyphs {
-    /// The sprite group whose glyphs it holds; `None` for one the file doesn't have.
-    group: Option<i32>,
-    /// Those drawn in their own sprite's palette.
-    own_palette: GlyphCodes,
-    /// The letters it is made for.
-    letters: GlyphCodes,
-}
-
-/// The engine font of a bitmap font's glyphs `shown`, mirrored as `flip` says: a font without
+/// The engine font of `letters` among a bitmap font's glyphs, drawn as `drawn` says: a font without
 /// glyphs for a group the file doesn't have, each character taking a cell's room.
 fn bitmap_font(
     renderer: &mut Renderer,
     font: &FontFile,
-    shown: ShownGlyphs,
+    drawn: DrawnGlyphs,
+    letters: GlyphCodes,
     read: &mut ReadPictures,
     palettes: &mut PaletteCache,
-    flip: Flip,
     page_bytes: &mut u64,
 ) -> anyhow::Result<ScreenFont> {
     let (made, lettered);
-    let group_glyphs = shown.group.and_then(|group| font.group_glyphs(group));
+    let group_glyphs = drawn.group.and_then(|group| font.group_glyphs(group));
     let wanted = match group_glyphs {
-        Some(glyphs) if shown.letters != GlyphCodes::ALL => {
-            lettered = glyphs.only(shown.letters);
+        Some(glyphs) if letters != GlyphCodes::ALL => {
+            lettered = glyphs.only(letters);
             Some(&lettered)
         }
         glyphs => glyphs,
     };
     let glyphs = match wanted {
-        Some(glyphs) if shown.own_palette.is_empty() => glyphs,
+        Some(glyphs) if drawn.own_palette.is_empty() => glyphs,
         Some(glyphs) => {
-            made = glyphs.with_own_palettes_drawn(shown.own_palette);
+            made = glyphs.with_own_palettes_drawn(drawn.own_palette);
             &made
         }
         None => {
@@ -564,7 +563,7 @@ fn bitmap_font(
         read,
         palettes,
         renderer.max_texture_size(),
-        flip,
+        drawn.flip,
         page_bytes,
     )?;
     Ok(ScreenFont::Bitmap {

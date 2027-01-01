@@ -194,6 +194,26 @@ fn words_wrap_between_words_and_the_screens_edge_counts_without_a_window() {
     );
 }
 
+/// Makes what `texts`, none of which changes, are written with.
+fn make_fonts_of(page: &mut Page, texts: &[&ElementDefinition]) {
+    let sprites = sprite_file_of(&[], |_| 0);
+    let animations = AnimationFile::default();
+    let mut shown = Shown::default();
+    for text in texts {
+        let from = DrawnFrom {
+            sprites: &sprites,
+            animations: &animations,
+            fonts: &page.fonts,
+        };
+        shown.list_unchanging(text, from).unwrap();
+    }
+    let mut making = ElementMaking::new(&mut page.images, shown);
+    while !making
+        .advance(&mut page.renderer, &mut page.images, PreparationBudget::WHOLE)
+        .unwrap()
+    {}
+}
+
 /// A text of a screen played on the stage after a match is made with its own letters alone, and
 /// written with those though it wraps.
 #[test]
@@ -206,18 +226,7 @@ fn a_wrapped_text_is_written_with_the_letters_made_for_it() {
     let sprites = sprite_file_of(&[], |_| 0);
     let animations = AnimationFile::default();
     let space = CoordinateSpace::fit_width(Size::new(320, 240), 320);
-    let mut shown = Shown::default();
-    let from = DrawnFrom {
-        sprites: &sprites,
-        animations: &animations,
-        fonts: &page.fonts,
-    };
-    shown.list_unchanging(&element, from).unwrap();
-    let mut making = ElementMaking::new(&mut page.images, shown);
-    while !making
-        .advance(&mut page.renderer, &mut page.images, PreparationBudget::WHOLE)
-        .unwrap()
-    {}
+    make_fonts_of(&mut page, &[&element]);
     let made_for_it = page.images.fonts().held_bytes();
     assert!(made_for_it > 0);
 
@@ -247,4 +256,14 @@ fn a_wrapped_text_is_written_with_the_letters_made_for_it() {
         made_for_it,
         "no other font is made for it"
     );
+}
+
+#[test]
+fn texts_in_two_banks_of_a_font_are_written_with_one_engine_font() {
+    let mut page = Page::new(font());
+    let text = TextFile::parse("[Screen]\nyes.font = 1,0,1\nyes.text = \"AB\"\nno.font = 1,1,1\nno.text = \"BC\"\n");
+    let section = text.section("Screen").unwrap();
+    let [yes, no] = ["yes", "no"].map(|name| ElementDefinition::from_section(section, name));
+    make_fonts_of(&mut page, &[&yes, &no]);
+    assert_eq!(page.images.fonts().made_fonts(), 1, "B is made once");
 }

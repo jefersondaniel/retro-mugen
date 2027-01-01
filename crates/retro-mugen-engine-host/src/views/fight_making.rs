@@ -13,7 +13,7 @@ use mugen_fonts::{Font, GlyphCodes};
 use mugen_sprites::SpriteFile;
 use retro_mugen_game::{FightResources, FightSprites, MemoryBudget};
 
-use crate::images::{ScreenImages, SharedFonts};
+use crate::images::{DrawnGlyphs, ScreenImages, SharedFonts};
 use crate::views::background::copy_plan::ANIMATION_MASK;
 use crate::views::fight_screen_view::drawn_layer;
 use crate::views::picture_plan::{PicturePlan, PlanProgress, PreparationBudget};
@@ -31,6 +31,11 @@ struct WantedFont {
 }
 
 impl WantedFont {
+    /// How its glyphs are drawn: two banks of a font mostly draw them alike.
+    fn drawn_glyphs(&self) -> DrawnGlyphs {
+        DrawnGlyphs::of(&self.font, self.flip, self.bank)
+    }
+
     /// Makes the next of it into `images`, `pixels` of its letters or the font itself. True when
     /// some was left to make, and while its texts wait for a face being fetched.
     fn make(&self, renderer: &mut Renderer, images: &mut ScreenImages, pixels: u64) -> anyhow::Result<bool> {
@@ -199,9 +204,8 @@ impl Shown {
     /// Adds `wanted`, its text with those wanted of the same font already: texts that one engine font
     /// writes share it.
     fn want(&mut self, wanted: WantedFont) {
-        let same = |known: &&mut WantedFont| {
-            Arc::ptr_eq(&known.font, &wanted.font) && known.flip == wanted.flip && known.bank == wanted.bank
-        };
+        let drawn = wanted.drawn_glyphs();
+        let same = |known: &&mut WantedFont| Arc::ptr_eq(&known.font, &wanted.font) && known.drawn_glyphs() == drawn;
         match self.fonts.iter_mut().find(same) {
             Some(known) => match (&mut known.text, wanted.text) {
                 (Some(known), Some(added)) => known.push_str(&added),

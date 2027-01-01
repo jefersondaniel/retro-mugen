@@ -40,5 +40,19 @@ trap 'rm -rf "$licences"' EXIT
 mkdir "$licences/licences"
 cp "$root/LICENSE" "$root/THIRD-PARTY-NOTICES.md" "$root"/crates/retro-mugen-engine-host/fonts/*-LICENSE.txt \
   "$licences/licences/"
+# THIRD-PARTY-NOTICES.txt tells players how to put their own build of pthread-embedded in the program, as
+# its licence asks. Its last step runs the engine's script, which needs the lock file copied above.
+cat >"$licences/licences/REBUILDING.txt" <<'TEXT'
+How to put your version of pthread-embedded in this program
+
+The steps are at the start of THIRD-PARTY-NOTICES.txt, in the folder above this one. Follow steps 1 to 3
+there. Then do this in place of step 4:
+
+4. In the engine's source, install the Rust toolchain that CONTRIBUTING.md names for the Vita. In the
+   program's source, delete crates/retro-mugen-vita/target if it exists, and run
+   scripts/package-vita-app.sh <the engine's source> retro-mugen-vita.vpk
+
+The last line it prints names the file it made.
+TEXT
 (cd "$licences" && zip --quiet --recurse-paths "$app" licences)
 echo "package-vita-app: $app"

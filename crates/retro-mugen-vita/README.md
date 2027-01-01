@@ -9,7 +9,7 @@ No release of retro-mugen has the app yet, so building it is the only way to get
 
 ## Run from the checkout
 
-You build the app on an x86-64 Linux computer, from the root of the repository. You need Rust from [rustup](https://rustup.rs/), Python 3.11 or newer, `zip`, and the source of [retro-game-engine](https://github.com/jefersondaniel/retro-game-engine), which has the scripts that make the package. Take the release that [Cargo.toml](Cargo.toml) has of `rge-vita`:
+You build the app on an x86-64 Linux computer, from the root of the repository. You need Rust from [rustup](https://rustup.rs/), Python 3.11 or newer, `zip`, `unzip`, and the source of [retro-game-engine](https://github.com/jefersondaniel/retro-game-engine), which has the scripts that make the package. Take the release that [Cargo.toml](Cargo.toml) has of `rge-vita`:
 
 ```sh
 version="$(sed -n 's/^rge-vita = "\(.*\)"$/\1/p' crates/retro-mugen-vita/Cargo.toml)"

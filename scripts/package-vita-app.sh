@@ -54,5 +54,11 @@ there. Then do this in place of step 4:
 
 The last line it prints names the file it made.
 TEXT
-(cd "$licences" && zip --quiet --recurse-paths "$app" licences)
+# A reader of THIRD-PARTY-NOTICES.txt meets that step first, so its packaged copy starts by naming the other.
+notices="THIRD-PARTY-NOTICES.txt"
+{
+  printf 'For this program, licences/REBUILDING.txt replaces step 4 below.\n\n'
+  unzip -p "$app" "$notices"
+} >"$licences/$notices"
+(cd "$licences" && zip --quiet --recurse-paths "$app" licences "$notices")
 echo "package-vita-app: $app"

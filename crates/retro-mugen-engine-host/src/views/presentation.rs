@@ -128,7 +128,7 @@ pub struct Presentation {
     /// The menu screens whose texts, made ahead, wanted the Japanese face before it was here:
     /// not made ahead again until it is.
     wants_face: [bool; MENU_SCREEN_COUNT],
-    /// What the last frame drawn showed.
+    /// What the last frame drawn showed. `None` for black.
     drawn: Option<Drawn>,
     /// Whether the game waits for a menu screen, what stays on screen set.
     holding: bool,
@@ -1195,8 +1195,9 @@ impl Presentation {
         let waits = view.make_scene(renderer, resources, fight, state, PreparationBudget::WHILE_WAITING)?;
         if waits {
             view.hide(renderer)?;
-            clear_to_black(renderer);
-            self.holding = true;
+            // Nothing drawn before it stays: not the fight's last frame, which may not be all black.
+            self.drawn = None;
+            self.hold_for_screen(renderer);
         }
         Ok(waits)
     }

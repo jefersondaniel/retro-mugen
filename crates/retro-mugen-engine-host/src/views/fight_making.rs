@@ -25,8 +25,26 @@ struct WantedFont {
     font: Arc<Font>,
     flip: Flip,
     bank: i32,
-    /// The letters it is made for.
-    letters: GlyphCodes,
+    /// The texts written with it, one after the other. `None` when one of them changes: it is then
+    /// made with every letter.
+    text: Option<String>,
+}
+
+impl WantedFont {
+    /// Makes the next of it into `images`, `pixels` of its letters or the font itself. True when
+    /// some was left to make, and while its texts wait for a face being fetched.
+    fn make(&self, renderer: &mut Renderer, images: &mut ScreenImages, pixels: u64) -> anyhow::Result<bool> {
+        let fonts = images.fonts();
+        if let (Font::TrueType(truetype), Some(text)) = (self.font.as_ref(), &self.text) {
+            return Ok(fonts.truetype_writing(renderer, &self.font, truetype, text)?.is_none());
+        }
+        let letters = self.text.as_deref().map_or(GlyphCodes::ALL, GlyphCodes::of_text);
+        if fonts.read_ahead(&self.font, self.bank, letters, pixels) {
+            return Ok(true);
+        }
+        fonts.make(renderer, &self.font, self.flip, self.bank, letters)?;
+        Ok(false)
+    }
 }
 
 /// The pictures and fonts of some elements being made.
@@ -45,7 +63,8 @@ impl ElementMaking {
     }
 
     /// Makes the next of the pictures that `budget` allows, then the fonts, a few letters or a font
-    /// a call, and has the GPU take what is made. True when nothing was left to make.
+    /// a call, and has the GPU take what is made. True when nothing was left to make: a text that
+    /// doesn't change is then written at once, as no face it needs is still being fetched.
     pub(crate) fn advance(
         &mut self,
         renderer: &mut Renderer,
@@ -55,9 +74,7 @@ impl ElementMaking {
         if !self.progress.is_finished(&self.plan) {
             self.progress.make(renderer, images, &self.plan, budget)?;
         } else if let Some(wanted) = self.fonts.front() {
-            let fonts = images.fonts();
-            if !fonts.read_ahead(&wanted.font, wanted.bank, wanted.letters, budget.pixels()) {
-                fonts.make(renderer, &wanted.font, wanted.flip, wanted.bank, wanted.letters)?;
+            if !wanted.make(renderer, images, budget.pixels())? {
                 self.fonts.pop_front();
             }
         } else {
@@ -146,21 +163,22 @@ impl Shown {
     /// Lists the pictures `element` shows, or the whole font it is written with, for an element of a
     /// screen some texts of which change.
     fn list(&mut self, element: &ElementDefinition, from: DrawnFrom) -> anyhow::Result<()> {
-        self.list_written(element, from, |_| GlyphCodes::ALL)
+        self.list_written(element, from, |_| None)
     }
 
     /// Lists the pictures `element` shows, or the letters of its font it writes, for an element of a
     /// screen none of whose texts change.
     pub(crate) fn list_unchanging(&mut self, element: &ElementDefinition, from: DrawnFrom) -> anyhow::Result<()> {
-        self.list_written(element, from, GlyphCodes::of_text)
+        self.list_written(element, from, |text| Some(text.to_string()))
     }
 
-    /// Lists what `element` shows: of its font, the letters `letters` gives for its text.
+    /// Lists what `element` shows: of its font, the letters of what `kept` gives for its text, every
+    /// letter for `None`.
     fn list_written(
         &mut self,
         element: &ElementDefinition,
         from: DrawnFrom,
-        letters: impl FnOnce(&str) -> GlyphCodes,
+        kept: impl FnOnce(&str) -> Option<String>,
     ) -> anyhow::Result<()> {
         if !element.draws_something() || drawn_layer(element).is_none() {
             return Ok(());
@@ -169,7 +187,7 @@ impl Shown {
             ElementPicture::Still(sprite) => self.plan.list(from.sprites, sprite, ANIMATION_MASK),
             ElementPicture::Action(animation) => self.plan.list_animation(animation, from.sprites)?,
             ElementPicture::Text => {
-                if let Some(wanted) = wanted_font(element, from.fonts, letters) {
+                if let Some(wanted) = wanted_font(element, from.fonts, kept) {
                     self.want(wanted);
                 }
             }
@@ -178,37 +196,40 @@ impl Shown {
         Ok(())
     }
 
-    /// Adds `wanted`, its letters with those wanted of the same font already: texts of one font share
-    /// it.
+    /// Adds `wanted`, its text with those wanted of the same font already: texts that one engine font
+    /// writes share it.
     fn want(&mut self, wanted: WantedFont) {
         let same = |known: &&mut WantedFont| {
             Arc::ptr_eq(&known.font, &wanted.font) && known.flip == wanted.flip && known.bank == wanted.bank
         };
         match self.fonts.iter_mut().find(same) {
-            Some(known) => known.letters = known.letters.and(wanted.letters),
+            Some(known) => match (&mut known.text, wanted.text) {
+                (Some(known), Some(added)) => known.push_str(&added),
+                (known, _) => *known = None,
+            },
             None => self.fonts.push_back(wanted),
         }
     }
 }
 
-/// The font `element` is written with, and the letters of it `letters` gives for its text. None for
-/// a turned text, whose letters are sprites, and for one that isn't among `fonts`.
+/// The font `element` is written with, for what `kept` gives for its text. None for a turned text of
+/// a bitmap font, whose letters are sprites, and for one whose font isn't among `fonts`.
 fn wanted_font(
     element: &ElementDefinition,
     fonts: &MotifFonts,
-    letters: impl FnOnce(&str) -> GlyphCodes,
+    kept: impl FnOnce(&str) -> Option<String>,
 ) -> Option<WantedFont> {
     let ElementType::Text { font: selection, text } = &element.element_type else {
         return None;
     };
-    if LetterTurn::of(element, None).is_some() {
+    let font = font_named(fonts, *selection)?;
+    if matches!(font.as_ref(), Font::Bitmap(_)) && LetterTurn::of(element, None).is_some() {
         return None;
     }
-    let font = font_named(fonts, *selection)?;
     Some(WantedFont {
         font: Arc::clone(font),
         flip: element.flip,
         bank: selection.bank,
-        letters: letters(text),
+        text: kept(text),
     })
 }

@@ -123,7 +123,8 @@ impl StageSceneView {
     }
 
     /// Makes the next of what `scene` shows that `budget` allows, and its texts once all of that is
-    /// made. True while some was left to make: `scene` can't show yet.
+    /// made and any face they need is here. True while some was left to make: `scene` can't show
+    /// yet.
     pub(crate) fn advance(
         &mut self,
         renderer: &mut Renderer,
@@ -175,12 +176,9 @@ impl StageSceneView {
                 let definitions = motif.continue_screen.elements();
                 let frames = elements.frames(definitions, &fight.fight_screen.animations);
                 let shown = state.choice.shown_elements();
-                for (index, view) in views.iter_mut().enumerate() {
-                    if let Some(layer) = drawn_layer(definitions[index]).map(layer_index) {
-                        view.write_waiting_text(renderer, images, &mut self.layers[layer], &fight.fonts)?;
-                    }
-                    view.set_visible(renderer, shown[index])?;
-                    view.show_frame(renderer, images, &fight.fight_sprites, frames[index])?;
+                for ((view, shown), frame) in views.iter_mut().zip(shown).zip(frames) {
+                    view.set_visible(renderer, shown)?;
+                    view.show_frame(renderer, images, &fight.fight_sprites, frame)?;
                 }
                 return Ok(());
             }
@@ -193,9 +191,6 @@ impl StageSceneView {
             _ => return Ok(()),
         };
         let [frame] = elements.frames([definition], &motif.animations);
-        if let Some(layer) = drawn_layer(definition).map(layer_index) {
-            view.write_waiting_text(renderer, images, &mut self.layers[layer], &resources.fonts)?;
-        }
         view.set_visible(renderer, true)?;
         view.show_frame(renderer, images, &resources.motif_sprites, frame)
     }

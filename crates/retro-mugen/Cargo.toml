@@ -33,6 +33,8 @@ app-id = "com.jefersondaniel.retromugen"
 label = "retro-mugen"
 # Stored as they are, so that reading one sprite doesn't decompress the file from its start.
 no-compress = ["sff"]
+# Online play. Without it Android lets the app open no connection at all.
+permissions = ["android.permission.INTERNET"]
 # Drawn by docs/scripts/draw-icons.mjs. The color is the outer ring's.
 icon = "icons/android.png"
 icon-foreground = "icons/android-foreground.png"

@@ -28,8 +28,11 @@ You need:
 
 2. [Pack your game](../pack/) on the computer.
 
-3. Open VitaShell on the console and press **Select** to connect it to the computer. VitaShell uses USB until you
-   change that. A PlayStation TV uses FTP by itself.
+3. Open VitaShell on the console. If your memory card is a microSD card in an adapter in the game card slot, press
+   **Start**, change **USB device** to **sd2vita**, and press **Start** again. Otherwise USB shows another card.
+
+   Then press **Select** to connect the console to the computer. VitaShell uses USB until you change that. A
+   PlayStation TV uses FTP by itself.
 
    - **With USB**, connect the cable. The memory card appears on the computer as a drive. If VitaShell says that
      `This feature requires extended permissions`, use FTP, which needs none. The other way is to turn on **Enable
@@ -51,9 +54,7 @@ You need:
    └── stages/
    ```
 
-   `ux0:` is the memory card, or the built-in memory of a console without one. If yours is a microSD card in an
-   adapter in the game card slot, USB shows it only after you press **Start** in VitaShell and change **USB device**
-   to **sd2vita**.
+   `ux0:` is the memory card, or the built-in memory of a console without one.
 
 5. Copy the `.vpk` file to the folder `data` of the memory card too. If you used USB, eject the drive on the
    computer. Then choose **Cancel** on the console to close the connection.

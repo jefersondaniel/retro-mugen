@@ -34,7 +34,7 @@ VITASDK=~/vitasdk scripts/package-vita-app.sh ~/retro-game-engine retro-mugen-vi
 
 The last line it prints names the file it made.
 
-**2. Start it without a game.** You need an emulator, Vita3K. Its release 0.2.1 skips two of the processor's instructions, so some calculations come out wrong. The engine's guide, [PlayStation Vita](https://jefersondaniel.com/retro-game-engine/advanced/playstation-vita/), names the corrected build that this app was tried in. Set it up with [Vita3K's quickstart](https://vita3k.org/quickstart.html), but leave out its firmware and font packages, which this app doesn't need. Install the file with **File > Install Archive**, then start **retro-mugen**. The app has no game to open yet, so it must say:
+**2. Start it without a game.** You need an emulator, Vita3K. This app was tried only in a corrected version of it, which you build yourself: the engine's guide, [PlayStation Vita](https://jefersondaniel.com/retro-game-engine/advanced/playstation-vita/), links to it. Vita3K's own release 0.2.1 skips two of the processor's instructions, so some calculations come out wrong there. Set up either one as [Vita3K's quickstart](https://vita3k.org/quickstart.html) says, but leave out its firmware and font packages, which this app doesn't need. Install the file with **File > Install Archive**, then start **retro-mugen**. The app has no game to open yet, so it must say:
 
 ```text
 The game could not start.

@@ -353,12 +353,9 @@ struct VictoryPortrait {
     character: CharacterReference,
     candidates: Vec<String>,
     candidate: usize,
-    /// Reads the motif's sprite and [`FALLBACK_VICTORY_PORTRAIT`], in case the character lacks
-    /// it.
+    /// Reads the motif's sprite, then [`FALLBACK_VICTORY_PORTRAIT`] if the character lacks it.
     reader: SpriteFileReader,
     wanted: SpriteId,
-    /// The reads, as they finish.
-    finished: Vec<ReadSprite>,
     done: bool,
 }
 
@@ -370,7 +367,6 @@ impl VictoryPortrait {
             candidate: 0,
             reader: Self::reader(wanted),
             wanted,
-            finished: Vec::new(),
             done: false,
         }
     }
@@ -378,17 +374,7 @@ impl VictoryPortrait {
     fn reader(wanted: SpriteId) -> SpriteFileReader {
         let mut reader = SpriteFileReader::new(&[wanted, FALLBACK_VICTORY_PORTRAIT]);
         reader.want(wanted);
-        reader.want(FALLBACK_VICTORY_PORTRAIT);
         reader
-    }
-
-    /// How many reads finish: one when the wanted sprite is the fallback itself.
-    fn reads(&self) -> usize {
-        if self.wanted == FALLBACK_VICTORY_PORTRAIT {
-            1
-        } else {
-            2
-        }
     }
 
     fn advance(&mut self, files: &mut FileCache, reads_in_flight: usize) {
@@ -405,22 +391,15 @@ impl VictoryPortrait {
         self.reader.abandon(SpriteError::FileMissing);
     }
 
-    /// The portrait, once every read has finished: the wanted sprite, else the fallback.
+    /// The portrait, once read: the wanted sprite, else the fallback.
     fn take_result(&mut self) -> Option<Result<Sprite, SpriteError>> {
-        while let Some(finished) = self.reader.take_finished() {
-            self.finished.push(finished);
-        }
-        if self.done || self.finished.len() < self.reads() {
+        let read = self.reader.take_finished()?;
+        if read.result.is_err() && read.id != FALLBACK_VICTORY_PORTRAIT {
+            self.reader.want(FALLBACK_VICTORY_PORTRAIT);
             return None;
         }
         self.done = true;
-        let position = |id: SpriteId| self.finished.iter().position(|read| read.id == id);
-        let wanted = position(self.wanted).expect("it was wanted");
-        let chosen = match &self.finished[wanted].result {
-            Ok(_) => wanted,
-            Err(_) => position(FALLBACK_VICTORY_PORTRAIT).expect("it was wanted"),
-        };
-        Some(self.finished.swap_remove(chosen).result)
+        Some(read.result)
     }
 
     fn path(&self) -> Option<&str> {
@@ -1384,6 +1363,36 @@ mod tests {
         let mut visit = Visit::new(1, PortraitSprites::default(), every_portrait(), 1);
         visit.frames_with_cursors([Some(ONE), Some(ONE)], FRAMES);
         assert_eq!(visit.large_arrivals_and_drops(ONE), (1, 0));
+    }
+
+    #[test]
+    fn the_victory_screen_reads_no_further_than_its_own_sprite() {
+        const WIDTH: u32 = 200;
+        const OTHER_SPRITES: u32 = 20;
+        let mut sprites = vec![(THIRD_PORTRAIT, WIDTH)];
+        sprites.extend((0..OTHER_SPRITES as _).map(|image| (SpriteId::new(1, image), WIDTH)));
+        sprites.push((LARGE_PORTRAIT, WIDTH));
+        let file = sprite_file(&sprites);
+        let nothing_else = PortraitSprites {
+            grid: None,
+            victory: Some(THIRD_PORTRAIT),
+            ..PortraitSprites::default()
+        };
+        let mut visit = Visit::new(1, nothing_else, file.clone(), 0);
+        visit.files = FileCache::recording();
+        visit.frames_with_winner(NeededPortraits::default(), Some(ONE), FRAMES);
+        assert_eq!(visit.changes.len(), 1);
+        let reached = visit
+            .files
+            .history()
+            .iter()
+            .filter_map(|request| Some(request.range?.end()))
+            .max();
+        assert!(
+            reached.unwrap() < file.len() as u64 / 2,
+            "{reached:?} of {}",
+            file.len()
+        );
     }
 
     #[test]

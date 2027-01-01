@@ -1,6 +1,6 @@
 //! [`GlyphCodes`]: a set of a font's character codes.
 
-use crate::wrap::LINE_BREAK;
+use crate::wrap::{is_space, LINE_BREAK};
 
 /// Character codes 1 to 127, one bit each: the glyphs a colour bank draws in their own sprite's
 /// palette rather than its own, or the letters a text is written with. A plain value.
@@ -15,14 +15,14 @@ impl GlyphCodes {
     /// Every character a font can have a glyph for.
     pub const ALL: Self = Self { bits: u128::MAX };
 
-    /// The letters that write `text`, a tab written as spaces. A line break, which only parts lines,
-    /// isn't among them, so a text wrapped onto more lines has no others. Nor is a character no
-    /// bitmap font can have a glyph for.
+    /// The letters drawn to write `text`. Spaces and tabs, which only move the pen, and line breaks,
+    /// which only part lines, aren't among them, so a text wrapped onto more lines has no others.
+    /// Nor is a character no bitmap font can have a glyph for.
     pub fn of_text(text: &str) -> Self {
         let mut codes = Self::NONE;
-        for character in text.chars().filter(|&character| character != LINE_BREAK) {
-            let written = if character == '\t' { ' ' } else { character };
-            if let Ok(code) = u8::try_from(written) {
+        let drawn = |character: &char| !is_space(*character) && *character != LINE_BREAK;
+        for character in text.chars().filter(drawn) {
+            if let Ok(code) = u8::try_from(character) {
                 codes.insert(code);
             }
         }
@@ -73,12 +73,11 @@ mod tests {
     }
 
     #[test]
-    fn a_texts_letters_are_those_it_is_written_with() {
+    fn a_texts_letters_are_those_drawn_to_write_it() {
         let codes = GlyphCodes::of_text("No\té");
-        for character in ['N', 'o', ' '] {
-            assert!(codes.contains(character), "{character:?}");
-        }
-        assert!(!codes.contains('\t') && !codes.contains('Y') && !codes.contains('é'));
+        assert!(codes.contains('N') && codes.contains('o'));
+        assert_eq!(GlyphCodes::of_text("N \to"), codes, "spaces and tabs draw nothing");
+        assert!(!codes.contains('Y') && !codes.contains('é'));
         assert!(codes.contains_all(GlyphCodes::of_text("o N")));
         assert_eq!(GlyphCodes::of_text("N\no"), GlyphCodes::of_text("No"), "on two lines");
         assert!(!codes.contains_all(GlyphCodes::of_text("Yes")));

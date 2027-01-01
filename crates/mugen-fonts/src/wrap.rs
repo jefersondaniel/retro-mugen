@@ -175,7 +175,7 @@ fn wrap_words(paragraph: &str, room: f32, word_end: WordEnd, measure: &mut impl 
 
 /// Whether `letter` is a space between words: a space or a tab. Follows Ikemen-GO, which breaks
 /// lines only at those, so a hyphen is part of its word.
-fn is_space(letter: char) -> bool {
+pub(crate) fn is_space(letter: char) -> bool {
     matches!(letter, ' ' | '\t')
 }
 

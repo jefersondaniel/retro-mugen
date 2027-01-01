@@ -6,7 +6,7 @@ use mugen_animations::AnimationFile;
 use mugen_elements::ElementDefinition;
 use mugen_fonts::{Font, FontFile, FontVersion2Definition, TextWrap};
 use mugen_geometry::{CoordinateSpace, Size};
-use mugen_sprites::SpriteId;
+use mugen_sprites::{SpriteFile, SpriteId};
 use mugen_text::TextFile;
 
 use crate::views::element_view::{
@@ -30,9 +30,14 @@ fn font() -> Font {
         .map(|letter| (SpriteId::new(0, letter as i32), LETTER_WIDTH))
         .collect();
     let sprites = sprite_file_of(&letters, |_| 0);
+    font_of(&sprites)
+}
+
+/// The font whose letters are `sprites`.
+fn font_of(sprites: &SpriteFile) -> Font {
     let definition =
         FontVersion2Definition::from_bytes(b"[FNT v2]\n[Def]\nSize = 8,8\nSpacing = 0,0\nFile = font.sff\n").unwrap();
-    Font::Bitmap(FontFile::from_version2(&definition, &sprites).unwrap())
+    Font::Bitmap(FontFile::from_version2(&definition, sprites).unwrap())
 }
 
 /// The lines the element `keys` write draws, each as the left edges of its letters, relative to
@@ -42,6 +47,11 @@ fn lines_of(keys: &str) -> Vec<Vec<f32>> {
     // Left-aligned, so its letters start where it is written from.
     let text = TextFile::parse(&format!("[Screen]\nmatch.font = 1,0,1\n{keys}"));
     let element = ElementDefinition::from_section(text.section("Screen").unwrap(), "match");
+    lines_written(&mut page, &element)
+}
+
+/// The lines `element` draws on `page`, as [`lines_of`] gives them.
+fn lines_written(page: &mut Page, element: &ElementDefinition) -> Vec<Vec<f32>> {
     let sprites = sprite_file_of(&[], |_| 0);
     let animations = AnimationFile::default();
     let space = CoordinateSpace::fit_width(Size::new(320, 240), 320);
@@ -60,7 +70,7 @@ fn lines_of(keys: &str) -> Vec<Vec<f32>> {
         &mut page.images,
         &mut page.layer,
         source,
-        &element,
+        element,
         ANCHOR,
     )
     .unwrap();
@@ -266,4 +276,24 @@ fn texts_in_two_banks_of_a_font_are_written_with_one_engine_font() {
     let [yes, no] = ["yes", "no"].map(|name| ElementDefinition::from_section(section, name));
     make_fonts_of(&mut page, &[&yes, &no]);
     assert_eq!(page.images.fonts().made_fonts(), 1, "B is made once");
+}
+
+/// A font's space can link to a picture as large as the screen, which no text ever draws.
+#[test]
+fn a_space_takes_its_room_and_its_picture_is_not_made() {
+    const PICTURE_WIDTH: u16 = 200;
+    let letters = [('A', LETTER_WIDTH), (' ', PICTURE_WIDTH), ('B', LETTER_WIDTH)];
+    let sprites = sprite_file_of(
+        &letters.map(|(letter, width)| (SpriteId::new(0, letter as i32), width)),
+        |_| 0,
+    );
+    let mut page = Page::new(font_of(&sprites));
+    let text = TextFile::parse("[Screen]\nmatch.font = 1,0,1\nmatch.text = \"A \tB\"\n");
+    let element = ElementDefinition::from_section(text.section("Screen").unwrap(), "match");
+    make_fonts_of(&mut page, &[&element]);
+    let held = page.images.fonts().held_bytes();
+    assert!(held > 0 && held < u64::from(PICTURE_WIDTH), "{held} bytes");
+    // A, a space, the four a tab is, and B.
+    assert_eq!(lines_written(&mut page, &element), [vec![0.0, 48.0]]);
+    assert_eq!(page.images.fonts().held_bytes(), held, "no other font is made for it");
 }

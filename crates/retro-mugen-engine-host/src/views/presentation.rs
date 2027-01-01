@@ -553,7 +553,7 @@ impl Presentation {
     /// has just changed to is made, a share a frame, while it waits; then drawn once before the
     /// game runs on it. What is left to make of a fight is made at once.
     pub fn before_game(&mut self, renderer: &mut Renderer, screen: &ShownScreen) -> anyhow::Result<BeforeGame> {
-        if self.finish_shown_fight(renderer, screen)? {
+        if self.finish_shown_fight(renderer, screen)? || self.make_stage_scene(renderer, screen)? {
             return Ok(BeforeGame::Wait);
         }
         if matches!(screen, ShownScreen::Fight { .. }) {
@@ -580,8 +580,9 @@ impl Presentation {
     /// Whether the menu screen or the fight `screen` shows isn't ready to show: the game then
     /// waits for it, and its music doesn't start before it shows.
     pub fn screen_waits(&self, screen: &ShownScreen) -> bool {
-        if matches!(screen, ShownScreen::Fight { .. }) {
-            return self.fight_making.is_some() || self.holding;
+        if let ShownScreen::Fight { state, .. } = screen {
+            let scene_waits = self.fight.as_ref().is_some_and(|view| view.scene_waits(state));
+            return self.fight_making.is_some() || scene_waits || self.holding;
         }
         match (MenuScreen::of(screen), motif_resources(screen)) {
             (Some(menu), Some(resources)) => !self.menu_shows_now(menu, resources),
@@ -751,7 +752,7 @@ impl Presentation {
                 return Ok(());
             }
         }
-        if self.finish_shown_fight(renderer, screen)? {
+        if self.finish_shown_fight(renderer, screen)? || self.make_stage_scene(renderer, screen)? {
             return Ok(());
         }
         self.show_views(renderer, screen)?;
@@ -1106,7 +1107,6 @@ impl Presentation {
     pub fn prepare_fight(
         &mut self,
         renderer: &mut Renderer,
-        resources: &MotifResources,
         fight: &FightResources,
         sprites: FightSprites,
     ) -> anyhow::Result<()> {
@@ -1114,7 +1114,7 @@ impl Presentation {
         // is held through it.
         self.drop_making(renderer)?;
         self.fit_resting_screens(renderer, MenuScreen::AFTER_FIGHT)?;
-        let making = FightMaking::new(renderer, &self.shared_fonts, resources, fight, sprites, self.budget)?;
+        let making = FightMaking::new(renderer, &self.shared_fonts, fight, sprites, self.budget)?;
         self.fight_making = Some(making);
         Ok(())
     }
@@ -1177,6 +1177,30 @@ impl Presentation {
         }
     }
 
+    /// Makes a frame's share of the screen `screen` plays on the stage after a match. True while some
+    /// was left to make: the game waits for it on black, which the match has just faded to and the
+    /// screen fades in from, and it is drawn before the game runs on it.
+    fn make_stage_scene(&mut self, renderer: &mut Renderer, screen: &ShownScreen) -> anyhow::Result<bool> {
+        let (
+            ShownScreen::Fight {
+                resources,
+                fight,
+                state,
+            },
+            Some(view),
+        ) = (screen, &mut self.fight)
+        else {
+            return Ok(false);
+        };
+        let waits = view.make_scene(renderer, resources, fight, state, PreparationBudget::WHILE_WAITING)?;
+        if waits {
+            view.hide(renderer)?;
+            clear_to_black(renderer);
+            self.holding = true;
+        }
+        Ok(waits)
+    }
+
     /// Makes the fight's view, hidden, with what `making` has made. When one of its texts has
     /// just started waiting for a face being fetched, it is let go again and made from the start:
     /// the game holds until the face is here.
@@ -1203,7 +1227,7 @@ impl Presentation {
         )?);
         if let Some(sprites) = retry.filter(|_| self.shared_fonts.japanese_face.waits() != waits) {
             self.release_fight(renderer)?;
-            self.prepare_fight(renderer, resources, fight, sprites)?;
+            self.prepare_fight(renderer, fight, sprites)?;
         }
         Ok(())
     }

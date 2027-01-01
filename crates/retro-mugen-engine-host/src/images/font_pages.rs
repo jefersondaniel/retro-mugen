@@ -25,7 +25,7 @@ use std::collections::HashMap;
 
 use engine::prelude::UVec2;
 use mugen_animations::Flip;
-use mugen_fonts::{Glyph, GlyphPicture, GlyphPixels, GlyphSet};
+use mugen_fonts::{Glyph, GlyphCodes, GlyphPicture, GlyphPixels, GlyphSet};
 use mugen_geometry::IVec2;
 
 use crate::images::premultiply::premultiply;
@@ -237,12 +237,19 @@ fn premultiplied(rgba: &[u8]) -> Vec<u8> {
 /// The pixels of one font's pictures, read before the font is packed.
 pub(crate) type ReadPictures = HashMap<GlyphPicture, GlyphPixels>;
 
-/// Reads the pictures of `glyphs` that draw something into `read`, from the glyph numbered `next`
-/// on, until those read have `pixels` or more: a larger one is still read. Gives the number of the
+/// Reads the pictures of `letters` among `glyphs` that draw something into `read`, from the glyph
+/// numbered `next` on, until those read have `pixels` or more: a larger one is still read. Gives the number of the
 /// next, `None` when no glyph is left.
-pub(crate) fn read_pictures(glyphs: &GlyphSet, read: &mut ReadPictures, next: usize, pixels: u64) -> Option<usize> {
+pub(crate) fn read_pictures(
+    glyphs: &GlyphSet,
+    letters: GlyphCodes,
+    read: &mut ReadPictures,
+    next: usize,
+    pixels: u64,
+) -> Option<usize> {
     let mut read_now = 0;
-    for (number, (_, glyph)) in glyphs.glyphs().enumerate().skip(next) {
+    let wanted = glyphs.glyphs().filter(|(character, _)| letters.contains(*character));
+    for (number, (_, glyph)) in wanted.enumerate().skip(next) {
         if read_now >= pixels {
             return Some(number);
         }
@@ -551,7 +558,7 @@ mod tests {
         let glyphs = font.group_glyphs(0).unwrap();
         let (mut read, mut next, mut calls) = (ReadPictures::new(), Some(0), 0);
         while let Some(from) = next {
-            next = read_pictures(glyphs, &mut read, from, 1);
+            next = read_pictures(glyphs, GlyphCodes::ALL, &mut read, from, 1);
             calls += 1;
         }
         // A letter a call, and B, which draws nothing, isn't read.

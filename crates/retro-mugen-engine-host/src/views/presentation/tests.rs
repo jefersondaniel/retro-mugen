@@ -12,7 +12,7 @@ use engine::{RenderPrimitive, RenderStats, Renderer, WorkerRegistry, Workers};
 use mugen_file_system::FileAnswer;
 use mugen_input::{ButtonSet, FrameInput, PlayerButton};
 use mugen_screens::MainMenuOption;
-use retro_mugen_game::{output_size, GameEvent, MemoryBudget, RetroMugenGame, ShownScreen, TICK};
+use retro_mugen_game::{output_size, CombatScene, GameEvent, MemoryBudget, RetroMugenGame, ShownScreen, TICK};
 
 use super::{BeforeGame, Presentation};
 use crate::images::{japanese_face, JapaneseFaceDelivery, SharedFonts};
@@ -23,6 +23,11 @@ use crate::views::picture_plan::PreparationBudget;
 const OPTIONS_FONT: &str = "font/options.def";
 const KFM_MOTIF: &str = "data/kfm/system.def";
 const CONFIG: &str = "data/mugen.cfg";
+const FIGHT_SCREEN: &str = "data/fight.def";
+/// A Continue screen's Yes and No in a fight screen's font nothing else writes with, font 4, which
+/// [`FIGHT_SCREEN_WITH_THAT_FONT`] names.
+const CONTINUE_SCREEN_WITH_A_FONT_OF_ITS_OWN: &str = "[Continue Screen]\npos = 160,120\nyes.text = YES\nyes.font = 4,0\nyes.active.text = YES\nyes.active.font = 4,0\nno.text = NO\nno.font = 4,0\nno.active.text = NO\nno.active.font = 4,0\n";
+const FIGHT_SCREEN_WITH_THAT_FONT: &str = "font1 = jg.fnt\nfont4 = f-6x9.fnt";
 
 /// Which screens' fonts are served naming MS Gothic.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -39,6 +44,8 @@ enum WantsFace {
 struct Fetching {
     content: PathBuf,
     wants_face: WantsFace,
+    /// Whether the Continue screen is served with a font of its own.
+    continue_font: bool,
     game: RetroMugenGame,
     presentation: Presentation,
     renderer: Renderer,
@@ -87,6 +94,7 @@ impl Fetching {
         Self {
             content: content.to_path_buf(),
             wants_face,
+            continue_font: false,
             game: RetroMugenGame::new(1),
             presentation,
             renderer,
@@ -111,6 +119,12 @@ impl Fetching {
                         // The KFM motif, which has a logo and an intro.
                         (_, CONFIG) => {
                             Some(text.replace("motif = data/mugen1/system.def", &format!("motif = {KFM_MOTIF}")))
+                        }
+                        (_, KFM_MOTIF) if self.continue_font => {
+                            Some(text.replace("[Continue Screen]", CONTINUE_SCREEN_WITH_A_FONT_OF_ITS_OWN))
+                        }
+                        (_, FIGHT_SCREEN) if self.continue_font => {
+                            Some(text.replace("font1 = jg.fnt", FIGHT_SCREEN_WITH_THAT_FONT))
                         }
                         (WantsFace::Nothing, _) => None,
                         (_, OPTIONS_FONT) => Some(text.replace("arial.ttf", "msgothic.ttc")),
@@ -217,9 +231,7 @@ impl Fetching {
             GameEvent::FightLoaded(sprites) => {
                 let resources = self.game.resources().unwrap();
                 let fight = self.game.fight().unwrap();
-                self.presentation
-                    .prepare_fight(renderer, resources, fight, sprites)
-                    .unwrap();
+                self.presentation.prepare_fight(renderer, fight, sprites).unwrap();
                 if self.fight_made == FightMade::OnceLoaded {
                     self.presentation.finish_fight(renderer, resources, fight).unwrap();
                 }
@@ -663,5 +675,55 @@ fn a_fight_not_made_when_it_starts_is_made_before_the_game_runs_on_it() {
         [drawn, ran],
         [Frame::DrawnFirst, Frame::Ran],
         "drawn, then run: {into:?}"
+    );
+}
+
+/// Whether the game shows the Continue screen.
+fn continue_shows(fetching: &Fetching) -> bool {
+    matches!(
+        fetching.game.shown_screen(),
+        ShownScreen::Fight { state, .. } if matches!(state.scene, Some(CombatScene::Continue { .. }))
+    )
+}
+
+/// What the fight, its stage and its fight screen hold.
+fn held_by_the_fight(fetching: &Fetching) -> u64 {
+    fetching.presentation.held_memory(&fetching.renderer).shown_screen
+}
+
+#[test]
+fn the_screen_after_a_match_is_made_as_it_starts_and_not_held_through_the_fight() {
+    let Some(content) = content() else { return };
+    let mut fetching = Fetching::new(&content, MemoryBudget::DEFAULT, WantsFace::Nothing);
+    fetching.continue_font = true;
+    frames_into_a_fight(&mut fetching);
+    // The person stands still, and loses.
+    let mut through_the_fight = held_by_the_fight(&fetching);
+    let mut started = None;
+    for _ in 0..60 * 60 * 10 {
+        let done = fetching.frame(FrameInput::NONE);
+        if continue_shows(&fetching) {
+            started = Some(done);
+            break;
+        }
+        through_the_fight = through_the_fight.max(held_by_the_fight(&fetching));
+    }
+    // The frame the game changes to it is black, as its texts aren't made.
+    assert_eq!(started, Some(Frame::Ran), "the person lost");
+    assert!(fetching.black(), "shown whole or not at all");
+    assert!(fetching.presentation.screen_waits(&fetching.game.shown_screen()));
+    let mut waited = 0;
+    while fetching.frame(FrameInput::NONE) == Frame::Waited {
+        assert!(fetching.black() || fetching.repeated, "still black");
+        waited += 1;
+        assert!(waited < 20, "it never showed");
+    }
+    assert!(!fetching.black() && !fetching.repeated, "drawn once all of it is made");
+    assert!(!fetching.presentation.screen_waits(&fetching.game.shown_screen()));
+    assert_eq!(fetching.frame(FrameInput::NONE), Frame::Ran);
+    let held = held_by_the_fight(&fetching);
+    assert!(
+        held > through_the_fight,
+        "its letters came with it: {through_the_fight} bytes before, {held} after"
     );
 }

@@ -136,6 +136,21 @@ impl PortraitReader {
         }
     }
 
+    fn want_no_sprite(&mut self) {
+        match self {
+            Self::File(reader) => reader.want_no_sprite(),
+            Self::Cache(reader) => reader.want_no_sprite(),
+        }
+    }
+
+    /// Whether any sprite wanted isn't read yet.
+    fn is_busy(&self) -> bool {
+        match self {
+            Self::File(reader) => reader.is_busy(),
+            Self::Cache(reader) => reader.is_busy(),
+        }
+    }
+
     fn take_finished(&mut self) -> Option<ReadSprite> {
         match self {
             Self::File(reader) => reader.take_finished(),
@@ -155,8 +170,6 @@ struct CharacterPortraits {
     /// By [`LargePortraitPlace::index`]. A sprite several places show is read once for those that
     /// want it.
     large: [PortraitRead; LargePortraitPlace::COUNT],
-    /// Whether the cache holds bytes fetched for a read that hasn't finished, or waits for them.
-    holds_bytes: bool,
 }
 
 impl CharacterPortraits {
@@ -181,7 +194,6 @@ impl CharacterPortraits {
                 _ => PortraitRead::Done,
             },
             large: [PortraitRead::NotWanted; LargePortraitPlace::COUNT],
-            holds_bytes: false,
         };
         portraits.want_again(sprites);
         portraits
@@ -218,6 +230,17 @@ impl CharacterPortraits {
         }
     }
 
+    /// Stops reading, as no cursor is on it any more: those wanted are wanted again when one comes
+    /// back.
+    fn want_nothing(&mut self) {
+        self.reader.want_no_sprite();
+        for read in &mut self.large {
+            if *read == PortraitRead::Wanted {
+                *read = PortraitRead::NotWanted;
+            }
+        }
+    }
+
     /// Starts on the next candidate path, wanting the same portraits.
     fn try_next_candidate(&mut self, sprites: &ReadSprites) {
         self.candidate += 1;
@@ -244,7 +267,6 @@ impl CharacterPortraits {
                 return;
             };
             let step = advance_reader(reader, path, files, reads_in_flight);
-            self.holds_bytes = reader.is_busy();
             match step {
                 ReaderStep::Moved => {}
                 ReaderStep::Waiting | ReaderStep::Idle => return,
@@ -502,17 +524,17 @@ impl PortraitLoader {
         }
     }
 
-    /// Lets go of what was fetched for characters no cursor is on any more: it needn't wait for one
-    /// to come back. Only once, as another reader may be going through the same file.
+    /// Lets go of what was fetched and decoded for characters no cursor is on any more: it needn't
+    /// wait for one to come back. Only once, as another reader may be going through the same file.
     fn let_go_of_reads_left(&mut self, needed: &NeededPortraits, files: &mut FileCache) {
         for (index, portraits) in self.characters.iter_mut().enumerate() {
-            let left = portraits.holds_bytes
+            let left = portraits.reader.is_busy()
                 && !portraits.needs_reading_for_the_grid()
                 && needed.places_of(CharacterReference(index)).is_empty();
             if !left {
                 continue;
             }
-            portraits.holds_bytes = false;
+            portraits.want_nothing();
             if let Some(path) = portraits.path() {
                 files.abandon_range(path);
             }
@@ -1301,7 +1323,7 @@ mod tests {
     }
 
     #[test]
-    fn reads_answered_after_the_cursor_moved_on_leave_no_bytes_behind() {
+    fn reads_left_when_the_cursor_moves_on_keep_no_bytes_or_pixels() {
         const DELAY: usize = 3;
         const CHARACTERS: usize = 6;
         let sprites = PortraitSprites {
@@ -1317,6 +1339,9 @@ mod tests {
             visit.frames(None, FRAMES);
             assert!(visit.in_flight.is_empty());
             assert_eq!(visit.files.held_bytes(), 0, "{stay} frames on each");
+            for portraits in &visit.loader.characters {
+                assert!(!portraits.reader.is_busy(), "{stay} frames on each");
+            }
         }
     }
 

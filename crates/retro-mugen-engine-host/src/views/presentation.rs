@@ -2,7 +2,7 @@
 
 use engine::prelude::*;
 use engine::Renderer;
-use mugen_screens::OfferedRows;
+use mugen_screens::{CharacterReference, LargePortraitPlaces, OfferedRows};
 use retro_mugen_game::online::{OnlineStatisticsReading, OnlineView};
 use retro_mugen_game::{
     FightResources, FightSprites, MemoryBudget, MotifResources, PortraitChange, PortraitKind, ShownScreen, Storyboard,
@@ -1087,6 +1087,14 @@ impl Presentation {
                 self.portraits.drop_large(renderer, character, kept)
             }
         }
+    }
+
+    /// The places `character`'s large portrait is held for. After a [`PortraitChange::Dropped`], the
+    /// game is told them ([`RetroMugenGame::large_portraits_held`]).
+    ///
+    /// [`RetroMugenGame::large_portraits_held`]: retro_mugen_game::RetroMugenGame::large_portraits_held
+    pub fn large_portrait_places(&self, character: CharacterReference) -> LargePortraitPlaces {
+        self.portraits.large_places(character)
     }
 
     /// Starts making what a fight that has loaded shows. [`make_fight_ahead`] goes on a share a

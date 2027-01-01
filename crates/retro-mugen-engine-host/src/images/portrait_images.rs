@@ -265,8 +265,16 @@ impl PortraitImages {
             .sum()
     }
 
-    /// Frees the large portraits of `character` that no place of `kept` shows, with any item
-    /// still showing them.
+    /// The places `character`'s large portrait has arrived for and is still held in.
+    pub fn large_places(&self, character: CharacterReference) -> LargePortraitPlaces {
+        LargePortraitPlace::ALL
+            .into_iter()
+            .filter(|&place| self.large.contains_key(&(character, place)))
+            .collect()
+    }
+
+    /// Frees the images of `character`'s large portraits that no place of `kept` shows, with any
+    /// item still showing them. Another place that shares an image kept still has it.
     pub fn drop_large(
         &mut self,
         renderer: &mut Renderer,
@@ -274,8 +282,14 @@ impl PortraitImages {
         kept: LargePortraitPlaces,
     ) -> anyhow::Result<()> {
         self.revision += 1;
-        self.large
-            .retain(|&(whose, place), _| whose != character || kept.contains(place));
+        let shared: Vec<ItemSource> = kept
+            .iter()
+            .filter_map(|place| Some((*self.large.get(&(character, place))?)?.source))
+            .collect();
+        self.large.retain(|&(whose, place), texture| {
+            let held = texture.is_some_and(|texture| shared.contains(&texture.source));
+            whose != character || kept.contains(place) || held
+        });
         let shown = &self.large;
         for portrait in self.large_images.extract_if(.., |portrait| {
             let source = portrait.texture.source;

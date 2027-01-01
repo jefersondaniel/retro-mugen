@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use mugen_file_system::FileCache;
 use mugen_input::{FrameInput, InputLatch};
-use mugen_screens::{GameParameters, MenuItem, OfferedRows, SelectCache};
+use mugen_screens::{CharacterReference, GameParameters, LargePortraitPlaces, MenuItem, OfferedRows, SelectCache};
 use netplay::TransportDesk;
 
 use crate::loading::{
@@ -788,6 +788,16 @@ impl RetroMugenGame {
         portraits.poll(&mut self.files, &needed, &mut changes);
         portraits.poll_victory(&mut self.files, self.state.victory_character(), &mut changes);
         events.extend(changes.into_iter().map(GameEvent::Portrait));
+    }
+
+    /// The host still holds `character`'s large portraits in `places` after a
+    /// [`PortraitChange::Dropped`](crate::PortraitChange::Dropped), as in an image it shares with one
+    /// kept: they aren't read again when a screen comes back to them. Without a word from the host,
+    /// they are.
+    pub fn large_portraits_held(&mut self, character: CharacterReference, places: LargePortraitPlaces) {
+        if let Some(portraits) = &mut self.portraits {
+            portraits.large_portraits_held(character, places);
+        }
     }
 
     /// The logo doesn't show again: its files are let go of, those in the cache too.

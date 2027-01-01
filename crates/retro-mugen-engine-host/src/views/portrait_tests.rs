@@ -337,7 +337,9 @@ fn each_place_holds_its_own_part_and_lets_go_of_it_alone() {
     let first = LargePortraitPlaces::from_iter([Face(0), Versus(0)]);
     images.drop_large(renderer, ONE, first).unwrap();
     assert_eq!(images.large_bytes(), 90 * STACKED_ROW_BYTES);
-    assert!(images.large(ONE, Face(0)).texture.is_some() && images.large(ONE, Face(1)).texture.is_none());
+    // The second player's face shows the first's image, which stays.
+    let with_their_image = LargePortraitPlaces::from_iter([Face(0), Face(1), Versus(0)]);
+    assert_eq!(images.large_places(ONE), with_their_image);
     let versus = LargePortraitPlaces::from_iter([Versus(0)]);
     images.drop_large(renderer, ONE, versus).unwrap();
     assert_eq!(images.large_bytes(), 30 * STACKED_ROW_BYTES);
@@ -348,6 +350,33 @@ fn each_place_holds_its_own_part_and_lets_go_of_it_alone() {
     assert_eq!(images.large_bytes(), 120 * STACKED_ROW_BYTES);
     images.drop_large(renderer, ONE, LargePortraitPlaces::NONE).unwrap();
     assert_eq!(images.large_bytes(), 0);
+}
+
+#[test]
+fn a_place_that_shares_an_image_kept_still_has_it() {
+    let mut portraits = Portraits::new();
+    let both = LargePortraitPlaces::from_iter([FACE, VERSUS]);
+    // A paletted one, which is held whole.
+    let sprite = portraits.character_sprites.decode(LARGE_PORTRAIT).unwrap();
+    let parts = [FACE, VERSUS].map(|place| PortraitPart {
+        place,
+        part: Some(SpritePart::whole(sprite.size)),
+    });
+    portraits
+        .portraits
+        .add_large(&mut portraits.renderer, ONE, both, &parts, sprite)
+        .unwrap();
+    let bytes = portraits.portraits.large_bytes();
+    portraits.drop_large_except(LargePortraitPlaces::from_iter([VERSUS]));
+    assert_eq!(portraits.portraits.large_places(ONE), both);
+    assert_eq!(
+        portraits.large_widths(FACE, Some(LARGE_PORTRAIT)),
+        [f32::from(LARGE_WIDTH)]
+    );
+    assert_eq!(portraits.portraits.large_bytes(), bytes);
+    portraits.drop_large_except(LargePortraitPlaces::NONE);
+    assert!(portraits.portraits.large_places(ONE).is_empty());
+    assert_eq!(portraits.portraits.large_bytes(), 0);
 }
 
 #[test]

@@ -66,7 +66,8 @@ pub enum PortraitChange {
         reason: SpriteError,
     },
     /// A character's large portraits were let go of, to keep few of them, but for those in the
-    /// places `kept`, which are needed still.
+    /// places `kept`, which are needed still. A host that holds more with them, as in one image,
+    /// says so ([`RetroMugenGame::large_portraits_held`](crate::RetroMugenGame::large_portraits_held)).
     Dropped {
         character: CharacterReference,
         kept: LargePortraitPlaces,
@@ -278,6 +279,16 @@ impl CharacterPortraits {
     /// Whether any of its large portraits was handed on and not let go of since.
     fn holds_large(&self) -> bool {
         self.large.contains(&PortraitRead::Done)
+    }
+
+    /// Counts its large portraits in `places` as handed on, where none is being read.
+    fn hold_large(&mut self, places: LargePortraitPlaces) {
+        for place in places.iter() {
+            let read = &mut self.large[place.index()];
+            if *read == PortraitRead::NotWanted {
+                *read = PortraitRead::Done;
+            }
+        }
     }
 
     /// Forgets its large portraits but those in the places `kept`, to read them again when
@@ -540,6 +551,12 @@ impl PortraitLoader {
                 }
             }
         }
+    }
+
+    /// The host still holds `character`'s large portraits in `places` after one was let go of:
+    /// they needn't be read again.
+    pub fn large_portraits_held(&mut self, character: CharacterReference, places: LargePortraitPlaces) {
+        self.characters[character.0].hold_large(places);
     }
 
     /// Lets go of every large portrait `needed` doesn't have.
@@ -1405,6 +1422,25 @@ mod tests {
                 (second, "arrived in", places([Face(0), Versus(0)])),
             ]
         );
+    }
+
+    #[test]
+    fn a_portrait_the_host_still_holds_isnt_read_again() {
+        use LargePortraitPlace::{Face, Versus};
+        let mut visit = Visit::new(1, PortraitSprites::default(), every_portrait(), 0);
+        visit.frames(Some(ONE), FRAMES);
+        let versus = NeededPortraits::default()
+            .with(Versus(0), Some(ONE))
+            .with_no_others(true);
+        visit.frames_needing(versus, 1);
+        visit.loader.large_portraits_held(ONE, places([Face(0), Versus(0)]));
+        visit.frames_needing(versus, FRAMES);
+        visit.changes.clear();
+        // Back on the select screen, and on the versus screen again.
+        visit.frames(Some(ONE), FRAMES);
+        assert_eq!(large_changes(&visit.changes), []);
+        visit.frames_needing(versus, FRAMES);
+        assert_eq!(large_changes(&visit.changes), [(ONE, "kept in", places([Versus(0)]))]);
     }
 
     #[test]

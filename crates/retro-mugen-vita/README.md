@@ -12,7 +12,7 @@ No release of retro-mugen has the app yet, so building it is the only way to get
 You build the app on an x86-64 Linux computer, from the root of the repository. You need Rust from [rustup](https://rustup.rs/), Python 3.11 or newer, `zip`, `unzip`, and the source of [retro-game-engine](https://github.com/jefersondaniel/retro-game-engine), which has the scripts that make the package. Take the release that [Cargo.toml](Cargo.toml) has of `rge-vita`:
 
 ```sh
-version="$(sed -n 's/^rge-vita = "\(.*\)"$/\1/p' crates/retro-mugen-vita/Cargo.toml)"
+version="$(sed -n 's/^rge-vita = "=\(.*\)"$/\1/p' crates/retro-mugen-vita/Cargo.toml)"
 git clone --branch "v$version" https://github.com/jefersondaniel/retro-game-engine ~/retro-game-engine
 ```
 
@@ -49,7 +49,7 @@ To install the same file on a console, follow the steps under *On a console* in 
 
 The code here is one call, `engine_vita::run_from::<retro_mugen::RetroMugen>("ux0:data/retro-mugen")`. `RetroMugen` is the game from [retro-mugen](../retro-mugen/), and `engine_vita` is the library of [`rge-vita`](https://crates.io/crates/rge-vita), retro-game-engine's host for this console. That crate is in beta: its API can still change. To run your own retro-game-engine game on it, follow [the engine's guide](https://jefersondaniel.com/retro-game-engine/advanced/playstation-vita/).
 
-This crate is a workspace of its own, because Cargo reads a release profile only from the top of a workspace, and this one optimises the whole program as one unit for the console's slow processor. It has no lock file in the repository: the script starts from the game's, so both use the same versions.
+This crate is a workspace of its own, because Cargo reads a release profile only from the top of a workspace, and this one optimises the whole program as one unit for the console's slow processor. It has no lock file in the repository: the script starts from the game's, and `rge-vita` has an exact version, so both use the same versions.
 
 ## Limits
 

@@ -309,7 +309,7 @@ jobs:
       - name: Find the engine's release
         id: engine
         run: |
-          version="$(sed -n 's/^rge-vita = "\(.*\)"$/\1/p' crates/retro-mugen-vita/Cargo.toml)"
+          version="$(sed -n 's/^rge-vita = "=\(.*\)"$/\1/p' crates/retro-mugen-vita/Cargo.toml)"
           test -n "$version"
           echo "tag=v$version" >>"$GITHUB_OUTPUT"
       - name: Check out the engine, for its packaging scripts

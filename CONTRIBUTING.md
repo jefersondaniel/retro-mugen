@@ -154,7 +154,7 @@ which have no graphics processor. The
 The [retro-mugen-vita](crates/retro-mugen-vita/) crate is the experimental app for this console. Its
 README has the build. It is a workspace of its own, so commands for the whole workspace leave it
 out. When you raise the version of `rge-engine`, raise `rge-vita` to the same one in its
-[Cargo.toml](crates/retro-mugen-vita/Cargo.toml) too.
+[Cargo.toml](crates/retro-mugen-vita/Cargo.toml) too, and keep the `=` before it.
 
 </details>
 

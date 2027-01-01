@@ -38,11 +38,10 @@ impl NeededPortraits {
         }
     }
 
-    /// The places `character`'s portrait is read for: none while no place needs it, and once no
-    /// others will be needed, only those that do.
+    /// The places `character`'s portrait is read for: none while no place needs it.
     pub(super) fn places_to_read(&self, character: CharacterReference) -> LargePortraitPlaces {
         let need = self.places_of(character);
-        if need.is_empty() || self.no_others {
+        if need.is_empty() {
             return need;
         }
         need.iter().chain(self.may_need.iter()).collect()

@@ -1172,6 +1172,66 @@ fn the_portraits_read_are_the_sprites_the_motif_names() {
     );
 }
 
+/// The first player picks before the second one's cursor comes to another character, and the
+/// second player goes back to the title while the screen fades out to the match.
+#[test]
+fn a_portrait_is_read_only_for_the_places_that_may_still_change() {
+    use mugen_screens::{CharacterReference, LargePortraitPlace, LargePortraitPlaces, LARGE_PORTRAIT, SMALL_PORTRAIT};
+    let mut host = SessionHost::new(PortraitArrival::Immediately);
+    let both_start_on_the_first = VERSUS_MOTIF.replace("p2.cursor.startcell = 0,1", "p2.cursor.startcell = 0,0");
+    let motif = both_start_on_the_first.replace("fadeout.time = 1\nrows", "fadeout.time = 30\nrows");
+    host.files.insert("data/system.def".to_string(), motif.into_bytes());
+    for path in [PORTRAIT_FILE, "chars/two/two.sff"] {
+        host.files.insert(
+            path.to_string(),
+            sprite_file_of_widths(&[(SMALL_PORTRAIT, 1), (LARGE_PORTRAIT, 2)]),
+        );
+    }
+    let press = |player: usize, button: PlayerButton| {
+        let mut input = FrameInput::NONE;
+        input.held[player] = ButtonSet::EMPTY.with(button);
+        input
+    };
+    // To the select screen.
+    let mut script = session_script()[..34].to_vec();
+    for input in [
+        press(0, PlayerButton::A),
+        press(1, PlayerButton::Right),
+        press(1, PlayerButton::A),
+        press(1, PlayerButton::A),
+        EXIT,
+    ] {
+        script.push(input);
+        script.extend(idle_frames(8));
+    }
+    script.extend(idle_frames(40));
+    let mut game = RetroMugenGame::new(7);
+    let events = play(&mut host, &mut game, &script);
+    assert!(matches!(game.screen(), Screen::Title(_)), "{:?}", game.screen());
+    let read: Vec<_> = events
+        .iter()
+        .filter_map(|event| match event {
+            GameEvent::Portrait(PortraitChange::Loaded {
+                character,
+                kind: PortraitKind::Large(places),
+                ..
+            }) => Some((*character, *places)),
+            _ => None,
+        })
+        .collect();
+    let second = [LargePortraitPlace::Face(1), LargePortraitPlace::Versus(1)];
+    assert_eq!(
+        read,
+        [
+            (
+                CharacterReference(0),
+                LargePortraitPlaces::from_iter(LargePortraitPlace::ALL)
+            ),
+            (CharacterReference(1), LargePortraitPlaces::from_iter(second)),
+        ]
+    );
+}
+
 /// The select screen's faces stay while it shows and fades, and through the first frame of the
 /// versus screen, which a host may still be making; then only the versus screen's are kept.
 #[test]

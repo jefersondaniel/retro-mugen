@@ -1359,13 +1359,12 @@ mod tests {
             ]
         };
         assert_eq!(large_changes(&visit.changes), read(ONE));
-        // Once the picks are final, the computer's is read for where it shows alone.
+        // Once no place may change, the computer's is read for where it shows alone.
         visit.changes.clear();
         let picked = NeededPortraits::default()
             .with(Face(0), Some(ONE))
             .with(Versus(0), Some(ONE))
             .with(Versus(1), Some(second));
-        let picked = picked.that_may_be_needed_in(places(LargePortraitPlace::ALL));
         visit.frames_needing(picked.with_no_others(true), FRAMES);
         assert_eq!(
             large_changes(&visit.changes),

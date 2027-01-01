@@ -1438,6 +1438,60 @@ fn a_cloned_team_screen_replays_to_the_same_result() {
     assert_eq!(screen.state, finished);
 }
 
+/// The large portraits that may still change on `screen`.
+fn open_portraits(screen: &Screen) -> Vec<LargePortraitPlace> {
+    screen.state.portraits_that_may_change().iter().collect()
+}
+
+#[test]
+fn a_face_may_change_until_its_side_is_done_and_a_versus_portrait_until_its_first_pick() {
+    use LargePortraitPlace::{Face, Versus};
+    let mut screen = Screen::new();
+    assert_eq!(open_portraits(&screen), LargePortraitPlace::ALL);
+    screen.press(0, &[PlayerButton::A]);
+    assert_eq!(open_portraits(&screen), [Face(1), Versus(1)]);
+    screen.press(1, &[PlayerButton::Left]);
+    screen.press(1, &[PlayerButton::A]);
+    assert!(screen.state.stage_look().is_some());
+    assert_eq!(open_portraits(&screen), [], "while the stage is chosen");
+
+    let mut screen = team_versus_with_turns(2);
+    assert_eq!(
+        open_portraits(&screen),
+        LargePortraitPlace::ALL,
+        "with the other's team menu still shown"
+    );
+    screen.press(0, &[PlayerButton::A]);
+    assert_eq!(open_portraits(&screen), [Face(0), Face(1), Versus(1)]);
+    screen.press(0, &[PlayerButton::A]);
+    assert_eq!(open_portraits(&screen), [Face(1), Versus(1)]);
+}
+
+#[test]
+fn the_computers_face_never_changes_and_a_coop_sides_does_until_the_partner_is_picked() {
+    use LargePortraitPlace::{Face, Versus};
+    let mut screen = Screen::in_mode(SelectMode::Arcade { side: 0 });
+    assert_eq!(open_portraits(&screen), [Face(0), Versus(0), Versus(1)]);
+    screen.press(0, &[PlayerButton::A]);
+    assert!(screen.state.players[1].is_done());
+    assert_eq!(open_portraits(&screen), []);
+
+    let mut screen = Screen::with_computer(SelectMode::TeamCoop { side: 0 }, RAMPED);
+    screen.press(0, &[PlayerButton::A]);
+    assert_eq!(screen.state.players[0].pick_count(), 1);
+    assert_eq!(open_portraits(&screen), [Face(0), Versus(1)]);
+    screen.press(1, &[PlayerButton::A]);
+    assert!(screen.state.players[0].is_done());
+    assert!(!open_portraits(&screen).contains(&Face(0)));
+}
+
+#[test]
+fn no_large_portrait_changes_once_the_screen_is_leaving() {
+    let mut screen = Screen::new();
+    screen.tick([&[], &[]], true);
+    assert_eq!(open_portraits(&screen), []);
+}
+
 #[test]
 fn in_arcade_mode_the_computer_chooses_its_side_and_the_stage() {
     let mut screen = Screen::in_mode(SelectMode::Arcade { side: 0 });

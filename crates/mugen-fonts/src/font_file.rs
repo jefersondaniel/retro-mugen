@@ -6,6 +6,7 @@ use mugen_geometry::{IVec2, Size};
 use mugen_sprites::{Palette, PictureId, SpriteFile, SpritePart};
 
 use crate::glyph_pixels::{GlyphPixels, GlyphSource};
+use crate::glyph_rows::GlyphRows;
 use crate::glyph_set::{PaletteBank, SpriteBank};
 use crate::{version1, version2, BankType, FontError, FontVersion2Definition, GlyphCodes, GlyphSet};
 
@@ -31,6 +32,10 @@ pub struct Glyph {
     /// The part of the glyph its pixels are. The rest of an FNT v2 glyph draws nothing: a glyph can
     /// be a picture as large as the screen with a few words on it. An FNT v1 glyph is held whole.
     pub held: SpritePart,
+    /// The smallest part of an indexed glyph that holds every pixel that draws: [`Glyph::held`] can
+    /// have a pixel around it that doesn't. Of a true-colour glyph, which blends with the pixel
+    /// beside what it draws, all that is held. Of no size when nothing draws.
+    pub drawn: SpritePart,
     pub(crate) source: GlyphSource,
     /// For an indexed glyph of a file that lists palettes (SFF v2), its own sprite's palette and
     /// colour depth: a bank whose palette has another depth draws the glyph in this palette
@@ -63,6 +68,15 @@ impl Glyph {
         let own_palette = self.sprite_palette.as_ref().filter(|_| self.drawn_in_own_palette);
         self.source
             .pixels(self.held.size, own_palette.map(|sprite| sprite.palette.as_ref()))
+    }
+
+    /// Its pixels as [`Glyph::pixels`] gives them, a row at a time: a true-colour sprite's are decoded
+    /// as they are asked for, where its file allows, and any other glyph's all at once, here.
+    pub fn rows(&self) -> GlyphRows {
+        match self.source.rows() {
+            Some(rows) => GlyphRows::of_sprite(rows, self.held, self.size),
+            None => GlyphRows::whole(self.pixels(), self.held.size, self.size),
+        }
     }
 
     /// What its pixels are of, known without reading them: two glyphs of one set with the same one

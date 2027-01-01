@@ -10,7 +10,9 @@
 //!   axis, made only when such a text is.
 //! - A bitmap font is made whole, but for a text that never changes and is made on its own: its
 //!   engine font holds the letters it writes alone. A letter may be a picture as large as the
-//!   screen, and a font may have many that no text writes.
+//!   screen, and a font may have many that no text writes. Such a font is packed a share at a time
+//!   ([`ScreenFonts::pack_ahead`]), the letter's rows over several frames, so that the sound, made
+//!   once a frame on some hosts, goes on.
 //! - A bitmap font whose banks are sprite groups (`banktype = sprite`) has an engine font for
 //!   each group a text draws, made only when a text first writes in that bank. Every bank's
 //!   text is still measured and aligned with group 0's glyphs, so the
@@ -30,7 +32,7 @@ use mugen_animations::Flip;
 use mugen_fonts::{Font as MugenFont, FontFile, GlyphCodes, GlyphSet, TrueTypeFile, TrueTypeFont};
 
 use crate::images::bundled_faces::latin_face;
-use crate::images::font_pages::{pack_glyphs, read_pictures, GlyphKind, ReadPictures};
+use crate::images::font_pages::{GlyphKind, GlyphPacking, PackedPage};
 use crate::images::font_reports::FontReport;
 #[cfg(test)]
 use crate::images::font_reports::FontReports;
@@ -178,8 +180,8 @@ pub(crate) struct ScreenFonts {
     /// Engine fonts made again with the Japanese face behind them: the screen's texts written
     /// before still use them, until the screen goes.
     replaced: Vec<Font>,
-    /// The bitmap font whose letters are being read ahead.
-    reading: Option<FontReading>,
+    /// The bitmap font whose letters are being packed ahead.
+    packing: Option<FontPacking>,
     /// The colour banks of bitmap fonts.
     palettes: PaletteCache,
     /// What the run's screens share about fonts.
@@ -189,21 +191,107 @@ pub(crate) struct ScreenFonts {
     held_bytes: u64,
 }
 
-/// A bitmap font's letters, read a few at a time before its engine font is made.
-struct FontReading {
+/// A bitmap font's letters being packed, before its engine font is made of their pages.
+struct FontPacking {
     font: Arc<MugenFont>,
-    /// The sprite group read.
-    group: Option<i32>,
+    drawn: DrawnGlyphs,
     letters: GlyphCodes,
-    pictures: ReadPictures,
-    /// The glyph to go on from: `None` once all are read.
-    next: Option<usize>,
+    kinds: BitmapGlyphKinds,
+    /// Its glyphs of each kind, in the order of [`BitmapGlyphKinds::page_kinds`].
+    packings: Vec<GlyphPacking>,
+    /// The pages made the engine's so far, those of the first kind first, or why one couldn't be.
+    pages: anyhow::Result<Vec<BitmapFontPageData>>,
 }
 
-impl FontReading {
-    fn is_of(&self, font: &Arc<MugenFont>, group: Option<i32>, letters: GlyphCodes) -> bool {
-        Arc::ptr_eq(&self.font, font) && self.group == group && self.letters == letters
+impl FontPacking {
+    /// `letters` of `font`, whose file is `bitmap`, drawn as `drawn` says, none of them read yet, on
+    /// pages no side of which is above `texture_limit`. No glyphs for a group the file doesn't have.
+    fn new(
+        font: &Arc<MugenFont>,
+        bitmap: &FontFile,
+        drawn: DrawnGlyphs,
+        letters: GlyphCodes,
+        texture_limit: u32,
+    ) -> Self {
+        let glyphs = match drawn.group.and_then(|group| bitmap.group_glyphs(group)) {
+            Some(glyphs) => glyphs.only(letters).with_own_palettes_drawn(drawn.own_palette),
+            None => GlyphSet::empty(),
+        };
+        let kinds = BitmapGlyphKinds::of(&glyphs);
+        let page_limit = PAGE_SIDE_LIMIT.min(texture_limit);
+        let pack = |&kind: &GlyphKind| GlyphPacking::new(&glyphs, kind, page_limit, texture_limit, drawn.flip);
+        Self {
+            font: Arc::clone(font),
+            drawn,
+            letters,
+            kinds,
+            packings: kinds.page_kinds().iter().map(pack).collect(),
+            pages: Ok(Vec::new()),
+        }
     }
+
+    fn is_of(&self, font: &Arc<MugenFont>, drawn: DrawnGlyphs, letters: GlyphCodes) -> bool {
+        Arc::ptr_eq(&self.font, font) && self.drawn == drawn && self.letters == letters
+    }
+
+    /// Whether its pages are packed and the engine's.
+    fn is_finished(&self) -> bool {
+        let packed: usize = self.packings.iter().map(|packing| packing.packed().pages.len()).sum();
+        self.pages.as_ref().map_or(true, |pages| pages.len() == packed)
+    }
+
+    /// Packs the next of the letters, until `pixels` of their pictures have been read, and once all
+    /// are packed makes their pages the engine's: it copies each, so a page counts as its pixels, and
+    /// one larger than what is left waits for the next call. Indexed pages are drawn through bank 0 of
+    /// `bitmap`, its font's file, unless a text item names another bank's palette.
+    fn advance(&mut self, bitmap: &FontFile, palettes: &mut PaletteCache, pixels: u64) {
+        let mut left = pixels;
+        for packing in &mut self.packings {
+            left = packing.advance(left);
+        }
+        while left > 0 {
+            let Ok(pages) = &mut self.pages else { return };
+            let sizes = self.packings.iter().flat_map(|packing| &packing.packed().pages);
+            let Some(size) = sizes.map(PackedPage::pixel_count).nth(pages.len()) else {
+                return;
+            };
+            if size > left && left < pixels {
+                return;
+            }
+            match next_page(&mut self.packings, pages.len(), bitmap, palettes) {
+                Ok(page) => pages.push(page),
+                Err(error) => self.pages = Err(error),
+            }
+            left = left.saturating_sub(size);
+        }
+    }
+}
+
+/// Page `number` of `packings`, counted through them all, as the engine's.
+fn next_page(
+    packings: &mut [GlyphPacking],
+    number: usize,
+    bitmap: &FontFile,
+    palettes: &mut PaletteCache,
+) -> anyhow::Result<BitmapFontPageData> {
+    let id = BitmapFontPageId::new(number as u32);
+    let mut of_its_kind = number;
+    for packing in packings {
+        let kind = packing.packed().kind;
+        let Some(page) = packing.take_page(of_its_kind) else {
+            of_its_kind -= packing.packed().pages.len();
+            continue;
+        };
+        return match kind {
+            GlyphKind::Indexed => {
+                let bank_zero = palettes.add(bitmap.bank(0))?;
+                let colors = BitmapFontColorMode::palette_lookup(GLYPH_MASK);
+                BitmapFontPageData::indexed(id, page.size, page.pixels, palettes.engine(bank_zero), colors)
+            }
+            GlyphKind::TrueColor => BitmapFontPageData::premultiplied_rgba(id, page.size, page.pixels),
+        };
+    }
+    anyhow::bail!("a font has no page {number}")
 }
 
 impl ScreenFonts {
@@ -211,7 +299,7 @@ impl ScreenFonts {
         Self {
             fonts: Vec::new(),
             replaced: Vec::new(),
-            reading: None,
+            packing: None,
             palettes: PaletteCache::default(),
             shared,
             held_bytes: 0,
@@ -223,44 +311,36 @@ impl ScreenFonts {
         self.facing(renderer, font, Flip::default(), 0, GlyphCodes::ALL)
     }
 
-    /// Reads the next of `letters` of `font` in colour bank `bank`, `pixels` of them, so that making
-    /// the engine font of those next ([`make`](Self::make)) reads none. False once nothing is left
-    /// to read ahead: a font whose letters are drawn in their own palettes, a TrueType one and one
-    /// made before have nothing. Only one font at a time is read ahead.
-    pub(crate) fn read_ahead(&mut self, font: &Arc<MugenFont>, bank: i32, letters: GlyphCodes, pixels: u64) -> bool {
+    /// Packs the next of `letters` of `font` in colour bank `bank`, facing as `flip` says, `pixels` of
+    /// their pictures or pages, so that making the engine font of those next ([`make`](Self::make))
+    /// reads and copies none: a letter as large as the screen takes several calls. False
+    /// once nothing is left to pack: a TrueType font and one made before have nothing. Only one font
+    /// at a time is packed ahead.
+    pub(crate) fn pack_ahead(
+        &mut self,
+        renderer: &Renderer,
+        font: &Arc<MugenFont>,
+        flip: Flip,
+        bank: i32,
+        letters: GlyphCodes,
+        pixels: u64,
+    ) -> bool {
         let MugenFont::Bitmap(bitmap) = font.as_ref() else {
             return false;
         };
-        let group = bitmap.drawn_group(bank);
-        let made = |made: &MadeFont| {
-            Arc::ptr_eq(&made.from, font) && made.drawn.group == group && made.letters.contains_all(letters)
-        };
-        let Some(glyphs) = group.and_then(|group| bitmap.group_glyphs(group)) else {
-            return false;
-        };
-        if !bitmap.own_palette_glyphs(bank).is_empty() || self.fonts.iter().any(made) {
+        if self.made_index(font, flip, bank, letters).is_some() {
             return false;
         }
-        if !self
-            .reading
-            .as_ref()
-            .is_some_and(|reading| reading.is_of(font, group, letters))
-        {
-            self.reading = Some(FontReading {
-                font: Arc::clone(font),
-                group,
-                letters,
-                pictures: ReadPictures::new(),
-                next: Some(0),
-            });
+        let drawn = DrawnGlyphs::of(font, flip, bank);
+        let begun = self
+            .packing
+            .take_if(|packing| packing.is_of(font, drawn, letters))
+            .unwrap_or_else(|| FontPacking::new(font, bitmap, drawn, letters, renderer.max_texture_size()));
+        let packing = self.packing.insert(begun);
+        if packing.is_finished() {
+            return false;
         }
-        let Some(FontReading { pictures, next, .. }) = &mut self.reading else {
-            return false;
-        };
-        let Some(from) = *next else {
-            return false;
-        };
-        *next = read_pictures(glyphs, letters, pictures, from, pixels);
+        packing.advance(bitmap, &mut self.palettes, pixels);
         true
     }
 
@@ -322,19 +402,12 @@ impl ScreenFonts {
         let index = match self.made_index(font, flip, bank, letters) {
             Some(index) => index,
             None => {
-                let mut read = self
-                    .reading
-                    .take_if(|reading| reading.is_of(font, drawn.group, letters) && drawn.own_palette.is_empty())
-                    .map_or_else(ReadPictures::new, |reading| reading.pictures);
-                let made = match bitmap_font(
-                    renderer,
-                    bitmap,
-                    drawn,
-                    letters,
-                    &mut read,
-                    &mut self.palettes,
-                    &mut self.held_bytes,
-                ) {
+                let texture_limit = renderer.max_texture_size();
+                let packing = self
+                    .packing
+                    .take_if(|packing| packing.is_of(font, drawn, letters))
+                    .unwrap_or_else(|| FontPacking::new(font, bitmap, drawn, letters, texture_limit));
+                let made = match bitmap_font(renderer, bitmap, packing, &mut self.palettes, &mut self.held_bytes) {
                     Ok(made) => made,
                     Err(error) => {
                         engine::log::warn!("a bitmap font can't be drawn, so its text isn't: {error}");
@@ -526,46 +599,23 @@ fn lacks_japanese_letters(face: &TtfFontData, text: &str) -> bool {
         .any(|letter| !letter.is_control() && !face.has_glyph(letter) && japanese_face_may_draw(letter))
 }
 
-/// The engine font of `letters` among a bitmap font's glyphs, drawn as `drawn` says: a font without
-/// glyphs for a group the file doesn't have, each character taking a cell's room.
+/// The engine font of a bitmap font's glyphs, those of `packing`: a font without glyphs writes each
+/// character as a cell's room.
 fn bitmap_font(
     renderer: &mut Renderer,
     font: &FontFile,
-    drawn: DrawnGlyphs,
-    letters: GlyphCodes,
-    read: &mut ReadPictures,
+    mut packing: FontPacking,
     palettes: &mut PaletteCache,
     page_bytes: &mut u64,
 ) -> anyhow::Result<ScreenFont> {
-    let (made, lettered);
-    let group_glyphs = drawn.group.and_then(|group| font.group_glyphs(group));
-    let wanted = match group_glyphs {
-        Some(glyphs) if letters != GlyphCodes::ALL => {
-            lettered = glyphs.only(letters);
-            Some(&lettered)
-        }
-        glyphs => glyphs,
-    };
-    let glyphs = match wanted {
-        Some(glyphs) if drawn.own_palette.is_empty() => glyphs,
-        Some(glyphs) => {
-            made = glyphs.with_own_palettes_drawn(drawn.own_palette);
-            &made
-        }
-        None => {
-            made = GlyphSet::empty();
-            &made
-        }
-    };
-    let (kinds, data) = bitmap_font_data(
-        font,
-        glyphs,
-        read,
-        palettes,
-        renderer.max_texture_size(),
-        drawn.flip,
-        page_bytes,
-    )?;
+    while !packing.is_finished() {
+        packing.advance(font, palettes, u64::MAX);
+    }
+    let kinds = packing.kinds;
+    let pages = packing.pages?;
+    let bytes = |packing: &GlyphPacking| packing.packed().page_bytes();
+    *page_bytes += packing.packings.iter().map(bytes).sum::<u64>();
+    let data = bitmap_font_data(font, &packing.packings, pages)?;
     Ok(ScreenFont::Bitmap {
         font: renderer.create_bitmap_font(data)?,
         kinds,
@@ -578,74 +628,40 @@ fn native_height(font: &FontFile) -> u32 {
     font.size.height.max(1)
 }
 
-/// An engine bitmap font holding `glyphs`, one of `font`'s glyph sets, each mirrored about its
-/// axis as `flip` says, on pages of its own kind: indexed glyphs drawn through bank 0 unless a
-/// text item names another bank's palette, true-colour ones as they are, through no palette. A
-/// font of both kinds has its indexed pages first, then its true-colour ones. Glyphs go on pages
-/// no side of which is above `texture_limit`.
+/// An engine bitmap font holding the glyphs of `packings`, each on `pages` of its own kind: indexed
+/// glyphs drawn through bank 0 unless a text item names another bank's palette, true-colour ones as
+/// they are, through no palette. A font of both kinds has its indexed pages first, then its
+/// true-colour ones.
 ///
 /// Every glyph is followed by its width plus the font's spacing; spaces and characters the font
 /// lacks by a cell, a space's width plus the spacing. That is how the pen moves along a line, so
 /// placing the line is all that is left (`mugen_fonts::place_bitmap_lines`). Each glyph is drawn
-/// from the pen, its own axis left of and above it, which [`pack_glyphs`]
-/// works out once here: drawing a text adds nothing for it.
+/// from the pen, its own axis left of and above it, which [`GlyphPacking::new`] works out once:
+/// drawing a text adds nothing for it.
 fn bitmap_font_data(
     font: &FontFile,
-    glyphs: &GlyphSet,
-    read: &mut ReadPictures,
-    palettes: &mut PaletteCache,
-    texture_limit: u32,
-    flip: Flip,
-    page_bytes: &mut u64,
-) -> anyhow::Result<(BitmapGlyphKinds, BitmapFontData)> {
-    let kinds = BitmapGlyphKinds::of(glyphs);
+    packings: &[GlyphPacking],
+    pages: Vec<BitmapFontPageData>,
+) -> anyhow::Result<BitmapFontData> {
     let spacing = font.spacing.x as f32;
     let cell = font.size.width as f32 + spacing;
     let mut data = BitmapFontData::builder(BitmapFontMetrics::native_glyph_height_px(native_height(font)))
         .default_advance_px(cell)
         .space_advance_px(cell);
+    for page in pages {
+        data = data.page(page);
+    }
     // The number of the next kind's first page.
     let mut first_page = 0;
-    for &kind in kinds.page_kinds() {
-        let packed = pack_glyphs(
-            glyphs,
-            read,
-            kind,
-            PAGE_SIDE_LIMIT.min(texture_limit),
-            texture_limit,
-            flip,
-        );
+    for packing in packings {
+        let packed = packing.packed();
         if !packed.left_out.is_empty() {
             engine::log::warn!(
                 "glyphs {:?} of a font are bigger than this GPU's textures and aren't drawn",
                 packed.left_out
             );
         }
-        let bank_zero = match kind {
-            GlyphKind::Indexed => Some(palettes.add(font.bank(0))?),
-            GlyphKind::TrueColor => None,
-        };
-        let page_count = packed.pages.len() as u32;
-        for (number, page) in packed.pages.into_iter().enumerate() {
-            *page_bytes += page.pixels.len() as u64;
-            let id = BitmapFontPageId::new(first_page + number as u32);
-            data = data.page(match bank_zero {
-                Some(bank_zero) => BitmapFontPageData::indexed(
-                    id,
-                    page.size,
-                    page.pixels,
-                    palettes.engine(bank_zero),
-                    BitmapFontColorMode::palette_lookup(GLYPH_MASK),
-                )?,
-                None => BitmapFontPageData::premultiplied_rgba(id, page.size, page.pixels)?,
-            });
-        }
-        // Each glyph comes from the pages of its own kind: on the other kind's it is blank.
-        let own_kind = packed
-            .glyphs
-            .into_iter()
-            .filter(|glyph| kinds != BitmapGlyphKinds::Both || glyph_kind(glyphs, glyph.character) == Some(kind));
-        for glyph in own_kind {
+        for glyph in &packed.glyphs {
             data = data.glyph(
                 BitmapGlyph::new(glyph.character)
                     .page(BitmapFontPageId::new(first_page + glyph.page))
@@ -659,14 +675,9 @@ fn bitmap_font_data(
                     .advance_px(glyph.width as f32 + spacing),
             );
         }
-        first_page += page_count;
+        first_page += packed.pages.len() as u32;
     }
-    Ok((kinds, data.build()?))
-}
-
-/// The kind of `character`'s glyph in `glyphs`, when it has one.
-fn glyph_kind(glyphs: &GlyphSet, character: char) -> Option<GlyphKind> {
-    glyphs.glyph(character).map(GlyphKind::of)
+    data.build()
 }
 
 /// The face a TrueType font is drawn with.
@@ -744,7 +755,9 @@ mod tests {
     use mugen_sprites::{Palette, SpriteId};
 
     use super::*;
-    use crate::views::tests::{sprite_file_with_palette_colors, WrittenSprite};
+    use crate::views::tests::{
+        sprite_file_with_palette_colors, sprite_file_with_true_color, WrittenSprite, WrittenTrueColorSprite,
+    };
 
     /// The kinds of glyph the engine font of an FNT v2 font of one 8-bit glyph holds, in a file
     /// whose one palette has `color_count` colours.
@@ -813,8 +826,8 @@ mod tests {
 
         let mut fonts = ScreenFonts::new(SharedFonts::default());
         let answer = GlyphCodes::of_text("Y");
-        // A letter a call, as the screen it is for is made a share a frame.
-        while fonts.read_ahead(&font, 0, answer, 1) {}
+        // A share a call, as the screen it is for is made.
+        while fonts.pack_ahead(&renderer, &font, Flip::default(), 0, answer, 1) {}
         fonts.make(&mut renderer, &font, Flip::default(), 0, answer).unwrap();
         let of_one_letter = fonts.held_bytes();
         assert!(
@@ -831,6 +844,39 @@ mod tests {
         assert_eq!(fonts.held_bytes(), of_one_letter + whole.held_bytes());
         fonts.destroy(&mut renderer).unwrap();
         whole.destroy(&mut renderer).unwrap();
+    }
+
+    #[test]
+    fn a_letter_larger_than_a_share_is_packed_over_several_calls() {
+        const SIDE: u16 = 40;
+        const ROWS_A_CALL: u64 = 4;
+        let letter = WrittenTrueColorSprite {
+            id: SpriteId::new(0, 'Y' as i32),
+            width: SIDE,
+            height: SIDE,
+            axis: IVec2::ZERO,
+            rgba: vec![u8::MAX; usize::from(SIDE) * usize::from(SIDE) * 4],
+        };
+        let file = sprite_file_with_true_color(&[], &[letter]);
+        let definition = FontVersion2Definition::from_bytes(b"[FNT v2]\n[Def]\nSize = 40,40\nFile = a.sff\n").unwrap();
+        let font = Arc::new(MugenFont::Bitmap(FontFile::from_version2(&definition, &file).unwrap()));
+        let mut renderer = engine::host::RuntimeBuilder::new()
+            .unwrap()
+            .take_renderer(engine::RendererConfig::default())
+            .unwrap();
+        let mut fonts = ScreenFonts::new(SharedFonts::default());
+        let letters = GlyphCodes::of_text("Y");
+        let share = ROWS_A_CALL * u64::from(SIDE);
+        let mut calls = 0;
+        while fonts.pack_ahead(&renderer, &font, Flip::default(), 0, letters, share) {
+            calls += 1;
+        }
+        // Its rows, a share of them a call, and then its page.
+        let shares = u64::from(SIDE) / ROWS_A_CALL;
+        assert!((shares + 1..=shares + 2).contains(&calls), "{calls} calls");
+        fonts.make(&mut renderer, &font, Flip::default(), 0, letters).unwrap();
+        assert!(fonts.packing.is_none(), "used, and let go of");
+        fonts.destroy(&mut renderer).unwrap();
     }
 
     fn report(file: TrueTypeFile) -> Option<FontReport> {

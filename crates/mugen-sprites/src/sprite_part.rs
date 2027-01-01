@@ -63,7 +63,7 @@ pub fn drawn_part(size: Size, rgba: &[u8], opaque: bool, within: SpritePart) -> 
     if opaque {
         return Some(within);
     }
-    drawn_bounds(size, rgba, TRUE_COLOR_BYTES, within, draws_true_color)
+    drawn_bounds(size, rgba, TRUE_COLOR_BYTES, within, KEPT_AROUND, draws_true_color)
 }
 
 /// A copy of the pixels of `part` of a true-colour picture of `size`.
@@ -86,23 +86,32 @@ fn draws_true_color(pixel: &[u8]) -> bool {
     pixel[ALPHA_BYTE] != TRANSPARENT
 }
 
+/// The smallest rectangle of a picture of palette indices that holds every pixel that draws, which
+/// those but index 0 do: of no size when none does.
+pub fn drawn_indices_part(size: Size, indices: &[u8]) -> SpritePart {
+    let whole = SpritePart::whole(size);
+    drawn_bounds(size, indices, INDEXED_BYTES, whole, 0, |pixel| pixel[0] != TRANSPARENT)
+        .unwrap_or(SpritePart::whole(Size::new(0, 0)))
+}
+
 /// The rectangle of `bytes`, `pixel_bytes` a pixel, that holds every pixel that `draws`, and
 /// [`KEPT_AROUND`] it.
 fn trimmed(size: Size, bytes: Vec<u8>, pixel_bytes: usize, draws: impl Fn(&[u8]) -> bool) -> (SpritePart, Vec<u8>) {
-    match drawn_bounds(size, &bytes, pixel_bytes, SpritePart::whole(size), draws) {
+    match drawn_bounds(size, &bytes, pixel_bytes, SpritePart::whole(size), KEPT_AROUND, draws) {
         Some(part) => (part, kept_in_place(size, bytes, pixel_bytes, part)),
         None => (SpritePart::whole(Size::new(0, 0)), Vec::new()),
     }
 }
 
-/// The rectangle that holds every pixel of `within` that `draws`, and [`KEPT_AROUND`] it where
-/// `within` has that. `None` when none does. `within` is a part of the picture of `size` in
+/// The rectangle that holds every pixel of `within` that `draws`, and `around` more each way where
+/// `within` has them. `None` when none does. `within` is a part of the picture of `size` in
 /// `bytes`, `pixel_bytes` a pixel.
 fn drawn_bounds(
     size: Size,
     bytes: &[u8],
     pixel_bytes: usize,
     within: SpritePart,
+    around: usize,
     draws: impl Fn(&[u8]) -> bool,
 ) -> Option<SpritePart> {
     let (width, height) = (within.size.width as usize, within.size.height as usize);
@@ -123,8 +132,8 @@ fn drawn_bounds(
     if left >= right {
         return None;
     }
-    let columns = left.saturating_sub(KEPT_AROUND)..(right + KEPT_AROUND).min(width);
-    let rows = top.saturating_sub(KEPT_AROUND)..(bottom + KEPT_AROUND).min(height);
+    let columns = left.saturating_sub(around)..(right + around).min(width);
+    let rows = top.saturating_sub(around)..(bottom + around).min(height);
     Some(SpritePart {
         corner: within.corner + IVec2::new(columns.start as i32, rows.start as i32),
         size: Size::new(columns.len() as u32, rows.len() as u32),
@@ -175,6 +184,10 @@ mod tests {
         assert_eq!(part.corner, IVec2::new(1, 1));
         assert_eq!(part.size, Size::new(4, 3));
         assert_eq!(kept, [0, 0, 0, 0, 0, 14, 15, 0, 0, 0, 0, 0]);
+        // What draws alone is those two.
+        let drawn = drawn_indices_part(SIZE, &picture(&[14, 15]));
+        assert_eq!((drawn.corner, drawn.size), (IVec2::new(2, 2), Size::new(2, 1)));
+        assert_eq!(drawn_indices_part(SIZE, &picture(&[])).size, Size::new(0, 0));
     }
 
     #[test]

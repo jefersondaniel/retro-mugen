@@ -36,7 +36,7 @@ impl WantedFont {
         DrawnGlyphs::of(&self.font, self.flip, self.bank)
     }
 
-    /// Makes the next of it into `images`, `pixels` of its letters or the font itself. True when
+    /// Makes the next of it into `images`, `pixels` of its letters' pictures or the font itself. True when
     /// some was left to make, and while its texts wait for a face being fetched.
     fn make(&self, renderer: &mut Renderer, images: &mut ScreenImages, pixels: u64) -> anyhow::Result<bool> {
         let fonts = images.fonts();
@@ -44,7 +44,7 @@ impl WantedFont {
             return Ok(fonts.truetype_writing(renderer, &self.font, truetype, text)?.is_none());
         }
         let letters = self.text.as_deref().map_or(GlyphCodes::ALL, GlyphCodes::of_text);
-        if fonts.read_ahead(&self.font, self.bank, letters, pixels) {
+        if fonts.pack_ahead(renderer, &self.font, self.flip, self.bank, letters, pixels) {
             return Ok(true);
         }
         fonts.make(renderer, &self.font, self.flip, self.bank, letters)?;

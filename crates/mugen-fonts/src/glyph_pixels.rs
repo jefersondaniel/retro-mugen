@@ -4,7 +4,9 @@ use std::fmt;
 use std::sync::Arc;
 
 use mugen_geometry::Size;
-use mugen_sprites::{trim_indices, trim_true_color, Palette, PictureId, SpriteFile, SpriteId, SpritePixels};
+use mugen_sprites::{
+    trim_indices, trim_true_color, Palette, PictureId, SpriteFile, SpriteId, SpritePixels, SpriteRows,
+};
 
 /// The palette index a glyph leaves transparent.
 const TRANSPARENT_INDEX: u8 = 0;
@@ -129,6 +131,14 @@ impl GlyphSource {
         match self {
             Self::Held(pixels) => pixels.is_true_color(),
             Self::Sprite(sprite) => sprite.true_color,
+        }
+    }
+
+    /// The rows of its sprite, when they can be decoded one by one.
+    pub(crate) fn rows(&self) -> Option<SpriteRows> {
+        match self {
+            Self::Sprite(sprite) if sprite.true_color => sprite.file.rows(sprite.id),
+            _ => None,
         }
     }
 

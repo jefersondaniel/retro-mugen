@@ -31,6 +31,7 @@ mod sprite;
 mod sprite_file;
 mod sprite_file_reader;
 mod sprite_part;
+mod sprite_rows;
 
 pub use blending::{Blending, FULL_WEIGHT};
 pub use color::Color;
@@ -46,5 +47,7 @@ pub use sprite_file_reader::{
     ListedPalette, PaletteSource, ReadPalette, ReadSprite, ReadStep, SpriteFileReader, SpriteLookup,
 };
 pub use sprite_part::{
-    copy_true_color_part, drawn_part, keep_true_color_part, trim_indices, trim_true_color, SpritePart,
+    copy_true_color_part, drawn_indices_part, drawn_part, keep_true_color_part, trim_indices, trim_true_color,
+    SpritePart,
 };
+pub use sprite_rows::SpriteRows;

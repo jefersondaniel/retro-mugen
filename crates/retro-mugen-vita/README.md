@@ -9,7 +9,7 @@ No release of retro-mugen has the app yet, so building it is the only way to get
 
 ## Run from the checkout
 
-You build the app on an x86-64 Linux computer, from the root of the repository. You need Rust from [rustup](https://rustup.rs/), Python 3.11, `zip`, and the source of [retro-game-engine](https://github.com/jefersondaniel/retro-game-engine), which has the scripts that make the package. Take the release that [Cargo.toml](Cargo.toml) has of `rge-vita`:
+You build the app on an x86-64 Linux computer, from the root of the repository. You need Rust from [rustup](https://rustup.rs/), Python 3.11 or newer, `zip`, and the source of [retro-game-engine](https://github.com/jefersondaniel/retro-game-engine), which has the scripts that make the package. Take the release that [Cargo.toml](Cargo.toml) has of `rge-vita`:
 
 ```sh
 version="$(sed -n 's/^rge-vita = "\(.*\)"$/\1/p' crates/retro-mugen-vita/Cargo.toml)"
@@ -34,18 +34,16 @@ VITASDK=~/vitasdk scripts/package-vita-app.sh ~/retro-game-engine retro-mugen-vi
 
 The last line it prints names the file it made.
 
-**2. Start it without a game.** Set up [Vita3K](https://vita3k.org/quickstart.html), install the file with **File > Install Archive**, then start **retro-mugen**. The app has no game to open yet, so it must say:
+**2. Start it without a game.** You need an emulator, Vita3K. Its release 0.2.1 skips two of the processor's instructions, so some calculations come out wrong. The engine's guide, [PlayStation Vita](https://jefersondaniel.com/retro-game-engine/advanced/playstation-vita/), names the corrected build that this app was tried in. Set it up with [Vita3K's quickstart](https://vita3k.org/quickstart.html), but leave out its firmware and font packages, which this app doesn't need. Install the file with **File > Install Archive**, then start **retro-mugen**. The app has no game to open yet, so it must say:
 
 ```text
 The game could not start.
 The folder with its files is missing: ux0:data/retro-mugen
 ```
 
-To install the same file on a console, follow the steps under *On a console* in [the engine's guide](https://jefersondaniel.com/retro-game-engine/advanced/playstation-vita/), with this file in place of the demo's.
+To install the same file on a console, follow the steps under *On a console* in the engine's guide, with this file in place of the demo's.
 
-**3. Play a game.** Pack your game with [retro-mugen-packer](../retro-mugen-packer/). Copy what is in the packed folder to `ux0:data/retro-mugen`, so that `data/` is directly inside. In Vita3K, `ux0` is a folder where the emulator keeps its files. Start **retro-mugen** again: it opens with the game's logo or title screen.
-
-Vita3K 0.2.1 skips two of the processor's instructions, so some calculations come out wrong in it. The same guide names the corrected build.
+**3. Play a game.** Pack your game with [retro-mugen-packer](../retro-mugen-packer/). Copy what is in the packed folder to `ux0:data/retro-mugen`, so that `data/` is directly inside. In Vita3K on Linux, that is the folder `~/.local/share/Vita3K/Vita3K/ux0/data/retro-mugen`, unless you chose another place for its files. Start **retro-mugen** again: it opens with the game's logo or title screen.
 
 ## Using it in a host
 
@@ -62,6 +60,6 @@ This crate is a workspace of its own, because Cargo reads a release profile only
 ## Further reading
 
 - See the whole program, and its build in GitHub Actions. [src/main.rs](src/main.rs) · [`vita` job](../../.github/workflows/compile-programs.yml)
-- Look up the buttons, or what each platform supports. [Controls](https://jefersondaniel.com/retro-mugen/play/controls/) · [Supported platforms](https://jefersondaniel.com/retro-mugen/play/compatibility/)
+- Look up the buttons. Cross is South and Circle is East. [Controls](https://jefersondaniel.com/retro-mugen/play/controls/)
 - Build for another platform, or find another part of the engine. [Build from source](../../CONTRIBUTING.md#build-from-source) · [Workspace crate map](../../CONTRIBUTING.md#explore-the-code)
 - Check the terms for reuse. [MIT licence](../../LICENSE) · [Third-party notices](../../THIRD-PARTY-NOTICES.md)

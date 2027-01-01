@@ -17,6 +17,8 @@ On Windows and macOS, you can usually play the game as it is. Everywhere else, `
 are different files, and games made on Windows often mix them. The **packer** makes a copy of your game and
 corrects these differences where it can. [Pack a game](../pack/) shows how to use it.
 
+The PlayStation Vita may treat the two as the same file, but nobody has tried it, so pack the game for it too.
+
 ## Where it runs
 
 | Platform | Online play | Play logs |

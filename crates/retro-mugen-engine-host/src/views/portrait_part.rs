@@ -137,7 +137,8 @@ fn visible_part(
 /// fraction of the way to the next. At any other scale, such as 0.7, a GPU rounds what it blends
 /// from where in the image it is, so a shorter image gives some pixels a colour one step away.
 fn samples_alike(scale: f32) -> bool {
-    scale.log2().fract() == 0.0
+    const FRACTION: u32 = (1 << (f32::MANTISSA_DIGITS - 1)) - 1;
+    scale.is_normal() && scale.to_bits() & FRACTION == 0
 }
 
 #[cfg(test)]

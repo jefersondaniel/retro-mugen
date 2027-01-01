@@ -32,7 +32,9 @@ use mugen_sprites::{ReadSprite, Sprite, SpriteError, SpriteFileReader, SpriteId}
 
 use super::cached_portrait_reader::CachedPortraitReader;
 use super::needed_portraits::NeededPortraits;
-use super::sprite_file_read::{advance_reader, reads_in_flight, ReaderStep, DECODED_PIXELS_PER_FRAME};
+use super::sprite_file_read::{
+    advance_reader, give_what_is_next, let_go_when_finished, reads_in_flight, ReaderStep, DECODED_PIXELS_PER_FRAME,
+};
 
 /// How many characters' large portraits are kept. Besides the two cursors', going back to a
 /// character just left shows it at once.
@@ -400,28 +402,33 @@ impl VictoryPortrait {
         reader
     }
 
-    fn advance(&mut self, files: &mut FileCache, reads_in_flight: usize) {
+    /// Reads on, and gives the portrait once read: the wanted sprite, else the fallback.
+    fn advance(&mut self, files: &mut FileCache, reads_in_flight: usize) -> Option<Result<Sprite, SpriteError>> {
         while let Some(path) = self.candidates.get(self.candidate) {
-            match advance_reader(&mut self.reader, path, files, reads_in_flight) {
-                ReaderStep::Moved | ReaderStep::Waiting | ReaderStep::Idle => return,
-                ReaderStep::Missing => {
-                    self.candidate += 1;
-                    self.reader = Self::reader(self.wanted);
-                }
+            let step = give_what_is_next(&mut self.reader, path, files, reads_in_flight);
+            if step == ReaderStep::Missing {
+                self.candidate += 1;
+                self.reader = Self::reader(self.wanted);
+                continue;
             }
+            // The fallback is wanted before the file's bytes are let go of: a server that ignores
+            // ranges would send them all again.
+            let read = Self::take_read_or_fall_back(&mut self.reader);
+            if step == ReaderStep::Moved {
+                let_go_when_finished(&self.reader, path, files);
+            }
+            return read;
         }
         files.report_left_out(&self.candidates, portraits_file);
-        self.reader.abandon(SpriteError::FileMissing);
+        Some(Err(SpriteError::FileMissing))
     }
 
-    /// The portrait, once read: the wanted sprite, else the fallback.
-    fn take_result(&mut self) -> Option<Result<Sprite, SpriteError>> {
-        let read = self.reader.take_finished()?;
+    fn take_read_or_fall_back(reader: &mut SpriteFileReader) -> Option<Result<Sprite, SpriteError>> {
+        let read = reader.take_finished()?;
         if read.result.is_err() && read.id != FALLBACK_VICTORY_PORTRAIT {
-            self.reader.want(FALLBACK_VICTORY_PORTRAIT);
+            reader.want(FALLBACK_VICTORY_PORTRAIT);
             return None;
         }
-        self.done = true;
         Some(read.result)
     }
 
@@ -561,8 +568,8 @@ impl PortraitLoader {
         if victory.done {
             return;
         }
-        victory.advance(files, reads_in_flight(files));
-        if let Some(result) = victory.take_result() {
+        if let Some(result) = victory.advance(files, reads_in_flight(files)) {
+            victory.done = true;
             changes.push(portrait_change(victory.character, PortraitKind::Victory, result));
         }
     }
@@ -1452,6 +1459,44 @@ mod tests {
         assert!(!visit.loader.characters[passed_over.0].needs_reading_for_the_grid());
         assert_eq!(visit.loader.large_kept.len(), LARGE_PORTRAITS_KEPT);
         assert_eq!(visit.large_arrivals_and_drops(passed_over), (0, 0));
+    }
+
+    /// Such a server answers each read with the whole file.
+    #[test]
+    fn the_victory_fallback_needs_no_second_download_from_a_server_that_ignores_ranges() {
+        const WIDTH: u32 = 200;
+        const OTHER_SPRITES: u32 = 20;
+        let mut sprites: Vec<_> = (0..OTHER_SPRITES as _)
+            .map(|image| (SpriteId::new(1, image), WIDTH))
+            .collect();
+        sprites.insert(0, (LARGE_PORTRAIT, LARGE_WIDTH));
+        let file = sprite_file(&sprites);
+        let named = PortraitSprites {
+            grid: None,
+            victory: Some(THIRD_PORTRAIT),
+            ..PortraitSprites::default()
+        };
+        let mut loader = PortraitLoader::new(&data(), &named, None);
+        let mut files = FileCache::new();
+        let (mut changes, mut downloads) = (Vec::new(), 0);
+        // A step of the read each frame.
+        for _ in 0..2 * OTHER_SPRITES {
+            loader.poll(&mut files, &NeededPortraits::default(), Some(ONE), &mut changes);
+            for request in files.take_requests() {
+                downloads += 1;
+                let whole = RangeBytes {
+                    start: 0,
+                    bytes: file.as_slice().into(),
+                    file_length: Some(file.len() as u64),
+                };
+                files.complete(request, FileAnswer::FoundRange(whole));
+            }
+        }
+        assert!(files.host_ignores_ranges());
+        let outcomes: Vec<_> = changes.into_iter().map(outcome).collect();
+        assert_eq!(outcomes, [(PortraitKind::Victory, Ok(LARGE_WIDTH))]);
+        assert_eq!(downloads, 1);
+        assert_eq!(files.held_bytes(), 0);
     }
 
     #[test]

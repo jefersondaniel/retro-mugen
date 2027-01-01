@@ -131,7 +131,8 @@ impl PortraitImages {
 
     /// Makes what the places `arrived` show of `character`'s `sprite`. `parts` has every place
     /// that shows the sprite. Which images there are is worked out from them all, whichever
-    /// arrived, so those made at different times never take more than the whole together.
+    /// arrived, so those made at different times never take more than the whole together. Any other
+    /// place an image made shows all of has its portrait too.
     pub fn add_large(
         &mut self,
         renderer: &mut Renderer,
@@ -168,9 +169,10 @@ impl PortraitImages {
             self.large_images.push(made);
         }
         for PortraitPart { place, part } in shown {
-            if arrived.contains(place) {
-                let image = part.and_then(image_of);
-                let texture = image.and_then(|image| held.iter().find(|texture| texture.held == image.into()));
+            let image = part.and_then(image_of);
+            let texture = image.and_then(|image| held.iter().find(|texture| texture.held == image.into()));
+            let not_made = image.is_some() && texture.is_none();
+            if !not_made {
                 self.large.insert((character, place), texture.copied());
             }
         }
@@ -265,16 +267,18 @@ impl PortraitImages {
             .sum()
     }
 
-    /// The places `character`'s large portrait has arrived for and is still held in.
+    /// The places `character`'s large portrait is held for, and those it is known not to show in:
+    /// reading it again would bring them nothing.
     pub fn large_places(&self, character: CharacterReference) -> LargePortraitPlaces {
         LargePortraitPlace::ALL
             .into_iter()
-            .filter(|&place| self.large.contains_key(&(character, place)))
+            .filter(|&place| !self.large(character, place).waiting)
             .collect()
     }
 
     /// Frees the images of `character`'s large portraits that no place of `kept` shows, with any
-    /// item still showing them. Another place that shares an image kept still has it.
+    /// item still showing them. Another place that shares an image kept still has it, and while
+    /// any is kept, one that shows nothing of the sprite needn't look at it again.
     pub fn drop_large(
         &mut self,
         renderer: &mut Renderer,
@@ -287,7 +291,10 @@ impl PortraitImages {
             .filter_map(|place| Some((*self.large.get(&(character, place))?)?.source))
             .collect();
         self.large.retain(|&(whose, place), texture| {
-            let held = texture.is_some_and(|texture| shared.contains(&texture.source));
+            let held = match texture {
+                Some(texture) => shared.contains(&texture.source),
+                None => !kept.is_empty(),
+            };
             whose != character || kept.contains(place) || held
         });
         let shown = &self.large;

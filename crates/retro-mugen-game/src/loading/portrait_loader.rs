@@ -66,14 +66,25 @@ pub enum PortraitChange {
         reason: SpriteError,
     },
     /// A character's large portraits were let go of, to keep few of them, but for those in the
-    /// places `kept`, which are needed still. A host that holds more with them, as in one image,
-    /// says so ([`RetroMugenGame::large_portraits_held`](crate::RetroMugenGame::large_portraits_held)).
+    /// places `kept`, which are needed still.
     Dropped {
         character: CharacterReference,
         kept: LargePortraitPlaces,
     },
     /// The victory screen's portrait was let go of, as the screen ended.
     VictoryDropped { character: CharacterReference },
+}
+
+impl PortraitChange {
+    /// Whose portrait it is.
+    pub fn character(&self) -> CharacterReference {
+        match *self {
+            Self::Loaded { character, .. }
+            | Self::Unavailable { character, .. }
+            | Self::Dropped { character, .. }
+            | Self::VictoryDropped { character } => character,
+        }
+    }
 }
 
 /// How far a portrait has got.
@@ -283,12 +294,16 @@ impl CharacterPortraits {
         self.large.contains(&PortraitRead::Done)
     }
 
-    /// Counts its large portraits in `places` as handed on, where none is being read.
+    /// Counts its large portraits in `places`, and no others, as handed on. Those being read, or
+    /// missing, stay so.
     fn hold_large(&mut self, places: LargePortraitPlaces) {
-        for place in places.iter() {
+        for place in LargePortraitPlace::ALL {
             let read = &mut self.large[place.index()];
-            if *read == PortraitRead::NotWanted {
-                *read = PortraitRead::Done;
+            if matches!(read, PortraitRead::NotWanted | PortraitRead::Done) {
+                *read = match places.contains(place) {
+                    true => PortraitRead::Done,
+                    false => PortraitRead::NotWanted,
+                };
             }
         }
     }
@@ -555,8 +570,7 @@ impl PortraitLoader {
         }
     }
 
-    /// The host still holds `character`'s large portraits in `places` after one was let go of:
-    /// they needn't be read again.
+    /// The host holds `character`'s large portraits in `places`, and in no others.
     pub fn large_portraits_held(&mut self, character: CharacterReference, places: LargePortraitPlaces) {
         self.characters[character.0].hold_large(places);
     }
@@ -1463,6 +1477,22 @@ mod tests {
         assert_eq!(large_changes(&visit.changes), []);
         visit.frames_needing(versus, FRAMES);
         assert_eq!(large_changes(&visit.changes), [(ONE, "kept in", places([Versus(0)]))]);
+    }
+
+    #[test]
+    fn a_portrait_is_read_for_the_places_the_host_says_it_doesnt_hold() {
+        let second = || under_cursors([None, Some(ONE)]);
+        let mut visit = Visit::new(1, PortraitSprites::default(), every_portrait(), 0);
+        visit.frames(Some(ONE), FRAMES);
+        // One image serves every place.
+        visit.loader.large_portraits_held(ONE, places(LargePortraitPlace::ALL));
+        visit.changes.clear();
+        visit.frames_needing(second(), FRAMES);
+        assert_eq!(large_changes(&visit.changes), []);
+        // It went since.
+        visit.loader.large_portraits_held(ONE, LargePortraitPlaces::NONE);
+        visit.frames_needing(second(), FRAMES);
+        assert_eq!(visit.large_arrivals_and_drops(ONE), (1, 0));
     }
 
     #[test]

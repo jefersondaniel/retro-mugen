@@ -252,25 +252,20 @@ impl Running {
     }
 
     fn carry_out_portrait(&mut self, change: PortraitChange) {
-        let dropped = match &change {
-            PortraitChange::Dropped { character, .. } => Some(*character),
-            PortraitChange::Loaded {
-                kind: PortraitKind::Large(_),
-                ..
-            } => {
-                self.large_portraits_read += 1;
-                None
-            }
-            _ => None,
-        };
+        if let PortraitChange::Loaded {
+            kind: PortraitKind::Large(_),
+            ..
+        } = change
+        {
+            self.large_portraits_read += 1;
+        }
+        let character = change.character();
         let (resources, session) = (self.game.resources().unwrap(), self.game.session().unwrap());
         self.presentation
             .portrait_change(&mut self.renderer, resources, session, change)
             .unwrap();
-        if let Some(character) = dropped {
-            let held = self.presentation.large_portrait_places(character);
-            self.game.large_portraits_held(character, held);
-        }
+        let held = self.presentation.large_portrait_places(character);
+        self.game.large_portraits_held(character, held);
     }
 
     /// One frame, in the order the program runs one (`RetroMugen::frame_steps` in `retro-mugen`):
@@ -972,11 +967,30 @@ fn survival_shows_each_new_opponent_in_its_own_images_then_its_results() {
 fn going_back_from_versus_to_select_reads_no_portrait_whose_image_stayed() {
     let Some(content) = content() else { return };
     let mut running = Running::new(&content, "data/mugen1/system.def");
-    reach_versus_mode(&mut running, |shown| matches!(shown, ShownScreen::Versus { .. }));
+    reach_versus_mode(&mut running, |shown| matches!(shown, ShownScreen::Select { .. }));
+    running.idle(60);
+    // The first player picks, so what the second one comes to after is read for their places.
+    running.tap(PlayerButton::A);
+    let second_presses = |button: PlayerButton| FrameInput {
+        held: [ButtonSet::EMPTY, ButtonSet::EMPTY.with(button)],
+        ..FrameInput::NONE
+    };
+    let first_read = running.large_portraits_read;
+    for _ in 0..10 {
+        running.frame(TICK, second_presses(PlayerButton::Right));
+        running.idle(10);
+        if running.large_portraits_read > first_read {
+            break;
+        }
+    }
+    assert!(running.large_portraits_read > first_read, "another character");
+    while !matches!(running.game.shown_screen(), ShownScreen::Versus { .. }) {
+        running.frame(TICK, second_presses(PlayerButton::A));
+        running.idle(1);
+    }
     // Past the first drawing, after which the select screen's portraits go.
     running.idle(5);
     let read = running.large_portraits_read;
-    assert!(read > 0, "the picks' portraits arrived");
     let exit = FrameInput {
         exit_held: true,
         ..FrameInput::NONE

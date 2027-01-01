@@ -791,10 +791,10 @@ impl RetroMugenGame {
         events.extend(changes.into_iter().map(GameEvent::Portrait));
     }
 
-    /// The host still holds `character`'s large portraits in `places` after a
-    /// [`PortraitChange::Dropped`](crate::PortraitChange::Dropped), as in an image it shares with one
-    /// kept: they aren't read again when a screen comes back to them. Without a word from the host,
-    /// they are.
+    /// The host holds `character`'s large portraits in `places`, and in no others. It says so after
+    /// each [`PortraitChange`](crate::PortraitChange), as one image may serve more places than the
+    /// portrait was read for, and stay when some of them are let go of: it isn't read again for
+    /// those. Without a word from the host, it is.
     pub fn large_portraits_held(&mut self, character: CharacterReference, places: LargePortraitPlaces) {
         if let Some(portraits) = &mut self.portraits {
             portraits.large_portraits_held(character, places);

@@ -1089,8 +1089,8 @@ impl Presentation {
         }
     }
 
-    /// The places `character`'s large portrait is held for. After a [`PortraitChange::Dropped`], the
-    /// game is told them ([`RetroMugenGame::large_portraits_held`]).
+    /// The places `character`'s large portrait needn't be read for. The game is told them after each
+    /// [`PortraitChange`] ([`RetroMugenGame::large_portraits_held`]).
     ///
     /// [`RetroMugenGame::large_portraits_held`]: retro_mugen_game::RetroMugenGame::large_portraits_held
     pub fn large_portrait_places(&self, character: CharacterReference) -> LargePortraitPlaces {

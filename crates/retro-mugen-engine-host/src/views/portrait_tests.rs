@@ -380,6 +380,36 @@ fn a_place_that_shares_an_image_kept_still_has_it() {
 }
 
 #[test]
+fn a_portrait_read_for_one_player_serves_every_place_its_image_shows() {
+    use LargePortraitPlace::{Face, Versus};
+    let second = LargePortraitPlaces::from_iter([Face(1), Versus(1)]);
+    let held_when = |first_face, first_versus| {
+        let mut portraits = Portraits::new();
+        let parts = [
+            (Face(0), first_face),
+            (Face(1), rows(0, 60)),
+            (Versus(0), first_versus),
+            (Versus(1), rows(0, 60)),
+        ]
+        .map(|(place, part)| PortraitPart { place, part });
+        let sprite = true_colour_sprite(STACKED);
+        portraits
+            .portraits
+            .add_large(&mut portraits.renderer, ONE, second, &parts, sprite)
+            .unwrap();
+        assert_eq!(portraits.portraits.large_bytes(), 60 * STACKED_ROW_BYTES);
+        portraits.portraits.large_places(ONE)
+    };
+    // The same part, one within it, and nothing at all.
+    let all = LargePortraitPlaces::from_iter(LargePortraitPlace::ALL);
+    assert_eq!(held_when(rows(0, 60), rows(15, 45)), all);
+    assert_eq!(held_when(None, rows(0, 60)), all);
+    // Another part isn't made.
+    let but_one = LargePortraitPlaces::from_iter([Face(1), Versus(0), Versus(1)]);
+    assert_eq!(held_when(rows(60, 120), rows(0, 60)), but_one);
+}
+
+#[test]
 fn portraits_that_arrive_apart_never_take_more_than_the_whole_together() {
     let mut portraits = Portraits::new();
     let parts = [(FACE, rows(0, 120)), (VERSUS, rows(60, 180))].map(|(place, part)| PortraitPart { place, part });

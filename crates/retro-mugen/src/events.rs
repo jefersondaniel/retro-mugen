@@ -116,18 +116,13 @@ impl RetroMugen {
                     } => engine::log::warn!("character {}, {kind:?} portrait: {reason}", character.0),
                     _ => {}
                 }
-                let dropped = match &change {
-                    PortraitChange::Dropped { character, .. } => Some(*character),
-                    _ => None,
-                };
+                let character = change.character();
                 if let (Some(resources), Some(session)) = (self.game.resources(), self.game.session()) {
                     self.presentation
                         .portrait_change(context.renderer, resources, session, change)?;
                 }
-                if let Some(character) = dropped {
-                    let held = self.presentation.large_portrait_places(character);
-                    self.game.large_portraits_held(character, held);
-                }
+                let held = self.presentation.large_portrait_places(character);
+                self.game.large_portraits_held(character, held);
             }
             GameEvent::FightLoaded(sprites) => {
                 let resources = self.game.resources().expect("loaded");

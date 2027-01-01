@@ -40,9 +40,9 @@ Warnings never appear on the game's screen. Look for them here:
 | Android app | The system log, for developers: `adb logcat -s engine`. |
 | PlayStation Vita | The console doesn't show them. Look for missing files in [the packer's report](../pack/#what-the-packer-reports). |
 
-The game can't go on without some files, such as the screenpack's `system.def`. If one of them is missing, it
-stops and writes the error in the same place. RetroArch and the PlayStation Vita also show the error on the
-screen.
+The game can't go on without some files, such as a screenpack. If the one that `mugen.cfg` names is missing, the
+game uses `data/system.def`. If that is missing too, it stops and writes the error in the same place. RetroArch
+and the PlayStation Vita also show the error on the screen.
 
 ## Check a download
 

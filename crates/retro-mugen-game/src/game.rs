@@ -728,11 +728,12 @@ impl RetroMugenGame {
         }
     }
 
-    /// Back at select after a match: the fight goes, and portraits are read again as cursors
-    /// come to them.
+    /// After a match: the fight goes, and portraits are read again as cursors come to them. After
+    /// an online one that ended before its fight, those the host holds are still what it was told
+    /// of: their reader goes on, and lets go of them as it would have.
     fn end_match(&mut self, events: &mut Vec<GameEvent>) {
         self.release_fight(events);
-        if let Some(session) = &self.session {
+        if let (Some(session), None) = (&self.session, &self.portraits) {
             self.portraits = Some(self.portrait_loader(session));
         }
     }

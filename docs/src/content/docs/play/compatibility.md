@@ -49,7 +49,7 @@ see [Publish a game](../../host/publish-a-game/).
 retro-mugen supports every screen in a M.U.G.E.N 1.1 screenpack. A **screenpack**, also called a
 **motif**, defines the appearance of the game's menus and other screens.
 
-You can play all the modes available from the title menu.
+You can play all the modes available from the title menu, if the platform has the players they need.
 
 - **Arcade** includes the continue screen and character endings.
 - **Versus** lets two players fight each other.
@@ -58,6 +58,10 @@ You can play all the modes available from the title menu.
   chooses how the computer's team fights.
 - **Survival**, **Training** and **Watch** are also available.
 - **Online** lets you fight another player over the internet on supported platforms.
+
+The PlayStation Vita version has one player. **Versus**, **Team Versus**, **Team Co-op** and **Survival Co-op** can
+still be on its title menu, but you can't get past choosing the characters, as the second player has no controls.
+Circle goes back.
 
 Fights include character moves, hits, helpers, projectiles and effects. The engine also draws the
 stage, its backgrounds and the fight screen.

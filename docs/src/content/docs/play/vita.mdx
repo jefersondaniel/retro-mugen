@@ -71,8 +71,9 @@ Your game and your settings are in other folders, so they stay. To play another 
 `ux0:data/retro-mugen`.
 
 None of this changes the game on your computer. To remove everything from the console, delete the app from the home
-screen, and the folders `ux0:data/retro-mugen` and `ux0:data/rge` in VitaShell. The second one has your settings,
-and those of any other game made with the same engine.
+screen, and then these folders in VitaShell: `ux0:data/retro-mugen`, which has the game, and
+`ux0:data/rge/mugen-engine`, which has your settings. Leave the folder `rge` itself: other games made with the same
+engine keep their saved data in it.
 
 ## Buttons
 
@@ -88,23 +89,26 @@ and those of any other game made with the same engine.
 | Close the game | Choose **Exit** on the title, or press the PS button and close it as any other app |
 
 You can [change the buttons of a fight](../controls/#changing-controls) with **Joystick Config**. There, South, East,
-West and North are Cross, Circle, Square and Triangle. The game doesn't use the touch screen.
+West and North are Cross, Circle, Square and Triangle. **Key Config** is only for a keyboard: if you opened it, Circle
+goes back. The game doesn't use the touch screen.
 
 ## What works
 
 | Feature | On a PlayStation Vita |
 |---|---|
-| Menus, fights against the computer, sound and music | Yes, in the emulator. |
+| Menus and fights against the computer | Yes, in the emulator. |
+| Sound and music | They should work, but nobody has listened yet, not even in the emulator. |
 | [Options you save](../options/#save-your-settings) in the game | Yes, kept in `ux0:data/rge/mugen-engine/`. |
 | [Online play](../online/) | No. |
-| A second player | No. The app reads one set of controls. |
+| A second player | No. The app reads one set of controls, so you can't play [the modes for two people](../compatibility/#screens-modes-and-fights). |
 | Vibration | No. **Gamepad Vibration** in the options does nothing. |
 | Large games | Not always. The console has little memory: a fight whose characters have very large pictures may not start, and a game that needs too much memory can close without a message. |
 
 ## If it doesn't work
 
 When the game can't start or has to stop, a dark blue screen says why. After two seconds, any button closes
-the app. The same text is in the file `ux0:data/rge/last-error.txt`, until the next error replaces it.
+the app. If the screen says that the text is also in `ux0:data/rge/last-error.txt`, you can copy it from that file until
+the next error replaces it. If it doesn't say so, take a photo of the screen.
 
 | What the screen says | What to do |
 |---|---|

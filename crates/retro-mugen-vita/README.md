@@ -43,7 +43,7 @@ The folder with its files is missing: ux0:data/retro-mugen
 
 To install the same file on a console, follow the steps under *On a console* in the engine's guide, with this file in place of the demo's.
 
-**3. Play a game.** Pack your game with [retro-mugen-packer](../retro-mugen-packer/). Copy what is in the packed folder to `ux0:data/retro-mugen`, so that `data/` is directly inside. In Vita3K on Linux, that is the folder `~/.local/share/Vita3K/Vita3K/ux0/data/retro-mugen`, unless you chose another place for its files. Start **retro-mugen** again: it opens with the game's logo or title screen.
+**3. Play a game.** Pack your game with [retro-mugen-packer](../retro-mugen-packer/). Copy what is in the packed folder to `ux0:data/retro-mugen`, so that `data/` is directly inside. In Vita3K on Linux, that is the folder `~/.local/share/Vita3K/Vita3K/ux0/data/retro-mugen`, unless you chose another place for its files. Start **retro-mugen** again: it opens with the game's logo or title screen. When you leave with **Exit**, Vita3K itself crashes. The app has already ended by then, and nothing is lost.
 
 ## Using it in a host
 
@@ -54,7 +54,7 @@ This crate is a workspace of its own, because Cargo reads a release profile only
 ## Limits
 
 - There is no online play and no rumble, and only one player has controls.
-- The program has 160 MiB of memory for everything but the graphics. The game plans what it keeps from that, and a program that still runs out closes without a message.
+- The program has 160 MiB for what it allocates: the game's files, decoded pictures and sounds, and everything else. The images on the graphics chip have memory of their own. The game plans what it keeps from those 160 MiB, and a program that still runs out closes without a message.
 - `title-id` in [Cargo.toml](Cargo.toml) must never change: the console would take the next version for another app.
 
 ## Further reading

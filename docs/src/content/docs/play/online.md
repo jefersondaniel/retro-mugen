@@ -95,7 +95,8 @@ The online service never receives your buttons, and the game's log never contain
 
 ## If Online is missing
 
-The title menu shows **Online** only when the game knows the address of an online service.
+First check that [your platform has online play](../compatibility/#where-it-runs). There, the title menu shows
+**Online** only when the game knows the address of an online service.
 
 ### Enable online play for your game
 

@@ -406,6 +406,9 @@ pub struct PortraitLoader {
     characters: Vec<CharacterPortraits>,
     /// The characters whose large portraits are held, oldest first.
     large_kept: Vec<CharacterReference>,
+    /// The needs every other large portrait was let go of for, in the last poll. While they stay
+    /// the same no other can have come, as only those needed are read then.
+    only_kept_for: Option<NeededPortraits>,
     /// The sprite the victory screen shows, from its motif.
     victory_sprite: Option<SpriteId>,
     victory: Option<VictoryPortrait>,
@@ -450,6 +453,7 @@ impl PortraitLoader {
                 .collect(),
             sprites: read,
             large_kept: Vec::new(),
+            only_kept_for: None,
             victory_sprite: sprites.victory,
             victory: None,
             candidates,
@@ -508,9 +512,10 @@ impl PortraitLoader {
 
     /// Moves reads on, those of the characters `needed` first.
     pub fn poll(&mut self, files: &mut FileCache, needed: &NeededPortraits, changes: &mut Vec<PortraitChange>) {
-        if needed.no_others {
+        if needed.no_others && self.only_kept_for != Some(*needed) {
             self.drop_all_but(needed, changes);
         }
+        self.only_kept_for = needed.no_others.then_some(*needed);
         let reads_in_flight = reads_in_flight(files);
         let mut budget = DECODED_PIXELS_PER_FRAME;
         for character in needed.each_character() {

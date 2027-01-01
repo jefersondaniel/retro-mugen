@@ -173,7 +173,7 @@ pub fn plan_select_cache(read_game: &mut dyn FnMut(&str) -> Option<Vec<u8>>) -> 
 /// version, such as an earlier build's, which is made again.
 fn is_select_cache(bytes: &[u8]) -> bool {
     matches!(
-        SelectCache::from_bytes(bytes),
+        SelectCache::from_bytes(bytes.into()),
         Ok(_) | Err(SelectCacheError::UnknownVersion(_))
     )
 }

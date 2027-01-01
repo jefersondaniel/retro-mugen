@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use mugen_file_system::FileBytes;
 use mugen_geometry::{IVec2, Size};
 use mugen_sprites::{Color, Palette, Sprite, SpriteError, SpriteId, SpritePixels};
 
@@ -79,7 +80,7 @@ fn written() -> Vec<u8> {
 
 #[test]
 fn what_is_written_reads_back_the_same() {
-    let cache = SelectCache::from_bytes(&written()).unwrap();
+    let cache = SelectCache::from_bytes(written().into()).unwrap();
     assert_eq!(
         cache.check(SelectFileHash::of(SELECT_FILE), LANGUAGE, &PORTRAITS),
         Ok(())
@@ -115,7 +116,7 @@ fn the_same_characters_make_the_same_bytes() {
 
 #[test]
 fn a_cache_made_from_another_select_file_or_language_is_stale() {
-    let cache = SelectCache::from_bytes(&written()).unwrap();
+    let cache = SelectCache::from_bytes(written().into()).unwrap();
     assert_eq!(
         cache.check(SelectFileHash::of(b"[Characters]\nkfm\n"), LANGUAGE, &PORTRAITS),
         Err(SelectCacheError::SelectFileChanged)
@@ -135,7 +136,7 @@ fn a_cache_made_from_another_select_file_or_language_is_stale() {
 fn a_cache_made_for_a_motif_naming_other_sprites_is_stale() {
     let check =
         |cache: &SelectCache, portraits: &[SpriteId]| cache.check(SelectFileHash::of(SELECT_FILE), LANGUAGE, portraits);
-    let cache = SelectCache::from_bytes(&written()).unwrap();
+    let cache = SelectCache::from_bytes(written().into()).unwrap();
     assert_eq!(
         check(&cache, &[SMALL_PORTRAIT, THIRD_PORTRAIT]),
         Err(SelectCacheError::OtherPortraits(THIRD_PORTRAIT))
@@ -154,7 +155,7 @@ fn a_cache_made_for_a_motif_naming_other_sprites_is_stale() {
     };
     writer.add(&brawler(), &[portrait]).unwrap();
     writer.add(&kfm(), &[]).unwrap();
-    let cache = SelectCache::from_bytes(&writer.into_bytes().unwrap()).unwrap();
+    let cache = SelectCache::from_bytes(writer.into_bytes().unwrap().into()).unwrap();
     assert_eq!(cache.portraits, [SMALL_PORTRAIT, THIRD_PORTRAIT]);
     assert_eq!(check(&cache, &[SMALL_PORTRAIT, THIRD_PORTRAIT]), Ok(()));
     assert_eq!(
@@ -166,17 +167,30 @@ fn a_cache_made_for_a_motif_naming_other_sprites_is_stale() {
 }
 
 #[test]
+fn the_portraits_are_read_from_the_files_own_bytes() {
+    let bytes = FileBytes::from(written());
+    let weak = bytes.downgrade();
+    let cache = SelectCache::from_bytes(bytes).unwrap();
+    assert!(!weak.is_gone(), "kept, not copied: a mapped file stays one");
+    drop(cache);
+    assert!(weak.is_gone());
+}
+
+#[test]
 fn a_file_of_another_version_is_refused() {
     // Kung Fu Man alone, without portraits: only the version is in question.
     let mut writer = SelectCacheWriter::new(SELECT_FILE, LANGUAGE, &PORTRAITS);
     writer.add(&kfm(), &[]).unwrap();
     let bytes = writer.into_bytes().unwrap();
-    assert!(SelectCache::from_bytes(&bytes).is_ok(), "its own version is read");
+    assert!(
+        SelectCache::from_bytes(bytes.clone().into()).is_ok(),
+        "its own version is read"
+    );
     let current = format!("version = {SELECT_CACHE_VERSION}");
     for other in [SELECT_CACHE_VERSION - 1, SELECT_CACHE_VERSION + 1] {
         let text = String::from_utf8_lossy(&bytes).replacen(&current, &format!("version = {other}"), 1);
         assert_eq!(
-            SelectCache::from_bytes(text.as_bytes()).unwrap_err(),
+            SelectCache::from_bytes(text.as_bytes().into()).unwrap_err(),
             SelectCacheError::UnknownVersion(other),
             "an earlier build's file is made again, a newer tool's isn't read"
         );
@@ -186,14 +200,14 @@ fn a_file_of_another_version_is_refused() {
 #[test]
 fn a_file_that_isnt_a_whole_select_cache_is_refused() {
     assert_eq!(
-        SelectCache::from_bytes(b"[Characters]\nkfm\n").unwrap_err(),
+        SelectCache::from_bytes(b"[Characters]\nkfm\n".as_slice().into()).unwrap_err(),
         SelectCacheError::NotASelectCache
     );
     let bytes = written();
     let end_of_text = bytes.iter().position(|&byte| byte == 0).unwrap();
     let cut = bytes[..end_of_text + 100].to_vec();
     assert!(matches!(
-        SelectCache::from_bytes(&cut).unwrap_err(),
+        SelectCache::from_bytes(cut.into()).unwrap_err(),
         SelectCacheError::Sprites(_)
     ));
 }

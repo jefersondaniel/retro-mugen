@@ -341,7 +341,7 @@ fn the_import_writes_a_select_cache_and_names_it_in_the_motif_once() {
         files["data/system.def"],
         b"[Files]\nselect.cache = select.cache\nselect = select.def\n"
     );
-    let cache = SelectCache::from_bytes(&files["data/select.cache"]).unwrap();
+    let cache = SelectCache::from_bytes(files["data/select.cache"].clone().into()).unwrap();
     assert_eq!(
         cache.check(
             SelectFileHash::of(&files["data/select.def"]),
@@ -380,7 +380,7 @@ fn a_select_cache_of_another_version_is_replaced() {
     ];
     let (_, mut files) = import(game);
     let made = files["data/select.cache"].clone();
-    let cache = SelectCache::from_bytes(&made).unwrap();
+    let cache = SelectCache::from_bytes(made.clone().into()).unwrap();
     assert_eq!(
         cache.portraits,
         [SMALL_PORTRAIT, LARGE_PORTRAIT, SpriteId::new(9000, 2)],
@@ -563,7 +563,7 @@ fn a_file_is_read_in_each_role_and_a_font_by_its_contents() {
     );
     // The cache holds the hash of the roster as written, the key added to it.
     let (_, files) = import(game);
-    let cache = SelectCache::from_bytes(&files["data/select.cache"]).unwrap();
+    let cache = SelectCache::from_bytes(files["data/select.cache"].clone().into()).unwrap();
     assert_eq!(
         cache.check(
             SelectFileHash::of(&files["data/system.def"]),

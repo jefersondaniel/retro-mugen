@@ -15,6 +15,8 @@ type Owner = dyn AsRef<[u8]> + Send + Sync;
 #[derive(Clone)]
 pub struct FileBytes {
     owner: Arc<Owner>,
+    /// Where they start in what `owner` holds.
+    start: usize,
     mapped: bool,
 }
 
@@ -23,6 +25,7 @@ impl FileBytes {
     pub fn new(owner: impl AsRef<[u8]> + Send + Sync + 'static) -> Self {
         Self {
             owner: Arc::new(owner),
+            start: 0,
             mapped: false,
         }
     }
@@ -33,7 +36,16 @@ impl FileBytes {
     pub fn mapped(owner: impl AsRef<[u8]> + Send + Sync + 'static) -> Self {
         Self {
             owner: Arc::new(owner),
+            start: 0,
             mapped: true,
+        }
+    }
+
+    /// The bytes from `start` on, or none past the end: shared with these, not copied.
+    pub fn from_offset(&self, start: usize) -> Self {
+        Self {
+            start: self.start + start.min(self.len()),
+            ..self.clone()
         }
     }
 
@@ -52,6 +64,7 @@ impl FileBytes {
     pub fn downgrade(&self) -> WeakFileBytes {
         WeakFileBytes {
             owner: Arc::downgrade(&self.owner),
+            start: self.start,
             mapped: self.mapped,
         }
     }
@@ -61,7 +74,7 @@ impl Deref for FileBytes {
     type Target = [u8];
 
     fn deref(&self) -> &[u8] {
-        (*self.owner).as_ref()
+        &(*self.owner).as_ref()[self.start..]
     }
 }
 
@@ -116,6 +129,7 @@ impl fmt::Debug for FileBytes {
 #[derive(Clone)]
 pub struct WeakFileBytes {
     owner: Weak<Owner>,
+    start: usize,
     mapped: bool,
 }
 
@@ -129,6 +143,7 @@ impl WeakFileBytes {
     pub fn upgrade(&self) -> Option<FileBytes> {
         self.owner.upgrade().map(|owner| FileBytes {
             owner,
+            start: self.start,
             mapped: self.mapped,
         })
     }
@@ -167,6 +182,25 @@ mod tests {
         assert!(weak.upgrade().is_some_and(|found| found.same_bytes(&bytes)));
         drop(bytes);
         assert!(weak.upgrade().is_none());
+    }
+
+    #[test]
+    fn a_later_part_shares_the_bytes_and_stays_mapped() {
+        let bytes = FileBytes::mapped(vec![1, 2, 3, 4]);
+        let part = bytes.from_offset(1).from_offset(1);
+        assert_eq!(&*part, &[3, 4]);
+        assert_eq!(part.as_ptr(), bytes[2..].as_ptr(), "not copied");
+        assert!(part.is_mapped());
+        let weak = part.downgrade();
+        drop((bytes, part));
+        assert!(weak.is_gone());
+        let whole = FileBytes::from(vec![5; 4]);
+        assert!(whole.from_offset(9).is_empty());
+        assert!(whole
+            .from_offset(3)
+            .downgrade()
+            .upgrade()
+            .is_some_and(|found| *found == [5]));
     }
 
     #[test]

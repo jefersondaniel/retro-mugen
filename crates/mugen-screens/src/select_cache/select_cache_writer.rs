@@ -48,7 +48,7 @@ pub struct CachedPortrait<'a> {
 ///     writer.add(character, portraits)?;
 /// }
 /// let bytes = writer.into_bytes()?;
-/// let cache = SelectCache::from_bytes(&bytes)?;
+/// let cache = SelectCache::from_bytes(bytes.clone().into())?;
 /// cache.check(SelectFileHash::of(select_file_bytes), "en", &portraits)?;
 /// # Ok(bytes)
 /// # }

@@ -19,7 +19,7 @@ fn a_select_cache_holds_what_each_characters_files_say() {
         return;
     };
     let made = write_select_cache::select_cache_from_folder(&content).unwrap();
-    let cache = SelectCache::from_bytes(&made.bytes).unwrap();
+    let cache = SelectCache::from_bytes(made.bytes.into()).unwrap();
     assert_eq!(cache.characters().len(), made.characters);
     assert_eq!(cache.portraits, made.motif.portrait_sprites.read_before_a_fight());
     assert!(made.characters > 0, "no character in {}", content.display());

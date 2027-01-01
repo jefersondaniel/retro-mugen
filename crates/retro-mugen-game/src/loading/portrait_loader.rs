@@ -2,8 +2,9 @@
 //! of each sprite file at a time while the screens run.
 //!
 //! The small portrait of every character is wanted from the start, and the large
-//! ones only in the places that need them ([`NeededPortraits`]), such as those of the player whose
-//! cursor is on the character. What a cursor is on comes first.
+//! ones only once a place needs them ([`NeededPortraits`]), as a cursor comes to the character:
+//! then for every place the screen may need them in, so that the other player's cursor finds them
+//! there. What a cursor is on comes first.
 //! Which sprite each portrait is comes from the motif ([`PortraitSprites`]): only
 //! those are read, never the rest of the file.
 //! Whatever arrives goes out as an event; nothing here reaches the screens' state,
@@ -72,15 +73,6 @@ pub enum PortraitChange {
     },
     /// The victory screen's portrait was let go of, as the screen ended.
     VictoryDropped { character: CharacterReference },
-}
-
-/// The places the host holds the large portrait of a character for, once it has made its images.
-/// They may be more than it was handed the sprite for: an image can hold what another place shows
-/// too, and what those are only the host knows.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub struct HeldLargePortraits {
-    pub character: CharacterReference,
-    pub places: LargePortraitPlaces,
 }
 
 /// How far a portrait has got.
@@ -281,22 +273,6 @@ impl CharacterPortraits {
             self.large[place.index()] = read;
         }
         done
-    }
-
-    /// Notes that the host holds the large portraits in `places` already, so that none is read
-    /// again for them. Only of a sprite handed on and not let go of since: the host may tell of
-    /// one that was dropped right after.
-    fn note_held(&mut self, places: LargePortraitPlaces, sprites: &ReadSprites) {
-        for place in places.iter().map(LargePortraitPlace::index) {
-            let handed_on = sprites
-                .large
-                .iter()
-                .zip(self.large)
-                .any(|(&sprite, read)| sprite == sprites.large[place] && read == PortraitRead::Done);
-            if handed_on && self.large[place] == PortraitRead::NotWanted {
-                self.large[place] = PortraitRead::Done;
-            }
-        }
     }
 
     /// Whether any of its large portraits was handed on and not let go of since.
@@ -538,7 +514,7 @@ impl PortraitLoader {
         let reads_in_flight = reads_in_flight(files);
         let mut budget = DECODED_PIXELS_PER_FRAME;
         for character in needed.each_character() {
-            self.characters[character.0].want_large(needed.places_of(character), &self.sprites);
+            self.characters[character.0].want_large(needed.places_to_read(character), &self.sprites);
             self.advance(character, files, reads_in_flight, needed, &mut budget, changes);
         }
         for index in 0..self.characters.len() {
@@ -559,12 +535,6 @@ impl PortraitLoader {
                 }
             }
         }
-    }
-
-    /// The host's answer to a large portrait it was handed: every place it `held` it for. Those
-    /// that didn't ask for it yet don't have it read again when they do.
-    pub fn note_held(&mut self, held: HeldLargePortraits) {
-        self.characters[held.character.0].note_held(held.places, &self.sprites);
     }
 
     /// Lets go of every large portrait `needed` doesn't have.
@@ -1344,46 +1314,12 @@ mod tests {
             .collect()
     }
 
-    #[test]
-    fn a_place_the_host_holds_the_portrait_for_asks_for_it_again_only_once_it_was_let_go_of() {
-        use LargePortraitPlace::{Face, Versus};
-        // The second player's side of the versus screen shows another sprite.
-        let sprites = PortraitSprites {
-            versus: [Some(LARGE_PORTRAIT), Some(THIRD_PORTRAIT)],
-            ..PortraitSprites::default()
-        };
-        let mut visit = Visit::new(1, sprites, every_portrait(), 0);
-        let held = HeldLargePortraits {
-            character: ONE,
-            places: places(LargePortraitPlace::ALL),
-        };
-        visit.loader.note_held(held);
-        visit.frames_with_cursors([Some(ONE), None], FRAMES);
-        visit.loader.note_held(held);
-        visit.frames_with_cursors([None, Some(ONE)], FRAMES);
-        let nothing = NeededPortraits::default().with_no_others(true);
-        visit.frames_needing(nothing, FRAMES);
-        // Told too late: it was let go of.
-        visit.loader.note_held(held);
-        visit.frames_with_cursors([None, Some(ONE)], FRAMES);
-        assert_eq!(
-            large_changes(&visit.changes),
-            [
-                (ONE, "arrived in", places([Face(0), Versus(0)])),
-                (ONE, "arrived in", places([Versus(1)])),
-                (ONE, "kept in", places([])),
-                (ONE, "arrived in", places([Face(1)])),
-                (ONE, "arrived in", places([Versus(1)])),
-            ]
-        );
-    }
-
     fn places<const PLACES: usize>(places: [LargePortraitPlace; PLACES]) -> LargePortraitPlaces {
         places.into_iter().collect()
     }
 
     #[test]
-    fn a_cursor_reads_the_portraits_of_its_own_player_only() {
+    fn with_no_other_place_named_a_cursor_reads_those_of_its_own_player_only() {
         use LargePortraitPlace::{Face, Versus};
         let mut visit = Visit::new(1, PortraitSprites::default(), every_portrait(), 0);
         visit.frames_with_cursors([Some(ONE), None], FRAMES);
@@ -1393,6 +1329,44 @@ mod tests {
             [
                 (ONE, "arrived in", places([Face(0), Versus(0)])),
                 (ONE, "arrived in", places([Face(1), Versus(1)])),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_character_a_cursor_comes_to_is_read_once_for_every_place_that_may_need_it() {
+        use LargePortraitPlace::{Face, Versus};
+        // The versus screen shows another sprite.
+        let sprites = PortraitSprites {
+            versus: [Some(THIRD_PORTRAIT); 2],
+            ..PortraitSprites::default()
+        };
+        let second = CharacterReference(1);
+        let mut visit = Visit::new(2, sprites, every_portrait(), 0);
+        let on = |shown| under_cursors(shown).that_may_be_needed_in(places(LargePortraitPlace::ALL));
+        visit.frames_needing(on([Some(ONE), None]), FRAMES);
+        visit.frames_needing(on([None, Some(ONE)]), FRAMES);
+        visit.frames_needing(on([Some(ONE), Some(ONE)]), FRAMES);
+        let read = |character| {
+            [
+                (character, "arrived in", places([Face(0), Face(1)])),
+                (character, "arrived in", places([Versus(0), Versus(1)])),
+            ]
+        };
+        assert_eq!(large_changes(&visit.changes), read(ONE));
+        // Once the picks are final, the computer's is read for where it shows alone.
+        visit.changes.clear();
+        let picked = NeededPortraits::default()
+            .with(Face(0), Some(ONE))
+            .with(Versus(0), Some(ONE))
+            .with(Versus(1), Some(second));
+        let picked = picked.that_may_be_needed_in(places(LargePortraitPlace::ALL));
+        visit.frames_needing(picked.with_no_others(true), FRAMES);
+        assert_eq!(
+            large_changes(&visit.changes),
+            [
+                (ONE, "kept in", places([Face(0), Versus(0)])),
+                (second, "arrived in", places([Versus(1)])),
             ]
         );
     }

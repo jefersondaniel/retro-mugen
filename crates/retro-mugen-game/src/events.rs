@@ -117,8 +117,7 @@ pub enum GameEvent {
     /// the background, so no fight will start. Sent once, when the host says so. The host
     /// reports it where it shows errors.
     HostNotSupported(String),
-    /// A portrait arrived or left: the host keeps its images in step, and tells the places it
-    /// holds a large one for ([`RetroMugenGame::note_held_portraits`](crate::RetroMugenGame::note_held_portraits)).
+    /// A portrait arrived or left: the host keeps its images in step.
     Portrait(PortraitChange),
     /// What a fight needs has loaded: the host can prepare what it shows. The
     /// characters' sprites are its to keep, so nothing else holds them.

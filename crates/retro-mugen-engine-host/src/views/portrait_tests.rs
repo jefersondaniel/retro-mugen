@@ -4,15 +4,13 @@
 use engine::prelude::*;
 use engine::{RenderPrimitive, Renderer};
 use mugen_elements::ElementDefinition;
-use mugen_file_system::FileCache;
 use mugen_geometry::{CoordinateSpace, IVec2, Size};
 use mugen_screens::{
-    CachedPortrait, CharacterReference, LargePortraitPlace, LargePortraitPlaces, PortraitSprites, SelectCache,
-    SelectCacheWriter, SelectCharacter, SelectData, SelectFile, SelectStage, LARGE_PORTRAIT, SMALL_PORTRAIT,
+    CharacterReference, LargePortraitPlace, LargePortraitPlaces, SelectCharacter, SelectData, SelectFile, SelectStage,
+    LARGE_PORTRAIT, SMALL_PORTRAIT,
 };
-use mugen_sprites::{Palette, Sprite, SpriteFile, SpriteId, SpritePart, SpritePixels};
+use mugen_sprites::{Sprite, SpriteFile, SpriteId, SpritePart, SpritePixels};
 use mugen_text::TextFile;
-use retro_mugen_game::{HeldLargePortraits, NeededPortraits, PortraitChange, PortraitKind, PortraitLoader};
 
 use crate::images::{PortraitImages, PortraitPart, ScreenImages};
 use crate::views::draw_layer::DrawLayer;
@@ -308,45 +306,67 @@ const STACKED: Size = Size::new(30, 180);
 const STACKED_ROW_BYTES: u64 = 30 * 4;
 
 #[test]
-fn each_place_holds_its_part_and_a_place_whose_part_is_held_shows_it_without_asking() {
+fn each_place_holds_its_own_part_and_lets_go_of_it_alone() {
     use LargePortraitPlace::{Face, Versus};
     let mut portraits = Portraits::new();
-    let parts = |second_versus| {
-        [
-            (Face(0), rows(0, 60)),
-            (Face(1), rows(0, 60)),
-            (Versus(0), rows(120, 180)),
-            (Versus(1), second_versus),
-        ]
-        .map(|(place, part)| PortraitPart { place, part })
-    };
-    let first = LargePortraitPlaces::from_iter([Face(0), Versus(0)]);
-    // The second player's side of the versus screen shows another part.
-    let parts = parts(rows(60, 120));
+    // Both faces show the same part, and each side of the versus screen one beside the other's.
+    let parts = [
+        (Face(0), rows(0, 60)),
+        (Face(1), rows(0, 60)),
+        (Versus(0), rows(120, 150)),
+        (Versus(1), rows(150, 180)),
+    ]
+    .map(|(place, part)| PortraitPart { place, part });
     let Portraits {
         portraits: images,
         renderer,
         ..
     } = &mut portraits;
-    images
-        .add_large(renderer, ONE, first, &parts, true_colour_sprite(STACKED))
-        .unwrap();
+    let arrive = |images: &mut PortraitImages, renderer: &mut Renderer, places: LargePortraitPlaces| {
+        images
+            .add_large(renderer, ONE, places, &parts, true_colour_sprite(STACKED))
+            .unwrap()
+    };
+    arrive(
+        images,
+        renderer,
+        LargePortraitPlaces::from_iter(LargePortraitPlace::ALL),
+    );
     assert_eq!(images.large_bytes(), 120 * STACKED_ROW_BYTES);
-    assert!(images.large(ONE, Face(1)).texture.is_some(), "the first player's");
+    // The first player's pick.
+    let first = LargePortraitPlaces::from_iter([Face(0), Versus(0)]);
+    images.drop_large(renderer, ONE, first).unwrap();
+    assert_eq!(images.large_bytes(), 90 * STACKED_ROW_BYTES);
+    assert!(images.large(ONE, Face(0)).texture.is_some() && images.large(ONE, Face(1)).texture.is_none());
+    let versus = LargePortraitPlaces::from_iter([Versus(0)]);
+    images.drop_large(renderer, ONE, versus).unwrap();
+    assert_eq!(images.large_bytes(), 30 * STACKED_ROW_BYTES);
+    // Read again: what is held isn't made twice.
+    let others = LargePortraitPlaces::from_iter([Face(0), Face(1), Versus(1)]);
     assert!(images.large(ONE, Versus(1)).waiting);
-    // The second player's come: only the one that wasn't held is made.
-    let second = LargePortraitPlaces::from_iter([Face(1), Versus(1)]);
-    images
-        .add_large(renderer, ONE, second, &parts, true_colour_sprite(STACKED))
-        .unwrap();
-    assert_eq!(images.large_bytes(), 180 * STACKED_ROW_BYTES);
-    // An image goes once no place kept shows it.
-    let kept = LargePortraitPlaces::from_iter([Face(1), Versus(0)]);
-    images.drop_large(renderer, ONE, kept).unwrap();
+    arrive(images, renderer, others);
     assert_eq!(images.large_bytes(), 120 * STACKED_ROW_BYTES);
-    assert!(images.large(ONE, Face(0)).texture.is_none());
     images.drop_large(renderer, ONE, LargePortraitPlaces::NONE).unwrap();
     assert_eq!(images.large_bytes(), 0);
+}
+
+#[test]
+fn portraits_that_arrive_apart_never_take_more_than_the_whole_together() {
+    let mut portraits = Portraits::new();
+    let parts = [(FACE, rows(0, 120)), (VERSUS, rows(60, 180))].map(|(place, part)| PortraitPart { place, part });
+    let Portraits {
+        portraits: images,
+        renderer,
+        ..
+    } = &mut portraits;
+    for place in [FACE, VERSUS] {
+        let places = LargePortraitPlaces::from_iter([place]);
+        images
+            .add_large(renderer, ONE, places, &parts, true_colour_sprite(STACKED))
+            .unwrap();
+        assert!(images.large(ONE, place).texture.is_some());
+        assert_eq!(images.large_bytes(), 180 * STACKED_ROW_BYTES);
+    }
 }
 
 #[test]
@@ -369,117 +389,4 @@ fn a_place_that_shows_nothing_waits_for_nothing_once_its_portrait_came() {
     let shown = images.large(ONE, VERSUS);
     assert!(shown.texture.is_none() && !shown.waiting);
     assert_eq!(images.large_bytes(), 0);
-}
-
-/// Enough frames for a portrait to be read and decoded.
-const FRAMES: usize = 4;
-
-/// How often the character's sprite is read while the first player's cursor visits it, then the
-/// second's, then the first's again; and once more by both after every portrait was let go of.
-/// `second_versus` is the part of it the second player's side of the versus screen shows: the
-/// others' are the first player's.
-fn reads_of_a_character_both_visit(sprite: Sprite, second_versus: Option<SpritePart>) -> [usize; 2] {
-    use LargePortraitPlace::{Face, Versus};
-    let mut portraits = Portraits::new();
-    let named = PortraitSprites {
-        grid: None,
-        ..PortraitSprites::default()
-    };
-    let mut writer = SelectCacheWriter::new(b"", mugen_text::NO_LANGUAGE, &named.read_before_a_fight());
-    let cached = CachedPortrait {
-        id: LARGE_PORTRAIT,
-        sprite: &sprite,
-    };
-    writer.add(&portraits.data.characters[ONE.0], &[cached]).unwrap();
-    let cache = std::sync::Arc::new(SelectCache::from_bytes(&writer.into_bytes().unwrap()).unwrap());
-    let mut loader = PortraitLoader::new(&portraits.data, &named, Some(&cache));
-    let mut files = FileCache::new();
-    let parts = [
-        (Face(0), rows(0, 60)),
-        (Face(1), rows(0, 60)),
-        (Versus(0), rows(120, 180)),
-        (Versus(1), second_versus),
-    ]
-    .map(|(place, part)| PortraitPart { place, part });
-    let Portraits {
-        portraits: images,
-        renderer,
-        ..
-    } = &mut portraits;
-    let mut reads = 0;
-    let mut show = |needed: NeededPortraits| {
-        for _ in 0..FRAMES {
-            let mut changes = Vec::new();
-            loader.poll(&mut files, &needed, &mut changes);
-            for change in changes {
-                match change {
-                    PortraitChange::Loaded {
-                        character,
-                        kind: PortraitKind::Large(arrived),
-                        sprite,
-                    } => {
-                        reads += 1;
-                        let places = images.add_large(renderer, character, arrived, &parts, sprite).unwrap();
-                        loader.note_held(HeldLargePortraits { character, places });
-                    }
-                    PortraitChange::Dropped { character, kept } => {
-                        images.drop_large(renderer, character, kept).unwrap()
-                    }
-                    other => panic!("only large portraits come and go: {other:?}"),
-                }
-            }
-        }
-        for place in LargePortraitPlace::ALL {
-            let waiting = needed.places_of(ONE).contains(place) && images.large(ONE, place).waiting;
-            assert!(!waiting, "{place:?} shows");
-        }
-        reads
-    };
-    let under_cursor_of = |player: usize| {
-        NeededPortraits::default()
-            .with(Face(player), Some(ONE))
-            .with(Versus(player), Some(ONE))
-    };
-    show(under_cursor_of(0));
-    show(under_cursor_of(1));
-    let visited = show(under_cursor_of(0));
-    show(NeededPortraits::default().with_no_others(true));
-    show(under_cursor_of(1));
-    let visited_again = show(under_cursor_of(0));
-    [visited, visited_again - visited]
-}
-
-#[test]
-fn a_character_the_other_player_visited_is_read_again_only_for_a_part_not_held() {
-    let paletted = || Sprite {
-        size: STACKED,
-        axis: IVec2::ZERO,
-        pixels: SpritePixels::Indexed {
-            indices: vec![1; (STACKED.width * STACKED.height) as usize],
-            palette: std::sync::Arc::new(Palette::new([mugen_sprites::Color::BLACK; Palette::COLOR_COUNT])),
-            largest_index: Some(1),
-        },
-    };
-    let (same, another) = (rows(120, 180), rows(60, 120));
-    assert_eq!(
-        reads_of_a_character_both_visit(paletted(), another),
-        [1, 1],
-        "held whole"
-    );
-    let true_colour = || true_colour_sprite(STACKED);
-    assert_eq!(
-        reads_of_a_character_both_visit(true_colour(), same),
-        [1, 1],
-        "both show the same parts, as mirrored ones do"
-    );
-    assert_eq!(
-        reads_of_a_character_both_visit(true_colour(), None),
-        [1, 2],
-        "nothing shows of the second player's, so the first's isn't held when the second came first"
-    );
-    assert_eq!(
-        reads_of_a_character_both_visit(true_colour(), another),
-        [2, 2],
-        "each shows a part of its own"
-    );
 }

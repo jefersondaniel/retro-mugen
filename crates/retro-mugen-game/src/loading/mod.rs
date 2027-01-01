@@ -131,7 +131,7 @@ pub use needs::{LogoNeeds, OptionsFontNeeds, TitleNeeds};
 pub use options_font_step::{OptionsFontStep, OptionsFonts};
 pub(crate) use output::motif_space;
 pub use output::output_size;
-pub use portrait_loader::{HeldLargePortraits, PortraitChange, PortraitKind, PortraitLoader};
+pub use portrait_loader::{PortraitChange, PortraitKind, PortraitLoader};
 pub use rehearsal_work::RehearsalWork;
 pub use rehearsed_catalogs::{RehearsalKey, RehearsedCatalogs};
 pub use seat_loader::{LoadedSeat, SeatCharacter, SeatLoader};

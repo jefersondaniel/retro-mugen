@@ -1266,7 +1266,9 @@ impl GameState {
 
     /// Whose large portraits the screen shown needs. On the select screen, each side's face shows
     /// the character its cursor is on, or its last pick, and the versus screen will show its first
-    /// pick, for now the one its cursor is on. On the versus screen, each side's first pick.
+    /// pick, for now the one its cursor is on. A character may come to be shown by any side: the
+    /// other player's cursor may come to it, or the computer pick it. On the versus screen, each
+    /// side's first pick.
     pub fn needed_portraits(&self, session: &VersusSession) -> NeededPortraits {
         let mut needed = NeededPortraits::default();
         match &self.screen {
@@ -1278,7 +1280,12 @@ impl GameState {
                         .with(LargePortraitPlace::Face(side), shown)
                         .with(LargePortraitPlace::Versus(side), first_pick.or(shown));
                 }
-                needed = needed.with_no_others(state.picks_are_final());
+                let choosing = [0, 1].into_iter().filter(|&side| state.mode.chooser(side).is_some());
+                let shown = choosing.map(LargePortraitPlace::Face);
+                let versus = [0, 1].map(LargePortraitPlace::Versus);
+                needed = needed
+                    .that_may_be_needed_in(shown.chain(versus).collect())
+                    .with_no_others(state.picks_are_final());
             }
             Screen::Versus(state) => {
                 for side in [0, 1] {

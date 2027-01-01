@@ -1159,9 +1159,9 @@ fn the_portraits_read_are_the_sprites_the_motif_names() {
         })
         .collect();
     loaded.sort_by_key(|&(_, width)| width);
-    // For the first player only: the second one's cursor starts on the other character.
-    let faces = LargePortraitPlaces::from_iter([LargePortraitPlace::Face(0)]);
-    let versus = LargePortraitPlaces::from_iter([LargePortraitPlace::Versus(0)]);
+    // For both players at once, though only the first one's cursor is on the character.
+    let faces = LargePortraitPlaces::from_iter([0, 1].map(LargePortraitPlace::Face));
+    let versus = LargePortraitPlaces::from_iter([0, 1].map(LargePortraitPlace::Versus));
     assert_eq!(
         loaded,
         [
@@ -1187,9 +1187,17 @@ fn once_the_versus_screen_has_run_only_its_portraits_are_kept() {
     }
     let mut game = RetroMugenGame::new(7);
     let mut dropped = Vec::new();
+    let mut read = Vec::new();
     for input in fight_script() {
         for event in host.frame(&mut game, input) {
-            if let GameEvent::Portrait(PortraitChange::Dropped { character, kept }) = event {
+            if let GameEvent::Portrait(PortraitChange::Loaded {
+                character,
+                kind: PortraitKind::Large(_),
+                ..
+            }) = event
+            {
+                read.push(character);
+            } else if let GameEvent::Portrait(PortraitChange::Dropped { character, kept }) = event {
                 let ticks_on_versus = match game.screen() {
                     Screen::Versus(state) => Some(state.tick),
                     _ => None,
@@ -1207,6 +1215,9 @@ fn once_the_versus_screen_has_run_only_its_portraits_are_kept() {
             (Some(1), CharacterReference(1), sides),
         ]
     );
+    // The first player's cursor came to the one the second player's was on.
+    read.sort_by_key(|character| character.0);
+    assert_eq!(read, [CharacterReference(0), CharacterReference(1)], "each once");
 }
 
 #[test]

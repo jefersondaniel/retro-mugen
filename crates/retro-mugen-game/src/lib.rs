@@ -41,9 +41,9 @@ pub use integer_key_hasher::{IntegerKeyHasher, IntegerKeyMap};
 pub use loading::{
     first_frame, first_frames, output_size, BackgroundJob, BackgroundResult, BackgroundWork, CharacterShown,
     CharacterSpriteSource, CharacterSprites, DecodedSprite, DeskCounters, FightLoader, FightResources, FightSprites,
-    HeldLargePortraits, JobTag, JobUnderWay, LoadError, MotifLoader, MotifResources, MoveCatalogDesk, MoveCatalogWork,
-    NeededPortraits, OptionsFonts, PortraitChange, PortraitKind, PortraitLoader, RehearsalKey, RehearsalWork,
-    Rehearsed, RehearsedCatalogs, SpriteFootprint, Storyboard, VersusSession, WorkedOut, FIGHT_SPRITE_BYTES,
+    JobTag, JobUnderWay, LoadError, MotifLoader, MotifResources, MoveCatalogDesk, MoveCatalogWork, NeededPortraits,
+    OptionsFonts, PortraitChange, PortraitKind, RehearsalKey, RehearsalWork, Rehearsed, RehearsedCatalogs,
+    SpriteFootprint, Storyboard, VersusSession, WorkedOut, FIGHT_SPRITE_BYTES,
 };
 pub use memory_budget::{MemoryBudget, GAME_MEMORY_BYTES};
 pub use play_log::PlayLog;

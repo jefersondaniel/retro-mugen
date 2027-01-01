@@ -5,8 +5,9 @@
 //! own, freed on its own, because an atlas doesn't reuse its holes.
 //!
 //! An image of a large true-colour portrait holds only the part of the sprite that shows in a
-//! place ([`PortraitPart`]), without the edges that draw nothing. Places share an image when one
-//! for all of them is no larger than one each.
+//! place ([`PortraitPart`]), without the edges that draw nothing. Each place has an image of its
+//! own, so that the versus screen's can stay while the select screen's go; one whose part is within
+//! another's shares it. All those of a sprite never take more than the whole ([`image_parts`]).
 //!
 //! A paletted portrait is held whole. It takes a quarter of the memory, and it is sampled at the
 //! nearest pixel: where a sample falls halfway between two, an image that starts elsewhere could
@@ -129,8 +130,8 @@ impl PortraitImages {
     }
 
     /// Makes what the places `arrived` show of `character`'s `sprite`. `parts` has every place
-    /// that shows the sprite: one that hasn't asked for it yet shows it at once if an image held
-    /// for another place has its part. Returns every one of them that has what it shows now.
+    /// that shows the sprite. Which images there are is worked out from them all, whichever
+    /// arrived, so those made at different times never take more than the whole together.
     pub fn add_large(
         &mut self,
         renderer: &mut Renderer,
@@ -138,42 +139,42 @@ impl PortraitImages {
         arrived: LargePortraitPlaces,
         parts: &[PortraitPart],
         sprite: Sprite,
-    ) -> anyhow::Result<LargePortraitPlaces> {
+    ) -> anyhow::Result<()> {
         if has_no_pixels(&sprite) {
             self.mark_large_unavailable(character, arrived);
-            return Ok(LargePortraitPlaces::NONE);
+            return Ok(());
         }
         self.revision += 1;
-        let shown = shown_parts(&sprite, parts);
+        let all = all_drawn(&sprite);
+        let shown = shown_parts(&sprite, all, parts);
+        let images = image_parts(all, shown.iter().filter_map(|shown| shown.part));
+        let image_of = |part: SpritePart| images.iter().copied().find(|&image| has(image, part));
         let mut held: Vec<SpriteTexture> = parts
             .iter()
             .filter_map(|part| *self.large.get(&(character, part.place))?)
             .collect();
-        let wanted = shown
+        let mut missing: Vec<SpritePart> = Vec::new();
+        for image in shown
             .iter()
-            .filter(|shown| arrived.contains(shown.place) && !self.large.contains_key(&(character, shown.place)))
-            .filter_map(|shown| shown.part)
-            .filter(|&part| !held.iter().any(|texture| texture.held.has(part)));
-        let shared = shared_parts(wanted);
-        for made in make_large(renderer, sprite, &shared)? {
+            .filter(|shown| arrived.contains(shown.place))
+            .filter_map(|shown| image_of(shown.part?))
+        {
+            if !missing.contains(&image) && !held.iter().any(|texture| texture.held == image.into()) {
+                missing.push(image);
+            }
+        }
+        for made in make_large(renderer, sprite, &missing)? {
             held.push(made.texture);
             self.large_images.push(made);
         }
         for PortraitPart { place, part } in shown {
-            let texture = match part {
-                Some(part) => match held.iter().find(|texture| texture.held.has(part)) {
-                    Some(&texture) => Some(texture),
-                    // Not made: it comes when the place asks for it.
-                    None => continue,
-                },
-                None => None,
-            };
-            self.large.entry((character, place)).or_insert(texture);
+            if arrived.contains(place) {
+                let image = part.and_then(image_of);
+                let texture = image.and_then(|image| held.iter().find(|texture| texture.held == image.into()));
+                self.large.insert((character, place), texture.copied());
+            }
         }
-        let places = parts.iter().map(|part| part.place);
-        Ok(places
-            .filter(|&place| self.large.contains_key(&(character, place)))
-            .collect())
+        Ok(())
     }
 
     /// Makes what the victory screen shows of `character`'s `sprite`, its `part`.
@@ -386,9 +387,8 @@ fn has_no_pixels(sprite: &Sprite) -> bool {
     sprite.size.width == 0 || sprite.size.height == 0
 }
 
-/// `parts` of `sprite`, each as an image has it.
-fn shown_parts(sprite: &Sprite, parts: &[PortraitPart]) -> Vec<PortraitPart> {
-    let all = all_drawn(sprite);
+/// `parts` of `sprite`, each as an image has it, `all` being [`all_drawn`] of it.
+fn shown_parts(sprite: &Sprite, all: Option<SpritePart>, parts: &[PortraitPart]) -> Vec<PortraitPart> {
     parts
         .iter()
         .map(|&PortraitPart { place, part }| PortraitPart {
@@ -432,22 +432,30 @@ fn shown_part(sprite: &Sprite, all: Option<SpritePart>, part: Option<SpritePart>
     )
 }
 
-/// `parts`, with those joined that one image holds in no more pixels than one each.
-fn shared_parts(parts: impl Iterator<Item = SpritePart>) -> Vec<SpritePart> {
-    let area = |part: SpritePart| u64::from(part.size.width) * u64::from(part.size.height);
-    let mut shared: Vec<SpritePart> = Vec::new();
+/// The images that hold `parts` of a sprite that draws `all`: one for each, but for those within
+/// another, so that an image kept for one place holds nothing only another shows. Where those take
+/// more than `all`, one around them all.
+fn image_parts(all: Option<SpritePart>, parts: impl Iterator<Item = SpritePart>) -> Vec<SpritePart> {
+    let mut images: Vec<SpritePart> = Vec::new();
     for part in parts {
-        let mut joined = part;
-        // Joined with one, it may reach another it didn't.
-        while let Some(index) = shared.iter().position(|&other| {
-            let both = Edges::of(joined).around(Edges::of(other)).part();
-            area(both) <= area(joined) + area(other)
-        }) {
-            joined = Edges::of(joined).around(Edges::of(shared.swap_remove(index))).part();
+        if !images.iter().any(|&image| has(image, part)) {
+            images.retain(|&image| !has(part, image));
+            images.push(part);
         }
-        shared.push(joined);
     }
-    shared
+    let pixels = |part: SpritePart| u64::from(part.size.width) * u64::from(part.size.height);
+    let together: u64 = images.iter().copied().map(pixels).sum();
+    if together <= all.map_or(0, pixels) {
+        return images;
+    }
+    let around = images.into_iter().map(Edges::of).reduce(Edges::around);
+    around.map(Edges::part).into_iter().collect()
+}
+
+/// Whether `part` is within `image`.
+fn has(image: SpritePart, part: SpritePart) -> bool {
+    let (image, part) = (Edges::of(image), Edges::of(part));
+    image.left <= part.left && image.top <= part.top && part.right <= image.right && part.bottom <= image.bottom
 }
 
 /// The edges of a part of a sprite, in its pixels.
@@ -499,23 +507,25 @@ mod tests {
     }
 
     #[test]
-    fn parts_share_an_image_only_when_it_takes_no_more_than_one_each() {
-        let shared = |parts: &[SpritePart]| shared_parts(parts.iter().copied());
-        let same = part(10, 20, 30, 40);
-        assert_eq!(shared(&[same, same]), [same]);
-        assert_eq!(shared(&[same, part(15, 25, 5, 5)]), [same], "one within the other");
+    fn each_part_has_an_image_of_its_own_but_one_within_another() {
+        let all = part(0, 0, 100, 300);
+        let images = |parts: &[SpritePart]| image_parts(Some(all), parts.iter().copied());
         let (top, bottom) = (part(0, 0, 100, 50), part(0, 200, 100, 50));
-        assert_eq!(shared(&[top, bottom]), [top, bottom], "far apart");
-        assert_eq!(
-            shared(&[top, part(0, 50, 100, 50)]),
-            [part(0, 0, 100, 100)],
-            "side by side"
-        );
-        // The third fills what is between the first two.
-        assert_eq!(
-            shared(&[top, part(0, 100, 100, 50), part(0, 50, 100, 50)]),
-            [part(0, 0, 100, 150)]
-        );
+        assert_eq!(images(&[top, bottom, top]), [top, bottom]);
+        assert_eq!(images(&[part(10, 10, 5, 5), top]), [top], "one within the other");
+        let below = part(0, 50, 100, 50);
+        assert_eq!(images(&[top, below]), [top, below], "side by side, each can go alone");
+        assert_eq!(images(&[]), []);
+    }
+
+    #[test]
+    fn images_never_take_more_than_all_the_sprite_draws() {
+        let all = part(0, 0, 100, 300);
+        let images = |parts: &[SpritePart]| image_parts(Some(all), parts.iter().copied());
+        let (first, second) = (part(0, 0, 100, 140), part(0, 100, 100, 160));
+        assert_eq!(images(&[first, second]), [first, second], "as much as all of it");
+        let more = part(0, 100, 100, 170);
+        assert_eq!(images(&[first, more]), [part(0, 0, 100, 270)]);
     }
 
     #[test]

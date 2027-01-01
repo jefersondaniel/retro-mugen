@@ -3,12 +3,15 @@
 use mugen_screens::{CharacterReference, LargePortraitPlace, LargePortraitPlaces};
 
 /// Whose large portrait each place shows, or is about to: under the first player's cursor, that
-/// is the first player's face and side of the versus screen, and not the second player's, as each
-/// place can show another part of the character's sprite.
+/// is the first player's face and side of the versus screen. Each place can show another part of
+/// the character's sprite.
 #[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
 pub struct NeededPortraits {
     /// By [`LargePortraitPlace::index`].
     characters: [Option<CharacterReference>; LargePortraitPlace::COUNT],
+    /// The places that may need any of these characters next, as the other player's cursor comes
+    /// to it.
+    may_need: LargePortraitPlaces,
     /// Whether no other will be needed before the match, so that every other can be let go of.
     /// Otherwise a few are kept, for a cursor that comes back.
     pub(super) no_others: bool,
@@ -24,6 +27,25 @@ impl NeededPortraits {
     /// These, and whether every other portrait can be let go of.
     pub fn with_no_others(self, no_others: bool) -> Self {
         Self { no_others, ..self }
+    }
+
+    /// These, on a screen whose `places` may need any of the characters next: a character's
+    /// portrait is read once for them all.
+    pub fn that_may_be_needed_in(self, places: LargePortraitPlaces) -> Self {
+        Self {
+            may_need: places,
+            ..self
+        }
+    }
+
+    /// The places `character`'s portrait is read for: none while no place needs it, and once no
+    /// others will be needed, only those that do.
+    pub(super) fn places_to_read(&self, character: CharacterReference) -> LargePortraitPlaces {
+        let need = self.places_of(character);
+        if need.is_empty() || self.no_others {
+            return need;
+        }
+        need.iter().chain(self.may_need.iter()).collect()
     }
 
     /// The places that need `character`.

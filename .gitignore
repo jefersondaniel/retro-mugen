@@ -1,4 +1,5 @@
 /target
+/*.vpk
 /crates/retro-mugen-vita/target
 /crates/retro-mugen-vita/Cargo.lock
 /crates/retro-mugen/web/pkg

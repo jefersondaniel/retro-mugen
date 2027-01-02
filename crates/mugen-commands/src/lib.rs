@@ -2,7 +2,7 @@
 //! never changes, [`PlayerCommands`] is what a fight's player has pressed so far, for every list
 //! of the fight at once, and [`CommandState`] the same for one list read on its own.
 //!
-//! Commands are read the way Ikemen-GO reads them. Each tick, what a player holds is taken in
+//! As in Ikemen-GO, each tick what a player holds is taken in
 //! relative to the way it faces on that tick, forward and back included, so a motion begun
 //! before a turn keeps the meaning it was entered with, and a side held through a turn reads
 //! as let go of and the other pressed. For each key, the buffer keeps how long it has been
@@ -10,7 +10,8 @@
 //! held, let go on the tick it stops, and held on any tick it is. `$` reads a direction among
 //! others, and a number after `~` how long the key was held before.
 //!
-//! Each command keeps the tick each of its steps was entered on. A step is entered on a tick
+//! Each matched step remembers the first tick of the motion that reached it. Starting another
+//! motion doesn't give earlier steps more time. A step is entered on a tick
 //! that meets every key of it after the step before was entered, on a later tick unless the
 //! two may go on one; a `>` step, with no other key pressed or let go while it waits. The
 //! command's `time` runs from its first step; once its last step is entered, its name is true

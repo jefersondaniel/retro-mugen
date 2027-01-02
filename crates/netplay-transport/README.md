@@ -91,16 +91,15 @@ It prints a line such as `room 004207`, then waits. The other player sends `Join
 cargo run -p netplay-transport --example two_transports -- ws://127.0.0.1:8787
 ```
 
-It prints one `pass` line for a room, one for the queue, then `passed`.
+It prints one `pass` line for each of its four scenarios, the time the connections took, then `0 failed`.
 
 ## Using it in a host
 
 - **Each frame.** Call `carry` before the game's update, even while the game loads or is paused. Call `send` right after the update, so what it wrote leaves in the same frame.
 - **Clock.** Pass milliseconds from any clock that only goes forward. The deadlines use it: 10 seconds to open the lobby's socket, 10 more for its first reply, and 30 seconds to reach a peer once it is known to be there. In a browser, use the page's clock, because `std::time::Instant` panics there.
 - **Sending.** Wait for `PeerConnected`. A `Message` arrives in order. A `Datagram` may be lost, repeated or reordered. Keep each message within `LARGEST_GAME_MESSAGE_BYTES` (16 KiB), or the other side ends the connection.
-- **Ending.** `Leave` closes whatever is open. After `Refused`, `PeerLeft`, or any `Failed` except `NoPeer`, the attempt is over, and the game can make a new request.
+- **Ending.** `Leave` closes whatever is open. The messages sent before it still arrive, within two seconds. A program that is about to end should go on calling `carry` while `is_leaving` says so. When both sides leave in the same frame, one may miss the other's last message, so wait for an answer you need before you leave. After `Refused`, `PeerLeft`, or any `Failed` except `NoPeer`, the attempt is over, and the game can make a new request.
 - **Networks.** Some pairs of players can't connect directly and need a relay, which the lobby's operator sets up. `peer_path` says whether a connection is `Direct` or `Relayed`, about a second after it is made.
-- **Android.** Before Android 7.0, a peer connection can't be made. Check `can_discover_network_interfaces()` before you offer online play.
 
 The transport writes each step of a connection through the `log` crate, on lines that start with `online play:`. Install a logger to see why two players didn't connect. [Reading the connection log](../netplay/online-play.md#reading-the-connection-log)
 

@@ -1,5 +1,6 @@
-//! The signalling messages of `matchbox_socket` 0.15, so a stock matchbox client can use a room's
-//! signal socket. Serde's externally tagged JSON, as matchbox writes it:
+//! The messages of a room's signal socket. The game puts the signals of its own link in `data`. The
+//! frames are those of `matchbox_socket` 0.15, so a stock matchbox client can use a room too. Serde's externally
+//! tagged JSON, as matchbox writes it:
 //!
 //! - from a peer: `{"Signal":{"receiver":"<uuid>","data":…}}` or `"KeepAlive"`;
 //! - to a peer: `{"IdAssigned":"<uuid>"}`, `{"NewPeer":"<uuid>"}`, `{"PeerLeft":"<uuid>"}` or

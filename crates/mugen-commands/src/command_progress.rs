@@ -17,8 +17,12 @@ pub(crate) const NOT_ENTERED: u32 = u32::MAX;
 ///
 /// As in Ikemen-GO, only holds and blank steps can advance without a button change, so a
 /// command without either can skip those ticks. Expire its steps when it is next read.
-/// In [Ikemen-GO] a new first step resets a shared clock. Here each attempt has its own
-/// deadline, as observed in M.U.G.E.N 1.1.
+///
+/// The comments in the stock command file call `time` the "time allowed to do the command", so
+/// the whole command has to fit in it. In [Ikemen-GO] each new first step restarts one clock for
+/// the command, which can then take longer than its time. Giving each attempt its own deadline
+/// is our own rule.
+///
 /// `latest_start` just lets us skip checking each step when all attempts have expired or
 /// none have started.
 ///

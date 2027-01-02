@@ -707,8 +707,13 @@ fn state_number_of(section: &TextSection) -> Option<i32> {
     Some(parse_whole_integer(rest).unwrap_or(0))
 }
 
-/// A controller can have no label at all. Stopping at `[State ]` would also drop
-/// later controllers, including the one that ends an attack. `[Statedef N]` never matches.
+/// Whether it is a `[State N, label]`, which isn't a `[Statedef N]`. The number and the label
+/// can both be left out. The docs always write them, but a character author says that `[State]`
+/// is all a controller needs:
+/// <https://mugenguild.com/forum/topics/commonlyused-controllers-cns-169596.msg2172888.html#msg2172888>
+/// Ikemen-GO reads `[State ]` too, but ends the state at a `[State]` with no space, which drops
+/// the controllers after it:
+/// <https://github.com/ikemen-engine/Ikemen-GO/blob/6a09392477650c527c75575a64dd728a2c200c8c/src/compiler.go#L7286>
 fn is_controller_section(section: &TextSection) -> bool {
     section.name_after(CONTROLLER_SECTION).is_some()
 }

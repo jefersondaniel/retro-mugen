@@ -423,6 +423,10 @@ credential. The lines, in order, with made-up times:
    online play: the connection to the other player ended: the other player left
    ```
 
+A line in between says when a socket of the service ends, and why: `the service closed a socket, code 1000`
+is the normal end of asking for a seat. A signal socket that ends before the two games are connected stops
+them from meeting, and its reason is the first thing to look at.
+
 A game that gives up says why, in one warning:
 
 | After `the other player was not reached:` | What it means |

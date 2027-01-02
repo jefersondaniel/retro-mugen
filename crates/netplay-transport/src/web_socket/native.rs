@@ -15,6 +15,7 @@ use futures::channel::mpsc::{TryRecvError, UnboundedReceiver, UnboundedSender};
 use rustls::CertificateError;
 use tungstenite::client::IntoClientRequest;
 use tungstenite::error::{CapacityError, Error as SocketError};
+use tungstenite::protocol::frame::coding::CloseCode;
 use tungstenite::protocol::WebSocketConfig;
 use tungstenite::stream::MaybeTlsStream;
 use tungstenite::{HandshakeError, Message, WebSocket};
@@ -47,7 +48,11 @@ pub(super) fn run_web_socket(
         .name(THREAD_NAME.into())
         .stack_size(THREAD_STACK_BYTES)
         .spawn(move || {
-            let end = carry_socket(&address, largest_frame, outgoing, &incoming).unwrap_or_else(|error| end_of(&error));
+            let end = carry_socket(&address, largest_frame, outgoing, &incoming).unwrap_or_else(|error| {
+                // The text of an error names no address: the socket is given one that is looked up already.
+                log::info!("online play: a socket of the service ended: {error}");
+                end_of(&error)
+            });
             let _ = incoming.unbounded_send(end);
         });
     if spawned.is_err() {
@@ -80,7 +85,9 @@ fn carry_socket(
             Ok(Message::Text(text)) => {
                 let _ = incoming.unbounded_send(WebSocketEvent::Text(text.as_str().to_string()));
             }
-            Ok(Message::Close(_)) => {
+            Ok(Message::Close(frame)) => {
+                let code = frame.map_or(CloseCode::Status, |frame| frame.code);
+                log::info!("online play: the service closed a socket, code {code}");
                 // Its answer.
                 let _ = socket.flush();
                 return Ok(WebSocketEvent::Closed);

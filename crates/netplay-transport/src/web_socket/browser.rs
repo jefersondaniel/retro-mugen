@@ -65,7 +65,10 @@ impl SocketCallbacks {
             }),
             closed: Closure::new({
                 let (incoming, ended) = (incoming.clone(), ended);
-                move |_: CloseEvent| report(&incoming, &ended, WebSocketEvent::Closed)
+                move |event: CloseEvent| {
+                    log::info!("online play: a socket of the service closed, code {}", event.code());
+                    report(&incoming, &ended, WebSocketEvent::Closed)
+                }
             }),
         };
         socket.set_onopen(Some(callbacks.opened.as_ref().unchecked_ref()));

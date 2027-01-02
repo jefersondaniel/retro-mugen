@@ -1,6 +1,6 @@
 //! The leave choice through the game's input, with two games on the same files in memory.
 
-use netplay::{ScriptedTransport, TransportEvent, TransportScript};
+use netplay::{ScriptedTransport, TransportEvent, TransportFailure, TransportScript};
 
 use super::*;
 use crate::online::{engine_version, OnlineFight, OnlinePage, OnlineView};
@@ -182,6 +182,37 @@ fn losing_the_other_player_ends_the_fight_even_as_start_is_held() {
     pair.hold(pad_start(), 1);
     assert!(matches!(pair.here.screen(), Screen::Online(screen) if screen.page == OnlinePage::Message));
     assert!(pair.here.online_overlay().is_none());
+}
+
+/// One game loses the service before the two are connected, and the other hears that it went.
+#[test]
+fn a_service_lost_while_connecting_is_told_and_the_players_can_try_again() {
+    let Some(mut pair) = Pair::new() else { return };
+    let connecting = |screen: &Screen| {
+        let Screen::Online(screen) = screen else { return false };
+        matches!(
+            screen.page,
+            OnlinePage::Searching | OnlinePage::Connecting | OnlinePage::WaitingForMatch
+        )
+    };
+    pair.reach(connecting);
+    let failures = [TransportFailure::ServiceClosed, TransportFailure::CannotReachPeer].map(TransportEvent::Failed);
+    for (game, failure) in [&mut pair.here, &mut pair.other].into_iter().zip(failures) {
+        game.online.deliver(failure).unwrap();
+    }
+    pair.hold(FrameInput::NONE, 1);
+    let lines = [&pair.here, &pair.other].map(|game| match game.screen() {
+        Screen::Online(screen) if screen.page == OnlinePage::Message => screen.view.lines.join(" "),
+        screen => panic!("{screen:?}"),
+    });
+    assert_eq!(
+        lines,
+        [
+            "The online service closed the connection.",
+            "No way to the other player's machine was found."
+        ]
+    );
+    pair.reach(|screen| matches!(screen, Screen::Fight(_)));
 }
 
 /// A host holds each portrait it was handed until it is told to let go of it.

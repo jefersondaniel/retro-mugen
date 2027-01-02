@@ -1,8 +1,7 @@
 //! retro-mugen for the PlayStation Vita, on the engine's experimental host for it.
 //!
 //! The game's files are read from the memory card, from the folder [`CONTENT_FOLDER`], which must
-//! hold `data/`; saved settings go to the memory card too. There is no online play: none of the
-//! features that carry it is turned on.
+//! hold `data/`; saved settings go to the memory card too.
 
 /// Where players put their game.
 #[cfg(target_os = "vita")]

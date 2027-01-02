@@ -20,35 +20,23 @@ pub(crate) struct OnlineCarrier {
     /// Made once the game names a service.
     #[cfg(feature = "netplay")]
     transport: Option<netplay_transport::NetplayTransport>,
-    /// Whether this host can make a peer connection: when it can't, no transport is ever made.
-    #[cfg(feature = "netplay")]
-    available: bool,
 }
 
 #[cfg(feature = "netplay")]
 impl OnlineCarrier {
-    /// Tells `game`, before its first frame, whether the host carries its desk, and the service
-    /// the host names, if it names one: the title's items are chosen as it loads. A host that
-    /// can't list its network interfaces (Android before 7.0) carries nothing.
+    /// Tells `game`, before its first frame, that the host carries its desk, and the service the
+    /// host names, if it names one: the title's items are chosen as it loads.
     pub(crate) fn new(game: &mut RetroMugenGame) -> Self {
-        let available = netplay_transport::can_discover_network_interfaces();
-        engine::log::info!("online play can list network interfaces: {available}");
         game.set_online_service(host_service());
-        game.set_online_transport_available(available);
+        game.set_online_transport_available(true);
         game.set_online_clock(Box::new(crate::host_clock::HostClock::new()));
-        Self {
-            transport: None,
-            available,
-        }
+        Self { transport: None }
     }
 
     /// Takes what the game asked of the network and brings back what came, without waiting. It
     /// is called every frame, the frames that run no tick, load or wait for uploads included,
     /// so that sockets keep draining and the transport's deadlines keep their time.
     pub(crate) fn carry(&mut self, game: &mut RetroMugenGame, time: FrameTime) {
-        if !self.available {
-            return;
-        }
         if self.transport.is_none() {
             let Some(service) = game.online_service() else {
                 return;
@@ -64,9 +52,7 @@ impl OnlineCarrier {
                     None => engine::log::info!("online play: seated, with no relay"),
                 }
                 if note.ice_servers.is_empty() {
-                    engine::log::info!(
-                        "online play: no ICE server: the peer connection tries with its own addresses only"
-                    );
+                    engine::log::info!("online play: no ICE server: the connection tries with its own addresses only");
                 } else {
                     engine::log::info!("online play: ICE servers {}", note.ice_servers.join(", "));
                 }

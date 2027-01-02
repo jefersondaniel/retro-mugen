@@ -105,7 +105,7 @@ rollback cost, and a summary follows the fight. How to read both is in the `netp
 [Reading the
 numbers](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay/README.md#reading-the-numbers)
 and [Reading the connection
-log](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay/README.md#reading-the-connection-log).
+log](https://github.com/jefersondaniel/retro-mugen/blob/871980ac7a83474e86b8a0baad61e57e8df482f0/crates/netplay/online-play.md#reading-the-connection-log).
 A match that goes out of sync prints the report the game would save.
 
 ## Exit codes

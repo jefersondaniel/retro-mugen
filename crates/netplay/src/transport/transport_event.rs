@@ -34,7 +34,10 @@ impl Droppable for TransportEvent {
 pub enum TransportFailure {
     /// The service did not answer, or no service is configured.
     ServiceUnreachable,
-    /// The service closed the socket before it answered.
+    /// The service's certificate is not valid at the time this machine has, which most likely is
+    /// wrong: a console that lay without power starts years ago.
+    WrongClock,
+    /// The service closed the socket before it answered, or before the two games were connected.
     ServiceClosed,
     /// The two peers found no path to each other.
     CannotReachPeer,

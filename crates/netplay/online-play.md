@@ -53,7 +53,7 @@ sends what the update wrote right after it, so a datagram leaves in the frame th
 | The title's **Online** item, the online menu, the notice that the opponent will see the player's public address. | `retro-mugen-game` (`OnlineScreen`, `OnlinePlay`) |
 | The game data digest (from `data/online.manifest`, or worked out from the files), and with the engine version, the match key. | `retro-mugen-game` (`GameManifestLoader`, `match_key`) |
 | A room or the queue: the request goes on the desk, a WebSocket goes to the service, a `Seated` comes back. | `netplay-transport`, `lobby-service` |
-| The peer connection: WebRTC through `matchbox_socket`, signalled through the room. The two transports then greet each other ("ready" and an acknowledgement, both ways) before the game is told `PeerConnected`. | `netplay-transport` (`PeerWatch`) |
+| The connection between the two: the host engine's link (`rge-net`, WebRTC), signalled through the room. The game is told `PeerConnected` once messages pass both ways. | `netplay-transport` (`PeerConnection`) |
 | The match flow, phase by phase (`MatchPhase` in [`src/match_flow/match_phase.rs`](src/match_flow/match_phase.rs)): | `netplay` (`MatchFlow`) |
 | — **Greeting**: `Hello` both ways; the match keys are compared again. | |
 | — **Rules**: seat 0 sends the rules. | |
@@ -396,83 +396,66 @@ the start's lead given up. Skips that keep coming later mean the two clocks or f
 Before the fight, the transport logs how the connection to the other player was made, each line's
 text starting `online play:`, in the game's log (the terminal on desktop, the browser's console on
 the web, after the engine's `[INFO netplay_transport::…]`) and in the bot's (after its seconds, a
-warning marked `warning:`, as below). No line holds an address, a port, an mDNS name or a
+warning marked `warning:`). No line of the transport holds the address of a player, a port or a
 credential. The lines, in order, with made-up times:
 
-1. The seat, from the program (`crates/retro-mugen/src/online_carrier.rs`) or the bot: the relay,
-   then the ICE servers as the peer connection is given them.
-   `online play: ICE servers stun:stun.example.org:3478, turn:relay.example.org:3478?transport=udp`
-2. The signalling, from the transport's signaller
-   (`../netplay-transport/src/handshake_timeline.rs`), each step at its time since the signal socket
-   opened and, in brackets, since the step before:
+1. The seat, from the program (`crates/retro-mugen/src/online_carrier.rs`) or the bot: the relay, then
+   the STUN and TURN servers the link is given.
    ```text
-   online play: signalling at 0 ms: the signal socket opened, 212 ms after the seat
-   online play: signalling at 1202 ms (+1202 ms): the other player was announced; this game makes the offer
-   online play: signalling at 1452 ms (+250 ms): this game's offer was handed to the signal socket, with 3 candidates: 1 host, 2 srflx, 0 prflx, 0 relay, over udp, IPv6 among them
-   online play: signalling at 1702 ms (+250 ms): the other game's answer arrived, with 2 candidates: 1 host, 1 srflx, 0 prflx, 0 relay, over udp, no IPv6
+   online play: ICE servers stun:stun.example.org:3478, turn:relay.example.org:3478?transport=udp
    ```
-   The game told of the other seat makes the offer; the other answers, and its first line says
-   `the other game makes the offer` as the offer arrives. Candidates trickled after a description
-   (a native game trickles all of its own) get a line for the first each way and one when a side
-   says it has no more, `this game has trickled all its candidates: …`, never one each; their
-   totals are in the outcome's line. `the other player left the room` ends it when the room says
-   so.
-3. The diagnosis. When this game's description is handed to the signal socket more than
-   `SLOW_DESCRIPTION_MILLISECONDS` (3 seconds) after it could have been (the offer after the other
-   player was announced, the answer after the offer arrived), a warning gives the time. In a
-   browser, matchbox 0.15 hands a description over only once the browser has listed all its
-   network addresses, and a STUN or TURN server that never answers holds that list up for tens of
-   seconds, so there the warning names that cause:
+2. The meeting, from [`peer_connection.rs`](../netplay-transport/src/peer_connection.rs). The player who
+   was in the room first offers the connection, and the other answers.
    ```text
-   warning: online play: this machine took 39750 ms to produce its answer; matchbox waits until the browser has listed its network addresses, so a STUN or TURN server of the seat is probably unreachable from this machine (the browser peer connection lines name it)
+   online play: the signal socket is open
+   online play: the other player is there; this game offers the connection
    ```
-   A native game hands its descriptions over as soon as they are made, before its addresses are
-   listed, so its warning gives the time only (`this machine took … ms to produce its answer`).
-   On the side that waited, when the answer comes that late after its offer, the other machine's
-   platform is not known, so the cause is a possibility:
+   With the first line only, the other player never came to the room.
+3. The outcome. The time counts from when this game knew of the other player.
    ```text
-   warning: online play: the other player's machine answered 39750 ms after this game's offer; if it is a browser, it may have been listing its network addresses past an unreachable STUN or TURN server
+   online play: connected to the other player, 145 ms after they were known to be there
+   online play: the connection is direct
    ```
-   These come when the description finally passes, which may be after the deadline below: the
-   transport keeps the abandoned connection until its handshake is over. The browser's own lines
-   (5.) measure the listing itself.
-4. The outcome, from the peer connection (`../netplay-transport/src/peer_connection.rs`): once the
-   two games greeted each other, then once matchbox knows the candidate pair (about a second; it
-   is looked for a few times a second for as long as the peer stays connected):
+   The last line is `the connection goes through a relay` when a relay carries the packets. It comes up
+   to a second later, and again if the way changes during the match.
+4. The end, with the link's reason.
    ```text
-   online play: connected to the other player 1840 ms after it was announced; trickled: sent no candidates, received 4 candidates: 2 host, 1 srflx, 1 prflx, 0 relay, over udp, no IPv6
-   online play: the connection to the other player is direct, srflx to host
+   online play: the connection to the other player ended: the other player left
    ```
-   (`goes through a relay, relay to host` when a relay carries it). When
-   `PEER_CONNECT_DEADLINE_MILLISECONDS` (30 seconds) passes first, one warning says how far the
-   handshake got, and whose machine it was waiting on:
-   ```text
-   warning: online play: the other player was not reached 30000 ms after it was known to be there, the descriptions did not cross; the other player was announced at 1202 ms, this game makes the offer; this game's offer was handed over at 1452 ms; no answer 29750 ms later (a browser answers only once it has listed its network addresses); trickled: sent no candidates, received no candidates
-   ```
-   When this game's own description was still missing, the line says only that (`this game's
-   answer had not been handed over … ms later`); in a browser it adds that the browser's own
-   lines (5.) tell whether it was listing its network addresses.
-   `the descriptions crossed, but the connection (ICE, DTLS or the data channels) did not open`,
-   on the side that offered and saw the answer arrive, means both descriptions passed but matchbox
-   never said the peer connected, which it does only once the data channels are open; the
-   browser's own lines (5.) say which state it reached. The side that answered cannot know that
-   its answer was passed on, so it says `the offer arrived and this game's answer was handed to
-   the signal socket, but the connection did not open`. A relay helps when ICE found no working pair. `its peer connection was up, but the
-   greeting did not finish` means the data channels opened but the transport's greeting did not cross,
-   and `the peer connection to the other player failed before it was greeted` that matchbox
-   reported the connection lost before the deadline.
-5. In a browser only, the browser's own view of its peer connections
-   (`../netplay-transport/src/browser_peer_watch.rs`), numbered in the page:
-   ```text
-   online play: browser peer connection 1: listing its network addresses, 3 ms after it was made
-   online play: browser peer connection 1: the ICE server stun:stun.example.org:3478 failed with error 701: STUN binding request timed out. (39887 ms after it was made)
-   online play: browser peer connection 1: listed its network addresses in 39750 ms
-   online play: browser peer connection 1: ICE checking, 39910 ms after it was made
-   online play: browser peer connection 1: connection connected, 40120 ms after it was made
-   online play: browser peer connection 1: the chosen candidate pair is srflx to host, over udp
-   ```
-   An ICE server error names the server that did not answer; a connection tells at most four,
-   then says that more came.
+
+A line in between says when a socket of the service ends, and why: `the service closed a socket, code 1000`
+is the normal end of asking for a seat. What the end of a signal socket does depends on how far the two games
+are:
+
+- **Before this game is connected**, it gives up at once: `the signal socket was lost before the two games were
+  connected`. The line before gives the reason, the first thing to look at. The player reads "The online
+  service closed the connection." The room tells the other game, which gives up with `they left before the
+  connection was made`, and its player reads "No way to the other player's machine was found."
+- **After**, the match goes on: `the signal socket closed; the connection goes on without it`.
+- **In the moment between**, the other game may be connected already when this one gives up. Its player then
+  reads "The other player left."
+
+Nobody can come back to that room. The players go back to the online menu, and make a new one or queue again.
+
+A game that gives up says why, in one warning:
+
+| After `the other player was not reached:` | What it means |
+|---|---|
+| `they did not come to the room in time` | The room had the other player's seat, but their game never opened its signal socket. |
+| `they left before the connection was made` | Their game closed, gave up first, or lost its signal socket. |
+| `no connection in time (…)` | `PEER_CONNECT_DEADLINE_MILLISECONDS` (30 seconds) passed. The brackets say how far the two games came. `Signals`: nothing came from the other game through the room. `Routes`: the two games know of each other, and no packet gets through; a relay helps. `Greeting`: the connection was there, but the other game did not say hello. |
+
+The link's own warnings start with `rge-net:`. `a server did not answer in time` and `a relay did not
+answer` mean a STUN server or relay that this machine can't reach. The two games still try every other
+way, so one dead server alone doesn't stop a match.
+
+A connection that stood can end in two ways without a goodbye:
+
+- **The other machine or its network is gone**: no packet comes back. The link notices after about half a
+  minute. In a fight the session is faster: it ends the match after five seconds without buttons.
+- **The other game stands still**, as a page in a hidden browser tab does. Its machine still answers, so
+  the link stays, for `SILENCE_LIMIT` (3 minutes) at most. Outside a fight, the match goes on when the
+  player comes back in time. In a fight the same five seconds count.
 
 ## Trying it locally
 
@@ -523,7 +506,11 @@ with `--test connection_study`.
   are written for `INPUT_SEATS`, 4), team modes other than single fighters, spectators,
   reconnection, accounts, sending game content between players. No host keeps a replay
   yet, though the game makes one (`ReplayRecord`). Equal results across hosts are evidenced for
-  stock content only. The libretro core offers no online play, nor does Android before 7.0.
+  stock content only. The libretro core offers no online play.
+- **Names that end in `.local` are not used.** A browser may give its own address in the local network
+  only as such a name. Two players behind one router, one of them in a browser, then connect through
+  the address the other game sees, through a STUN server, or through a relay. Where none of these works
+  they are not connected.
 
 ## Where to look
 
@@ -540,7 +527,7 @@ with `--test connection_study`.
   transport for tests: [`src/transport/scripted_transport.rs`](src/transport/scripted_transport.rs).
 - The network:
   [`../netplay-transport/src/netplay_transport.rs`](../netplay-transport/src/netplay_transport.rs),
-  [`../netplay-transport/src/peer_watch.rs`](../netplay-transport/src/peer_watch.rs).
+  [`../netplay-transport/src/peer_connection.rs`](../netplay-transport/src/peer_connection.rs).
 - The match key and room code: [`../netplay-protocol/src/match_key.rs`](../netplay-protocol/src/match_key.rs).
 - The queue's rule: [`../lobby-service/src/queue_pairing.rs`](../lobby-service/src/queue_pairing.rs); rooms: [`../lobby-service/src/room.rs`](../lobby-service/src/room.rs).
 - The fight under a session: [`../retro-mugen-game/src/online/online_fight.rs`](../retro-mugen-game/src/online/online_fight.rs), [`../retro-mugen-game/src/online/fight_simulation.rs`](../retro-mugen-game/src/online/fight_simulation.rs).

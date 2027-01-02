@@ -33,9 +33,6 @@ const LOOP_REST: Duration = Duration::from_millis(1);
 /// How long a farewell to the peer is waited for to leave the desk before the transport is left
 /// anyway, as the game waits.
 const FAREWELL_TIMEOUT: Duration = Duration::from_secs(2);
-/// How long the transport stays open once the farewell has left the desk, for the connection to
-/// carry it before it closes.
-const FAREWELL_CARRY_TIME: Duration = Duration::from_millis(500);
 /// How long the bot stays after its last match before it leaves, the flow still alive: an
 /// out-of-sync notice the opponent's own last check sent, already on its way, then still ends the
 /// flow, and the run fails. This narrows the window and does not close it: a notice sent later
@@ -71,8 +68,8 @@ enum BotOutcome {
 struct Ending {
     outcome: BotOutcome,
     since: Duration,
-    /// When the farewell left the desk, after which the transport is left.
-    farewell_gone_at: Option<Duration>,
+    /// The transport was told to leave.
+    left: bool,
 }
 
 /// The bot, from its game read to the transport left.
@@ -894,12 +891,12 @@ impl OnlineBot {
         self.ending = Some(Ending {
             outcome,
             since: self.now(),
-            farewell_gone_at: None,
+            left: false,
         });
     }
 
-    /// Once the farewell has left the desk and had time to go, or was waited for long enough,
-    /// the transport is left and the exit code is given.
+    /// Once the farewell has left the desk, or was waited for long enough, the transport is left.
+    /// Once that is done, the exit code is given.
     fn leave_once_said_farewell(&mut self, now: Duration) -> Option<ExitCode> {
         let ending = self.ending.as_mut()?;
         let waiting = self.flow.as_ref().is_some_and(MatchFlow::has_unsent_farewell);
@@ -907,12 +904,14 @@ impl OnlineBot {
         if waiting && !waited_enough {
             return None;
         }
-        let gone_at = *ending.farewell_gone_at.get_or_insert(now);
-        if now.saturating_sub(gone_at) < FAREWELL_CARRY_TIME {
+        if !ending.left {
+            ending.left = self.desk.request(TransportRequest::Leave).is_ok();
+            self.transport.carry(&mut self.desk, now.as_millis() as u64);
+        }
+        // The program's end would take what is still on its way with it.
+        if self.transport.is_leaving() && !waited_enough {
             return None;
         }
-        let _ = self.desk.request(TransportRequest::Leave);
-        self.transport.carry(&mut self.desk, now.as_millis() as u64);
         let outcome = ending.outcome.clone();
         Some(match outcome {
             BotOutcome::Completed => {

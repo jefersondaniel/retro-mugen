@@ -13,8 +13,9 @@ anyhow = "1"
 # The engine's host for the console, which is in beta. Its library is named `engine_vita`. The version
 # is the one the game has of `rge-engine`. It is exact because the game's lock file, which the build
 # starts from, doesn't have this crate: Cargo would take a newer one, and newer engine crates with it.
-rge-vita = "=0.14.0"
-retro-mugen = { path = "../retro-mugen" }
+rge-vita = "=0.15.0"
+# With online play.
+retro-mugen = { path = "../retro-mugen", features = ["netplay"] }
 
 # The console's processor is slow, so the whole program is optimised as one unit.
 [profile.release]

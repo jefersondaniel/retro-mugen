@@ -11,9 +11,9 @@ README](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2
 A match goes through four stages:
 
 1. **A seat.** The game asks the lobby for a seat over a WebSocket.
-2. **Signalling.** The two games exchange WebRTC offers, answers and candidates through the room's
-   signal socket.
-3. **The connection.** The games connect over WebRTC and greet each other.
+2. **Signalling.** The two games exchange a WebRTC offer, an answer and their network addresses through
+   the room's signal socket.
+3. **The connection.** The games connect over WebRTC.
 4. **The match.** They agree on the match, load it, and play the fight under rollback.
 
 The game never waits on the network. It leaves requests on a **desk** (`TransportDesk`), and the
@@ -26,7 +26,7 @@ Two version numbers keep apart builds that would misread each other:
 
 | Version | Value | Covers | Where it travels |
 |---|---|---|---|
-| `WIRE_PROTOCOL_VERSION` | 3 | Everything two peers say to each other: the match messages and the fight's datagrams. | In the match key, and as the first byte of every datagram. |
+| `WIRE_PROTOCOL_VERSION` | 4 | Everything two peers say to each other: the match messages, the fight's datagrams and the link below them. | In the match key, and as the first byte of every datagram. |
 | `LOBBY_PROTOCOL_VERSION` | 3 | What the game and the lobby say: the sockets, their queries and the replies. | As `&lobby=3` on every seat request, and in `GET /v1/info`. |
 
 A change an older build would misread raises the version. The lobby refuses a seat request that says
@@ -60,54 +60,54 @@ they like. Every route, reply and refusal is in [Lobby API](../lobby-api/).
 
 ## 2. Signalling
 
-With its token, each game opens the room's signal socket, `/v1/rooms/<code>/signal`. The game's
-WebRTC side is [`matchbox_socket`](https://github.com/johanhelsing/matchbox) 0.15, and the room
-speaks matchbox's own signalling protocol:
+With its token, each game opens the room's signal socket, `/v1/rooms/<code>/signal`:
 
 1. The room gives each peer an id (`IdAssigned`).
 2. When the second seat opens its socket, the seat already there is told (`NewPeer`). That game
    makes the WebRTC offer.
-3. Offers, answers and network candidates go from one peer to the other as `Signal` messages. The
-   room passes them on and reads nothing in them.
-4. A seat whose socket closes is announced to the other as `PeerLeft`.
+3. The offer, the answer and the network addresses go from one peer to the other as `Signal`
+   messages. Each address is sent as soon as it is found. The room passes them on and reads nothing
+   in them.
+4. A seat whose socket closes is announced to the other as `PeerLeft`. Two games that are already
+   connected stay connected. If they aren't yet, both give up at once, and the players need a new room.
 
-matchbox takes one ICE server entry. So the seat's STUN servers and its relay go into that one entry
-together, with the relay's credentials, which STUN ignores. Only URLs a browser accepts go in. The
-game sets no transport policy: WebRTC prefers a direct path, and the relay carries the match only
-when no direct path works.
+The link gets the seat's STUN servers and its relay, with the relay's credentials. Only URLs a browser
+accepts go in, and at most eight that use plain UDP. WebRTC prefers a direct path, and the relay carries
+the match only when no direct path works. A server that doesn't answer holds nothing up: the two games
+go on trying with the addresses they have.
 
 ## 3. The connection
 
-The WebRTC connection between the two peers has two **lanes**:
+The two games connect with the **link** of the host engine, the crate
+[`rge-net`](https://crates.io/crates/rge-net). It uses WebRTC: the browser's own on the web, and a Rust
+one everywhere else. Every platform with online play uses the same link, so players on any two of them can
+meet. The link has two **lanes**:
 
-| Lane | Channel | For |
-|---|---|---|
-| Reliable, ordered | 0 | The match messages, and the transport's greeting. |
-| Unreliable, unordered | 1 | The fight's datagrams, which carry buttons. |
+| Lane | For |
+|---|---|
+| Reliable, ordered | The match messages. |
+| Unreliable, unordered | The fight's datagrams, which carry buttons. |
 
-When matchbox says the peer is connected, the transport doesn't believe it yet: on native, the first
-message can be lost while the data channels open. So the two transports **greet** each other first.
-Each sends "ready" on the reliable lane, again every 100 ms, and acknowledges each "ready" it gets.
-A side that has the other's "ready" and an acknowledgement of its own is connected, and only then is
-the game told (`PeerConnected`). Every reliable packet starts with a byte that says whether it is
-the game's message or the transport's own.
+The link greets the other side before it says that the two are connected. Only then is the game told
+(`PeerConnected`), and the first message can't be lost.
 
-The whole handshake, signalling and greeting, has a deadline of 30 seconds
-(`PEER_CONNECT_DEADLINE_MILLISECONDS`) from the moment the other peer is known to be there. matchbox
-has none of its own. Past it, the game gives up: no way to the other player was found.
+The two games have 30 seconds to connect (`PEER_CONNECT_DEADLINE_MILLISECONDS`), from the moment the other
+peer is known to be there. Past it, the game gives up: no way to the other player was found.
 
-The transport logs each step of the handshake, every line starting `online play:`, with no address,
-port or credential in it. How to read it is in the `netplay` README, [Reading the connection
-log](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay/README.md#reading-the-connection-log).
+The transport logs each step, every line starting `online play:`, with no player's address, port or
+credential in it. [Reading the connection
+log](https://github.com/jefersondaniel/retro-mugen/blob/871980ac7a83474e86b8a0baad61e57e8df482f0/crates/netplay/online-play.md#reading-the-connection-log)
+explains the lines.
 
-### Known problem: a slow handshake in the browser
+### How a connection ends
 
-In a browser, matchbox 0.15 sends its offer and its answer only once the browser has finished
-listing its network addresses. A STUN or TURN server that doesn't answer holds that list up for tens
-of seconds, about 40 in Chrome. That is past the 30-second deadline, so the match never starts, even
-when a direct path would work. Native games send their descriptions at once and are not held up. The
-game logs a warning that names the likely cause. This is tracked in [issue
-#4](https://github.com/jefersondaniel/retro-mugen/issues/4).
+- **A game that leaves** hands over its last messages first, for two seconds at most. The other game gets
+  them all before it hears that the player left.
+- **A game or a network that is gone** is noticed after about half a minute, as no packet comes back.
+- **A game that stands still**, such as a page in a hidden browser tab, keeps its connection for three
+  minutes.
+
+During a fight the rollback session is stricter: see [A quiet peer](#the-fight).
 
 ## 4. The match
 
@@ -200,7 +200,7 @@ sending game content between players. The game makes a replay record of a match,
 it yet.
 
 **Source:** [`netplay-transport/src/lib.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay-transport/src/lib.rs#L1-L40),
-[`protocol_version.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay/src/protocol_version.rs#L1-L7),
+[`protocol_version.rs`](https://github.com/jefersondaniel/retro-mugen/blob/e16a3a6a060201247c032ae111d9c523e647f49d/crates/netplay/src/protocol_version.rs),
 [`lobby_reply.rs`, lines 11–22](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay-protocol/src/lobby_reply.rs#L11-L22),
 [`match_key.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay-protocol/src/match_key.rs#L20-L29),
 [`game_data_digest.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay-protocol/src/game_data_digest.rs#L19-L24),
@@ -209,10 +209,9 @@ it yet.
 [`lobby_watch.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay-transport/src/lobby_watch.rs#L9-L11),
 [`lobby_reply.rs`, lines 29–78](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay-protocol/src/lobby_reply.rs#L29-L78),
 [`signalling.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/signalling.rs#L1-L28),
-[`ice_configuration.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay-transport/src/ice_configuration.rs#L1-L20),
-[`peer_connection.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay-transport/src/peer_connection.rs#L1-L24),
-[`peer_watch.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay-transport/src/peer_watch.rs#L1-L20),
-[`reliable_packet.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay-transport/src/reliable_packet.rs#L1-L13),
+[`ice_configuration.rs`](https://github.com/jefersondaniel/retro-mugen/blob/e16a3a6a060201247c032ae111d9c523e647f49d/crates/netplay-transport/src/ice_configuration.rs),
+[`peer_connection.rs`](https://github.com/jefersondaniel/retro-mugen/blob/871980ac7a83474e86b8a0baad61e57e8df482f0/crates/netplay-transport/src/peer_connection.rs),
+[`room_signalling.rs`](https://github.com/jefersondaniel/retro-mugen/blob/e16a3a6a060201247c032ae111d9c523e647f49d/crates/netplay-transport/src/room_signalling.rs),
 [`match_message.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay/src/match_flow/match_message.rs#L14-L101),
 [`match_phase.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay/src/match_flow/match_phase.rs#L1-L75),
 [`rollback_session.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay/src/rollback/rollback_session.rs),

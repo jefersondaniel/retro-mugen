@@ -311,7 +311,7 @@ version reads that refusal, and none could read a seat of this one.
 | WebSocket `/v1/rooms/new?<key>` | `{"Seated":{"code":"042137","seat":0,"token":"…","ice_servers":[…],"quick_match":false}}`, then closes |
 | WebSocket `/v1/rooms/<code>/join?<key>` | `{"Seated":{…,"seat":1,…}}` or `{"Refused":…}`, then closes |
 | WebSocket `/v1/queue?<key>` | `"Queued"`, later `{"Seated":{…,"quick_match":true}}`, then closes. Closing the socket leaves the queue |
-| WebSocket `/v1/rooms/<code>/signal?token=<token>` | `matchbox_socket` 0.15's signalling protocol |
+| WebSocket `/v1/rooms/<code>/signal?token=<token>` | The two games' signals, passed on in the message format of `matchbox_socket` 0.15 |
 
 A seat's `ice_servers`, at most eight, are the STUN servers as strings, then, when the relay
 provider gave one, one object for that player's relay (a STUN server is left out to make room for

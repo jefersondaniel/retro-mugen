@@ -28,7 +28,7 @@ The PlayStation Vita may treat the two as the same file, but nobody has tried it
 | Android | Android 7.0 and later | No |
 | Libretro, including RetroArch | No | No |
 | Devices with an Allwinner H133 | No | No |
-| PlayStation Vita (experimental) | No | No |
+| PlayStation Vita (experimental) | Yes, tried in the emulator only | No |
 
 The PlayStation Vita version has been tried only in an emulator. [Play on a PlayStation Vita](../vita/) says
 what works there.

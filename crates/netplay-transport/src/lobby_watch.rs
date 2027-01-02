@@ -79,6 +79,7 @@ impl LobbyWatch {
                 );
                 self.finish(TransportFailure::ServiceClosed)
             }
+            (_, WebSocketEvent::WrongClock) => self.finish(TransportFailure::WrongClock),
             (_, WebSocketEvent::Text(text)) => match serde_json::from_str::<LobbyReply>(&text) {
                 Ok(reply) => self.reply(reply),
                 // Not a reply of this protocol: the service's next frame, or its close, decides.

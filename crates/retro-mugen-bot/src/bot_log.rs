@@ -6,9 +6,9 @@ use std::fmt::Display;
 use std::io::Write;
 use std::time::Instant;
 
-/// The `log` target of the transport's records: its crate's name. Other crates' records, matchbox's
-/// and WebRTC's among them, stay out of the bot's lines.
-const TRANSPORT_LOG_TARGET: &str = "netplay_transport";
+/// The `log` targets of the transport's records: its crate's name, and the link's. Other crates'
+/// records, WebRTC's among them, stay out of the bot's lines: those name addresses.
+const TRANSPORT_LOG_TARGETS: [&str; 2] = ["netplay_transport", "engine_net"];
 
 /// Where the bot's lines go: the standard output, flushed at each line so that whoever reads it
 /// from a pipe sees each line as it happens.
@@ -53,7 +53,8 @@ struct TransportLogger {
 
 impl log::Log for TransportLogger {
     fn enabled(&self, metadata: &log::Metadata<'_>) -> bool {
-        metadata.level() <= log::Level::Info && metadata.target().starts_with(TRANSPORT_LOG_TARGET)
+        let target = metadata.target();
+        metadata.level() <= log::Level::Info && TRANSPORT_LOG_TARGETS.iter().any(|ours| target.starts_with(ours))
     }
 
     fn log(&self, record: &log::Record<'_>) {

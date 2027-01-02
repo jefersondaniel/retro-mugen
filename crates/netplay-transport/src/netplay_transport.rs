@@ -1,13 +1,14 @@
 //! [`NetplayTransport`]: the host's side of the transport desk.
 
+use engine_net::Path;
 use netplay::{TransportDesk, TransportEvent, TransportFailure, TransportRequest};
 use netplay_protocol::{LobbyReply, LARGEST_LOBBY_REPLY_BYTES};
 
-use crate::closing_connections::ClosingConnections;
 use crate::event_outbox::EventOutbox;
+use crate::ice_configuration::ice_configuration;
 use crate::lobby_watch::{LobbyPurpose, LobbyStep, LobbyWatch};
 use crate::peer_connection::{PeerConnection, PeerConnectionState};
-use crate::peer_path::{PeerPath, SeatNote};
+use crate::seat_note::SeatNote;
 use crate::service_address::ServiceAddress;
 use crate::web_socket::WebSocketConnection;
 
@@ -17,17 +18,17 @@ use crate::web_socket::WebSocketConnection;
 /// A request for a room or the queue opens the lobby's socket; the seat it brings opens the peer
 /// connection. One thing is open at a time: a new room or queue request, or
 /// [`TransportRequest::Leave`], closes what was open first, and nothing it had not told the game
-/// yet is told afterwards. A peer connection left in the middle of its handshake is closed only
-/// once the handshake is over (see `closing_connections`). Dropping the transport closes
-/// everything; the threads it started on native end on their own, within the connect timeout at
-/// worst, and on the web a handshake in flight is finished by a task of the page.
+/// yet is told afterwards. What the game sent before it left still arrives: see
+/// [`is_leaving`](Self::is_leaving). Dropping the transport closes everything at once; the threads
+/// it started on native end on their own, within the connect timeout at worst.
 pub struct NetplayTransport {
     service: ServiceAddress,
     stage: TransportStage,
     /// A seat arrived since the host last asked.
     seat_note: Option<SeatNote>,
     outbox: EventOutbox,
-    closing: ClosingConnections,
+    /// Connections the game has left, which still hand over their last messages.
+    leaving: Vec<PeerConnection>,
 }
 
 enum TransportStage {
@@ -52,7 +53,7 @@ impl NetplayTransport {
             stage: TransportStage::Idle,
             seat_note: None,
             outbox: EventOutbox::new(),
-            closing: ClosingConnections::new(),
+            leaving: Vec::new(),
         }
     }
 
@@ -66,7 +67,8 @@ impl NetplayTransport {
         while let Some(request) = desk.next_request() {
             self.take_request(request, desk, now_milliseconds);
         }
-        self.closing.drive(now_milliseconds);
+        self.leaving
+            .retain_mut(|connection| !connection.drive_out(now_milliseconds));
         self.outbox.flush(desk);
         self.poll(desk, now_milliseconds);
         self.outbox.flush(desk);
@@ -81,15 +83,19 @@ impl NetplayTransport {
         while let Some(request) = desk.next_request() {
             self.take_request(request, desk, now_milliseconds);
         }
-        if let TransportStage::Peer(peer) = &self.stage {
-            peer.hand_over();
-        }
         self.outbox.flush(desk);
     }
 
+    /// Whether a connection the game has left still hands over its last messages, for two seconds
+    /// at most. A program that ends meanwhile loses them, so one that is about to should wait, and go
+    /// on calling [`carry`](Self::carry).
+    pub fn is_leaving(&self) -> bool {
+        !self.leaving.is_empty()
+    }
+
     /// Whether the connection to the other player is direct or relayed: nothing before the peer
-    /// is connected, for about a second after, and on a host that cannot tell.
-    pub fn peer_path(&self) -> Option<PeerPath> {
+    /// is connected, and for about a second after.
+    pub fn peer_path(&self) -> Option<Path> {
         match &self.stage {
             TransportStage::Peer(peer) => peer.path(),
             TransportStage::Idle | TransportStage::Lobby(_) => None,
@@ -106,11 +112,8 @@ impl NetplayTransport {
         let next_stage = match &mut self.stage {
             TransportStage::Idle => None,
             TransportStage::Lobby(lobby) => {
-                let next_stage = lobby.poll(&self.service, &mut self.outbox, now);
-                if let Some(TransportStage::Peer(peer)) = &next_stage {
-                    self.seat_note = Some(peer.seat_note());
-                }
-                next_stage
+                let step = lobby.poll(now);
+                self.take_lobby_step(step, now)
             }
             TransportStage::Peer(peer) => match peer.poll(desk, &mut self.outbox, now) {
                 PeerConnectionState::Open => None,
@@ -118,15 +121,32 @@ impl NetplayTransport {
             },
         };
         if let Some(stage) = next_stage {
-            self.replace_stage(stage, now);
+            self.stage = stage;
         }
     }
 
-    /// Moves to `stage`, closing what was open: a peer connection through `closing`.
-    fn replace_stage(&mut self, stage: TransportStage, now: u64) {
-        if let TransportStage::Peer(connection) = std::mem::replace(&mut self.stage, stage) {
-            self.closing.retire(*connection, now);
-        }
+    /// Tells the game what the lobby said, and returns the stage that follows once the lobby is done
+    /// with.
+    fn take_lobby_step(&mut self, step: LobbyStep, now: u64) -> Option<TransportStage> {
+        let (event, stage) = match step {
+            LobbyStep::Wait => return None,
+            LobbyStep::Queued => (TransportEvent::Lobby(LobbyReply::Queued), None),
+            LobbyStep::Seated(seat) => {
+                let configuration = ice_configuration(&seat.ice_servers);
+                self.seat_note = Some(configuration.note);
+                let address = self.service.signal(seat.code, &seat.token);
+                let peer = PeerConnection::open(address, &seat, configuration.servers, now);
+                let stage = TransportStage::Peer(Box::new(peer));
+                (TransportEvent::Lobby(LobbyReply::Seated(seat)), Some(stage))
+            }
+            LobbyStep::Refused(refusal) => {
+                let refused = TransportEvent::Lobby(LobbyReply::Refused(refusal));
+                (refused, Some(TransportStage::Idle))
+            }
+            LobbyStep::Failed(failure) => (TransportEvent::Failed(failure), Some(TransportStage::Idle)),
+        };
+        self.outbox.push(event);
+        stage
     }
 
     fn take_request(&mut self, request: TransportRequest, desk: &mut TransportDesk, now: u64) {
@@ -163,7 +183,12 @@ impl NetplayTransport {
 
     /// Closes what is open and forgets what it had not told the game yet.
     fn leave(&mut self, now: u64) {
-        self.replace_stage(TransportStage::Idle, now);
+        if let TransportStage::Peer(mut connection) = std::mem::replace(&mut self.stage, TransportStage::Idle) {
+            connection.leave(now);
+            if !connection.drive_out(now) {
+                self.leaving.push(*connection);
+            }
+        }
         self.outbox.clear();
     }
 
@@ -180,57 +205,17 @@ impl NetplayTransport {
     }
 }
 
-#[cfg(target_arch = "wasm32")]
-impl Drop for NetplayTransport {
-    fn drop(&mut self) {
-        let mut closing = std::mem::replace(&mut self.closing, ClosingConnections::new());
-        if let TransportStage::Peer(connection) = std::mem::replace(&mut self.stage, TransportStage::Idle) {
-            // The task's clock starts at zero.
-            closing.retire(*connection, 0);
-        }
-        crate::closing_connections::finish_in_background(closing);
-    }
-}
-
 impl LobbyStage {
-    /// The stage that follows, once the lobby is done with.
-    fn poll(&mut self, service: &ServiceAddress, outbox: &mut EventOutbox, now: u64) -> Option<TransportStage> {
+    /// What the next event of the socket means, or the time: at most one step that is not
+    /// [`LobbyStep::Wait`].
+    fn poll(&mut self, now: u64) -> LobbyStep {
         while let Some(event) = self.connection.next_event() {
             let step = self.watch.socket_event(event, now);
-            if let Some(stage) = self.take_step(step, service, outbox) {
-                return Some(stage);
+            if step != LobbyStep::Wait {
+                return step;
             }
         }
-        let step = self.watch.tick(now);
-        self.take_step(step, service, outbox)
-    }
-
-    fn take_step(
-        &mut self,
-        step: LobbyStep,
-        service: &ServiceAddress,
-        outbox: &mut EventOutbox,
-    ) -> Option<TransportStage> {
-        match step {
-            LobbyStep::Wait => None,
-            LobbyStep::Queued => {
-                outbox.push(TransportEvent::Lobby(LobbyReply::Queued));
-                None
-            }
-            LobbyStep::Seated(seat) => {
-                let peer = PeerConnection::open(service.signal(seat.code, &seat.token), &seat);
-                outbox.push(TransportEvent::Lobby(LobbyReply::Seated(seat)));
-                Some(TransportStage::Peer(Box::new(peer)))
-            }
-            LobbyStep::Refused(refusal) => {
-                outbox.push(TransportEvent::Lobby(LobbyReply::Refused(refusal)));
-                Some(TransportStage::Idle)
-            }
-            LobbyStep::Failed(failure) => {
-                outbox.push(TransportEvent::Failed(failure));
-                Some(TransportStage::Idle)
-            }
-        }
+        self.watch.tick(now)
     }
 }
 

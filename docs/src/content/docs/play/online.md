@@ -35,7 +35,8 @@ both players need:
 | Web browser | Yes, if it supports WebRTC and Web Workers |
 | Android | Android 7.0 and later, in [an app you make](../../host/publish-a-game/#make-an-android-app) from a game that names a service. The demo app you can download doesn't name one. |
 | RetroArch and other libretro frontends | No. A frontend can pause, rewind or speed up the game, and an online match can't follow that. |
-| PlayStation Vita and devices with an Allwinner H133 | No |
+| PlayStation Vita (experimental) | Yes, but [nobody has tried it on a real console](../vita/#what-works) |
+| Devices with an Allwinner H133 | No |
 
 ## Play a match
 
@@ -142,13 +143,15 @@ Find the message the game shows:
 | Message | What it means | What to do |
 |---|---|---|
 | The online service can't be reached. | The address is wrong, or the service or your network is down. | Check your connection and the address. |
+| The online service can't be reached. Check this device's date and time. | The clock of your device is wrong, so it can't check that the service is the right one. | Set the date and the time, then try again. |
 | The online service is busy. Try again later. | The service refused the request for now. | Wait, then try again. |
 | No room has that code. | The code is wrong, or the room has closed. | Check all six digits, including a zero at the start. Check that both games use the same online service. If the room has closed, create another one. |
 | That room already has two players. | Someone else joined first. | Create another room. |
 | The other player has another version of retro-mugen. | You use different builds. The message shows both versions. | Build retro-mugen from the same commit. |
 | The other player's game data differs from yours. | Your game files are different. See [Which players can meet](../../host/#which-players-can-meet). | Share one packed folder. If you changed its files, [update it](../../reference/tools/packer/#update-a-packed-game). |
 | The two games didn't load the same match: | The characters, stage, fight screen or rules differ. The message says which. | Share one packed folder. If you changed its files, [update it](../../reference/tools/packer/#update-a-packed-game). |
-| No way to the other player's machine was found. | Your two networks can't connect directly, and no [relay](../../host/#direct-connections-and-relays) was available. The game stops trying after 30 seconds. | Try another network. |
+| No way to the other player's machine was found. | Your two networks can't connect directly, and no [relay](../../host/#direct-connections-and-relays) was available. The game stops trying after 30 seconds. If it stops sooner, the other player left or lost the online service. | If it took 30 seconds, try another network. If not, try again with a new room. |
+| The online service closed the connection. | Your game lost the service before the two of you were connected. | Try again. If you were in a room, create a new one and share its code. |
 
 **Quick match** never shows that versions or files differ. It only pairs you with a player whose
 game matches yours, so you keep waiting until there is one.
@@ -158,7 +161,7 @@ game matches yours, so you keep waiting until there is one.
 | What you see | Why |
 |---|---|
 | "Waiting for the opponent" | Nothing has arrived from the other player for 1 second. The fight continues if they come back. |
-| "The connection to the other player was lost." | Nothing arrived for 5 seconds, so the match ended. You can't reconnect to it. |
+| "The connection to the other player was lost." | Nothing arrived for 5 seconds, so the match ended. You can't reconnect to it. This also happens when a player who plays in a browser opens another tab: the browser stops the game while its tab is hidden. |
 | "The other player left." | The other player chose **Leave**. |
 | "The two games no longer play the same fight. They parted at tick …" | The two fights became different, so the match ended. See [When the two fights differ](../../host/#when-the-two-fights-differ). |
 | Your opponent jumps a short distance | The game corrected a wrong guess about your opponent's buttons. See [Input delay and rollback](../../host/#input-delay-and-rollback). |

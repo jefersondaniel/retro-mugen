@@ -3,7 +3,7 @@
 //!
 //! Each platform has its own way to run the socket: a thread of its own on native, the browser's
 //! `WebSocket` and its callbacks on the web. Both put what happens on the same channel, so the
-//! frame loop polls it and matchbox's signalling awaits it.
+//! frame loop polls it.
 
 use std::time::Duration;
 
@@ -33,6 +33,10 @@ pub(crate) enum WebSocketEvent {
     /// A text frame longer than the socket's owner accepts, of this many bytes, dropped where it
     /// came in, unread. Nothing comes after it: the socket is given up.
     TooLong(usize),
+    /// The service's certificate is not valid at the time this machine has: most likely its clock is
+    /// wrong. Browsers do not tell this from any other failure.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    WrongClock,
     /// The other end closed the socket.
     Closed,
     /// The socket could not be opened, or broke.

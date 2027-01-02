@@ -27,6 +27,7 @@ pub fn refusal_lines(refusal: &Refusal, own_engine_version: &str) -> Vec<String>
 pub fn failure_lines(failure: TransportFailure) -> Vec<String> {
     let line = match failure {
         TransportFailure::ServiceUnreachable => SERVICE_UNREACHABLE,
+        TransportFailure::WrongClock => return vec![SERVICE_UNREACHABLE.to_string(), CHECK_CLOCK.to_string()],
         TransportFailure::ServiceClosed => SERVICE_CLOSED,
         TransportFailure::CannotReachPeer => CANNOT_REACH_PEER,
         TransportFailure::NoPeer => NO_PEER,

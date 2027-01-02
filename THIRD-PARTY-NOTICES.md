@@ -238,7 +238,7 @@ list.
 
 <!-- BEGIN rust-crates: written by scripts/list-third-party-licences.sh; do not edit -->
 
-482 crates from crates.io, grouped by the licence each declares. Where a crate offers a
+444 crates from crates.io, grouped by the licence each declares. Where a crate offers a
 choice (`OR`), any one of the licences it names applies. Each licence's text follows once.
 
 ### (MIT OR Apache-2.0) AND Unicode-3.0
@@ -351,8 +351,8 @@ choice (`OR`), any one of the licences it names applies. Each licence's text fol
 
 | Crate | Version | Copyright |
 |---|---|---|
-| aead | 0.5.2 | Copyright (c) 2019 The RustCrypto Project Developers<br>Copyright (c) 2019 MobileCoin, LLC |
-| aes | 0.8.4 | Copyright (c) 2018 Artyom Pavlov |
+| aead | 0.6.1 | Copyright (c) 2019-2026 The RustCrypto Project Developers<br>Copyright (c) 2019 MobileCoin, LLC |
+| aes | 0.9.4 | Copyright (c) 2018-2024 The RustCrypto Project Developers<br>Copyright (c) 2018 Artyom Pavlov |
 | ahash | 0.8.12 | Copyright (c) 2018 Tom Kaitchuck |
 | alsa | 0.11.0 | Copyright (c) 2015-2021 David Henningsson, and other contributors. |
 | android-activity | 0.6.1 | See https://github.com/rust-mobile/android-activity |
@@ -364,40 +364,29 @@ choice (`OR`), any one of the licences it names applies. Each licence's text fol
 | anyhow | 1.0.102 | Authors: David Tolnay |
 | arrayvec | 0.7.7 | Copyright (c) Ulrik Sverdrup "bluss" 2015-2023 |
 | as-raw-xcb-connection | 1.0.1 | Copyright 2019 as-raw-xcb-connection Contributers |
-| asn1-rs | 0.6.2 | Copyright (c) 2017 Pierre Chifflier |
-| asn1-rs-derive | 0.5.1 | Copyright (c) 2017 Pierre Chifflier |
+| asn1-rs | 0.7.2 | Copyright (c) 2017 Pierre Chifflier |
+| asn1-rs-derive | 0.6.0 | Copyright (c) 2017 Pierre Chifflier |
 | asn1-rs-impl | 0.2.0 | Authors: Pierre Chifflier |
-| async-broadcast | 0.7.2 | Copyright 2020 Yoshua Wuyts<br>Copyright (c) 2020 Yoshua Wuyts |
-| async-channel | 2.5.0 | Authors: Stjepan Glavina |
-| async-executor | 1.14.1 | Authors: Stjepan Glavina, John Nunley |
-| async-fs | 2.2.0 | Authors: Stjepan Glavina |
-| async-io | 2.6.0 | Authors: Stjepan Glavina |
-| async-lock | 3.5.0 | Authors: Stjepan Glavina |
-| async-net | 2.0.0 | Authors: Stjepan Glavina |
-| async-process | 2.5.0 | Authors: Stjepan Glavina |
-| async-signal | 0.2.14 | Authors: John Nunley |
-| async-task | 4.7.1 | Authors: Stjepan Glavina |
 | async-trait | 0.1.92 | Authors: David Tolnay |
 | atomic-waker | 1.1.2 | Copyright (c) 2016 Alex Crichton<br>Copyright (c) 2017 The Tokio Authors |
 | base64 | 0.22.1 | Copyright (c) 2015 Alice Maz |
 | base64 | 0.23.1 | Copyright (c) 2025 Alice Maz, Marshall Pierce |
 | bitflags | 1.3.2 | Copyright (c) 2014 The Rust Project Developers |
-| bitflags | 2.11.1 | Copyright (c) 2014 The Rust Project Developers |
-| block-buffer | 0.10.4 | Copyright (c) 2018-2019 The RustCrypto Project Developers |
+| bitflags | 2.13.4 | Copyright (c) 2014 The Rust Project Developers |
 | block-buffer | 0.12.1 | Copyright (c) 2018-2025 The RustCrypto Project Developers |
-| blocking | 1.7.0 | See https://github.com/smol-rs/blocking |
 | bumpalo | 3.20.3 | Copyright (c) 2019 Nick Fitzgerald |
 | bzip2 | 0.6.1 | Copyright (c) 2014-2025 Alex Crichton and Contributors |
-| ccm | 0.5.0 | Copyright (c) 2020 The RustCrypto Project Developers |
+| ccm | 0.6.1 | Copyright (c) 2020-2026 The RustCrypto Project Developers |
 | cfg-if | 1.0.4 | Copyright (c) 2014 Alex Crichton |
 | cgl | 0.3.2 | Copyright (c) 2012-2013 Mozilla Foundation |
 | chacha20 | 0.10.2 | Copyright (c) 2019-2026 The RustCrypto Project Developers |
 | chrono | 0.4.45 | Copyright (c) 2014, Kang Seonghoon. |
-| cipher | 0.4.4 | Copyright (c) 2016-2020 RustCrypto Developers |
+| cipher | 0.5.3 | Copyright (c) 2016-2025 RustCrypto Developers |
 | clap | 4.6.7 | Copyright (c) Individual contributors |
 | clap_builder | 4.6.7 | Copyright (c) Individual contributors |
 | clap_derive | 4.6.7 | Copyright (c) Individual contributors |
 | clap_lex | 1.1.2 | Copyright (c) Individual contributors |
+| cmov | 0.5.4 | Copyright (c) 2022-2026 The RustCrypto Project Developers |
 | cobs | 0.3.0 | Copyright (c) 2015 The cobs.rs Developers |
 | colorchoice | 1.0.5 | Copyright (c) Individual contributors |
 | concurrent-queue | 2.5.0 | Authors: Stjepan Glavina, Taiki Endo, John Nunley |
@@ -407,21 +396,20 @@ choice (`OR`), any one of the licences it names applies. Each licence's text fol
 | core-graphics | 0.23.2 | Copyright (c) 2012-2013 Mozilla Foundation |
 | core-graphics-types | 0.1.3 | Copyright (c) 2012-2013 Mozilla Foundation |
 | coreaudio-rs | 0.14.2 | Copyright (c) 2015 |
-| cpufeatures | 0.2.17 | Copyright (c) 2020-2025 The RustCrypto Project Developers |
+| cpubits | 0.1.1 | Copyright (c) 2023-2026 The RustCrypto Project Developers |
 | cpufeatures | 0.3.1 | Copyright (c) 2020-2026 The RustCrypto Project Developers |
 | crc | 3.4.0 | Copyright (c) 2017 crc-rs Developers |
 | crc-catalog | 2.5.0 | Authors: Akhil Velagapudi |
 | crc32c | 0.6.9 | Copyright (c) 2017-2025 Zack Owens |
 | crc32fast | 1.5.0 | Copyright (c) 2018 Sam Rijs, Alex Crichton and contributors |
 | crossbeam-utils | 0.8.21 | Copyright (c) 2019 The Crossbeam Project Developers |
-| crypto-common | 0.1.7 | Copyright (c) 2021 RustCrypto Developers |
 | crypto-common | 0.2.2 | Copyright (c) 2021-2026 RustCrypto Developers |
 | ctor | 0.10.1 | Authors: Matt Mastracci |
-| ctr | 0.9.2 | Copyright (c) 2018-2022 RustCrypto Developers<br>Copyright (c) 2018 Artyom Pavlov |
+| ctr | 0.10.1 | Copyright (c) 2018-2022 RustCrypto Developers<br>Copyright (c) 2018 Artyom Pavlov |
+| ctutils | 0.4.9 | Copyright (c) 2025-2026 The RustCrypto Project Developers |
 | dasp_sample | 0.11.0 | Authors: mitchmindtree |
-| der-parser | 9.0.0 | Copyright (c) 2017 Pierre Chifflier |
+| der-parser | 10.0.0 | Copyright (c) 2017 Pierre Chifflier |
 | deranged | 0.5.9 | Copyright 2024 Jacob Pratt et al.<br>Copyright (c) 2024 Jacob Pratt et al. |
-| digest | 0.10.7 | Copyright (c) 2017 Artyom Pavlov |
 | digest | 0.11.3 | Copyright (c) 2017-2025 RustCrypto Developers<br>Copyright (c) 2017 Artyom Pavlov |
 | displaydoc | 0.2.7 | Authors: Jane Lusby |
 | downcast-rs | 1.2.1 | Copyright (c) 2020 Ashish Myles and contributors |
@@ -431,8 +419,6 @@ choice (`OR`), any one of the licences it names applies. Each licence's text fol
 | errno | 0.3.14 | Copyright (c) 2014 Chris Wong |
 | etagere | 0.3.0 | Copyright 2020 Nicolas Silva<br>Copyright (c) 2020 Nicolas Silva |
 | euclid | 0.22.14 | Copyright (c) 2012-2013 Mozilla Foundation |
-| event-listener | 5.4.2 | Authors: Stjepan Glavina, John Nunley |
-| event-listener-strategy | 0.5.4 | Authors: John Nunley |
 | fastrand | 2.5.0 | Authors: Stjepan Glavina |
 | fdeflate | 0.3.7 | Authors: The image-rs Developers |
 | flate2 | 1.1.9 | Copyright (c) 2014-2026 Alex Crichton |
@@ -445,14 +431,10 @@ choice (`OR`), any one of the licences it names applies. Each licence's text fol
 | futures | 0.3.34 | Copyright (c) 2016 Alex Crichton<br>Copyright (c) 2017 The Tokio Authors |
 | futures-channel | 0.3.34 | Copyright (c) 2016 Alex Crichton<br>Copyright (c) 2017 The Tokio Authors |
 | futures-core | 0.3.34 | Copyright (c) 2016 Alex Crichton<br>Copyright (c) 2017 The Tokio Authors |
-| futures-executor | 0.3.34 | Copyright (c) 2016 Alex Crichton<br>Copyright (c) 2017 The Tokio Authors |
 | futures-io | 0.3.34 | Copyright (c) 2016 Alex Crichton<br>Copyright (c) 2017 The Tokio Authors |
-| futures-lite | 2.6.1 | Copyright (c) 2016 Alex Crichton<br>Copyright (c) 2017 The Tokio Authors |
 | futures-macro | 0.3.34 | Copyright (c) 2016 Alex Crichton<br>Copyright (c) 2017 The Tokio Authors |
-| futures-rustls | 0.26.0 | Copyright 2020 quininer kel<br>Copyright (c) 2020 quininer kel |
 | futures-sink | 0.3.34 | Copyright (c) 2016 Alex Crichton<br>Copyright (c) 2017 The Tokio Authors |
 | futures-task | 0.3.34 | Copyright (c) 2016 Alex Crichton<br>Copyright (c) 2017 The Tokio Authors |
-| futures-timer | 3.0.4 | Copyright (c) 2014 Alex Crichton |
 | futures-util | 0.3.34 | Copyright (c) 2016 Alex Crichton<br>Copyright (c) 2017 The Tokio Authors |
 | getrandom | 0.2.17 | Copyright (c) 2018-2024 The rust-random Project Developers<br>Copyright (c) 2014 The Rust Project Developers |
 | getrandom | 0.3.4 | Copyright (c) 2018-2025 The rust-random Project Developers<br>Copyright (c) 2014 The Rust Project Developers |
@@ -460,12 +442,11 @@ choice (`OR`), any one of the licences it names applies. Each licence's text fol
 | gilrs | 0.11.2 | Authors: Arvamer |
 | gilrs-core | 0.6.8 | Authors: Mateusz Sieczko |
 | glam | 0.30.10 | Copyright 2020 Cameron Hart |
-| gloo-timers | 0.4.1 | Authors: Rust and WebAssembly Working Group |
 | hashbrown | 0.17.1 | Copyright (c) 2016 Amanieu d'Antras |
 | heck | 0.5.0 | Copyright (c) 2015 The Rust Project Developers |
 | hermit-abi | 0.5.2 | Authors: Stefan Lankes |
 | hex | 0.4.3 | Copyright (c) 2013-2014 The Rust Project Developers.<br>Copyright (c) 2015-2020 The rust-hex Developers |
-| hmac | 0.12.1 | Copyright (c) 2017 Artyom Pavlov |
+| hmac | 0.13.0 | Copyright (c) 2017 Artyom Pavlov |
 | http | 1.5.0 | Copyright 2017 http-rs authors<br>Copyright (c) 2017 http-rs authors |
 | httparse | 1.10.1 | Copyright (c) 2015-2025 Sean McArthur |
 | hybrid-array | 0.4.15 | Copyright (c) 2022-2026 The RustCrypto Project Developers |
@@ -473,7 +454,7 @@ choice (`OR`), any one of the licences it names applies. Each licence's text fol
 | idna_adapter | 1.2.2 | Copyright (c) The rust-url developers |
 | image | 0.25.10 | Authors: The image-rs Developers |
 | indexmap | 2.14.0 | Copyright (c) 2016--2017 |
-| inout | 0.1.4 | Copyright (c) 2022 The RustCrypto Project Developers<br>Copyright (c) 2022 Artyom Pavlov |
+| inout | 0.2.6 | Copyright (c) 2022-2025 The RustCrypto Project Developers<br>Copyright (c) 2022 Artyom Pavlov |
 | is_terminal_polyfill | 1.70.2 | Copyright (c) Individual contributors |
 | itoa | 1.0.19 | Authors: David Tolnay |
 | jni | 0.22.4 | Authors: jni team |
@@ -485,9 +466,7 @@ choice (`OR`), any one of the licences it names applies. Each licence's text fol
 | lazy_static | 1.5.0 | Copyright (c) 2010 The Rust Project Developers |
 | libc | 0.2.186 | Copyright (c) The Rust Project Developers |
 | log | 0.4.33 | Copyright (c) 2014 The Rust Project Developers |
-| matchbox_protocol | 0.15.0 | Authors: Johan Helsing, Spencer C. Imbleau |
-| matchbox_socket | 0.15.0 | Authors: Johan Helsing |
-| md-5 | 0.10.6 | Copyright (c) 2006-2009 Graydon Hoare<br>Copyright (c) 2009-2013 Mozilla Foundation<br>Copyright (c) 2016 Artyom Pavlov |
+| md-5 | 0.11.0 | Copyright (c) 2016-2026 The RustCrypto Project Developers<br>Copyright (c) 2016 Artyom Pavlov<br>Copyright (c) 2009-2013 Mozilla Foundation<br>Copyright (c) 2006-2009 Graydon Hoare |
 | memmap2 | 0.9.11 | Copyright (c) 2020 Yevhenii Reizner<br>Copyright (c) 2015 Dan Burkert |
 | minimal-lexical | 0.2.1 | Copyright (c) 2009 The Go Authors. All rights reserved. |
 | ndk | 0.9.0 | Authors: The Rust Mobile contributors |
@@ -499,15 +478,13 @@ choice (`OR`), any one of the licences it names applies. Each licence's text fol
 | num-derive | 0.4.2 | Copyright (c) 2014 The Rust Project Developers |
 | num-integer | 0.1.47 | Copyright (c) 2014 The Rust Project Developers |
 | num-traits | 0.2.19 | Copyright (c) 2014 The Rust Project Developers |
-| oid-registry | 0.7.1 | Copyright (c) 2017 Pierre Chifflier |
+| oid-registry | 0.8.1 | Copyright (c) 2017 Pierre Chifflier |
 | once_cell | 1.21.4 | Authors: Aleksey Kladov |
 | once_cell_polyfill | 1.70.2 | Copyright (c) Individual contributors |
-| parking | 2.2.1 | Copyright 2014-2020 The Rust Project Developers |
 | percent-encoding | 2.3.2 | Copyright (c) 2013-2025 The rust-url developers |
 | pin-project | 1.1.13 | See https://github.com/taiki-e/pin-project |
 | pin-project-internal | 1.1.13 | See https://github.com/taiki-e/pin-project |
 | pin-project-lite | 0.2.17 | See https://github.com/taiki-e/pin-project-lite |
-| piper | 0.2.5 | Authors: Stjepan Glavina, John Nunley |
 | plain | 0.2.3 | Copyright (c) 2017 Plain contributors |
 | png | 0.18.1 | Copyright (c) 2015 nwin |
 | polling | 3.11.0 | Authors: Stjepan Glavina, John Nunley |
@@ -515,63 +492,58 @@ choice (`OR`), any one of the licences it names applies. Each licence's text fol
 | powerfmt | 0.2.1 | Copyright 2023 Jacob Pratt et al.<br>Copyright (c) 2023 Jacob Pratt et al. |
 | proc-macro-crate | 3.5.0 | Authors: Bastian Köcher |
 | proc-macro2 | 1.0.106 | Authors: David Tolnay, Alex Crichton |
-| quinn-udp | 0.6.3 | Copyright (c) 2018 The quinn Developers |
 | quote | 1.0.45 | Authors: David Tolnay |
 | rand | 0.10.4 | Copyright 2018 Developers of the Rand project<br>Copyright (c) 2014 The Rust Project Developers |
 | rand_core | 0.10.1 | Copyright (c) 2018-2026 The Rand Project Developers |
-| rand_core | 0.6.4 | Copyright 2018 Developers of the Rand project<br>Copyright (c) 2014 The Rust Project Developers |
 | rcgen | 0.14.10 | Copyright (c) 2019-2026 est31 <MTest31@outlook.com> and contributors |
 | read-fonts | 0.37.0 | Copyright 2019 Colin Rothfels<br>Copyright (c) 2019 Colin Rothfels |
 | regex-lite | 0.1.9 | Copyright (c) 2014 The Rust Project Developers |
-| rge-audio | 0.14.0 | Copyright (c) 2026 The retro-game-engine contributors |
-| rge-core | 0.14.0 | Copyright (c) 2026 The retro-game-engine contributors |
-| rge-engine | 0.14.0 | Copyright (c) 2026 The retro-game-engine contributors |
-| rge-files | 0.14.0 | Copyright (c) 2026 The retro-game-engine contributors |
-| rge-gl | 0.14.0 | Copyright (c) 2026 The retro-game-engine contributors |
-| rge-glow | 0.14.0 | Copyright (c) 2026 The retro-game-engine contributors |
-| rge-libretro | 0.14.0 | Copyright (c) 2026 The retro-game-engine contributors |
-| rge-native | 0.14.0 | Copyright (c) 2026 The retro-game-engine contributors |
-| rge-soft | 0.14.0 | Copyright (c) 2026 The retro-game-engine contributors |
-| rge-sunxi | 0.14.0 | Copyright (c) 2026 The retro-game-engine contributors |
-| rge-wasm | 0.14.0 | Copyright (c) 2026 The retro-game-engine contributors |
+| rge-audio | 0.15.0 | Copyright (c) 2026 The retro-game-engine contributors |
+| rge-core | 0.15.0 | Copyright (c) 2026 The retro-game-engine contributors |
+| rge-engine | 0.15.0 | Copyright (c) 2026 The retro-game-engine contributors |
+| rge-files | 0.15.0 | Copyright (c) 2026 The retro-game-engine contributors |
+| rge-gl | 0.15.0 | Copyright (c) 2026 The retro-game-engine contributors |
+| rge-glow | 0.15.0 | Copyright (c) 2026 The retro-game-engine contributors |
+| rge-libretro | 0.15.0 | Copyright (c) 2026 The retro-game-engine contributors |
+| rge-native | 0.15.0 | Copyright (c) 2026 The retro-game-engine contributors |
+| rge-net | 0.15.0 | Copyright (c) 2026 The retro-game-engine contributors<br>Copyright (c) 2021 WebRTC.rs |
+| rge-soft | 0.15.0 | Copyright (c) 2026 The retro-game-engine contributors |
+| rge-sunxi | 0.15.0 | Copyright (c) 2026 The retro-game-engine contributors |
+| rge-wasm | 0.15.0 | Copyright (c) 2026 The retro-game-engine contributors |
 | ringbuf | 0.5.0 | Copyright (c) 2019 Alexey Gerasev |
-| rtc | 0.21.1 | Copyright (c) 2021 WebRTC.rs |
-| rtc-crypto | 0.21.1 | Authors: Rain Liu |
-| rtc-datachannel | 0.21.1 | Authors: Rain Liu |
-| rtc-dtls | 0.21.1 | Authors: Rain Liu |
-| rtc-ice | 0.21.1 | Authors: Rain Liu |
-| rtc-interceptor | 0.21.1 | Authors: Rain Liu |
-| rtc-mdns | 0.21.1 | Authors: Rain Liu |
-| rtc-media | 0.21.1 | Authors: Rain Liu |
-| rtc-rtcp | 0.21.1 | Authors: Rain Liu |
-| rtc-rtp | 0.21.1 | Authors: Rain Liu |
-| rtc-sctp | 0.21.1 | Authors: Rain Liu |
-| rtc-sdp | 0.21.1 | Authors: Rain Liu |
-| rtc-shared | 0.21.1 | Authors: Rain Liu |
-| rtc-srtp | 0.21.1 | Authors: Rain Liu |
-| rtc-stun | 0.21.1 | Authors: Rain Liu |
-| rtc-turn | 0.21.1 | Authors: Rain Liu |
+| rtc | 0.21.5 | Copyright (c) 2021 WebRTC.rs |
+| rtc-crypto | 0.21.5 | Authors: Rain Liu |
+| rtc-datachannel | 0.21.5 | Authors: Rain Liu |
+| rtc-dtls | 0.21.5 | Authors: Rain Liu |
+| rtc-ice | 0.21.5 | Authors: Rain Liu |
+| rtc-interceptor | 0.21.5 | Authors: Rain Liu |
+| rtc-mdns | 0.21.5 | Authors: Rain Liu |
+| rtc-media | 0.21.5 | Authors: Rain Liu |
+| rtc-rtcp | 0.21.5 | Authors: Rain Liu |
+| rtc-rtp | 0.21.5 | Authors: Rain Liu |
+| rtc-sctp | 0.21.5 | Authors: Rain Liu |
+| rtc-sdp | 0.21.5 | Authors: Rain Liu |
+| rtc-shared | 0.21.5 | Authors: Rain Liu |
+| rtc-srtp | 0.21.5 | Authors: Rain Liu |
+| rtc-stun | 0.21.5 | Authors: Rain Liu |
+| rtc-turn | 0.21.5 | Authors: Rain Liu |
 | rustc-hash | 2.1.3 | Authors: The Rust Project Developers |
 | rusticata-macros | 4.1.0 | Copyright (c) 2017 Pierre Chifflier |
 | rustls-pki-types | 1.16.0 | Copyright 2023 Dirkjan Ochtman<br>Copyright (c) 2023 Dirkjan Ochtman <dirkjan@ochtman.nl> |
 | rustversion | 1.0.22 | Authors: David Tolnay |
 | sansio | 1.0.1 | Copyright (c) 2021 WebRTC.rs |
 | scoped-tls | 1.0.1 | Copyright (c) 2014 Alex Crichton |
-| send_wrapper | 0.6.0 | Authors: Thomas Keh |
 | serde | 1.0.228 | Authors: Erick Tryzelaar, David Tolnay |
 | serde_core | 1.0.228 | Authors: Erick Tryzelaar, David Tolnay |
 | serde_derive | 1.0.228 | Authors: Erick Tryzelaar, David Tolnay |
-| serde_json | 1.0.154 | See https://github.com/serde-rs/json |
+| serde_json | 1.0.158 | See https://github.com/serde-rs/json |
 | serde_urlencoded | 0.7.1 | Copyright (c) 2016 Anthony Ramine |
-| sha1 | 0.10.7 | Copyright (c) 2006-2009 Graydon Hoare<br>Copyright (c) 2009-2013 Mozilla Foundation<br>Copyright (c) 2016 Artyom Pavlov |
 | sha1 | 0.11.0 | Copyright (c) 2016-2026 The RustCrypto Project Developers<br>Copyright (c) 2016 Artyom Pavlov<br>Copyright (c) 2009-2013 Mozilla Foundation<br>Copyright (c) 2006-2009 Graydon Hoare |
 | sha2 | 0.11.1 | Copyright (c) 2016-2026 The RustCrypto Project Developers<br>Copyright (c) 2016 Artyom Pavlov<br>Copyright (c) 2009-2013 Mozilla Foundation<br>Copyright (c) 2006-2009 Graydon Hoare |
-| signal-hook-registry | 1.4.8 | Copyright (c) 2017 tokio-jsonrpc developers |
 | simd_cesu8 | 1.1.1 | Authors: Sean C. Roach |
 | simdutf8 | 0.1.5 | Authors: Hans Kratz |
 | skrifa | 0.40.0 | Copyright 2019 Colin Rothfels<br>Copyright (c) 2019 Colin Rothfels |
 | smallvec | 1.15.2 | Copyright (c) 2018 The Servo Project Developers |
-| smol | 2.0.2 | Authors: Stjepan Glavina |
 | smol_str | 0.2.2 | Authors: Aleksey Kladov |
 | socket2 | 0.6.5 | Copyright (c) 2014 Alex Crichton |
 | softbuffer | 0.4.8 | Copyright 2022 Kirill Chibisov |
@@ -596,7 +568,6 @@ choice (`OR`), any one of the licences it names applies. Each licence's text fol
 | typenum | 1.20.1 | Copyright 2014 Paho Lurie-Gregg<br>Copyright (c) 2014 Paho Lurie-Gregg |
 | unicase | 2.10.0 | Copyright (c) 2014-2026 Sean McArthur |
 | unicode-segmentation | 1.13.3 | Copyright (c) 2015 The Rust Project Developers |
-| unicode-xid | 0.2.6 | Copyright (c) 2015 The Rust Project Developers |
 | url | 2.5.8 | Copyright (c) 2013-2025 The rust-url developers |
 | utf8_iter | 1.1.0 | Authors: Henri Sivonen |
 | utf8parse | 0.2.2 | Copyright (c) 2016 Joe Wilm |
@@ -611,7 +582,6 @@ choice (`OR`), any one of the licences it names applies. Each licence's text fol
 | wasm-streams | 0.7.1 | Authors: Mattias Buelens |
 | web-sys | 0.3.107 | Copyright (c) 2014 Alex Crichton |
 | web-time | 1.1.0 | Copyright 2023 dAxpeDDa<br>Copyright (c) 2023 dAxpeDDa |
-| webrtc | 0.21.1 | Copyright (c) 2021 WebRTC.rs |
 | winapi | 0.3.9 | Copyright (c) 2015-2018 The winapi-rs Developers |
 | winapi-i686-pc-windows-gnu | 0.4.0 | Authors: Peter Atashian |
 | winapi-x86_64-pc-windows-gnu | 0.4.0 | Authors: Peter Atashian |
@@ -640,7 +610,7 @@ choice (`OR`), any one of the licences it names applies. Each licence's text fol
 | windows_x86_64_msvc | 0.52.6 | Copyright (c) Microsoft Corporation. |
 | x11rb | 0.13.2 | Copyright 2019 x11rb Contributers |
 | x11rb-protocol | 0.13.2 | Copyright 2019 x11rb Contributers |
-| x509-parser | 0.16.0 | Copyright (c) 2017 Pierre Chifflier |
+| x509-parser | 0.18.1 | Copyright (c) 2017 Pierre Chifflier |
 | yasna | 0.6.0 | Copyright (c) 2016 Masaki Hara |
 | zeroize | 1.9.2 | Copyright (c) 2018-2026 The RustCrypto Project Developers |
 | zeroize_derive | 1.5.0 | Copyright (c) 2019-2026 The RustCrypto Project Developers |
@@ -700,6 +670,7 @@ choice (`OR`), any one of the licences it names applies. Each licence's text fol
 
 | Crate | Version | Copyright |
 |---|---|---|
+| webpki-roots | 0.26.11 | See https://github.com/rustls/webpki-roots |
 | webpki-roots | 1.0.12 | See https://github.com/rustls/webpki-roots |
 
 ### ISC
@@ -718,7 +689,6 @@ choice (`OR`), any one of the licences it names applies. Each licence's text fol
 |---|---|---|
 | alsa-sys | 0.4.0 | Copyright (c) 2018 diwic |
 | android-properties | 0.2.2 | Copyright (c) 2020 Mikhail Lappo |
-| async-tungstenite | 0.35.0 | Copyright (c) 2017 Daniel Abramov<br>Copyright (c) 2017 Alexey Galakhov<br>Copyright (c) 2019 Sebastian Dröge |
 | blake2s_simd | 1.0.5 | Authors: Jack O'Connor |
 | block2 | 0.5.1 | Authors: Steven Sheldon, Mads Marquart |
 | block2 | 0.6.2 | Authors: Mads Marquart |
@@ -728,14 +698,10 @@ choice (`OR`), any one of the licences it names applies. Each licence's text fol
 | calloop | 0.13.0 | Copyright (c) 2018 Victor Berger |
 | calloop-wayland-source | 0.3.0 | Copyright (c) 2023 Kirill Chibisov |
 | combine | 4.6.7 | Copyright (c) 2015 Markus Westerlind |
-| convert_case | 0.10.0 | Copyright (c) 2025 rutrum |
 | data-encoding | 2.11.1 | Copyright (c) 2015-2020 Julien Cretin<br>Copyright (c) 2017-2020 Google Inc. |
 | deflate64 | 0.1.12 | Copyright (c) .NET Foundation and Contributors<br>Copyright (c) anatawa12 2023 |
-| derive_more | 2.1.1 | Copyright (c) 2016 Jelte Fennema |
-| derive_more-impl | 2.1.1 | Copyright (c) 2016 Jelte Fennema |
 | dispatch | 0.2.0 | Authors: Steven Sheldon |
 | dlib | 0.5.3 | Copyright (c) 2015 Victor Berger |
-| generic-array | 0.14.7 | Copyright (c) 2015 Bartłomiej Kamiński |
 | glutin-winit | 0.5.0 | Copyright © 2022 Kirill Chibisov |
 | http-body | 1.1.0 | Copyright (c) 2019-2026 Sean McArthur & Hyper Contributors |
 | libm | 0.2.16 | Copyright (c) 2018 Jorge Aparicio<br>Copyright © 2005-2020 Rich Felker, et al.<br>Copyright © 1993,2004 Sun Microsystems or<br>Copyright © 2003-2011 David Schultz or<br>Copyright © 2003-2009 Steven G. Kargl or<br>Copyright © 2003-2009 Bruce D. Evans or<br>Copyright © 2008 Stephen L. Moshier or<br>Copyright © 2017-2018 Arm Limited |
@@ -756,8 +722,7 @@ choice (`OR`), any one of the licences it names applies. Each licence's text fol
 | objc2-foundation | 0.3.2 | See https://github.com/madsmtm/objc2 |
 | objc2-ui-kit | 0.2.2 | See https://github.com/madsmtm/objc2 |
 | orbclient | 0.3.55 | Copyright (c) 2015-2019 Jeremy Soller |
-| pem | 3.0.6 | Copyright (c) 2016 Jonathan Creekmore |
-| pem | 4.0.0 | Copyright (c) 2016 Jonathan Creekmore |
+| pem | 4.0.1 | Copyright (c) 2016 Jonathan Creekmore |
 | ptr_meta | 0.3.2 | Copyright 2021 David Koloski |
 | ptr_meta_derive | 0.3.2 | Copyright 2021 David Koloski |
 | quick-xml | 0.39.4 | Copyright (c) 2016 Johann Tuffe |
@@ -847,14 +812,6 @@ choice (`OR`), any one of the licences it names applies. Each licence's text fol
 | zerotrie | 0.2.5 | Copyright © 2020-2024 Unicode, Inc. |
 | zerovec | 0.11.9 | Copyright © 2020-2024 Unicode, Inc. |
 | zerovec-derive | 0.11.7 | Copyright © 2020-2024 Unicode, Inc. |
-
-### Unlicense
-
-| Crate | Version | Copyright |
-|---|---|---|
-| async_io_stream | 0.3.3 | Authors: Naja Melan |
-| pharos | 0.5.3 | Authors: Naja Melan |
-| ws_stream_wasm | 0.7.5 | Authors: Naja Melan |
 
 ### Zlib
 

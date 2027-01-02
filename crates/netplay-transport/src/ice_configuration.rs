@@ -1,179 +1,234 @@
-//! [`ice_configuration`]: a seat's ICE servers as the one server entry matchbox 0.15 takes.
+//! [`IceConfiguration`]: a seat's ICE servers as the link takes them.
 //!
-//! matchbox gives the peer connection a single `RTCIceServer`: one list of URLs and one username
-//! and credential. So the seat's STUN servers and its first relay go into that entry together, with
-//! the relay's credentials; STUN ignores them (WebRTC 1.0, `RTCIceServer`; webrtc-rs checks them
-//! for `turn:` URLs only). A second relay, which would need credentials of its own, is left out:
-//! the service hands out one.
+//! The service may send up to eight servers, and a relay among them up to eight URLs of its own. A
+//! link takes at most [`MOST_PLAIN_SERVERS`] that are spoken to over plain UDP, as each costs it
+//! packets; the others, over TCP or TLS, only a browser uses, and they don't count. So repeats are
+//! dropped, and every server's first plain URL goes in before any server's second one: no relay is
+//! left out because another has many URLs.
 //!
-//! Only what a browser accepts goes in (`netplay_protocol::usable_ice_servers`): a browser refuses
-//! the whole configuration for one bad URL, and matchbox 0.15 does not survive that refusal: it
-//! unwraps the error of `new RTCPeerConnection`, which ends the game. A browser may still refuse
-//! what the reader accepts (WebKit takes out URLs on ports it blocks, and refuses a list left
-//! empty), so on the web the entry is first tried on a peer connection of its own, closed at once;
-//! when the browser refuses it, the entry is given up and the reason kept for the log. With nothing
-//! usable left, the entry has no URL: the peer connection still tries, with its own addresses
-//! only.
-//!
-//! Nothing here sets the ICE transport policy, which stays "all": the peer connection gathers its
-//! own addresses, those STUN finds and those of the relay, and ICE prefers the direct pairs by
-//! priority, so the relay carries the match only when no direct pair works.
+//! Only what a browser accepts goes in (`netplay_protocol::usable_ice_servers`), because a browser
+//! refuses the whole list for one bad URL. It may still refuse what that reader accepts (WebKit takes
+//! out URLs on ports it blocks, and refuses a list left empty), and the link would end. So on the web
+//! the list is first tried on a connection that is closed at once, and given up when it is refused:
+//! the link then tries with this machine's own addresses.
 
-use matchbox_socket::RtcIceServerConfig;
-use netplay_protocol::{usable_ice_servers, IceServer};
+use engine_net::Server;
+use netplay_protocol::{usable_ice_servers, IceScheme, IceServer, IceUrl};
 
-/// The entry for matchbox, the relay it holds by name, and how many of the seat's servers were
-/// left out as unusable.
+use crate::seat_note::SeatNote;
+
+/// The most servers over plain UDP a link takes. `engine_net` refuses more.
+const MOST_PLAIN_SERVERS: usize = 8;
+
+/// The link's servers, and what the host's log says of them.
+#[derive(Debug)]
 pub(crate) struct IceConfiguration {
-    pub(crate) entry: RtcIceServerConfig,
-    pub(crate) relay_name: Option<String>,
-    pub(crate) left_out: usize,
-    /// What the browser said when it refused the entry, which was then given up.
-    pub(crate) browser_refusal: Option<String>,
+    pub(crate) servers: Vec<Server>,
+    pub(crate) note: SeatNote,
+}
+
+/// A URL of a seat's server, and the login it needs.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct ServerUrl<'a> {
+    url: &'a str,
+    login: Option<Login<'a>>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct Login<'a> {
+    username: &'a str,
+    credential: &'a str,
+}
+
+impl ServerUrl<'_> {
+    /// Whether the link counts it: STUN, and TURN over UDP.
+    fn is_plain(&self) -> bool {
+        IceUrl::parse(self.url).is_ok_and(|url| url.scheme == IceScheme::Stun || url.is_turn_over_udp())
+    }
 }
 
 pub(crate) fn ice_configuration(servers: &[IceServer]) -> IceConfiguration {
     let usable = usable_ice_servers(servers);
-    let mut urls = Vec::new();
-    let mut credentials = None;
-    let mut relay_name = None;
-    for server in &usable.servers {
-        match server {
-            IceServer::Open(url) => urls.push(url.clone()),
-            IceServer::Relay(relay) if credentials.is_none() => {
-                urls.extend(relay.urls.iter().cloned());
-                credentials = Some((relay.username.clone(), relay.credential.clone()));
-                relay_name = Some(relay.name.clone());
-            }
-            IceServer::Relay(_) => {}
-        }
-    }
-    let (username, credential) = credentials.unzip();
-    let entry = RtcIceServerConfig {
-        urls,
-        username,
-        credential,
-    };
-    match browser_refusal(&entry) {
-        None => IceConfiguration {
-            entry,
-            relay_name,
-            left_out: usable.left_out,
-            browser_refusal: None,
-        },
-        Some(refusal) => IceConfiguration {
-            // Not matchbox's default, which names public STUN servers.
-            entry: RtcIceServerConfig {
-                urls: Vec::new(),
-                username: None,
-                credential: None,
+    let urls = chosen_urls(&usable.servers);
+    let relay = usable.servers.iter().find_map(|server| match server {
+        IceServer::Relay(relay) => Some(relay.name.clone()),
+        IceServer::Open(_) => None,
+    });
+    if let Some(refusal) = browser_refusal(&urls) {
+        return IceConfiguration {
+            servers: Vec::new(),
+            note: SeatNote {
+                relay: None,
+                unusable_ice_servers: servers.len(),
+                browser_refusal: Some(refusal),
+                ice_servers: Vec::new(),
             },
-            relay_name: None,
-            left_out: usable.servers.len() + usable.left_out,
-            browser_refusal: Some(refusal),
+        };
+    }
+    IceConfiguration {
+        servers: urls.iter().map(link_server).collect(),
+        note: SeatNote {
+            relay,
+            unusable_ice_servers: usable.left_out,
+            browser_refusal: None,
+            ice_servers: urls.iter().map(|server| server.url.to_string()).collect(),
         },
     }
 }
 
-/// What the browser says when it refuses a peer connection given `entry`, built as matchbox 0.15
-/// builds its own (one server, empty strings for missing credentials, none without URLs).
+/// Every different URL of `servers`, without the plain ones there is no room for.
+fn chosen_urls(servers: &[IceServer]) -> Vec<ServerUrl<'_>> {
+    let mut first_plain = Vec::new();
+    let mut others = Vec::new();
+    for server in servers {
+        let login = match server {
+            IceServer::Open(_) => None,
+            IceServer::Relay(relay) => Some(Login {
+                username: &relay.username,
+                credential: &relay.credential,
+            }),
+        };
+        let mut plain_found = false;
+        for url in server.urls() {
+            let url = ServerUrl { url, login };
+            if url.is_plain() && !plain_found {
+                plain_found = true;
+                first_plain.push(url);
+            } else {
+                others.push(url);
+            }
+        }
+    }
+    let mut chosen = Vec::new();
+    let mut plain = 0;
+    for url in first_plain.into_iter().chain(others) {
+        if chosen.contains(&url) || (url.is_plain() && plain == MOST_PLAIN_SERVERS) {
+            continue;
+        }
+        plain += usize::from(url.is_plain());
+        chosen.push(url);
+    }
+    chosen
+}
+
+fn link_server(server: &ServerUrl) -> Server {
+    match server.login {
+        None => Server::stun(server.url),
+        Some(login) => Server::turn(server.url, login.username, login.credential),
+    }
+}
+
+/// What the browser says when it refuses a connection with `servers`.
 #[cfg(target_arch = "wasm32")]
-fn browser_refusal(entry: &RtcIceServerConfig) -> Option<String> {
-    use web_sys::js_sys::Array;
+fn browser_refusal(servers: &[ServerUrl]) -> Option<String> {
+    use wasm_bindgen::JsValue;
+    use web_sys::js_sys::{Array, Error};
     use web_sys::{RtcConfiguration, RtcIceServer, RtcPeerConnection};
 
-    let servers = Array::new();
-    if !entry.urls.is_empty() {
-        let server = RtcIceServer::new();
-        let urls: Array = entry
-            .urls
-            .iter()
-            .map(|url| wasm_bindgen::JsValue::from_str(url))
-            .collect();
-        server.set_urls(&urls);
-        server.set_username(entry.username.as_deref().unwrap_or_default());
-        server.set_credential(entry.credential.as_deref().unwrap_or_default());
-        servers.push(&server);
+    let entries = Array::new();
+    for server in servers {
+        let entry = RtcIceServer::new();
+        entry.set_urls(&JsValue::from_str(server.url));
+        if let Some(login) = server.login {
+            entry.set_username(login.username);
+            entry.set_credential(login.credential);
+        }
+        entries.push(&entry);
     }
     let configuration = RtcConfiguration::new();
-    configuration.set_ice_servers(&servers);
-    // Not the match's connection: the connection log does not follow it (`browser_peer_watch`).
-    let tried = crate::browser_peer_watch::unwatched(|| RtcPeerConnection::new_with_configuration(&configuration));
-    match tried {
+    configuration.set_ice_servers(&entries);
+    match RtcPeerConnection::new_with_configuration(&configuration) {
         Ok(connection) => {
             connection.close();
             None
         }
-        Err(error) => Some(
-            web_sys::js_sys::Error::from(error)
-                .message()
-                .as_string()
-                .unwrap_or_default(),
-        ),
+        Err(error) => Some(Error::from(error).message().into()),
     }
 }
 
-/// Native WebRTC takes what the reader accepts; matchbox reports a bad entry there as an error.
 #[cfg(not(target_arch = "wasm32"))]
-fn browser_refusal(_entry: &RtcIceServerConfig) -> Option<String> {
+fn browser_refusal(_servers: &[ServerUrl]) -> Option<String> {
     None
 }
 
 #[cfg(test)]
 mod tests {
-    use netplay_protocol::RelayServer;
+    use std::time::{Duration, Instant};
+
+    use engine_net::{Event, Link, LinkConfig, Side};
+    use netplay_protocol::{RelayServer, MOST_ICE_SERVERS};
 
     use super::*;
 
-    fn relay(host: &str, username: &str) -> IceServer {
+    fn relay(name: &str, urls: Vec<String>) -> IceServer {
         IceServer::Relay(RelayServer {
-            name: host.into(),
-            urls: vec![format!("turn:{host}:3478?transport=udp"), format!("turns:{host}:5349")],
-            username: username.into(),
-            credential: format!("credential of {username}"),
+            name: name.into(),
+            urls,
+            username: format!("player at {name}"),
+            credential: "secret".into(),
         })
     }
 
     #[test]
-    fn plain_servers_carry_no_credentials() {
-        let configuration = ice_configuration(&[IceServer::Open("stun:stun.example:3478".into())]).entry;
-        assert_eq!(configuration.urls, ["stun:stun.example:3478"]);
-        assert_eq!((configuration.username, configuration.credential), (None, None));
-    }
-
-    #[test]
-    fn unusable_servers_are_left_out_and_nothing_usable_is_no_url() {
+    fn a_usual_seat_keeps_all_it_was_given() {
+        let urls = ["turn:192.0.2.9:3478?transport=udp", "turns:192.0.2.9:5349"];
         let configuration = ice_configuration(&[
+            IceServer::Open("stun:192.0.2.8:3478".into()),
             IceServer::Open("stun:".into()),
-            relay("relay.example", "1700000000:000042-0"),
+            relay("near", urls.map(String::from).to_vec()),
         ]);
-        assert_eq!(configuration.left_out, 1);
-        assert_eq!(configuration.relay_name.as_deref(), Some("relay.example"));
-        let configuration = ice_configuration(&[IceServer::Open("turn:".into())]);
-        assert_eq!((configuration.entry.urls.len(), configuration.left_out), (0, 1));
-        assert_eq!(configuration.entry.username, None);
+        let all = ["stun:192.0.2.8:3478", urls[0], urls[1]];
+        assert_eq!(configuration.note.ice_servers, all);
+        assert_eq!(configuration.note.relay.as_deref(), Some("near"));
+        assert_eq!(configuration.note.unusable_ice_servers, 1);
+        assert_eq!(configuration.servers.len(), all.len());
+        assert!(ice_configuration(&[]).servers.is_empty());
     }
 
     #[test]
-    fn the_first_relay_joins_the_stun_servers_with_its_credentials() {
-        let configuration = ice_configuration(&[
-            IceServer::Open("stun:stun.example:3478".into()),
-            relay("relay.example", "1700000000:000042-0"),
-            relay("other.example", "another"),
-        ])
-        .entry;
+    fn a_repeat_goes_in_once() {
+        let stun = IceServer::Open("stun:192.0.2.8".into());
+        let servers = [stun.clone(), IceServer::Open("STUN:192.0.2.8".into()), stun];
+        assert_eq!(ice_configuration(&servers).note.ice_servers, ["stun:192.0.2.8"]);
+    }
+
+    /// The largest reply the protocol allows: a link takes what is made of it, and each relay is
+    /// still there.
+    #[test]
+    fn the_largest_reply_makes_a_link_with_every_relay() {
+        let servers: Vec<IceServer> = (0..MOST_ICE_SERVERS)
+            .map(|number| {
+                let url = |port: usize| match port {
+                    0 => format!("turns:192.0.2.{number}:5349"),
+                    _ => format!("turn:192.0.2.{number}:{}", 3000 + port),
+                };
+                relay(&number.to_string(), (0..MOST_ICE_SERVERS).map(url).collect())
+            })
+            .collect();
+        let configuration = ice_configuration(&servers);
+        let count = |start: &str| {
+            let urls = configuration.note.ice_servers.iter();
+            urls.filter(|url| url.starts_with(start)).count()
+        };
         assert_eq!(
-            configuration.urls,
-            [
-                "stun:stun.example:3478",
-                "turn:relay.example:3478?transport=udp",
-                "turns:relay.example:5349"
-            ]
+            (count("turn:"), count("turns:")),
+            (MOST_PLAIN_SERVERS, MOST_ICE_SERVERS)
         );
-        assert_eq!(configuration.username.as_deref(), Some("1700000000:000042-0"));
-        assert_eq!(
-            configuration.credential.as_deref(),
-            Some("credential of 1700000000:000042-0")
-        );
+        for number in 0..MOST_ICE_SERVERS {
+            assert_eq!(count(&format!("turn:192.0.2.{number}:")), 1);
+        }
+
+        let mut config = LinkConfig::new(Side::Offer);
+        config.servers = configuration.servers;
+        let mut link = Link::new(config);
+        let limit = Instant::now() + Duration::from_secs(5);
+        let first = loop {
+            if let Some(event) = link.poll() {
+                break event;
+            }
+            assert!(Instant::now() < limit, "the link says nothing");
+            std::thread::sleep(Duration::from_millis(1));
+        };
+        assert!(matches!(first, Event::Signal(_)), "{first:?}");
     }
 }

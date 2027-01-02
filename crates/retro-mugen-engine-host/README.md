@@ -11,7 +11,7 @@ The engine's package is `rge-engine`, and its library is named `engine`. Use the
 
 ```toml
 [dependencies]
-engine = { package = "rge-engine", version = "0.14.0" }
+engine = { package = "rge-engine", version = "0.15.0" }
 mugen-file-system = { git = "https://github.com/jefersondaniel/retro-mugen.git" }
 retro-mugen-engine-host = { git = "https://github.com/jefersondaniel/retro-mugen.git" }
 ```

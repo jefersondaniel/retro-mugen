@@ -35,7 +35,7 @@ Every path is under `/v1`. Any other path gets `404`.
 | WebSocket `/v1/rooms/new?<key>` | `INVITE_LIMIT` | Makes a room and seats the caller at seat 0: `{"Seated":{…}}`, then the socket closes. |
 | WebSocket `/v1/rooms/<code>/join?<key>` | `JOIN_LIMIT` | Seats the caller at seat 1 of the room with that code, or refuses: `{"Seated":{…}}` or `{"Refused":…}`, then the socket closes. |
 | WebSocket `/v1/queue?<key>` | `QUEUE_ENTRY_LIMIT` | `"Queued"`, and later, when someone is found, `{"Seated":{…,"quick_match":true}}`, then the socket closes. Closing the socket leaves the queue. |
-| WebSocket `/v1/rooms/<code>/signal?token=<token>` | Nothing | The room's signalling, in the protocol of `matchbox_socket` 0.15. See [The signal socket](#the-signal-socket). |
+| WebSocket `/v1/rooms/<code>/signal?token=<token>` | Nothing | The room's signalling. See [The signal socket](#the-signal-socket). |
 
 A request to one of the four WebSocket paths that is not a WebSocket gets `426` (upgrade required).
 The game never calls `/v1/info`: it is there for people and tools that check a lobby.
@@ -120,15 +120,16 @@ matchmaker decides who meets whom, by its own clock:
 
 ## The signal socket
 
-`/v1/rooms/<code>/signal?token=<token>` carries the signalling of
-[`matchbox_socket`](https://github.com/johanhelsing/matchbox) 0.15, so the two games can set up
-their WebRTC connection. Each seat opens one with the token of its `Seated` reply.
+`/v1/rooms/<code>/signal?token=<token>` carries the texts the two games need to set up their WebRTC
+connection. Each seat opens one with the token of its `Seated` reply. The lobby passes `data` on without
+reading it. The messages are those of [`matchbox_socket`](https://github.com/johanhelsing/matchbox) 0.15,
+so its clients can use a room too.
 
 | Message | Direction | What it means |
 |---|---|---|
 | `{"IdAssigned":"<uuid>"}` | Lobby to peer | This peer's id, sent first. |
 | `{"NewPeer":"<uuid>"}` | Lobby to peer | The other seat opened its socket. Sent to the seat already there. |
-| `{"Signal":{"receiver":"<uuid>","data":…}}` | Peer to lobby | An offer, an answer or a candidate for the other peer. |
+| `{"Signal":{"receiver":"<uuid>","data":…}}` | Peer to lobby | A signal for the other peer: an offer, an answer or a network address. |
 | `{"Signal":{"sender":"<uuid>","data":…}}` | Lobby to peer | The same, passed on to its receiver. |
 | `{"PeerLeft":"<uuid>"}` | Lobby to peer | The other seat's socket closed. |
 | `"KeepAlive"` | Peer to lobby | Ignored. |

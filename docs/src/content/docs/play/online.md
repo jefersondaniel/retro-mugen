@@ -143,6 +143,7 @@ Find the message the game shows:
 | Message | What it means | What to do |
 |---|---|---|
 | The online service can't be reached. | The address is wrong, or the service or your network is down. | Check your connection and the address. |
+| The online service can't be reached. Check this device's date and time. | The clock of your device is wrong, so it can't check that the service is the right one. | Set the date and the time, then try again. |
 | The online service is busy. Try again later. | The service refused the request for now. | Wait, then try again. |
 | No room has that code. | The code is wrong, or the room has closed. | Check all six digits, including a zero at the start. Check that both games use the same online service. If the room has closed, create another one. |
 | That room already has two players. | Someone else joined first. | Create another room. |
@@ -159,7 +160,7 @@ game matches yours, so you keep waiting until there is one.
 | What you see | Why |
 |---|---|
 | "Waiting for the opponent" | Nothing has arrived from the other player for 1 second. The fight continues if they come back. |
-| "The connection to the other player was lost." | Nothing arrived for 5 seconds, so the match ended. You can't reconnect to it. |
+| "The connection to the other player was lost." | Nothing arrived for 5 seconds, so the match ended. You can't reconnect to it. This also happens when a player who plays in a browser opens another tab: the browser stops the game while its tab is hidden. |
 | "The other player left." | The other player chose **Leave**. |
 | "The two games no longer play the same fight. They parted at tick …" | The two fights became different, so the match ended. See [When the two fights differ](../../host/#when-the-two-fights-differ). |
 | Your opponent jumps a short distance | The game corrected a wrong guess about your opponent's buttons. See [Input delay and rollback](../../host/#input-delay-and-rollback). |

@@ -51,6 +51,7 @@ pub(crate) fn read_command(
     }
     // Chained steps are consecutive in step_order_of. A strict step allows the changes
     // that entered its predecessor on this tick, regardless of when the motion started.
+    // Any other change ends the attempt waiting for it, and leaves one already past it alone.
     let mut last_match = None;
     let steps = list.steps_of(command);
     for &index in list.step_order_of(command) {
@@ -60,7 +61,7 @@ pub(crate) fn read_command(
         }
         let step = &steps[index];
         let mut met = step.is_met(&list.keys, buffer);
-        if step.is_strict() && index > 0 && motion_starts[index] == NOT_ENTERED {
+        if step.is_strict() && index > 0 {
             let previous = &steps[index - 1];
             let previous_now = (last_match == Some(index - 1)).then_some(previous);
             if step.changes_besides(previous_now, &list.keys, buffer) {

@@ -237,6 +237,46 @@ fn a_strict_button_can_chain_to_a_later_direction() {
     assert!(Fixture::one("D, F, >x").true_on(&["D", NOTHING, "Fxz"]).is_empty());
 }
 
+/// F, F is read as F, >~F, >F, so nothing else may change between the two taps, also while an
+/// earlier pair of taps still waits for its button.
+#[test]
+fn a_second_double_tap_is_broken_by_another_key_though_an_earlier_one_waits() {
+    let double_tap = |forward: &[std::ops::Range<usize>], down: Option<usize>, kick: usize| {
+        let mut steps = [NOTHING; 24];
+        for held in forward {
+            steps[held.clone()].fill("F");
+        }
+        if let Some(tick) = down {
+            steps[tick] = "D";
+        }
+        steps[kick] = "a";
+        Fixture::new("[Command]\nname = \"c\"\ncommand = F, F, a\ntime = 15\n").true_on(&steps)
+    };
+    let (first, second, third) = (0..4, 11..13, 18..20);
+    let all = [first.clone(), second.clone(), third.clone()];
+    assert!(double_tap(&all, Some(14), 21).is_empty(), "down between the last two");
+    assert!(double_tap(&all[1..], Some(14), 21).is_empty(), "the same without the first");
+    assert_eq!(double_tap(&all, None, 21), [21], "nothing between the last two");
+    // The broken second pair leaves the first as it was: in time until tick 15.
+    assert_eq!(double_tap(&all[..2], Some(14), 15), [15]);
+    assert!(double_tap(&all[..2], Some(14), 16).is_empty());
+}
+
+/// The same where the strict step chains to the one before it and isn't the last.
+#[test]
+fn a_chained_strict_step_judges_each_attempt_by_itself() {
+    let fires = |steps: &[&str]| {
+        Fixture::new("[Command]\nname = \"c\"\ncommand = D, F, >x, a\ntime = 6\n").true_on(steps)
+    };
+    // The first attempt waits for `a` from tick 2, and is over after tick 6.
+    let first = ["D", NOTHING, "Fx", NOTHING];
+    let then = |rest: &[&'static str]| fires(&[&first[..], rest].concat());
+    assert_eq!(then(&["D", NOTHING, "Fx", NOTHING, "a"]), [8], "a whole second attempt");
+    assert!(then(&["D", NOTHING, "Fxz", NOTHING, "a"]).is_empty(), "z with its last press");
+    assert!(then(&["D", "F", "Fz", "Fxz", "a"]).is_empty(), "z before its last press");
+    assert_eq!(then(&["D", "Fz", "a"]), [6], "the first one goes on");
+}
+
 #[test]
 fn steps_are_entered_on_ticks_one_after_another_unless_they_chain() {
     assert_eq!(

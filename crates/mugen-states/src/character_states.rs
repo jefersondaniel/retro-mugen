@@ -707,11 +707,15 @@ fn state_number_of(section: &TextSection) -> Option<i32> {
     Some(parse_whole_integer(rest).unwrap_or(0))
 }
 
-/// Whether it is a `[State N]`, which isn't a `[Statedef N]`.
+/// Whether it is a `[State N, label]`, which isn't a `[Statedef N]`. The number and the label
+/// can both be left out. The docs always write them, but a character author says that `[State]`
+/// is all a controller needs:
+/// <https://mugenguild.com/forum/topics/commonlyused-controllers-cns-169596.msg2172888.html#msg2172888>
+/// Ikemen-GO reads `[State ]` too, but ends the state at a `[State]` with no space, which drops
+/// the controllers after it:
+/// <https://github.com/ikemen-engine/Ikemen-GO/blob/6a09392477650c527c75575a64dd728a2c200c8c/src/compiler.go#L7286>
 fn is_controller_section(section: &TextSection) -> bool {
-    section
-        .name_after(CONTROLLER_SECTION)
-        .is_some_and(|rest| !rest.is_empty())
+    section.name_after(CONTROLLER_SECTION).is_some()
 }
 
 /// The trigger lines of the controller `section`, compiled, in the order they are written, as
@@ -1235,6 +1239,20 @@ persistent = 0
             hit("4 + (enemy, time > 3), 2").is_err(),
             "a number where the class goes"
         );
+    }
+
+    #[test]
+    fn a_controller_without_a_label_keeps_the_rest_of_the_state() {
+        for header in ["[state ]", "[State]"] {
+            let text = format!(
+                "[Statedef 200]\n[State 200, Start]\ntype = Null\ntrigger1 = 1\n\
+                 {header}\ntype = Turn\ntrigger1 = 0\n\
+                 [State 200, End]\ntype = ChangeState\ntrigger1 = AnimTime = 0\nvalue = 0\nctrl = 1\n"
+            );
+            let states = build(&[&text]).unwrap();
+            assert_eq!(states.controller_count(), 3, "{header}");
+            assert!(matches!(states.controller(2).kind, ControllerKind::ChangeState(_)));
+        }
     }
 
     #[test]

@@ -143,7 +143,8 @@ Entering a state also restarts the `persistent` waits of its controllers.
 ## Controllers of a state `[State]`
 
 A `[State N, label]` section is a controller of the `[Statedef]` above it. The engine doesn't check
-that its number matches the state's number. It uses the label only in warnings.
+that its number matches the state's number. It uses the label only in warnings. You can also omit
+both the number and the label and write `[State]`.
 
 These keys work in every controller. They come from M.U.G.E.N <Badge text="1.1" variant="note" />
 and have <Badge text="Full" variant="success" /> support.

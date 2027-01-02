@@ -288,8 +288,10 @@ fn a_rhythm_quicker_than_its_delay_leaves_every_level_a_choice() {
 /// What the fights against [`striker_once`] come to at every level, from the digest of the
 /// fight on every tick, which holds what each player holds and what the fight screen shows. With
 /// one hit alone, the oldest hit not answered is the last, so a computer player that answers the
-/// oldest plays the same fight as one that answers the last.
-const EXPECTED_AGAINST_ONE_HIT: u64 = 0x27fd_cae4_6ff5_6add;
+/// oldest plays the same fight as one that answers the last. The digest also holds how far each
+/// command has got, so a change to how commands are read changes this even where the fight is
+/// played the same.
+const EXPECTED_AGAINST_ONE_HIT: u64 = 0x90c6_69f9_2d02_029b;
 /// The 64-bit FNV prime, which spreads each tick's digest through the checksum.
 const CHECKSUM_PRIME: u64 = 0x0000_0100_0000_01b3;
 

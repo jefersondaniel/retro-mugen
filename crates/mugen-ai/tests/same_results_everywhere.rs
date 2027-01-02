@@ -29,10 +29,11 @@ use rehearsed_files::read_character;
 
 /// What the scripted fight comes to with the computer playing both sides, on every platform.
 /// The checksums fold in what every root player holds and everything each computer
-/// player keeps.
-const EXPECTED_WITH_THE_COMPUTER: u32 = 0xf5d7_572a;
+/// player keeps. That includes how long its moves' directions wait for their button, measured
+/// with the commands' own reader, so a change to how long a command may take changes these.
+const EXPECTED_WITH_THE_COMPUTER: u32 = 0x92eb_5de5;
 /// What the scripted fight comes to two against two, the computer playing the partners.
-const EXPECTED_TWO_AGAINST_TWO: u32 = 0x8ca4_20e3;
+const EXPECTED_TWO_AGAINST_TWO: u32 = 0xaf15_796c;
 
 #[test]
 fn a_fight_the_computer_plays_in_decides_what_it_did_on_every_platform() {

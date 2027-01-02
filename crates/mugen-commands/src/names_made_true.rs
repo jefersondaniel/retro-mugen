@@ -56,7 +56,7 @@ struct PickedCommand {
     hold: bool,
     /// The place of its name among the reading's.
     name_place: u8,
-    /// Where its steps are in the reading's `entered_on`.
+    /// Where its steps are in the reading's `motion_starts`.
     first_entered: u8,
     /// The tick its first step was last entered on.
     started_on: u32,
@@ -96,8 +96,8 @@ pub struct NamesReading {
     /// where they were more than the room.
     picked: [PickedCommand; MOST_COMMANDS_PICKED],
     picked_count: u8,
-    /// The tick each step of the picked commands was entered on, the steps of each together.
-    entered_on: [u32; MOST_STEPS_PICKED],
+    /// The first tick of the motion that reached each step, grouped by command.
+    motion_starts: [u32; MOST_STEPS_PICKED],
     /// Whether the commands of its names fit the room and are followed step by step; otherwise
     /// they are read by their last steps alone.
     exact: bool,
@@ -113,7 +113,7 @@ impl NamesReading {
         name_count: 0,
         picked: [PickedCommand::NONE; MOST_COMMANDS_PICKED],
         picked_count: 0,
-        entered_on: [NOT_ENTERED; MOST_STEPS_PICKED],
+        motion_starts: [NOT_ENTERED; MOST_STEPS_PICKED],
         exact: true,
         ticks: 0,
     };
@@ -316,7 +316,7 @@ impl NamesReading {
                     continue;
                 }
                 let first = picked.first_entered as usize;
-                let entered = &mut self.entered_on[first..first + command.step_count as usize];
+                let entered = &mut self.motion_starts[first..first + command.step_count as usize];
                 let done = read_command(list, command, &self.buffer, tick, &mut picked.started_on, entered);
                 done.then_some(command.buffer_time)
             };
@@ -334,7 +334,7 @@ impl NamesReading {
                 if made_true[picked.name_place as usize] {
                     let first = picked.first_entered as usize;
                     let count = list.sequences[picked.index as usize].step_count as usize;
-                    start_over(&mut picked.started_on, &mut self.entered_on[first..first + count]);
+                    start_over(&mut picked.started_on, &mut self.motion_starts[first..first + count]);
                 }
             }
         }

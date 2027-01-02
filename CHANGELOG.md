@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.2.0](https://github.com/jefersondaniel/retro-mugen/compare/v0.1.3...v0.2.0) (2027-01-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* **online:** both players need this version. Older builds can't connect to it. The lobby needs no change.
+
+### Features
+
+* add an Advanced options page ([#38](https://github.com/jefersondaniel/retro-mugen/issues/38)) ([1109d20](https://github.com/jefersondaniel/retro-mugen/commit/1109d20105e9827224b7976c21b34f64537e55a8))
+* **online:** connect players with the engine's link on every platform, the PlayStation Vita included ([#51](https://github.com/jefersondaniel/retro-mugen/issues/51)) ([6ccdc32](https://github.com/jefersondaniel/retro-mugen/commit/6ccdc329781f76d7aca63c2aca64a32d19ec0acb))
+* play on a PlayStation Vita (experimental) ([#43](https://github.com/jefersondaniel/retro-mugen/issues/43)) ([d1f77f6](https://github.com/jefersondaniel/retro-mugen/commit/d1f77f6ab1baf5069071bbb9032f18131f862a9d))
+
+
+### Bug Fixes
+
+* keep overlapping command attempts on their own time limits ([#50](https://github.com/jefersondaniel/retro-mugen/issues/50)) ([a983b7f](https://github.com/jefersondaniel/retro-mugen/commit/a983b7f1577ddc16a8b5b29e293cf0ed04f0e2f4))
+* keep reading state controllers after an unlabeled [State] section ([#48](https://github.com/jefersondaniel/retro-mugen/issues/48)) ([03f0692](https://github.com/jefersondaniel/retro-mugen/commit/03f069221274100ac7c51811da1b78d1350e1acd))
+* run large games on devices with little memory ([#28](https://github.com/jefersondaniel/retro-mugen/issues/28)) ([49b9c0b](https://github.com/jefersondaniel/retro-mugen/commit/49b9c0b4ea1c8509ef5b28f78be774137d83157c)), refs [#6](https://github.com/jefersondaniel/retro-mugen/issues/6)
+
+
+### Performance
+
+* decode full-colour pictures in fewer passes ([#34](https://github.com/jefersondaniel/retro-mugen/issues/34)) ([588314e](https://github.com/jefersondaniel/retro-mugen/commit/588314ea752d727f441f416aa83429f9201d4061))
+* **fonts:** decode a picture several letters share once ([#35](https://github.com/jefersondaniel/retro-mugen/issues/35)) ([d68f13b](https://github.com/jefersondaniel/retro-mugen/commit/d68f13be0d7c47897fc93523d9a7c050a8d75c72))
+* hold only the part of a large portrait each screen shows ([#40](https://github.com/jefersondaniel/retro-mugen/issues/40)) ([184b986](https://github.com/jefersondaniel/retro-mugen/commit/184b98636cb7df0d38ceee5e7e3c0e2eb34a9fb4))
+* make a fight's screen in parts while the versus screen shows ([#36](https://github.com/jefersondaniel/retro-mugen/issues/36)) ([ab4442a](https://github.com/jefersondaniel/retro-mugen/commit/ab4442a84940b84cb97f62be11f248a44c6c1337))
+* make the Continue and win screens' letters only when they show ([#41](https://github.com/jefersondaniel/retro-mugen/issues/41)) ([d538bc7](https://github.com/jefersondaniel/retro-mugen/commit/d538bc7705412af639a25d97be4e104bab754ec6))
+* run large games in less memory, and faster on slow devices ([#31](https://github.com/jefersondaniel/retro-mugen/issues/31)) ([1f951a2](https://github.com/jefersondaniel/retro-mugen/commit/1f951a2128911e9bb783a47b62b73b8214d0a273))
+
 ## [0.1.3](https://github.com/jefersondaniel/retro-mugen/compare/v0.1.2...v0.1.3) (2026-12-28)
 
 

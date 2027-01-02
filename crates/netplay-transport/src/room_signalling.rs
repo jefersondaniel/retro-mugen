@@ -47,7 +47,7 @@ pub(crate) enum RoomStep {
     },
     /// For the link that was made.
     Signal(String),
-    /// The player who was met has closed their signal socket.
+    /// The other player's signal socket closed, perhaps before the two games met.
     PeerGone,
 }
 
@@ -75,7 +75,9 @@ impl RoomSignalling {
                 }
             }
             RoomEvent::Signal { sender, data } if self.peer.as_ref() == Some(&sender) => RoomStep::Signal(data),
-            RoomEvent::PeerLeft(peer) if self.peer.as_ref() == Some(&peer) => RoomStep::PeerGone,
+            // A room has two seats, and no game opens its socket twice: whoever goes before anyone was
+            // met is the one who was expected.
+            RoomEvent::PeerLeft(peer) if self.peer.as_ref().is_none_or(|known| *known == peer) => RoomStep::PeerGone,
             _ => RoomStep::Wait,
         }
     }
@@ -163,6 +165,12 @@ mod tests {
         assert_eq!(room.event(signal("a", "offer")), RoomStep::Signal("offer".into()));
         assert_eq!(room.event(signal("c", "offer")), RoomStep::Wait);
         assert_eq!(room.event(RoomEvent::PeerLeft("c".into())), RoomStep::Wait);
+        assert_eq!(room.event(RoomEvent::PeerLeft("a".into())), RoomStep::PeerGone);
+    }
+
+    #[test]
+    fn a_player_who_goes_before_the_games_meet_is_gone() {
+        let mut room = RoomSignalling::default();
         assert_eq!(room.event(RoomEvent::PeerLeft("a".into())), RoomStep::PeerGone);
     }
 }

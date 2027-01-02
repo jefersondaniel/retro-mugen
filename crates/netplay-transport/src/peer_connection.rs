@@ -7,10 +7,10 @@
 //! - **Who waits how long.** A seat whose room has the other player already expects them, and has
 //!   [`PEER_CONNECT_DEADLINE_MILLISECONDS`] from the moment its signal socket opens. The one who made
 //!   the room waits as long as they like, and the deadline starts when the other player comes.
-//! - **The signal socket** ([`RoomSignalling`] reads it). Without it nobody can come, so losing it
-//!   ends the wait. Once the two games know of each other the link goes on without it. It stays open
-//!   until the end, though: the room tells the other game when it closes, and that game may still be
-//!   connecting.
+//! - **The signal socket** ([`RoomSignalling`] reads it). Losing it before the two games are
+//!   connected ends the attempt at once: the room tells the other game, which gives up too. Once they
+//!   are connected they go on without it. It stays open until the end, though, because the other game
+//!   may connect a moment later than this one.
 //! - **Order.** A message the link has no room for waits and keeps its place. What the other player
 //!   sent reaches the game before the news that they left.
 //! - **Leaving.** Messages the link took arrive before it ends ([`PeerConnection::leave`]).
@@ -76,6 +76,8 @@ enum SignalSocket {
 pub(crate) struct PeerConnection {
     socket: WebSocketConnection,
     socket_state: SignalSocket,
+    /// Why the signal socket was lost, until the link was asked whether that matters.
+    socket_failure: Option<TransportFailure>,
     room: RoomSignalling,
     /// The other seat is taken already.
     expects_peer: bool,
@@ -111,6 +113,7 @@ impl PeerConnection {
         Self {
             socket,
             socket_state: SignalSocket::Opening { since: now },
+            socket_failure: None,
             room: RoomSignalling::default(),
             expects_peer,
             peer_known_at: None,
@@ -134,14 +137,11 @@ impl PeerConnection {
 
     /// Brings in what came since the last frame.
     pub(crate) fn poll(&mut self, desk: &mut TransportDesk, outbox: &mut EventOutbox, now: u64) -> PeerConnectionState {
-        let ended = match self.poll_socket(now) {
-            Err(failure) => Some(TransportEvent::Failed(failure)),
-            Ok(()) => {
-                self.send_unsent();
-                let closed = self.poll_link(desk, outbox, now);
-                closed.or_else(|| self.overdue(now))
-            }
-        };
+        self.poll_socket(now);
+        self.send_unsent();
+        // The link first: it may have connected since the last frame, and then needs no socket.
+        let closed = self.poll_link(desk, outbox, now);
+        let ended = closed.or_else(|| self.socket_lost()).or_else(|| self.overdue(now));
         if let Some(event) = ended {
             outbox.push(event);
             return PeerConnectionState::Ended;
@@ -150,8 +150,8 @@ impl PeerConnection {
         PeerConnectionState::Open
     }
 
-    /// Reads the signal socket. An error is the end of the attempt.
-    fn poll_socket(&mut self, now: u64) -> Result<(), TransportFailure> {
+    /// Reads the signal socket, and keeps it open.
+    fn poll_socket(&mut self, now: u64) {
         while let Some(event) = self.socket.next_event() {
             match event {
                 WebSocketEvent::Opened => {
@@ -167,37 +167,43 @@ impl PeerConnection {
                     Ok(event) => self.room_event(event, now),
                     Err(_) => log::warn!("online play: a frame of the signal socket was not understood"),
                 },
-                WebSocketEvent::WrongClock => return Err(self.socket_lost(TransportFailure::WrongClock)),
+                WebSocketEvent::WrongClock => self.lose_socket(TransportFailure::WrongClock),
                 WebSocketEvent::TooLong(_) | WebSocketEvent::Closed | WebSocketEvent::Failed => {
-                    let failure = match self.socket_state {
+                    self.lose_socket(match self.socket_state {
                         SignalSocket::Opening { .. } => TransportFailure::ServiceUnreachable,
                         SignalSocket::Open { .. } | SignalSocket::Lost => TransportFailure::ServiceClosed,
-                    };
-                    self.socket_state = SignalSocket::Lost;
-                    if self.link.is_none() {
-                        return Err(self.socket_lost(failure));
-                    }
-                    log::info!("online play: the signal socket closed; the connection goes on without it");
+                    });
                 }
             }
         }
         match &mut self.socket_state {
             SignalSocket::Opening { since } if now.saturating_sub(*since) >= SOCKET_TIMEOUT_MILLISECONDS => {
-                Err(self.socket_lost(TransportFailure::ServiceUnreachable))
+                self.lose_socket(TransportFailure::ServiceUnreachable);
             }
             SignalSocket::Open { next_keep_alive } if now >= *next_keep_alive => {
                 *next_keep_alive = now + KEEP_ALIVE_INTERVAL_MILLISECONDS;
                 self.tell_room(&RoomRequest::KeepAlive);
-                Ok(())
             }
-            _ => Ok(()),
+            _ => {}
         }
     }
 
-    /// The socket is gone, or never opened, and the attempt with it.
-    fn socket_lost(&self, failure: TransportFailure) -> TransportFailure {
-        log::warn!("online play: the signal socket was lost before the other player came: {failure:?}");
-        failure
+    fn lose_socket(&mut self, failure: TransportFailure) {
+        if self.socket_state != SignalSocket::Lost {
+            self.socket_state = SignalSocket::Lost;
+            self.socket_failure = Some(failure);
+        }
+    }
+
+    /// The end of an attempt whose signal socket was lost before the two games were connected.
+    fn socket_lost(&mut self) -> Option<TransportEvent> {
+        let failure = self.socket_failure.take()?;
+        if self.connected {
+            log::info!("online play: the signal socket closed; the connection goes on without it");
+            return None;
+        }
+        log::warn!("online play: the signal socket was lost before the two games were connected: {failure:?}");
+        Some(TransportEvent::Failed(failure))
     }
 
     fn room_event(&mut self, event: RoomEvent, now: u64) {

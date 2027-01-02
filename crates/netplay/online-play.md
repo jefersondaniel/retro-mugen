@@ -424,15 +424,25 @@ credential. The lines, in order, with made-up times:
    ```
 
 A line in between says when a socket of the service ends, and why: `the service closed a socket, code 1000`
-is the normal end of asking for a seat. A signal socket that ends before the two games are connected stops
-them from meeting, and its reason is the first thing to look at.
+is the normal end of asking for a seat. What the end of a signal socket does depends on how far the two games
+are:
+
+- **Before this game is connected**, it gives up at once: `the signal socket was lost before the two games were
+  connected`. The line before gives the reason, the first thing to look at. The player reads "The online
+  service closed the connection." The room tells the other game, which gives up with `they left before the
+  connection was made`, and its player reads "No way to the other player's machine was found."
+- **After**, the match goes on: `the signal socket closed; the connection goes on without it`.
+- **In the moment between**, the other game may be connected already when this one gives up. Its player then
+  reads "The other player left."
+
+Nobody can come back to that room. The players go back to the online menu, and make a new one or queue again.
 
 A game that gives up says why, in one warning:
 
 | After `the other player was not reached:` | What it means |
 |---|---|
 | `they did not come to the room in time` | The room had the other player's seat, but their game never opened its signal socket. |
-| `they left before the connection was made` | Their game closed, or gave up first. |
+| `they left before the connection was made` | Their game closed, gave up first, or lost its signal socket. |
 | `no connection in time (…)` | `PEER_CONNECT_DEADLINE_MILLISECONDS` (30 seconds) passed. The brackets say how far the two games came. `Signals`: nothing came from the other game through the room. `Routes`: the two games know of each other, and no packet gets through; a relay helps. `Greeting`: the connection was there, but the other game did not say hello. |
 
 The link's own warnings start with `rge-net:`. `a server did not answer in time` and `a relay did not

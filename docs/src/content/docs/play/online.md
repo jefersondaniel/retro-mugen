@@ -150,7 +150,8 @@ Find the message the game shows:
 | The other player has another version of retro-mugen. | You use different builds. The message shows both versions. | Build retro-mugen from the same commit. |
 | The other player's game data differs from yours. | Your game files are different. See [Which players can meet](../../host/#which-players-can-meet). | Share one packed folder. If you changed its files, [update it](../../reference/tools/packer/#update-a-packed-game). |
 | The two games didn't load the same match: | The characters, stage, fight screen or rules differ. The message says which. | Share one packed folder. If you changed its files, [update it](../../reference/tools/packer/#update-a-packed-game). |
-| No way to the other player's machine was found. | Your two networks can't connect directly, and no [relay](../../host/#direct-connections-and-relays) was available. The game stops trying after 30 seconds. | Try another network. |
+| No way to the other player's machine was found. | Your two networks can't connect directly, and no [relay](../../host/#direct-connections-and-relays) was available. The game stops trying after 30 seconds. If it stops sooner, the other player left or lost the online service. | If it took 30 seconds, try another network. If not, try again with a new room. |
+| The online service closed the connection. | Your game lost the service before the two of you were connected. | Try again. If you were in a room, create a new one and share its code. |
 
 **Quick match** never shows that versions or files differ. It only pairs you with a player whose
 game matches yours, so you keep waiting until there is one.

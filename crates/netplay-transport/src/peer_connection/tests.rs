@@ -200,6 +200,15 @@ fn a_peer_who_goes_while_connecting_ends_the_attempt() {
     assert_eq!(seated.desk.next_event(), failed(TransportFailure::CannotReachPeer));
 }
 
+/// The player who made the room loses their socket just as this one comes, before any offer.
+#[test]
+fn an_expected_peer_who_goes_before_the_games_meet_ends_the_attempt() {
+    let mut seated = Seated::opened(true);
+    seated.room_says("PeerLeft", "other");
+    assert!(seated.ended);
+    assert_eq!(seated.desk.next_event(), failed(TransportFailure::CannotReachPeer));
+}
+
 #[test]
 fn the_room_hears_from_a_seat_that_waits() {
     let mut seated = Seated::opened(false);
@@ -223,15 +232,55 @@ fn a_match_goes_on_without_the_room() {
     assert!(!game.seated.ended);
 }
 
-/// The room closes between the two descriptions and the end of the handshake.
+/// The room closes between the two descriptions and the end of the handshake. It tells the other
+/// game, which gives up, so this one can't connect any more.
 #[test]
-fn a_connection_that_is_being_made_goes_on_without_the_room() {
+fn losing_the_socket_while_connecting_ends_the_attempt_at_once() {
     let mut game = Match::new();
-    game.until("the answer is there", |game| {
-        game.seated.room.len() > 2 || game.seated.connection.connected
-    });
-    game.seated.room.unbounded_send(WebSocketEvent::Closed).unwrap();
-    game.until("it connects", |game| game.seated.connection.connected);
+    game.until("the answer is there", |game| !game.seated.room.is_empty());
+    game.seated.hear(WebSocketEvent::Closed);
+    assert!(game.seated.ended);
+    assert_eq!(game.seated.desk.next_event(), failed(TransportFailure::ServiceClosed));
+    assert_eq!(game.seated.desk.next_event(), None);
+}
+
+/// The link connected after the last frame, and the socket closed before this one.
+#[test]
+fn a_link_that_connected_just_before_the_socket_closed_goes_on() {
+    /// Which of the two games connects first is up to chance.
+    const MOST_TRIES: usize = 50;
+    for _ in 0..MOST_TRIES {
+        let mut game = Match::new();
+        game.until("the other game connects", |game| {
+            // Most of the time passes between this game's look at its link and the other's.
+            std::thread::sleep(Duration::from_millis(5));
+            game.poll_other();
+            game.other_heard.contains(&Event::Connected)
+        });
+        if game.seated.connection.connected {
+            continue;
+        }
+        // The link's own thread gets this far without the game.
+        std::thread::sleep(Duration::from_millis(200));
+        game.seated.hear(WebSocketEvent::Closed);
+        assert!(!game.seated.ended);
+        assert_eq!(game.seated.desk.next_event(), Some(TransportEvent::PeerConnected));
+        return;
+    }
+    panic!("the other game never connected first");
+}
+
+/// The other game is connected, and this one gives up a moment before it is too.
+#[test]
+fn a_connected_game_hears_that_the_other_gave_up() {
+    let mut game = Match::connected();
+    drop(game.seated.connection.link.take());
+    let started = Instant::now();
+    while !game.other_heard.contains(&Event::Closed(CloseReason::PeerLeft)) {
+        assert!(started.elapsed() < Duration::from_secs(3), "{:?}", game.other_heard);
+        game.poll_other();
+        std::thread::sleep(Duration::from_millis(1));
+    }
 }
 
 #[test]
@@ -245,10 +294,19 @@ fn messages_wait_for_room_and_keep_their_order() {
         game.seated.connection.send_message(bytes).unwrap();
     }
     assert!(!game.seated.connection.unsent.is_empty(), "the link took them all");
-    // A datagram does not wait behind them.
+    // A datagram does not wait behind them. Any one may be lost, so several go.
     let datagram = DatagramBytes::from_slice(b"now").unwrap();
-    game.seated.connection.send_datagram(&datagram);
-    game.until("all arrive", |game| game.other_heard.len() > COUNT as usize);
+    game.until("all messages arrive", |game| {
+        let messages = game
+            .other_heard
+            .iter()
+            .filter(|event| matches!(event, Event::Message(_)));
+        let arrived = messages.count();
+        if arrived < COUNT as usize / 4 {
+            game.seated.connection.send_datagram(&datagram);
+        }
+        arrived == COUNT as usize
+    });
     let (datagrams, messages): (Vec<_>, Vec<_>) = game
         .other_heard
         .iter()

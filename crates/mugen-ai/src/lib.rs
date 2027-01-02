@@ -247,4 +247,6 @@ pub use willingness::{Willingness, SPELL_TICKS};
 /// is free to act; and the opponent's move is read by the catalog's length, an air move ends on
 /// landing, its own hit and down times count, and the choice for getting up is priced once. 73: an
 /// opponent in a state of its own numbered between the common guard states isn't read as guarding.
-pub const POLICY_VERSION: u32 = 73;
+/// 74: commands are read with one time limit for each attempt, so its own motions are known to wait
+/// less long for their button, and inputs over a command's time no longer make its move.
+pub const POLICY_VERSION: u32 = 74;

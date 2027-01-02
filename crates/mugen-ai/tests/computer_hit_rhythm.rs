@@ -291,7 +291,7 @@ fn a_rhythm_quicker_than_its_delay_leaves_every_level_a_choice() {
 /// oldest plays the same fight as one that answers the last. The digest also holds how far each
 /// command has got, so a change to how commands are read changes this even where the fight is
 /// played the same.
-const EXPECTED_AGAINST_ONE_HIT: u64 = 0x8178_1373_5922_8f78;
+const EXPECTED_AGAINST_ONE_HIT: u64 = 0x90c6_69f9_2d02_029b;
 /// The 64-bit FNV prime, which spreads each tick's digest through the checksum.
 const CHECKSUM_PRIME: u64 = 0x0000_0100_0000_01b3;
 

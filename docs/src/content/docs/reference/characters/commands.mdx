@@ -83,6 +83,10 @@ Write one `[Command]` section for each command.
 | `time` | Sets how many ticks the player has to complete the whole motion. | The value of `command.time` |
 | `buffer.time` | Sets how many ticks the `Command` trigger stays true after the player completes the motion. The minimum is 1. There is no maximum. | The value of `command.buffer.time` |
 
+Starting the motion again doesn't extend the time for the first attempt. For example, in
+`~D, DF, F, x`, tapping down again after forward doesn't give the player more time to press X.
+They can still finish the first attempt on time or repeat the whole motion for a new attempt.
+
 Several commands can share a name. The `Command` trigger is then true when the player completes any
 of them. Use this to accept more than one motion for the same move.
 

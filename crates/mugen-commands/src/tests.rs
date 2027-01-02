@@ -171,6 +171,112 @@ fn a_commands_time_runs_from_its_first_step_to_its_last() {
     );
 }
 
+/// With ~D, DF, F, x the change from down to down-forward starts the clock.
+/// Releasing down again starts another attempt without extending the first one.
+#[test]
+fn another_down_does_not_buy_more_time_for_an_earlier_forward() {
+    let command = "[Command]\nname = \"c\"\ncommand = ~D, DF, F, x\ntime = 30\n";
+    // The first diagonal is on tick 4, forward on 16, the second release on 28.
+    let mut steps = [NOTHING; 39];
+    steps[..4].fill("D");
+    steps[4..16].fill("DF");
+    steps[16..19].fill("F");
+    steps[25..28].fill("D");
+
+    let fires = |input: &[&str]| Fixture::new(command).true_on(input);
+    for (tick, expected) in [(34, true), (35, false), (38, false)] {
+        let mut attempt = steps;
+        attempt[tick] = "x";
+        assert_eq!(fires(&attempt).contains(&tick), expected, "X on tick {tick}");
+    }
+
+    // A second diagonal still can't borrow the first forward.
+    steps[28..38].fill("DF");
+    steps[38] = "DFx";
+    assert!(fires(&steps).is_empty());
+    // But a complete second motion has its own time, even after the first expires.
+    steps[33..36].fill("F");
+    steps[36..38].fill(NOTHING);
+    steps[38] = "x";
+    assert_eq!(fires(&steps), [38]);
+}
+
+#[test]
+fn restarting_before_forward_does_not_extend_the_first_diagonal() {
+    let command = "[Command]\nname = \"c\"\ncommand = ~D, DF, F, x\ntime = 6\n";
+    let mut steps = ["D", "DF", "D", NOTHING, NOTHING, "F", NOTHING, NOTHING, "x"];
+    assert!(Fixture::new(command).true_on(&steps).is_empty());
+    steps[3] = "DF";
+    assert_eq!(Fixture::new(command).true_on(&steps), [8]);
+}
+
+#[test]
+fn a_second_quarter_circle_can_finish_a_single_but_be_too_late_for_a_double() {
+    let commands = "[Defaults]\ncommand.time = 30\n\
+                    [Command]\nname = \"single\"\ncommand = ~D, DF, F, x\n\
+                    [Command]\nname = \"double\"\ncommand = ~D, DF, F, D, DF, F, x\n";
+    // The two diagonals start 15 ticks apart. X is 34 ticks after the first one.
+    let mut steps = [NOTHING; 40];
+    steps[..5].fill("D");
+    steps[5..9].fill("DF");
+    steps[9..13].fill("F");
+    steps[16..20].fill("D");
+    steps[20..24].fill("DF");
+    steps[24..28].fill("F");
+    steps[39] = "x";
+    let mut fixture = Fixture::new(commands);
+    for step in steps {
+        fixture.step(step);
+    }
+    assert_eq!(fixture.true_names(), ["single"]);
+}
+
+#[test]
+fn a_strict_button_can_chain_to_a_later_direction() {
+    assert_eq!(Fixture::one("D, F, >x").true_on(&["D", NOTHING, "Fx"]), [2]);
+    assert!(Fixture::one("D, F, >x").true_on(&["D", NOTHING, "Fxz"]).is_empty());
+}
+
+/// F, F is read as F, >~F, >F, so nothing else may change between the two taps, also while an
+/// earlier pair of taps still waits for its button.
+#[test]
+fn a_second_double_tap_is_broken_by_another_key_though_an_earlier_one_waits() {
+    let double_tap = |forward: &[std::ops::Range<usize>], down: Option<usize>, kick: usize| {
+        let mut steps = [NOTHING; 24];
+        for held in forward {
+            steps[held.clone()].fill("F");
+        }
+        if let Some(tick) = down {
+            steps[tick] = "D";
+        }
+        steps[kick] = "a";
+        Fixture::new("[Command]\nname = \"c\"\ncommand = F, F, a\ntime = 15\n").true_on(&steps)
+    };
+    let (first, second, third) = (0..4, 11..13, 18..20);
+    let all = [first.clone(), second.clone(), third.clone()];
+    assert!(double_tap(&all, Some(14), 21).is_empty(), "down between the last two");
+    assert!(double_tap(&all[1..], Some(14), 21).is_empty(), "the same without the first");
+    assert_eq!(double_tap(&all, None, 21), [21], "nothing between the last two");
+    // The broken second pair leaves the first as it was: in time until tick 15.
+    assert_eq!(double_tap(&all[..2], Some(14), 15), [15]);
+    assert!(double_tap(&all[..2], Some(14), 16).is_empty());
+}
+
+/// The same where the strict step chains to the one before it and isn't the last.
+#[test]
+fn a_chained_strict_step_judges_each_attempt_by_itself() {
+    let fires = |steps: &[&str]| {
+        Fixture::new("[Command]\nname = \"c\"\ncommand = D, F, >x, a\ntime = 6\n").true_on(steps)
+    };
+    // The first attempt waits for `a` from tick 2, and is over after tick 6.
+    let first = ["D", NOTHING, "Fx", NOTHING];
+    let then = |rest: &[&'static str]| fires(&[&first[..], rest].concat());
+    assert_eq!(then(&["D", NOTHING, "Fx", NOTHING, "a"]), [8], "a whole second attempt");
+    assert!(then(&["D", NOTHING, "Fxz", NOTHING, "a"]).is_empty(), "z with its last press");
+    assert!(then(&["D", "F", "Fz", "Fxz", "a"]).is_empty(), "z before its last press");
+    assert_eq!(then(&["D", "Fz", "a"]), [6], "the first one goes on");
+}
+
 #[test]
 fn steps_are_entered_on_ticks_one_after_another_unless_they_chain() {
     assert_eq!(

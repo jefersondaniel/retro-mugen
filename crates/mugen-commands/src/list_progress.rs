@@ -17,8 +17,8 @@ const HELD_BUFFER_EXTRA_TIME: i32 = 1;
 pub(crate) struct ListProgress {
     /// For each command with steps of the list, the tick its first step was last entered on.
     started_on: Vec<u32>,
-    /// For each step of those commands, the tick it was entered on.
-    entered_on: Vec<u32>,
+    /// For each matched step, the first tick of the motion that reached it.
+    motion_starts: Vec<u32>,
     /// One bit per name whose time isn't over, so a tick counts down only those. Usually none.
     running: Vec<u32>,
     /// One bit per name made true on the tick being read; none between ticks.
@@ -30,7 +30,7 @@ impl Clone for ListProgress {
     fn clone(&self) -> Self {
         let mut clone = Self {
             started_on: Vec::with_capacity(self.started_on.capacity()),
-            entered_on: Vec::with_capacity(self.entered_on.capacity()),
+            motion_starts: Vec::with_capacity(self.motion_starts.capacity()),
             running: Vec::with_capacity(self.running.capacity()),
             made_true: Vec::with_capacity(self.made_true.capacity()),
         };
@@ -42,12 +42,12 @@ impl Clone for ListProgress {
     fn clone_from(&mut self, source: &Self) {
         let Self {
             started_on,
-            entered_on,
+            motion_starts,
             running,
             made_true,
         } = source;
         self.started_on.clone_from(started_on);
-        self.entered_on.clone_from(entered_on);
+        self.motion_starts.clone_from(motion_starts);
         self.running.clone_from(running);
         self.made_true.clone_from(made_true);
     }
@@ -74,7 +74,7 @@ impl ListProgress {
         let words = room.name_words();
         for (field, length) in [
             (&mut self.started_on, room.sequences),
-            (&mut self.entered_on, room.steps),
+            (&mut self.motion_starts, room.steps),
             (&mut self.running, words),
             (&mut self.made_true, words),
         ] {
@@ -88,7 +88,7 @@ impl ListProgress {
         let words = list.names().len().div_ceil(BITS_PER_WORD);
         for (field, length, value) in [
             (&mut self.started_on, list.sequences.len(), NOT_ENTERED),
-            (&mut self.entered_on, list.steps.len(), NOT_ENTERED),
+            (&mut self.motion_starts, list.steps.len(), NOT_ENTERED),
             (&mut self.running, words, 0),
             (&mut self.made_true, words, 0),
         ] {
@@ -100,7 +100,7 @@ impl ListProgress {
     /// Fits no list, keeping its room.
     pub(crate) fn clear(&mut self) {
         self.started_on.clear();
-        self.entered_on.clear();
+        self.motion_starts.clear();
         self.running.clear();
         self.made_true.clear();
     }
@@ -115,12 +115,12 @@ impl ListProgress {
     pub(crate) fn fold(&self, fold: &mut impl FnMut(u64)) {
         let Self {
             started_on,
-            entered_on,
+            motion_starts,
             running,
             // Empty between ticks.
             made_true: _,
         } = self;
-        for words in [started_on, entered_on, running] {
+        for words in [started_on, motion_starts, running] {
             fold(words.len() as u64);
             for word in words {
                 fold(u64::from(*word));
@@ -213,7 +213,7 @@ impl ListProgress {
         active: &mut [i32],
     ) -> bool {
         let command = &list.sequences[index];
-        let entered = &mut self.entered_on[command_steps(command)];
+        let entered = &mut self.motion_starts[command_steps(command)];
         let done = read_command(list, command, buffer, tick, &mut self.started_on[index], entered);
         if done {
             make_true(
@@ -236,7 +236,7 @@ impl ListProgress {
             if has_bit(&self.made_true, command.name as usize) {
                 start_over(
                     &mut self.started_on[index],
-                    &mut self.entered_on[command_steps(command)],
+                    &mut self.motion_starts[command_steps(command)],
                 );
             }
         }

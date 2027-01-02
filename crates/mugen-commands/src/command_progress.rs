@@ -8,91 +8,92 @@ use crate::command_list::SequenceCommand;
 use crate::input_buffer::InputBuffer;
 use crate::CommandList;
 
-/// What a step's entry tick, and a command's start, are while it hasn't been entered.
+/// No motion has reached this step.
 pub(crate) const NOT_ENTERED: u32 = u32::MAX;
 
-/// One tick of `command`, which has gone as far as `started_on` and `entered_on` say: the tick
-/// its first step was last entered on, which its time runs from, and the tick each step was
-/// entered on. Whether its last step was entered on this tick, which leaves it to start over.
+/// Whether this tick completes `command`. Each matched step keeps the start of the motion
+/// that reached it. A second attempt can catch up, but can't give the first one more time.
+/// For example, in `~D, DF, F, x` a second release of down doesn't renew the earlier forward.
 ///
-/// Follows Ikemen-GO's reading of a command, which a tick that changes no button can only take
-/// further through a step that holds or is blank: so a command with no such step can be left
-/// unread on such a tick, and what its time took away is taken here the next time it is read.
-/// - A step is entered on a tick that meets it after the step before it was entered: on a later
-///   tick, steps being tried from the last to the first, or on the same one where they chain
-///   ([`CommandList::step_order_of`]). Entering it forgets the step before, so the presses that
-///   entered a command can't enter it again.
-/// - A command's time runs from the last tick its first step was entered on: once it is over
-///   with the last step not entered, it starts over. Each step entered is also forgotten once it
-///   is older than that time, as Ikemen-GO's own time for each step is when a file gives none.
-/// - A `>` step ([`CommandStep::changes_besides`]) is not entered, and the step before it is
-///   forgotten, on a tick another key changes while it waits.
+/// As in Ikemen-GO, only holds and blank steps can advance without a button change, so a
+/// command without either can skip those ticks. Expire its steps when it is next read.
 ///
-/// [`CommandStep::changes_besides`]: crate::command_step::CommandStep::changes_besides
+/// The comments in the stock command file call `time` the "time allowed to do the command", so
+/// the whole command has to fit in it. In [Ikemen-GO] each new first step restarts one clock for
+/// the command, which can then take longer than its time. Here each attempt has its own
+/// deadline, as observed in M.U.G.E.N 1.1.
+///
+/// `latest_start` just lets us skip checking each step when all attempts have expired or
+/// none have started.
+///
+/// [Ikemen-GO]: https://github.com/ikemen-engine/Ikemen-GO/blob/v1.0.0/src/input.go#L2562-L2596
 pub(crate) fn read_command(
     list: &CommandList,
     command: &SequenceCommand,
     buffer: &InputBuffer,
     tick: u32,
-    started_on: &mut u32,
-    entered_on: &mut [u32],
+    latest_start: &mut u32,
+    motion_starts: &mut [u32],
 ) -> bool {
     let time = i64::from(command.time);
-    if *started_on != NOT_ENTERED {
-        let elapsed = i64::from(tick) - i64::from(*started_on);
+    if *latest_start != NOT_ENTERED {
+        let elapsed = i64::from(tick) - i64::from(*latest_start);
         if elapsed > time {
             // It was over at the end of an earlier tick.
-            start_over(started_on, entered_on);
-        } else if time > 0 {
-            let mut any_entered = false;
-            for entered in entered_on.iter_mut().filter(|entered| **entered != NOT_ENTERED) {
-                if i64::from(tick) - i64::from(*entered) > time {
-                    *entered = NOT_ENTERED;
-                } else {
-                    any_entered = true;
+            start_over(latest_start, motion_starts);
+        } else {
+            for start in motion_starts.iter_mut() {
+                if *start != NOT_ENTERED && i64::from(tick) - i64::from(*start) > time {
+                    *start = NOT_ENTERED;
                 }
-            }
-            if !any_entered {
-                start_over(started_on, entered_on);
             }
         }
     }
+    // Chained steps are consecutive in step_order_of. A strict step allows the changes
+    // that entered its predecessor on this tick, regardless of when the motion started.
+    // Any other change ends the attempt waiting for it, and leaves one already past it alone.
+    let mut last_match = None;
     let steps = list.steps_of(command);
     for &index in list.step_order_of(command) {
         let index = index as usize;
-        if index > 0 && entered_on[index - 1] == NOT_ENTERED {
+        if index > 0 && motion_starts[index - 1] == NOT_ENTERED {
             continue;
         }
         let step = &steps[index];
         let mut met = step.is_met(&list.keys, buffer);
-        if step.is_strict() && index > 0 && entered_on[index] == NOT_ENTERED {
+        if step.is_strict() && index > 0 {
             let previous = &steps[index - 1];
-            let previous_now = (entered_on[index - 1] == tick).then_some(previous);
+            let previous_now = (last_match == Some(index - 1)).then_some(previous);
             if step.changes_besides(previous_now, &list.keys, buffer) {
                 met = false;
-                entered_on[index - 1] = NOT_ENTERED;
+                motion_starts[index - 1] = NOT_ENTERED;
             }
         }
         if met {
-            entered_on[index] = tick;
-            if index > 0 {
-                entered_on[index - 1] = NOT_ENTERED;
+            if index + 1 == steps.len() {
+                start_over(latest_start, motion_starts);
+                return true;
+            }
+            last_match = Some(index);
+            if index == 0 {
+                *latest_start = tick;
+                motion_starts[index] = tick;
             } else {
-                *started_on = tick;
+                motion_starts[index] = motion_starts[index - 1];
+                motion_starts[index - 1] = NOT_ENTERED;
             }
         }
     }
-    let done = entered_on.last().is_some_and(|entered| *entered == tick);
-    let time_left = *started_on != NOT_ENTERED && i64::from(tick) - i64::from(*started_on) < time;
-    if done || !time_left {
-        start_over(started_on, entered_on);
+    // The last tick still counts. Only discard unfinished attempts after checking it.
+    if *latest_start != NOT_ENTERED && i64::from(tick) - i64::from(*latest_start) >= time {
+        start_over(latest_start, motion_starts);
     }
-    done
+    false
 }
 
 /// Forgets every step entered.
 #[inline]
-pub(crate) fn start_over(started_on: &mut u32, entered_on: &mut [u32]) {
-    *started_on = NOT_ENTERED;
-    entered_on.fill(NOT_ENTERED);
+pub(crate) fn start_over(latest_start: &mut u32, motion_starts: &mut [u32]) {
+    *latest_start = NOT_ENTERED;
+    motion_starts.fill(NOT_ENTERED);
 }

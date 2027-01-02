@@ -69,7 +69,7 @@ With its token, each game opens the room's signal socket, `/v1/rooms/<code>/sign
    messages. Each address is sent as soon as it is found. The room passes them on and reads nothing
    in them.
 4. A seat whose socket closes is announced to the other as `PeerLeft`. Two games that are already
-   connected stay connected.
+   connected stay connected. If they aren't yet, both give up at once, and the players need a new room.
 
 The link gets the seat's STUN servers and its relay, with the relay's credentials. Only URLs a browser
 accepts go in, and at most eight that use plain UDP. WebRTC prefers a direct path, and the relay carries
@@ -96,7 +96,7 @@ peer is known to be there. Past it, the game gives up: no way to the other playe
 
 The transport logs each step, every line starting `online play:`, with no player's address, port or
 credential in it. [Reading the connection
-log](https://github.com/jefersondaniel/retro-mugen/blob/e16a3a6a060201247c032ae111d9c523e647f49d/crates/netplay/online-play.md#reading-the-connection-log)
+log](https://github.com/jefersondaniel/retro-mugen/blob/871980ac7a83474e86b8a0baad61e57e8df482f0/crates/netplay/online-play.md#reading-the-connection-log)
 explains the lines.
 
 ### How a connection ends
@@ -210,7 +210,7 @@ it yet.
 [`lobby_reply.rs`, lines 29–78](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay-protocol/src/lobby_reply.rs#L29-L78),
 [`signalling.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/lobby-service/src/signalling.rs#L1-L28),
 [`ice_configuration.rs`](https://github.com/jefersondaniel/retro-mugen/blob/e16a3a6a060201247c032ae111d9c523e647f49d/crates/netplay-transport/src/ice_configuration.rs),
-[`peer_connection.rs`](https://github.com/jefersondaniel/retro-mugen/blob/e16a3a6a060201247c032ae111d9c523e647f49d/crates/netplay-transport/src/peer_connection.rs),
+[`peer_connection.rs`](https://github.com/jefersondaniel/retro-mugen/blob/871980ac7a83474e86b8a0baad61e57e8df482f0/crates/netplay-transport/src/peer_connection.rs),
 [`room_signalling.rs`](https://github.com/jefersondaniel/retro-mugen/blob/e16a3a6a060201247c032ae111d9c523e647f49d/crates/netplay-transport/src/room_signalling.rs),
 [`match_message.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay/src/match_flow/match_message.rs#L14-L101),
 [`match_phase.rs`](https://github.com/jefersondaniel/retro-mugen/blob/1681788301e566f675dc2735ceacb0fece436d40/crates/netplay/src/match_flow/match_phase.rs#L1-L75),
